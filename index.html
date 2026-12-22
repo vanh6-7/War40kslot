@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Thánh Cơ 40K — Warhammer 40,000 Slot Roguelike</title>
+    <meta
+      name="description"
+      content="Game roguelike Thánh Cơ Cogitator 3x5 chủ đề Warhammer 40,000: thu thập Thánh Tích, kích hoạt Binh Chủng Đế Chế & Hỗn Mang, Cổ Vật STC và chinh phục 50 Boss Thập Tự Chinh."
+    />
+    <meta property="og:title" content="Thánh Cơ 40K — Warhammer 40,000 Slot Roguelike" />
+    <meta
+      property="og:description"
+      content="Vận hành Thánh Cơ 3x5, hiệu triệu Nguyên Thể & Thần Chiến Tranh, nâng cấp Cổ Vật STC và vượt qua 52 chiến dịch Thuế Thập Phân cùng 50 Boss Warhammer 40K."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#0B0908" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Thánh Cơ 40K" />
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Chakra+Petch:wght@600;700&family=Grenze+Gotisch:wght@700;800;900&family=JetBrains+Mono:wght@500;600;700;800&family=Saira+Stencil+One&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      html, body, #root {
+        margin: 0;
+        min-height: 100%;
+        height: 100%;
+        background-color: #0B0908;
+        color: #EFE5D1;
+        font-family: system-ui, -apple-system, sans-serif;
+      }
+    </style>
+  </head>
+  <body class="bg-[#0B0908] text-[#EFE5D1] antialiased selection:bg-[#D97706]/35 selection:text-[#FEF3C7]" style="background-color:#0B0908;color:#EFE5D1;margin:0;">
+    <div id="root">
+      <div id="boot-fallback" style="display:flex;min-height:100vh;align-items:center;justify-content:center;padding:24px;background:#0B0908;color:#EFE5D1;text-align:center;">
+        <div style="max-w:440px;width:100%;border:1px solid rgba(212,175,55,0.38);border-radius:10px;padding:24px;background:#14100D;">
+          <div style="font-size:18px;font-weight:700;color:#E5B959;margin-bottom:8px;letter-spacing:0.06em;">THÁNH CƠ 40K</div>
+          <div id="boot-status" style="font-size:13px;color:#A89F91;">Đang đánh thức Thần Máy Cogitator 3×5...</div>
+          <pre id="boot-error" style="display:none;margin-top:12px;padding:10px;border-radius:8px;background:#090706;color:#FCA5A5;font-size:11px;text-align:left;white-space:pre-wrap;word-break:break-word;"></pre>
+          <button id="boot-reload" type="button" onclick="window.location.reload()" style="display:none;margin-top:14px;padding:8px 18px;border:1px solid #F59E0B;border-radius:6px;background:#B91C1C;color:#FEF3C7;font-weight:700;font-size:13px;cursor:pointer;">Khởi Động Lại Thần Máy</button>
+        </div>
+      </div>
+    </div>
+    <script>
+      (function () {
+        function showBootError(msg) {
+          var root = document.getElementById('root');
+          if (!root || root.getAttribute('data-mounted') === '1') return;
+          var st = document.getElementById('boot-status');
+          var err = document.getElementById('boot-error');
+          var btn = document.getElementById('boot-reload');
+          if (st) st.textContent = 'Không thể tải module trò chơi. Hãy nhấn tải lại trang.';
+          if (err && msg) {
+            err.style.display = 'block';
+            err.textContent = String(msg);
+          }
+          if (btn) btn.style.display = 'inline-block';
+        }
+        window.addEventListener('error', function (e) {
+          var target = e && e.target;
+          if (target && target.tagName === 'SCRIPT' && target.src) {
+            showBootError('Lỗi tải script: ' + target.src);
+          } else if (e && e.message) {
+            showBootError(e.message + (e.filename ? ' (' + e.filename + ':' + e.lineno + ')' : ''));
+          }
+        }, true);
+        window.addEventListener('unhandledrejection', function (e) {
+          var r = e && e.reason;
+          showBootError(r && r.message ? r.message : r);
+        });
+        setTimeout(function () {
+          var root = document.getElementById('root');
+          if (root && root.getAttribute('data-mounted') !== '1') {
+            var btn = document.getElementById('boot-reload');
+            var st = document.getElementById('boot-status');
+            if (st) st.textContent = 'Kết nối tải game mất nhiều thời gian hơn bình thường...';
+            if (btn) btn.style.display = 'inline-block';
+          }
+        }, 6500);
+      })();
+    </script>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

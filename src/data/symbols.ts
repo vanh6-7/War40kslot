@@ -1,0 +1,77 @@
+import { CoreSymbolId, SymbolDef } from '../types/game';
+
+export const SYMBOLS: Record<CoreSymbolId, SymbolDef> = {
+  lemon: {
+    id: 'lemon',
+    name: 'Đạn Bolter',
+    shortName: 'Bolter',
+    baseValue: 2,
+    baseWeight: 22,
+    accentHex: '#EAB308',
+    category: 'fruit',
+  },
+  cherry: {
+    id: 'cherry',
+    name: 'Ấn Thanh Tẩy',
+    shortName: 'Ấn Sáp',
+    baseValue: 2,
+    baseWeight: 22,
+    accentHex: '#DC2626',
+    category: 'fruit',
+  },
+  clover: {
+    id: 'clover',
+    name: 'Bánh Răng Cơ Giáo',
+    shortName: 'Cơ Giáo',
+    baseValue: 3,
+    baseWeight: 16,
+    accentHex: '#22C55E',
+    category: 'fruit',
+  },
+  bell: {
+    id: 'bell',
+    name: 'Sọ Cơ Giới',
+    shortName: 'Sọ Máy',
+    baseValue: 4,
+    baseWeight: 14,
+    accentHex: '#D97706',
+    category: 'treasure',
+  },
+  diamond: {
+    id: 'diamond',
+    name: 'Lõi Plasma',
+    shortName: 'Plasma',
+    baseValue: 6,
+    baseWeight: 11,
+    accentHex: '#0EA5E9',
+    category: 'treasure',
+  },
+  chest: {
+    id: 'chest',
+    name: 'Hòm Thánh Tích',
+    shortName: 'Hòm Thánh',
+    baseValue: 8,
+    baseWeight: 10,
+    accentHex: '#B45309',
+    category: 'treasure',
+  },
+  seven: {
+    id: 'seven',
+    name: 'Đại Bàng Aquila',
+    shortName: 'Aquila',
+    baseValue: 10,
+    baseWeight: 5,
+    accentHex: '#DC2626',
+    category: 'treasure',
+  },
+};
+
+export const SYMBOL_LIST: SymbolDef[] = [
+  SYMBOLS.lemon,
+  SYMBOLS.cherry,
+  SYMBOLS.clover,
+  SYMBOLS.bell,
+  SYMBOLS.diamond,
+  SYMBOLS.chest,
+  SYMBOLS.seven,
+];

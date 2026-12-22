@@ -1,0 +1,32 @@
+{
+  "appId": "com.thanhco40k.game",
+  "productName": "ThanhCo40K",
+  "directories": {
+    "output": "release"
+  },
+  "extraMetadata": {
+    "main": "electron/main.cjs"
+  },
+  "files": [
+    "dist/**/*",
+    "electron/**/*",
+    "package.json",
+    "!dist/**/*.map",
+    "!dist/assets/aistudio/image_*.png"
+  ],
+  "win": {
+    "target": [
+      {
+        "target": "portable",
+        "arch": ["x64"]
+      }
+    ],
+    "icon": "electron/icon.ico",
+    "artifactName": "ThanhCo40K-Portable.exe"
+  },
+  "nsis": {
+    "oneClick": true,
+    "perMachine": false,
+    "shortcutName": "THÁNH CƠ 40K"
+  }
+}
