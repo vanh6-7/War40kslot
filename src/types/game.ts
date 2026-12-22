@@ -444,12 +444,79 @@ export type SpinFxStage =
   | 'beast_skill_resolve'
   | 'pre_glow'
   | 'morphed'
+  | 'tyranids_clone_charge'
+  | 'tyranids_clone_resolve'
+  | 'orks_dakka'
+  | 'orks_misfire'
+  | 'chaos_fx'
   | 'scoring'
   | 'six_appear'
   | 'six_reverse'
   | 'six_coin'
   | 'six_damage'
   | 'settled';
+
+export interface TyranidsCloneLink {
+  fromRow: number;
+  fromCol: number;
+  toRow: number;
+  toCol: number;
+  symbolId: CoreSymbolId;
+  prevSymbolId: SymbolId;
+}
+
+export interface ActiveTyranidsCloneFx {
+  seq: number;
+  phase: 'charge' | 'resolve';
+  links: TyranidsCloneLink[];
+  targetSymbol: CoreSymbolId;
+}
+
+export interface OrksDakkaShot {
+  row: number;
+  col: number;
+  brokeLock: boolean;
+  addedStack: boolean;
+  isWaaagh: boolean;
+}
+
+export interface ActiveOrksFx {
+  seq: number;
+  kind: 'dakka' | 'misfire' | 'waaagh';
+  shots?: OrksDakkaShot[];
+  locksBroken?: number;
+  isWaaaghActive?: boolean;
+  waaaghDuration?: number;
+  freeSpins?: number;
+  hasDrySpinScrap?: boolean;
+}
+
+export type ChaosFxKind =
+  | 'tzeentch_rearrange'
+  | 'tzeentch_flux'
+  | 'nurgle_spread'
+  | 'nurgle_sevenfold'
+  | 'khorne_bloodlust'
+  | 'slaanesh_encore'
+  | 'slaanesh_perfection'
+  | 'chaos_undivided';
+
+export interface TzeentchFluxLink {
+  row: number;
+  col: number;
+  prevSymbolId: SymbolId;
+  newSymbolId: CoreSymbolId;
+}
+
+export interface ActiveChaosFx {
+  seq: number;
+  kind: ChaosFxKind;
+  phase?: 'charge' | 'resolve';
+  cells?: PatternCoord[];
+  fluxLinks?: TzeentchFluxLink[];
+  multiplier?: number;
+  count?: number;
+}
 
 export type BeastSkillKind =
   | 'fire_scorch'
@@ -536,6 +603,8 @@ export interface SpinResult {
   nextChaosState?: ChaosRunState;
   /** Blighted cells active on this spin */
   blightedCellsUsed?: BlightedCell[];
+  /** Newly seeded/spread Nurgle blighted cells on this spin */
+  nurgleSpreadCells?: PatternCoord[];
   /** Number of Nurgle blighted cells activated in winning patterns on this spin */
   nurgleBlightedActivatedCount?: number;
   /** Nurgle capstone 7-cell multiplier triggered on this spin */
@@ -553,12 +622,15 @@ export interface SpinResult {
   khorneSkullsGained?: number;
   /** Tzeentch Warp Flux upgraded cells on this spin */
   tzeentchWarpFluxCells?: PatternCoord[];
+  /** Detailed before/after symbol links for Tzeentch Warp Flux animation */
+  tzeentchWarpFluxLinks?: TzeentchFluxLink[];
   /** Tzeentch Warp Rearrange executed on this spin */
   tzeentchRearranged?: boolean;
   /** True when Mark of Chaos Undivided made center sixes act as wildcards */
   chaosUndividedWildcardActive?: boolean;
   /** Orks DAKKA & WAAAGH! spin feedback */
   orksDakkaCells?: DakkaCell[];
+  orksDakkaShots?: OrksDakkaShot[];
   orksDakkaShotsFired?: number;
   orksScrapCoins?: number;
   orksLocksBroken?: number;
@@ -568,6 +640,7 @@ export interface SpinResult {
   /** Tyranids Biomass & Swarm Cloning spin feedback */
   tyranidsBiomassGained?: number;
   tyranidsClonedCells?: PatternCoord[];
+  tyranidsCloneLinks?: TyranidsCloneLink[];
 }
 
 export interface ActiveTraitState {

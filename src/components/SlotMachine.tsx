@@ -16,6 +16,9 @@ import {
 } from '../engine/slotEngine';
 import {
   ActiveBeastSkillFx,
+  ActiveChaosFx,
+  ActiveOrksFx,
+  ActiveTyranidsCloneFx,
   BeastState,
   BossDef,
   ChaosRunState,
@@ -40,6 +43,9 @@ import {
   FxBurstLayer,
   FxFloatingText,
 } from './SpinFxCanvas';
+import { TyranidsCloneOverlay } from './TyranidsCloneOverlay';
+import { OrksFxOverlay } from './OrksFxOverlay';
+import { ChaosFxOverlay } from './ChaosFxOverlay';
 import {
   Zap,
   Lock,
@@ -129,6 +135,10 @@ interface SlotMachineProps {
   eatenCells?: PatternCoord[];
   beastFeedingFlightActive?: boolean;
   beastSkillFx?: ActiveBeastSkillFx | null;
+  tyranidsCloneFx?: ActiveTyranidsCloneFx | null;
+  orksFx?: ActiveOrksFx | null;
+  chaosFx?: ActiveChaosFx | null;
+  isTurboMode?: boolean;
   chaosState?: ChaosRunState;
   effectiveCost3Spins?: number;
   effectiveCost7Spins?: number;
@@ -868,6 +878,10 @@ interface SlotReelCellsProps {
   isDoomsdayActiveNow: boolean;
   isDoomsdayBadgeRevealed: boolean;
   beastSkillFx: ActiveBeastSkillFx | null;
+  tyranidsCloneFx: ActiveTyranidsCloneFx | null;
+  isTyranidsCloning: boolean;
+  tyranidsCloneMotherSet: Set<string>;
+  tyranidsCloneTargetSet: Set<string>;
   lockedSet: Set<string>;
   highlightedCells: Set<string>;
   scoringStepSeq: number;
@@ -904,6 +918,10 @@ const SlotReelCells: React.FC<SlotReelCellsProps> = React.memo(({
   isDoomsdayActiveNow,
   isDoomsdayBadgeRevealed,
   beastSkillFx,
+  tyranidsCloneFx,
+  isTyranidsCloning,
+  tyranidsCloneMotherSet,
+  tyranidsCloneTargetSet,
   lockedSet,
   highlightedCells,
   scoringStepSeq,
@@ -1003,6 +1021,22 @@ const SlotReelCells: React.FC<SlotReelCellsProps> = React.memo(({
           const dakkaStacks = !isLocked ? (orksDakkaMap.get(key) ?? 0) : 0;
           const isDakkaCell = dakkaStacks > 0;
           const isTyranidsCloned = !isLocked && tyranidsClonedSet.has(key);
+          const isCloneMother =
+            isTyranidsCloning &&
+            Boolean(tyranidsCloneFx) &&
+            tyranidsCloneMotherSet.has(key) &&
+            !isLocked &&
+            !isColSpinning;
+          const isCloneTarget =
+            isTyranidsCloning &&
+            Boolean(tyranidsCloneFx) &&
+            tyranidsCloneTargetSet.has(key) &&
+            !isLocked &&
+            !isColSpinning;
+          const isCloneTargetCharge =
+            isCloneTarget && tyranidsCloneFx?.phase === 'charge';
+          const isCloneTargetResolve =
+            isCloneTarget && tyranidsCloneFx?.phase === 'resolve';
           const highlightBorderClass = isSonicEncoreNow
             ? 'border-pink-400 bg-[#2C0B24] ring-2 ring-pink-300/95 shadow-[0_0_28px_rgba(236,72,153,0.9),inset_0_0_16px_rgba(244,114,182,0.35)]'
             : isBlazingSeven
@@ -1018,7 +1052,13 @@ const SlotReelCells: React.FC<SlotReelCellsProps> = React.memo(({
               className={`relative flex min-h-0 min-w-0 h-full w-full flex-col items-center justify-center overflow-hidden rounded-xl border-2 transition-[border-color,background-color] duration-150 ${
                 isLocked
                   ? 'border-rose-800/80 bg-[#1B0E13]'
-                  : isFireScorchCharge
+                  : isCloneTargetResolve
+                    ? 'border-lime-300 bg-[#320C3A] ring-2 ring-fuchsia-300 shadow-[0_0_32px_rgba(232,121,249,0.92),inset_0_0_20px_rgba(163,230,53,0.55)] z-20'
+                    : isCloneTargetCharge
+                      ? 'border-lime-300/85 bg-[#240B29] ring-2 ring-fuchsia-400/90 shadow-[0_0_24px_rgba(163,230,53,0.55),inset_0_0_22px_rgba(192,38,211,0.55)] z-20'
+                      : isCloneMother
+                        ? 'border-fuchsia-400 bg-[#2C0B32] ring-2 ring-lime-300/80 shadow-[0_0_24px_rgba(232,121,249,0.75)] z-20'
+                        : isFireScorchCharge
                     ? 'beast-skill-fire-charge border-orange-400 bg-gradient-to-t from-[#4D1008] via-[#2F0B0B] to-[#1A0708] ring-2 ring-amber-300/90 shadow-[0_0_28px_rgba(249,115,22,0.9),inset_0_0_24px_rgba(239,68,68,0.65)] z-20'
                     : isBeastSkillCell
                       ? 'ring-2 ring-white/75 z-20'
@@ -1296,11 +1336,17 @@ const SlotReelCells: React.FC<SlotReelCellsProps> = React.memo(({
                       : `${
                           isJustSettled
                             ? 'animate-reel-drop'
-                            : isMorphingCellNow
-                              ? 'animate-cell-morph'
-                              : shouldPlayWinPop && isScoringPhase
-                                ? winSymbolHopClass
-                                : 'transition-opacity duration-200'
+                            : isCloneTargetResolve
+                              ? 'animate-tyranids-mitosis'
+                              : isCloneTargetCharge
+                                ? 'animate-tyranids-cocoon'
+                                : isCloneMother
+                                  ? 'animate-tyranids-mother'
+                                  : isMorphingCellNow
+                                    ? 'animate-cell-morph'
+                                    : shouldPlayWinPop && isScoringPhase
+                                      ? winSymbolHopClass
+                                      : 'transition-opacity duration-200'
                         }`
                 }`}
               >
@@ -1783,6 +1829,10 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
   eatenCells = [],
   beastFeedingFlightActive = false,
   beastSkillFx = null,
+  tyranidsCloneFx = null,
+  orksFx = null,
+  chaosFx = null,
+  isTurboMode = false,
   chaosState,
   effectiveCost3Spins,
   effectiveCost7Spins,
@@ -1802,6 +1852,17 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
     (spinFxStage === 'beast_skill_charge' || spinFxStage === 'beast_skill_resolve');
   const isTransforming =
     !isSpinning && (spinFxStage === 'pre_glow' || spinFxStage === 'morphed');
+  const isTyranidsCloning =
+    !isSpinning &&
+    (spinFxStage === 'tyranids_clone_charge' ||
+      spinFxStage === 'tyranids_clone_resolve');
+  const isOrksSpinFx =
+    !isSpinning &&
+    (spinFxStage === 'orks_dakka' || spinFxStage === 'orks_misfire');
+  const isOrksOverlayActive =
+    Boolean(orksFx) &&
+    (orksFx?.kind === 'waaagh' || isOrksSpinFx);
+  const isChaosFxActive = !isSpinning && spinFxStage === 'chaos_fx' && Boolean(chaosFx);
   const isSixSequence =
     !isSpinning &&
     (spinFxStage === 'six_appear' ||
@@ -1817,6 +1878,11 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
       spinFxStage === 'beast_skill_resolve' ||
       spinFxStage === 'pre_glow' ||
       spinFxStage === 'morphed' ||
+      spinFxStage === 'tyranids_clone_charge' ||
+      spinFxStage === 'tyranids_clone_resolve' ||
+      spinFxStage === 'orks_dakka' ||
+      spinFxStage === 'orks_misfire' ||
+      spinFxStage === 'chaos_fx' ||
       spinFxStage === 'scoring' ||
       isSixSequence);
   const isSpinBusy = isSpinning || isWaitingScore;
@@ -2018,24 +2084,63 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
 
   const orksDakkaMap = useMemo(() => {
     const map = new Map<string, number>();
-    if (!isSpinning) {
+    const revealDakka =
+      spinFxStage === 'orks_dakka' ||
+      spinFxStage === 'orks_misfire' ||
+      spinFxStage === 'chaos_fx' ||
+      spinFxStage === 'scoring' ||
+      spinFxStage === 'settled' ||
+      isSixSequence;
+    if (!isSpinning && revealDakka) {
       const cells = lastResult?.orksDakkaCells ?? chaosState?.orksDakkaCells ?? [];
       for (const dc of cells) {
         map.set(coordKey(dc.row, dc.col), dc.stacks);
       }
+    } else if (!isSpinning && chaosState?.orksDakkaCells) {
+      for (const dc of chaosState.orksDakkaCells) {
+        map.set(coordKey(dc.row, dc.col), dc.stacks);
+      }
     }
     return map;
-  }, [isSpinning, lastResult?.orksDakkaCells, chaosState?.orksDakkaCells]);
+  }, [isSpinning, spinFxStage, isSixSequence, lastResult?.orksDakkaCells, chaosState?.orksDakkaCells]);
 
   const tyranidsClonedSet = useMemo(() => {
     const set = new Set<string>();
-    if (!isSpinning && lastResult?.tyranidsClonedCells) {
+    const revealStage =
+      spinFxStage === 'tyranids_clone_resolve' ||
+      spinFxStage === 'orks_dakka' ||
+      spinFxStage === 'orks_misfire' ||
+      spinFxStage === 'chaos_fx' ||
+      spinFxStage === 'scoring' ||
+      spinFxStage === 'settled' ||
+      isSixSequence;
+    if (!isSpinning && revealStage && lastResult?.tyranidsClonedCells) {
       for (const tc of lastResult.tyranidsClonedCells) {
         set.add(coordKey(tc.row, tc.col));
       }
     }
     return set;
-  }, [isSpinning, lastResult?.tyranidsClonedCells]);
+  }, [isSpinning, spinFxStage, isSixSequence, lastResult?.tyranidsClonedCells]);
+
+  const tyranidsCloneMotherSet = useMemo(() => {
+    const set = new Set<string>();
+    if (isTyranidsCloning && tyranidsCloneFx) {
+      for (const l of tyranidsCloneFx.links) {
+        set.add(coordKey(l.fromRow, l.fromCol));
+      }
+    }
+    return set;
+  }, [isTyranidsCloning, tyranidsCloneFx]);
+
+  const tyranidsCloneTargetSet = useMemo(() => {
+    const set = new Set<string>();
+    if (isTyranidsCloning && tyranidsCloneFx) {
+      for (const l of tyranidsCloneFx.links) {
+        set.add(coordKey(l.toRow, l.toCol));
+      }
+    }
+    return set;
+  }, [isTyranidsCloning, tyranidsCloneFx]);
 
   const activeEatenCells = useMemo(
     () =>
@@ -2321,6 +2426,55 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
         targetLedger: startingRoundCoinsRef.current,
         displayLabel: 'KỸ NĂNG CHIẾN HỒN',
         displaySubtext: beastSkillFx?.headline ?? 'Đang kích hoạt kỹ năng...',
+      };
+    }
+
+    if (isChaosFxActive && chaosFx) {
+      const labelMap: Record<ActiveChaosFx['kind'], string> = {
+        tzeentch_rearrange: 'HOÁN ĐỔI WARP',
+        tzeentch_flux: 'BIẾN ĐỘNG WARP',
+        nurgle_spread: 'BÀO TỬ LÂY LAN',
+        nurgle_sevenfold: 'THẤT TRÙNG DỊCH',
+        khorne_bloodlust: 'BÃO HUYẾT CHIẾN',
+        slaanesh_encore: 'DƯ ÂM SÓNG ÂM',
+        slaanesh_perfection: 'HOÀN MỸ',
+        chaos_undivided: 'ẤN VẠN NĂNG',
+      };
+      return {
+        targetLedger: startingRoundCoinsRef.current,
+        displayLabel: labelMap[chaosFx.kind],
+        displaySubtext: 'Đang kích hoạt sức mạnh Hỗn Mang...',
+      };
+    }
+
+    if (isOrksSpinFx && orksFx) {
+      if (orksFx.kind === 'misfire') {
+        return {
+          targetLedger: startingRoundCoinsRef.current,
+          displayLabel: 'KẸT NÒNG!',
+          displaySubtext: 'Súng nổ ngược (-25% · +3 WAAAGH!)',
+        };
+      }
+      return {
+        targetLedger: startingRoundCoinsRef.current,
+        displayLabel: orksFx.isWaaaghActive ? 'WAAAGH! ×2 DAKKA' : 'XẢ ĐẠN DAKKA',
+        displaySubtext: `${orksFx.shots?.length ?? 0} phát${
+          (orksFx.locksBroken ?? 0) > 0 ? ` · Phá ${orksFx.locksBroken} Khóa` : ''
+        }`,
+      };
+    }
+
+    if (isTyranidsCloning && tyranidsCloneFx) {
+      const targetName =
+        SYMBOLS[tyranidsCloneFx.targetSymbol]?.shortName ??
+        tyranidsCloneFx.targetSymbol;
+      return {
+        targetLedger: startingRoundCoinsRef.current,
+        displayLabel: 'NHÂN BẢN BẦY ĐÀN',
+        displaySubtext:
+          tyranidsCloneFx.phase === 'charge'
+            ? `Đang truyền gen sang ${tyranidsCloneFx.links.length} ô...`
+            : `${tyranidsCloneFx.links.length} ô → ${targetName}`,
       };
     }
 
@@ -4030,6 +4184,10 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
                   isDoomsdayActiveNow={isDoomsdayActiveNow}
                   isDoomsdayBadgeRevealed={isDoomsdayBadgeRevealed}
                   beastSkillFx={beastSkillFx}
+                  tyranidsCloneFx={tyranidsCloneFx}
+                  isTyranidsCloning={isTyranidsCloning}
+                  tyranidsCloneMotherSet={tyranidsCloneMotherSet}
+                  tyranidsCloneTargetSet={tyranidsCloneTargetSet}
                   lockedSet={lockedSet}
                   highlightedCells={highlightedCells}
                   scoringStepSeq={scoringStepSeq}
@@ -4265,6 +4423,27 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
                   </div>
                 )}
 
+                {/* Pre-Scoring Tyranids Swarm Cloning Organic Bio-Tendril Overlay */}
+                <TyranidsCloneOverlay
+                  fx={isTyranidsCloning ? tyranidsCloneFx : null}
+                  fastMode={fastMode}
+                  isTurboMode={isTurboMode}
+                />
+
+                {/* Pre-Scoring Orks DAKKA Barrage, Misfire Backfire & WAAAGH! Storm Overlay */}
+                <OrksFxOverlay
+                  fx={isOrksOverlayActive ? orksFx : null}
+                  fastMode={fastMode}
+                  isTurboMode={isTurboMode}
+                />
+
+                {/* Pre-Scoring Chaos Gods & Undivided Bespoke Effects Overlay */}
+                <ChaosFxOverlay
+                  fx={isChaosFxActive ? chaosFx : null}
+                  fastMode={fastMode}
+                  isTurboMode={isTurboMode}
+                />
+
                 {/* 60fps Canvas 2D Pixel Particles (Bespoke Deity Hearts/Leaves/Ingots + Scoring Coins) */}
                 <SpinFxCanvas burst={fxBurst} />
               </div>
@@ -4329,6 +4508,106 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
                   style={{ color: beastSkillFx.accentHex }}
                 >
                   KỸ NĂNG CHIẾN HỒN!
+                </span>
+              </div>
+            ) : isChaosFxActive && chaosFx ? (
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs animate-payout-punch">
+                <div className="flex items-center gap-2 min-w-0">
+                  <Sparkles className="h-4 w-4 shrink-0 text-amber-300" />
+                  <span className="font-display font-bold text-amber-200 shrink-0">
+                    {chaosFx.kind === 'khorne_bloodlust'
+                      ? 'Khorne · Bão Huyết Chiến'
+                      : chaosFx.kind === 'nurgle_sevenfold'
+                        ? 'Nurgle · Thất Trùng Dịch Hạch'
+                        : chaosFx.kind === 'nurgle_spread'
+                          ? 'Nurgle · Bào Tử Lây Lan'
+                          : chaosFx.kind === 'slaanesh_perfection'
+                            ? 'Slaanesh · Hoàn Mỹ'
+                            : chaosFx.kind === 'slaanesh_encore'
+                              ? 'Slaanesh · Dư Âm Sóng Âm'
+                              : chaosFx.kind === 'tzeentch_flux'
+                                ? 'Tzeentch · Biến Động Warp'
+                                : chaosFx.kind === 'tzeentch_rearrange'
+                                  ? 'Tzeentch · Hoán Đổi Warp'
+                                  : 'Chaos Undivided · Ấn Vạn Năng'}
+                  </span>
+                  <span className="text-stone-200 truncate">
+                    {chaosFx.kind === 'khorne_bloodlust'
+                      ? `8 Đầu Lâu bùng nổ · ×${(chaosFx.multiplier ?? 1.4).toFixed(2)} thưởng!`
+                      : chaosFx.kind === 'nurgle_sevenfold'
+                        ? `≥7 ô dịch kích hoạt · ×${(chaosFx.multiplier ?? 1.7).toFixed(2)} thưởng!`
+                        : chaosFx.kind === 'nurgle_spread'
+                          ? `Lây nhiễm ${chaosFx.cells?.length ?? 0} ô dịch hạch mới.`
+                          : chaosFx.kind === 'slaanesh_perfection'
+                            ? `Đỉnh cao Hưng Phấn · ×${(chaosFx.multiplier ?? 1.66).toFixed(2)} thưởng!`
+                            : chaosFx.kind === 'slaanesh_encore'
+                              ? `Vang vọng thêm ${chaosFx.count ?? 1} đội hình.`
+                              : chaosFx.kind === 'tzeentch_flux'
+                                ? `Nâng cấp +1 bậc cho ${chaosFx.fluxLinks?.length ?? 0} ô.`
+                                : chaosFx.kind === 'tzeentch_rearrange'
+                                  ? 'Ma trận tái sắp xếp tối ưu đội hình.'
+                                  : '3 Ấn 6-6-6 giữa hóa biểu tượng vạn năng!'}
+                  </span>
+                </div>
+                <span className="font-pixel text-[10px] text-amber-300 shrink-0">
+                  HỖN MANG!
+                </span>
+              </div>
+            ) : isOrksSpinFx && orksFx ? (
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs animate-payout-punch">
+                <div className="flex items-center gap-2 min-w-0">
+                  <Sparkles
+                    className={`h-4 w-4 shrink-0 ${
+                      orksFx.kind === 'misfire' ? 'text-orange-400' : 'text-yellow-300'
+                    }`}
+                  />
+                  <span
+                    className={`font-display font-bold shrink-0 ${
+                      orksFx.kind === 'misfire' ? 'text-orange-300' : 'text-lime-200'
+                    }`}
+                  >
+                    {orksFx.kind === 'misfire'
+                      ? 'Orks · KẸT NÒNG!'
+                      : orksFx.isWaaaghActive
+                        ? 'Orks · BÃO WAAAGH! ×2 DAKKA'
+                        : 'Orks · Xả Đạn DAKKA'}
+                  </span>
+                  <span className="text-stone-200 truncate">
+                    {orksFx.kind === 'misfire'
+                      ? 'Nòng súng bốc khói nổ ngược (-25% thưởng lượt này, đổi lại +3 WAAAGH!)...'
+                      : `Nã ${orksFx.shots?.length ?? 0} phát đạn khắp bảng${
+                          (orksFx.locksBroken ?? 0) > 0
+                            ? ` · bắn vỡ ${orksFx.locksBroken} Khóa Trùm!`
+                            : ' để găm dấu DAKK!'
+                        }`}
+                  </span>
+                </div>
+                <span
+                  className={`font-pixel text-[10px] shrink-0 ${
+                    orksFx.kind === 'misfire' ? 'text-orange-300' : 'text-yellow-300'
+                  }`}
+                >
+                  {orksFx.kind === 'misfire' ? 'KẸT NÒNG!' : 'DAKKA!'}
+                </span>
+              </div>
+            ) : isTyranidsCloning && tyranidsCloneFx ? (
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs animate-payout-punch">
+                <div className="flex items-center gap-2 min-w-0">
+                  <Sparkles className="h-4 w-4 shrink-0 text-lime-300" />
+                  <span className="font-display font-bold text-fuchsia-200 shrink-0">
+                    Tyranids · Nhân Bản Bầy Đàn
+                  </span>
+                  <span className="text-stone-200 truncate">
+                    {tyranidsCloneFx.phase === 'charge'
+                      ? `Tua sinh học đang dẫn truyền gen sang ${tyranidsCloneFx.links.length} ô yếu nhất...`
+                      : `Nở kén hoàn tất: ${tyranidsCloneFx.links.length} ô hóa ${
+                          SYMBOLS[tyranidsCloneFx.targetSymbol]?.shortName ??
+                          tyranidsCloneFx.targetSymbol
+                        } trước khi tính đội hình!`}
+                  </span>
+                </div>
+                <span className="font-pixel text-[10px] text-lime-300 shrink-0">
+                  {tyranidsCloneFx.phase === 'charge' ? 'DẪN TRUYỀN GEN...' : 'NỞ KÉN!'}
                 </span>
               </div>
             ) : isTransforming && lastResult ? (

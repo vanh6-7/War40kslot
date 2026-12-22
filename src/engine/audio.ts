@@ -1587,220 +1587,583 @@ class VaultAudioEngine {
     this.playTone(659.25, 0.14, 'triangle', 0.16, 0.055);
   }
 
+  private playTraitBrass(
+    freqs: number[],
+    delay: number,
+    duration: number,
+    volume: number = 0.12,
+    filterStart: number = 1400,
+    filterEnd: number = 620
+  ) {
+    freqs.forEach((f, idx) => {
+      this.playFilteredTone(f, duration, 'sawtooth', volume / Math.max(1, freqs.length * 0.65), delay, {
+        filterType: 'lowpass',
+        filterFreq: filterStart,
+        filterEndFreq: filterEnd,
+        filterQ: 1.4,
+        attackSec: Math.min(0.05, duration * 0.18),
+        sustainRatio: 0.62,
+      });
+      if (idx === 0) {
+        this.playFilteredTone(f * 1.006, duration * 0.96, 'sawtooth', volume * 0.42, delay, {
+          filterType: 'lowpass',
+          filterFreq: filterStart * 0.9,
+          filterEndFreq: filterEnd,
+          attackSec: 0.055,
+          sustainRatio: 0.6,
+        });
+      }
+    });
+  }
+
+  private playTraitBell(
+    root: number,
+    delay: number,
+    duration: number,
+    volume: number = 0.16,
+    metalRatio: number = 2.008
+  ) {
+    // Rich inharmonic bronze partial series (cathedral bell / plague bell / forge anvil)
+    this.playTone(root, duration, 'sine', volume, delay, undefined, 0.25);
+    this.playTone(root * metalRatio, duration * 0.72, 'sine', volume * 0.52, delay, undefined, 0.2);
+    this.playTone(root * 2.756, duration * 0.52, 'triangle', volume * 0.28, delay, undefined, 0.16);
+    this.playTone(root * 0.5, duration * 1.08, 'sine', volume * 0.4, delay, undefined, 0.35);
+    this.playNoiseBurst(0.025, volume * 0.45, delay, Math.min(4800, root * 6), 'bandpass', 0.006, 2.2);
+  }
+
+  private playTraitChoir(
+    freqs: number[],
+    delay: number,
+    duration: number,
+    volume: number = 0.11,
+    bright: boolean = false
+  ) {
+    const fFreq = bright ? 1650 : 780;
+    freqs.forEach((f) => {
+      this.playFilteredTone(f, duration, 'sawtooth', volume / Math.max(1, freqs.length * 0.75), delay, {
+        filterType: 'bandpass',
+        filterFreq: fFreq * 0.75,
+        filterMidFreq: fFreq * 1.25,
+        filterEndFreq: fFreq * 0.85,
+        filterQ: 2.2,
+        vibratoRate: 4.8,
+        vibratoDepth: f * 0.0045,
+        attackSec: Math.min(0.14, duration * 0.28),
+        sustainRatio: 0.65,
+      });
+    });
+  }
+
+  private playTraitDrum(delay: number, volume: number = 0.26, startHz: number = 128, endHz: number = 38) {
+    this.playTone(startHz, 0.28, 'sine', volume, delay, endHz, 0.22);
+    this.playNoiseBurst(0.09, volume * 0.38, delay, 340, 'lowpass', 0.006, 1.0);
+  }
+
   /**
-   * Distinct, unmistakable signature audio cue for each of the 19 Traits.
-   * Ducks BGM briefly so every instrument & rhythm stands out cleanly.
+   * Distinct, lore-accurate signature audio cue for ALL 27 Traits/Factions.
+   * Escalates dynamically for first activation, tier upgrades, and Capstone ★!
    */
-  public playTraitActivate(traitId: TraitId) {
-    this.duckBgm(1050);
+  public playTraitActivate(
+    traitId: TraitId,
+    escalation: 'activate' | 'upgrade' | 'capstone' = 'activate'
+  ) {
+    const isUpgrade = escalation === 'upgrade';
+    const isCapstone = escalation === 'capstone';
+    const duckMs = isCapstone ? 1950 : isUpgrade ? 1400 : 1120;
+    const gainBoost = isCapstone ? 1.18 : isUpgrade ? 1.08 : 1.0;
+    this.duckBgm(duckMs);
+
+    const v = (x: number) => Math.min(0.42, x * gainBoost);
 
     switch (traitId) {
       case 'orchard': {
-        this.playTone(220, 0.08, 'sine', 0.28, 0, 720, 0.2);
-        this.playTone(280, 0.08, 'sine', 0.28, 0.08, 860, 0.2);
-        this.playTone(340, 0.09, 'sine', 0.28, 0.16, 980, 0.2);
-        this.playNoiseBurst(0.14, 0.14, 0.05, 2400, 'highpass');
-        [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((n, i) => {
-          this.playTone(n, 0.28, 'triangle', 0.22, 0.22 + i * 0.055, undefined, 0.45);
+        // Astra Militarum: Trench whistle -> marching snare & war drum -> crisp lasgun volley -> Guard horn!
+        this.playFilteredTone(1960, 0.14, 'sine', v(0.12), 0, {
+          midFreq: 2140,
+          endFreq: 1880,
+          filterFreq: 2400,
+          vibratoRate: 28,
+          vibratoDepth: 34,
+          attackSec: 0.015,
         });
+        [0.06, 0.16, 0.26].forEach((t, i) => {
+          this.playTraitDrum(t, v(i === 2 ? 0.28 : 0.18), 118 - i * 8, 36);
+          this.playNoiseBurst(0.04, v(0.13), t + 0.04, 2400, 'bandpass', 0.006, 2.0);
+        });
+        // Lasgun salvo snaps
+        [0.14, 0.21, 0.30].forEach((t, i) => {
+          this.playTone(980 + i * 110, 0.055, 'sawtooth', v(0.09), t, 210, 0.18);
+        });
+        this.playTraitBrass([146.83, 220, 293.66], 0.34, 0.56, v(0.16), 1300, 580);
         break;
       }
+
       case 'gilded': {
-        [880, 1318.51, 1760, 2093].forEach((n, i) => {
-          this.playTone(n, 0.55, 'sine', 0.24, i * 0.065, undefined, 0.4);
-          this.playTone(n * 1.498, 0.42, 'triangle', 0.13, i * 0.065, undefined, 0.3);
+        // Adeptus Custodes: Auramite cathedral toll -> blinding solar choir -> Ten Thousand golden fanfare
+        this.playTraitDrum(0, v(0.28), 110, 34);
+        this.playTraitBell(440, 0.02, 0.95, v(0.17), 2.002);
+        this.playTraitChoir([293.66, 440, 587.33, 739.99], 0.08, 0.85, v(0.13), true);
+        [587.33, 880, 1174.66, 1760].forEach((n, i) => {
+          this.playTone(n, 0.62, 'triangle', v(0.12), 0.14 + i * 0.055, undefined, 0.45);
+          this.playTone(n * 1.004, 0.54, 'sine', v(0.09), 0.14 + i * 0.055, undefined, 0.48);
         });
-        this.playTone(2637, 0.45, 'sine', 0.15, 0.26);
+        this.playTraitBrass([293.66, 440, 587.33], 0.24, 0.68, v(0.15), 1850, 860);
         break;
       }
+
       case 'geometer': {
-        this.playTone(1320, 0.18, 'square', 0.16, 0, 330, 0.3);
-        this.playTone(330, 0.22, 'sawtooth', 0.18, 0.14, 1320, 0.4);
-        [440, 659.25, 987.77, 1318.51].forEach((n, i) => {
-          this.playTone(n, 0.22, 'square', 0.13, 0.28 + i * 0.05, undefined, 0.45);
+        // Triều Đại Necron: Ancient monolith wake-hum -> Gauss flayer zap -> cold robotic geometric triad
+        this.playFilteredTone(72, 0.58, 'sawtooth', v(0.18), 0, {
+          midFreq: 96,
+          endFreq: 58,
+          filterType: 'lowpass',
+          filterFreq: 380,
+          filterMidFreq: 1450,
+          filterEndFreq: 260,
+          filterQ: 5.0,
+        });
+        // Iconic emerald Gauss flayer arc sweeps
+        [0.05, 0.16, 0.27].forEach((t, i) => {
+          this.playTone(1680 - i * 180, 0.12, 'square', v(0.085), t, 240, 0.25);
+          this.playNoiseBurst(0.045, v(0.09), t, 3600 - i * 400, 'bandpass', 0.006, 4.0);
+        });
+        [293.66, 440, 622.25, 880].forEach((n, i) => {
+          this.playFilteredTone(n, 0.34, 'square', v(0.075), 0.30 + i * 0.06, {
+            filterType: 'bandpass',
+            filterFreq: n * 2.2,
+            filterQ: 4.5,
+            attackSec: 0.012,
+          });
         });
         break;
       }
+
       case 'fortune': {
-        [0, 0.045, 0.09, 0.135].forEach((t, idx) => {
-          this.playNoiseBurst(0.03, 0.2, t, 1800 + idx * 300, 'bandpass');
-          this.playTone(540 + idx * 90, 0.035, 'square', 0.12, t);
+        // Tiên Tri Aeldari: Haunting wraithbone harp cascade -> ethereal singing bowl -> Webway whisper
+        this.playNoiseBurst(0.28, v(0.11), 0, 2800, 'bandpass', 0.08, 2.2);
+        [523.25, 622.25, 783.99, 987.77, 1174.66, 1567.98].forEach((n, i) => {
+          this.playFilteredTone(n, 0.65, 'sine', v(0.12), 0.04 + i * 0.055, {
+            filterType: 'lowpass',
+            filterFreq: 2800,
+            vibratoRate: 6.2,
+            vibratoDepth: n * 0.006,
+            attackSec: 0.018,
+          });
+          this.playTone(n * 2, 0.42, 'sine', v(0.055), 0.06 + i * 0.055, undefined, 0.32);
         });
-        [587.33, 739.99, 880, 1174.66, 1479.98, 1760].forEach((n, i) => {
-          this.playTone(n, 0.34, 'sine', 0.22, 0.18 + i * 0.045, undefined, 0.5);
-        });
+        // Mystic Farseer singing bowl swell
+        this.playTone(392, 0.85, 'sine', v(0.13), 0.24, 395, 0.65);
+        this.playTone(587.33, 0.78, 'sine', v(0.09), 0.28, 591, 0.6);
         break;
       }
+
       case 'clockwork': {
-        [0, 0.07, 0.13, 0.18, 0.225].forEach((t, i) => {
-          this.playNoiseBurst(0.028, 0.22, t, 2600, 'highpass');
-          this.playTone(340 + i * 75, 0.045, 'square', 0.18, t, 210);
+        // Adeptus Mechanicus: Pneumatic steam hiss -> iron cog ratchets -> Binharic cant -> Forge hammer!
+        this.playNoiseBurst(0.22, v(0.16), 0, 3200, 'highpass', 0.02, 1.4);
+        [0.02, 0.09, 0.15, 0.20, 0.25].forEach((t, i) => {
+          this.playNoiseBurst(0.025, v(0.18), t, 2400 + i * 240, 'bandpass', 0.005, 3.0);
+          this.playTone(310 + i * 85, 0.04, 'square', v(0.1), t, 180, 0.2);
         });
-        this.playTone(587.33, 0.32, 'triangle', 0.25, 0.28, 880, 0.5);
-        this.playTone(1174.66, 0.42, 'sine', 0.22, 0.34, undefined, 0.5);
+        // Binharic telemetry chirps
+        [0.27, 0.31, 0.35].forEach((t, i) => {
+          this.playTone(i % 2 === 0 ? 1180 : 1560, 0.032, 'square', v(0.07), t);
+        });
+        // Mighty Mars Forge anvil strike
+        this.playTraitBell(392, 0.36, 0.78, v(0.18), 2.756);
+        this.playTraitBrass([130.81, 196], 0.38, 0.48, v(0.12), 950, 420);
         break;
       }
+
       case 'tycoon': {
-        this.playNoiseBurst(0.09, 0.24, 0, 1200, 'bandpass');
-        this.playTone(185, 0.11, 'square', 0.22, 0, 110);
-        [1318.51, 1760, 2093, 2637.02].forEach((n, i) => {
-          this.playTone(n, 0.35, 'sine', 0.22, 0.11 + i * 0.055, undefined, 0.45);
-          this.playTone(n * 0.5, 0.26, 'triangle', 0.12, 0.11 + i * 0.055);
+        // Thương Đoàn Rogue: Heavy vault latch -> Warrant wax stamp -> cascading Imperial Throne coins!
+        this.playTraitDrum(0, v(0.24), 145, 52);
+        this.playNoiseBurst(0.08, v(0.18), 0.02, 1500, 'bandpass', 0.006, 2.5);
+        this.playTone(210, 0.08, 'square', v(0.11), 0.05, 110, 0.2);
+        // Vault lock double click
+        this.playTone(880, 0.045, 'triangle', v(0.12), 0.11, 660);
+        // Sparkling cascading Throne coins
+        [1318.51, 1567.98, 1760, 2093, 2349.32, 2637.02].forEach((n, i) => {
+          this.playTone(n, 0.34, 'sine', v(0.13), 0.15 + i * 0.048, undefined, 0.38);
+          this.playTone(n * 0.5, 0.22, 'triangle', v(0.07), 0.15 + i * 0.048, undefined, 0.3);
         });
+        this.playTraitBrass([261.63, 329.63, 392], 0.3, 0.5, v(0.11), 1600, 900);
         break;
       }
+
       case 'cursed': {
-        this.playTone(82, 0.16, 'sine', 0.34, 0, 48);
-        this.playTone(95, 0.22, 'sine', 0.36, 0.16, 44);
-        this.playTone(110, 0.48, 'sawtooth', 0.2, 0.18, 92, 0.5);
-        this.playTone(233.08, 0.42, 'sawtooth', 0.16, 0.22, 220, 0.5);
-        this.playTone(329.63, 0.45, 'triangle', 0.18, 0.26);
+        // Huyết Thệ Cuồng Chiến (Khorne — Sacred 8): Chainsword rev -> brutal 8-beat stomp -> Blood Horn!
+        // Revving chainsword snarl
+        this.playFilteredTone(64, 0.34, 'sawtooth', v(0.2), 0, {
+          midFreq: 196,
+          midTimeRatio: 0.52,
+          endFreq: 112,
+          filterType: 'bandpass',
+          filterFreq: 420,
+          filterMidFreq: 1480,
+          filterEndFreq: 680,
+          filterQ: 2.0,
+          vibratoRate: 36,
+          vibratoDepth: 14,
+        });
+        // Heavy brutal metallic cleave
+        this.playNoiseBurst(0.14, v(0.22), 0.18, 1800, 'bandpass', 0.008, 1.5);
+        // Sacred 8 rapid blood-drum beats
+        for (let b = 0; b < 4; b++) {
+          this.playTraitDrum(0.04 + b * 0.095, v(0.22 + b * 0.03), 108 - b * 6, 32);
+        }
+        // Dark tritone warhorn of Khorne
+        this.playTraitBrass([73.42, 103.83, 146.83], 0.26, 0.72, v(0.22), 1650, 520);
+        this.playTraitBell(146.83, 0.36, 0.55, v(0.11), 1.414);
         break;
       }
+
       case 'hex666': {
-        this.playNoiseBurst(0.25, 0.18, 0, 400, 'lowpass');
-        this.playTone(92.5, 0.52, 'sawtooth', 0.24, 0, 73.42, 0.55);
-        this.playTone(185, 0.48, 'sawtooth', 0.2, 0.08, undefined, 0.5);
-        this.playTone(261.63, 0.5, 'square', 0.15, 0.14);
-        this.playTone(554.37, 0.48, 'sine', 0.2, 0.18);
+        // Hỗn Mang 666: Reality-tearing sub drop -> eerie tritone Warp bell -> crackling lightning
+        this.playTone(132, 0.52, 'sawtooth', v(0.2), 0, 38, 0.45);
+        this.playNoiseBurst(0.32, v(0.18), 0, 620, 'bandpass', 0.03, 1.6);
+        // Dissonant Warp lightning cracks
+        [0.08, 0.18, 0.29].forEach((t, i) => {
+          this.playNoiseBurst(0.055, v(0.16), t, 3200 - i * 450, 'highpass', 0.005, 1.2);
+          this.playTone(580 + i * 190, 0.07, 'sawtooth', v(0.09), t, 140);
+        });
+        // Infernal tritone cathedral toll
+        this.playTraitBell(185, 0.18, 0.85, v(0.16), 1.414);
+        this.playTraitBell(261.63, 0.26, 0.75, v(0.12), 1.498);
         break;
       }
+
       case 'scholar': {
-        this.playNoiseBurst(0.16, 0.18, 0, 3200, 'bandpass');
+        // Thư Viện Astartes: Heavy Codex slam -> crackling psychic arc -> resonant Librarium chord
+        this.playTraitDrum(0, v(0.2), 140, 56);
+        this.playNoiseBurst(0.16, v(0.15), 0.02, 2600, 'bandpass', 0.01, 1.8);
+        // Rising psychic lightning hum
+        this.playFilteredTone(220, 0.56, 'sawtooth', v(0.1), 0.08, {
+          midFreq: 440,
+          endFreq: 659.25,
+          filterType: 'bandpass',
+          filterFreq: 880,
+          filterEndFreq: 2600,
+          filterQ: 4.5,
+        });
         [392, 493.88, 587.33, 739.99, 987.77].forEach((n, i) => {
-          this.playTone(n, 0.42, 'triangle', 0.21, 0.08 + i * 0.06, undefined, 0.5);
-          this.playTone(n * 0.5, 0.36, 'sine', 0.12, 0.08 + i * 0.06);
+          this.playTone(n, 0.52, 'triangle', v(0.13), 0.12 + i * 0.058, undefined, 0.5);
+          this.playTone(n * 0.5, 0.44, 'sine', v(0.075), 0.12 + i * 0.058);
         });
         break;
       }
+
       case 'alchemist': {
-        [0, 0.075, 0.15, 0.22].forEach((t, i) => {
-          this.playTone(220 + i * 90, 0.09, 'sine', 0.26, t, 520 + i * 160, 0.25);
+        // Biologis Magos: Cryo-glass release -> bubbling bio-vat pops -> crystalline helix shimmer
+        this.playNoiseBurst(0.18, v(0.14), 0, 4200, 'highpass', 0.02, 1.5);
+        [0.05, 0.12, 0.18, 0.24, 0.30].forEach((t, i) => {
+          this.playFilteredTone(210 + i * 95, 0.095, 'sine', v(0.16), t, {
+            endFreq: 540 + i * 165,
+            filterFreq: 1600,
+            attackSec: 0.01,
+          });
         });
-        this.playTone(987.77, 0.42, 'triangle', 0.22, 0.28, undefined, 0.5);
-        this.playTone(1479.98, 0.45, 'sine', 0.2, 0.34, undefined, 0.5);
+        this.playTraitChoir([392, 493.88, 659.25], 0.26, 0.62, v(0.1), true);
+        this.playTone(1318.51, 0.5, 'sine', v(0.12), 0.32, undefined, 0.52);
+        this.playTone(1975.53, 0.42, 'sine', v(0.08), 0.37, undefined, 0.48);
         break;
       }
+
       case 'ambush': {
-        this.playNoiseBurst(0.2, 0.26, 0, 4200, 'highpass');
-        this.playTone(1600, 0.22, 'sawtooth', 0.18, 0.02, 420, 0.25);
-        this.playTone(1864.66, 0.32, 'triangle', 0.22, 0.09, 1760, 0.4);
-        this.playTone(98, 0.26, 'triangle', 0.32, 0.16, 42);
+        // Raven Guard: Razor lightning-claw unsheathe -> shadow whoosh -> suppressed double-tap -> lethal drop
+        this.playNoiseBurst(0.12, v(0.22), 0, 5200, 'highpass', 0.008, 2.2);
+        this.playFilteredTone(2200, 0.18, 'sawtooth', v(0.11), 0.01, {
+          endFreq: 540,
+          filterType: 'bandpass',
+          filterFreq: 3400,
+          filterEndFreq: 900,
+          filterQ: 3.0,
+        });
+        // Twin stealth suppressor thwips
+        this.playNoiseBurst(0.045, v(0.2), 0.14, 900, 'bandpass', 0.005, 1.5);
+        this.playTone(220, 0.06, 'triangle', v(0.16), 0.14, 64);
+        this.playNoiseBurst(0.045, v(0.2), 0.22, 1100, 'bandpass', 0.005, 1.5);
+        this.playTone(240, 0.06, 'triangle', v(0.16), 0.22, 68);
+        // Dark raven dive impact
+        this.playTraitDrum(0.30, v(0.3), 124, 34);
+        this.playTone(1864.66, 0.28, 'triangle', v(0.08), 0.32, 1760, 0.4);
         break;
       }
+
       case 'harmony': {
-        [261.63, 329.63, 392, 493.88, 587.33, 783.99].forEach((n, i) => {
-          this.playTone(n, 0.72, 'sine', 0.16, i * 0.035, undefined, 0.55);
-          this.playTone(n * 1.005, 0.65, 'triangle', 0.1, i * 0.035, undefined, 0.55);
+        // Ultramarines: Disciplined Macragge drum roll -> heroic Roman brass fanfare!
+        [0, 0.075, 0.15, 0.22].forEach((t, i) => {
+          this.playTraitDrum(t, v(i === 3 ? 0.28 : 0.16), 116 + i * 6, 40);
         });
+        this.playTraitBrass([261.63, 329.63, 392], 0.24, 0.42, v(0.16), 1600, 920);
+        this.playTraitBrass([329.63, 392, 523.25], 0.38, 0.62, v(0.18), 1950, 1020);
+        this.playTraitChoir([261.63, 392, 523.25], 0.28, 0.72, v(0.11), true);
         break;
       }
+
       case 'tribute': {
-        this.playTone(145, 0.12, 'triangle', 0.26, 0, 230);
-        [523.25, 659.25, 783.99, 1046.5].forEach((n, i) => {
-          this.playTone(n, 0.36, 'triangle', 0.24, 0.09 + i * 0.07, undefined, 0.5);
-          this.playTone(n * 0.5, 0.32, 'sine', 0.14, 0.09 + i * 0.07);
+        // Thuế Thập Phân: Massive Administratum iron stamp -> golden tithe vault bell -> cascading chord
+        this.playTraitDrum(0, v(0.26), 132, 42);
+        this.playTraitBell(523.25, 0.06, 0.82, v(0.17), 2.0);
+        [523.25, 659.25, 783.99, 1046.5, 1318.51].forEach((n, i) => {
+          this.playTone(n, 0.42, 'triangle', v(0.14), 0.12 + i * 0.062, undefined, 0.48);
+          this.playTone(n * 0.5, 0.36, 'sine', v(0.08), 0.12 + i * 0.062);
         });
         break;
       }
+
       case 'contraband': {
-        this.playNoiseBurst(0.32, 0.34, 0, 320, 'lowpass');
-        this.playTone(115, 0.32, 'sawtooth', 0.3, 0, 34, 0.3);
-        this.playTone(392, 0.26, 'square', 0.16, 0.16, undefined, 0.45);
-        this.playTone(587.33, 0.36, 'sawtooth', 0.18, 0.24, undefined, 0.5);
+        // Tòa Dị Giáo Đen (Inquisition): Iron vault slam -> ominous seal thud -> clandestine minor brass
+        this.playNoiseBurst(0.28, v(0.24), 0, 380, 'lowpass', 0.01, 1.2);
+        this.playTraitDrum(0.02, v(0.3), 102, 30);
+        this.playTraitBell(246.94, 0.12, 0.7, v(0.12), 2.76);
+        this.playTraitBrass([110, 155.56, 164.81, 220], 0.18, 0.62, v(0.16), 980, 420);
+        this.playTone(587.33, 0.36, 'triangle', v(0.1), 0.32, undefined, 0.45);
         break;
       }
+
       case 'blessed': {
-        [659.25, 783.99, 987.77, 1318.51, 1567.98, 1975.53].forEach((n, i) => {
-          this.playTone(n, 0.45, 'sine', 0.21, i * 0.055, undefined, 0.5);
-          this.playTone(n * 0.5, 0.4, 'triangle', 0.11, i * 0.055, undefined, 0.45);
+        // Adepta Sororitas: Brazier flame whoosh -> soaring angelic soprano hymn -> cathedral organ bloom
+        this.playNoiseBurst(0.24, v(0.13), 0, 1400, 'bandpass', 0.05, 1.2);
+        this.playTraitChoir([392, 493.88, 587.33, 783.99, 987.77], 0.06, 0.92, v(0.16), true);
+        [659.25, 783.99, 987.77, 1318.51, 1567.98].forEach((n, i) => {
+          this.playTone(n, 0.58, 'sine', v(0.12), 0.12 + i * 0.06, undefined, 0.5);
+          this.playTone(n * 0.5, 0.48, 'triangle', v(0.08), 0.12 + i * 0.06);
         });
+        this.playTraitBell(783.99, 0.24, 0.72, v(0.11), 2.0);
         break;
       }
-      case 'exorcist': {
-        this.playTone(523.25, 0.65, 'sine', 0.24, 0, undefined, 0.45);
-        this.playTone(1046.5, 0.65, 'sine', 0.22, 0.05, undefined, 0.45);
-        this.playTone(1567.98, 0.6, 'triangle', 0.16, 0.1, undefined, 0.45);
-        this.playTone(2093, 0.65, 'sine', 0.18, 0.16, undefined, 0.5);
-        break;
-      }
-      case 'archfiend': {
-        this.playNoiseBurst(0.22, 0.24, 0, 480, 'lowpass');
-        this.playTone(73.42, 0.58, 'sawtooth', 0.28, 0, 58, 0.55);
-        [220, 329.63, 440, 659.25].forEach((n, i) => {
-          this.playTone(n, 0.48, 'sawtooth', 0.17, 0.1 + i * 0.06, undefined, 0.55);
-        });
-        break;
-      }
-      case 'sovereign': {
-        this.playNoiseBurst(0.14, 0.2, 0, 1200, 'bandpass');
-        [392, 523.25, 659.25, 783.99, 1046.5, 1567.98].forEach((n, i) => {
-          this.playTone(n, 0.52, 'sawtooth', 0.18, i * 0.075, undefined, 0.55);
-          this.playTone(n * 0.5, 0.52, 'triangle', 0.2, i * 0.075, undefined, 0.55);
-        });
-        break;
-      }
+
       case 'doomsday_dice': {
-        [0, 0.05, 0.1].forEach((t, i) => {
-          this.playNoiseBurst(0.035, 0.18, t, 1800 + i * 400, 'bandpass');
-          this.playTone(392 + i * 110, 0.07, 'triangle', 0.16, t);
+        // Xúc Xắc Biến Ảo (Tzeentch — Sacred 9): Dice clack -> iridescent reverse-warp cascade -> alien chime
+        [0, 0.045, 0.09, 0.135].forEach((t, i) => {
+          this.playNoiseBurst(0.03, v(0.18), t, 2200 + i * 420, 'bandpass', 0.005, 2.8);
+          this.playTone(420 + (i % 2) * 280 + i * 60, 0.055, 'triangle', v(0.11), t);
         });
-        [523.25, 659.25, 987.77].forEach((n, i) => {
-          this.playTone(n, 0.34, 'sine', 0.18, 0.14 + i * 0.055, undefined, 0.45);
+        // Reversed-feeling warped sweep
+        this.playFilteredTone(260, 0.46, 'sawtooth', v(0.12), 0.14, {
+          midFreq: 840,
+          midTimeRatio: 0.75,
+          endFreq: 1320,
+          filterType: 'bandpass',
+          filterFreq: 620,
+          filterEndFreq: 3200,
+          filterQ: 4.5,
+          attackSec: 0.16,
+        });
+        [523.25, 659.25, 783.99, 987.77, 1244.51].forEach((n, i) => {
+          this.playTone(n, 0.36, 'sine', v(0.12), 0.18 + i * 0.05, n * 1.04, 0.46);
         });
         break;
       }
+
       case 'aegis': {
-        this.playNoiseBurst(0.1, 0.16, 0, 2200, 'bandpass');
-        [523.25, 659.25, 783.99, 1046.5].forEach((n, i) => {
-          this.playTone(n, 0.38, 'triangle', 0.2, i * 0.055, undefined, 0.45);
-          this.playTone(n * 1.5, 0.28, 'sine', 0.1, 0.02 + i * 0.055, undefined, 0.45);
+        // Imperial Fists: Heavy bastion gate slam -> hexagonal energy barrier lock-on -> resolute anvil!
+        this.playTraitDrum(0, v(0.32), 118, 32);
+        this.playTraitBell(261.63, 0.02, 0.72, v(0.16), 2.756);
+        // Hex shield charging lock buzz
+        this.playFilteredTone(180, 0.32, 'sawtooth', v(0.11), 0.08, {
+          endFreq: 540,
+          filterType: 'bandpass',
+          filterFreq: 640,
+          filterEndFreq: 2100,
+          filterQ: 3.5,
         });
+        this.playTraitBrass([196, 261.63, 392], 0.18, 0.56, v(0.16), 1450, 720);
+        this.playTone(783.99, 0.42, 'triangle', v(0.12), 0.28, undefined, 0.48);
         break;
       }
+
       case 'bloodfury': {
-        this.playNoiseBurst(0.18, 0.24, 0, 520, 'lowpass');
-        this.playTone(98, 0.42, 'sawtooth', 0.24, 0, 72, 0.5);
-        [246.94, 311.13, 392, 493.88].forEach((n, i) => {
-          this.playTone(n, 0.36, 'sawtooth', 0.16, 0.06 + i * 0.05, undefined, 0.5);
-        });
+        // Blood Angels: Heavy double heartbeat THUMP-THUMP -> jump-pack roar -> tragic soaring cry!
+        this.playTraitDrum(0, v(0.34), 92, 34);
+        this.playTraitDrum(0.18, v(0.28), 86, 32);
+        // Jump pack ignition rush
+        this.playNoiseBurst(0.32, v(0.16), 0.22, 920, 'bandpass', 0.06, 1.0);
+        // Tragic Sanguinary minor choir/brass cry
+        this.playTraitChoir([293.66, 349.23, 440, 587.33], 0.24, 0.74, v(0.14), false);
+        this.playTraitBrass([146.83, 220, 293.66, 349.23], 0.28, 0.62, v(0.16), 1600, 620);
         break;
       }
+
       case 'four_horsemen': {
-        // Galloping hoofbeats + apocalyptic war-horn fifths
-        [0, 0.065, 0.115, 0.21, 0.275].forEach((t, i) => {
-          this.playNoiseBurst(0.04, 0.22, t, 680 + (i % 2) * 260, 'bandpass');
+        // White Scars: Galloping hooves -> blistering jetbike whip-crack -> steppe storm war-horn!
+        [0, 0.06, 0.105, 0.20, 0.26, 0.305].forEach((t, i) => {
+          this.playNoiseBurst(0.036, v(0.2), t, 760 + (i % 2) * 320, 'bandpass', 0.005, 1.6);
         });
-        [146.83, 220, 293.66, 349.23, 440].forEach((n, i) => {
-          this.playTone(n, 0.42, 'sawtooth', 0.15, 0.08 + i * 0.055, undefined, 0.5);
+        // Jetbike lightning scream across stereo space
+        this.playFilteredTone(320, 0.38, 'sawtooth', v(0.12), 0.05, {
+          midFreq: 1480,
+          midTimeRatio: 0.48,
+          endFreq: 260,
+          filterType: 'bandpass',
+          filterFreq: 800,
+          filterMidFreq: 3200,
+          filterEndFreq: 600,
+          filterQ: 2.5,
         });
+        this.playTraitBrass([146.83, 220, 293.66, 440], 0.2, 0.6, v(0.17), 1850, 760);
         break;
       }
+
       case 'beast_tamer': {
-        // Playful primal chirp + ascending wild spirit chord
-        this.playTone(392, 0.14, 'triangle', 0.2, 0, 587.33);
-        [440, 554.37, 659.25, 880, 1108.73].forEach((n, i) => {
-          this.playTone(n, 0.34, 'triangle', 0.17, 0.06 + i * 0.05, undefined, 0.45);
+        // Lò Rèn Salamanders: Promethium furnace WHOOSH -> colossal dragon-anvil strike -> warm ember chord
+        this.playNoiseBurst(0.38, v(0.2), 0, 580, 'lowpass', 0.06, 1.0);
+        this.playFilteredTone(110, 0.38, 'sawtooth', v(0.18), 0.04, {
+          midFreq: 210,
+          endFreq: 95,
+          filterFreq: 520,
+          filterMidFreq: 1200,
+          filterEndFreq: 360,
         });
+        // Double molten hammer on Nocturne anvil
+        this.playTraitBell(440, 0.14, 0.68, v(0.18), 2.756);
+        this.playTraitBell(587.33, 0.30, 0.72, v(0.16), 2.756);
+        this.playTraitBrass([196, 293.66, 392], 0.34, 0.52, v(0.12), 1200, 620);
         break;
       }
+
+      case 'exorcist': {
+        // Grey Knights: Blinding silver purification bell -> pure heroic unison choir -> demon-banishing beam!
+        this.playNoiseBurst(0.24, v(0.16), 0, 3400, 'highpass', 0.02, 1.5);
+        this.playTraitBell(523.25, 0.02, 1.05, v(0.2), 2.001);
+        this.playTraitBell(1046.5, 0.08, 0.92, v(0.14), 2.0);
+        this.playTraitChoir([523.25, 659.25, 783.99, 1046.5], 0.1, 0.88, v(0.16), true);
+        this.playTraitBrass([261.63, 392, 523.25], 0.2, 0.68, v(0.15), 2100, 960);
+        break;
+      }
+
+      case 'archfiend': {
+        // Hắc Quân Đoàn: Catastrophic Titan Horn BRAAAM -> shattering brass -> dark echoing War-Choir
+        this.playTraitDrum(0, v(0.36), 96, 26);
+        this.playNoiseBurst(0.32, v(0.22), 0, 440, 'lowpass', 0.02, 1.2);
+        this.playTraitBrass([55, 82.41, 110, 155.56], 0.04, 0.92, v(0.24), 1400, 420);
+        this.playTraitChoir([110, 155.56, 220], 0.14, 0.82, v(0.14), false);
+        this.playTraitBell(110, 0.26, 0.9, v(0.15), 1.414);
+        break;
+      }
+
+      case 'sovereign': {
+        // Ngai Vàng Terra: Astronomican organ & golden bell -> monumental Imperial Crown fanfare!
+        this.playTraitDrum(0, v(0.34), 108, 30);
+        this.playTraitBell(293.66, 0.02, 1.15, v(0.18), 2.0);
+        this.playTraitChoir([293.66, 369.99, 440, 587.33], 0.06, 1.05, v(0.16), true);
+        this.playTraitBrass([146.83, 220, 293.66, 369.99], 0.14, 0.56, v(0.18), 1900, 920);
+        this.playTraitBrass([220, 293.66, 440, 587.33], 0.36, 0.78, v(0.2), 2200, 1050);
+        this.playTone(1174.66, 0.7, 'sine', v(0.12), 0.44, undefined, 0.5);
+        break;
+      }
+
       case 'nurgle': {
-        // Deep bronze plague bell toll + bubbling toxic spore bass
-        this.playNoiseBurst(0.24, 0.2, 0, 380, 'lowpass');
-        this.playTone(82.41, 0.55, 'sawtooth', 0.22, 0, 65.41, 0.45);
-        [164.81, 196, 233.08, 329.63].forEach((n, i) => {
-          this.playTone(n, 0.42, 'triangle', 0.16, 0.05 + i * 0.07, n * 0.96, 0.45);
+        // Vệ Binh Tử Thần (Nurgle — Sacred 7): Double rusted bronze plague bell + toxic bubbling + fly drone
+        this.playTraitBell(110, 0, 1.05, v(0.2), 1.94);
+        this.playTraitBell(103.83, 0.28, 0.98, v(0.16), 1.92);
+        // Viscous bubbling cauldron pops
+        [0.08, 0.19, 0.31, 0.42].forEach((t, i) => {
+          this.playFilteredTone(95 + i * 24, 0.11, 'sine', v(0.14), t, {
+            endFreq: 210 + i * 40,
+            filterFreq: 680,
+            filterQ: 3.5,
+          });
+        });
+        // Deep droning plague-swarm hum
+        this.playFilteredTone(73.42, 0.72, 'sawtooth', v(0.13), 0.06, {
+          endFreq: 65.41,
+          filterType: 'lowpass',
+          filterFreq: 320,
+          vibratoRate: 18,
+          vibratoDepth: 6,
         });
         break;
       }
+
       case 'slaanesh': {
-        // Shimmering ecstatic sonic synth cascade + high gilded resonance
-        [329.63, 415.3, 493.88, 659.25, 830.61, 987.77].forEach((n, i) => {
-          this.playTone(n, 0.28, 'sawtooth', 0.13, i * 0.042, n * 1.03, 0.42);
+        // Con Của Hoàng Đế (Slaanesh — Sacred 6): Whip-crack -> ecstatic sonic scream -> gilded choir!
+        this.playNoiseBurst(0.055, v(0.24), 0, 3800, 'highpass', 0.004, 1.8);
+        this.playFilteredTone(260, 0.32, 'sawtooth', v(0.14), 0.02, {
+          midFreq: 980,
+          endFreq: 1480,
+          filterType: 'bandpass',
+          filterFreq: 900,
+          filterEndFreq: 3800,
+          filterQ: 3.8,
         });
-        this.playTone(1318.5, 0.36, 'sine', 0.14, 0.24, 1480, 0.5);
+        // Lush ecstatic detuned synth harmonic cascade
+        [329.63, 415.3, 493.88, 659.25, 830.61, 987.77, 1318.5].forEach((n, i) => {
+          this.playTone(n, 0.42, 'sawtooth', v(0.075), 0.08 + i * 0.04, n * 1.02, 0.48);
+          this.playTone(n * 1.008, 0.42, 'sine', v(0.085), 0.09 + i * 0.04, undefined, 0.5);
+        });
         break;
       }
+
+      case 'orks': {
+        // Orks Da Xanh: Scrap engine rev -> punchy DAKKA-DAKKA-DAKKA -> bellowing WAAAGH! horn!!
+        this.playFilteredTone(58, 0.24, 'sawtooth', v(0.18), 0, {
+          midFreq: 145,
+          endFreq: 88,
+          filterFreq: 420,
+          filterMidFreq: 1100,
+          filterEndFreq: 480,
+          vibratoRate: 30,
+          vibratoDepth: 11,
+        });
+        // Staccato Dakka gunfire burst (5 punchy shots!)
+        [0.05, 0.125, 0.195, 0.265, 0.33].forEach((t, i) => {
+          this.playNoiseBurst(0.048, v(0.24), t, 980 + (i % 2) * 360, 'bandpass', 0.004, 1.3);
+          this.playTone(175 - (i % 2) * 28, 0.055, 'square', v(0.14), t, 56, 0.18);
+        });
+        // Big sloppy choppy war-drum + bellowing WAAAGH! low brass roar
+        this.playTraitDrum(0.24, v(0.32), 130, 38);
+        this.playTraitDrum(0.36, v(0.34), 118, 34);
+        this.playTraitBrass([98, 123.47, 146.83], 0.30, 0.64, v(0.22), 1600, 560);
+        break;
+      }
+
+      case 'tyranids': {
+        // Bầy Đàn Tyranids: Skittering chitin clicks -> alien Hive-Mind screech -> acid hiss -> Leviathan roar!
+        [0, 0.04, 0.075, 0.11, 0.145].forEach((t, i) => {
+          this.playNoiseBurst(0.02, v(0.16), t, 3600 + (i % 3) * 750, 'bandpass', 0.003, 4.5);
+        });
+        // Eerie alien bio-psychic scream descending
+        this.playFilteredTone(1580, 0.44, 'sawtooth', v(0.12), 0.08, {
+          midFreq: 2140,
+          midTimeRatio: 0.28,
+          endFreq: 520,
+          filterType: 'bandpass',
+          filterFreq: 2200,
+          filterMidFreq: 3100,
+          filterEndFreq: 780,
+          filterQ: 5.5,
+          vibratoRate: 16,
+          vibratoDepth: 65,
+        });
+        // Acid spore hiss + subterranean Hive Leviathan bass roar
+        this.playNoiseBurst(0.36, v(0.16), 0.18, 2200, 'highpass', 0.03, 1.2);
+        this.playFilteredTone(96, 0.68, 'sawtooth', v(0.22), 0.22, {
+          midFreq: 78,
+          endFreq: 42,
+          filterType: 'lowpass',
+          filterFreq: 480,
+          filterEndFreq: 180,
+          vibratoRate: 9,
+          vibratoDepth: 6,
+        });
+        break;
+      }
+    }
+
+    // === ESCALATION CODA: Makes Tier Upgrades & Capstone ★ genuinely unforgettable! ===
+    if (isUpgrade) {
+      this.playTraitDrum(0.46, v(0.22), 118, 36);
+      this.playTone(587.33, 0.34, 'triangle', v(0.12), 0.48, undefined, 0.42);
+      this.playTone(880, 0.48, 'sine', v(0.12), 0.56, undefined, 0.48);
+    } else if (isCapstone) {
+      // Monumental Imperial Finale layered right after the faction's signature opening!
+      this.playTraitDrum(0.42, 0.34, 112, 26);
+      this.playTraitDrum(0.72, 0.36, 98, 24);
+      this.playTraitBell(587.33, 0.48, 1.35, 0.18, 2.002);
+      this.playTraitBrass([146.83, 220, 293.66, 440, 587.33], 0.52, 1.15, 0.18, 2200, 880);
+      this.playTraitChoir([293.66, 440, 587.33, 880], 0.58, 1.25, 0.14, true);
+      this.playNoiseBurst(0.42, 0.16, 0.48, 1800, 'bandpass', 0.05, 1.2);
     }
   }
 
@@ -2668,6 +3031,223 @@ class VaultAudioEngine {
     this.playTone(277.18, 0.24, 'sawtooth', 0.16, 0.11, 146.83);
     if (lethal) {
       this.playTone(146.83, 0.65, 'sawtooth', 0.22, 0.22, 65.41);
+    }
+  }
+
+  /** Organic biological SFX for Tyranids Swarm Cloning (mitosis tendril growth + cocoon hatch) */
+  public playTyranidsClone(phase: 'charge' | 'resolve', count: number = 1) {
+    const ctx = this.ensureContext();
+    if (!ctx || ctx.state !== 'running') return;
+    const clamped = Math.max(1, Math.min(4, count));
+
+    if (phase === 'charge') {
+      this.duckBgm(820);
+      // 1. Low alien Hive-Mind bio-heartbeat (double sub-pulse)
+      this.playTone(68, 0.19, 'sine', 0.22, 0, 38);
+      this.playTone(76, 0.22, 'sine', 0.25, 0.22, 34);
+      // 2. Wet synaptic hyphae growth / ascending biological squelch
+      this.playNoiseBurst(0.28, 0.12, 0.02, 760, 'bandpass');
+      this.playNoiseBurst(0.32, 0.13, 0.2, 1380, 'bandpass');
+      this.playTone(145, 0.48, 'triangle', 0.12, 0.03, 390);
+      this.playTone(218, 0.42, 'sine', 0.085, 0.12, 540);
+      // 3. Rapid skittering chitin spore ticks traveling down tendrils
+      for (let i = 0; i < Math.min(6, clamped * 2 + 1); i++) {
+        this.playNoiseBurst(0.028, 0.085, 0.06 + i * 0.075, 2900 + i * 320, 'highpass');
+      }
+      return;
+    }
+
+    // phase === 'resolve': pressurized chrysalis hatch + bio-acid fizz + alien Hive resonance
+    this.duckBgm(980);
+    // 1. Organic membrane burst thump
+    this.playTone(132, 0.24, 'triangle', 0.25, 0, 48);
+    this.playNoiseBurst(0.16, 0.2, 0, 1650, 'bandpass');
+    // 2. Acidic spore sizzle radiating outward
+    this.playNoiseBurst(0.34, 0.11, 0.04, 4100, 'highpass');
+    // 3. Staggered wet hatch pops scaled by clone count
+    for (let i = 0; i < clamped; i++) {
+      const t = i * 0.065;
+      const startFreq = 260 + i * 65;
+      this.playTone(startFreq, 0.13, 'sine', 0.16, t, startFreq * 1.95);
+      this.playNoiseBurst(0.05, 0.1, t + 0.015, 2300 + i * 360, 'bandpass');
+    }
+    // 4. Bioluminescent Hive-Mind harmonic swell (eerily triumphant)
+    const chord = [233.08, 293.66, 349.23, 466.16];
+    chord.forEach((freq, idx) => {
+      this.playTone(freq, 0.56, 'sawtooth', 0.045, 0.04 + idx * 0.025, freq * 1.015, 0.36);
+    });
+    this.playTone(587.33, 0.42, 'sine', 0.09, 0.09, 698.46, 0.3);
+  }
+
+  /** Punchy Ork Shoota / Big Shoota tracer blast with brass casing clink & optional padlock shatter */
+  public playOrksDakkaShot(isWaaagh: boolean = false, brokeLock: boolean = false) {
+    const ctx = this.ensureContext();
+    if (!ctx || ctx.state !== 'running') return;
+    const jitter = 0.9 + Math.random() * 0.22;
+    // Heavy scrap-cannon low thump
+    this.playTone((isWaaagh ? 148 : 172) * jitter, isWaaagh ? 0.11 : 0.085, 'sawtooth', isWaaagh ? 0.2 : 0.16, 0, 42);
+    // Sharp jagged breech bark & muzzle crack
+    this.playNoiseBurst(isWaaagh ? 0.075 : 0.055, isWaaagh ? 0.22 : 0.17, 0, 1450 * jitter, 'bandpass');
+    this.playNoiseBurst(0.032, 0.12, 0.008, 3600 * jitter, 'highpass');
+    // Tiny flying brass casing ping
+    this.playTone(2350 * jitter, 0.045, 'sine', 0.038, 0.045 + Math.random() * 0.03, 1850 * jitter);
+
+    if (brokeLock) {
+      // Explosive iron chain/lock shatter crunch
+      this.playNoiseBurst(0.18, 0.24, 0.02, 2600, 'highpass');
+      this.playTone(520, 0.14, 'square', 0.14, 0.02, 160);
+      this.playTone(1180, 0.11, 'triangle', 0.1, 0.045, 420);
+    }
+  }
+
+  /** Comic-brutal Ork gun jam: metallic rattle -> sputtering steam hiss -> smoky backfire BOOM + bent spring twang */
+  public playOrksMisfire() {
+    const ctx = this.ensureContext();
+    if (!ctx || ctx.state !== 'running') return;
+    this.duckBgm(1050);
+    // 1. Rapid dry jammed bolt clanks
+    this.playTone(340, 0.045, 'square', 0.15, 0, 180);
+    this.playNoiseBurst(0.03, 0.13, 0, 2900, 'bandpass');
+    this.playTone(290, 0.045, 'square', 0.14, 0.075, 140);
+    this.playNoiseBurst(0.03, 0.13, 0.075, 2500, 'bandpass');
+    // 2. Pressure hiss right before backfire
+    this.playNoiseBurst(0.14, 0.11, 0.15, 3800, 'highpass');
+    // 3. Smoky backfire BOOM!
+    this.playTone(118, 0.36, 'sawtooth', 0.26, 0.24, 34);
+    this.playNoiseBurst(0.28, 0.26, 0.24, 680, 'lowpass');
+    this.playNoiseBurst(0.18, 0.16, 0.26, 1750, 'bandpass');
+    // 4. Cartoon-industrial bent barrel spring wobble
+    this.playTone(245, 0.34, 'triangle', 0.1, 0.34, 92);
+    this.playTone(195, 0.28, 'sine', 0.08, 0.42, 74);
+  }
+
+  /** Thunderous Orks WAAAGH! warhorn, stomping mob drums, green scrap-lightning cracks & crowd roar */
+  public playOrksWaaagh() {
+    const ctx = this.ensureContext();
+    if (!ctx || ctx.state !== 'running') return;
+    this.duckBgm(1650);
+    // 1. Warboss guttural brass horn blast (D2 + A2 + D3 gritty sawtooth chord)
+    this.playTone(73.42, 0.92, 'sawtooth', 0.24, 0, 69.3, 0.42);
+    this.playTone(110.0, 0.88, 'sawtooth', 0.18, 0.03, 103.8, 0.42);
+    this.playTone(146.83, 0.82, 'sawtooth', 0.14, 0.06, 138.6, 0.36);
+    // 2. Mob battle-cry filtered noise roar swelling in
+    this.playNoiseBurst(0.55, 0.22, 0.04, 620, 'bandpass');
+    this.playNoiseBurst(0.45, 0.16, 0.16, 1180, 'bandpass');
+    // 3. Stomping war-drums beat
+    for (let i = 0; i < 4; i++) {
+      const t = i * 0.14;
+      this.playTone(95 + (i % 2) * 14, 0.16, 'triangle', 0.24, t, 36);
+      this.playNoiseBurst(0.06, 0.14, t, 900, 'lowpass');
+    }
+    // 4. Jagged electric scrap-lightning snaps
+    this.playNoiseBurst(0.11, 0.18, 0.12, 4200, 'highpass');
+    this.playNoiseBurst(0.12, 0.16, 0.34, 3800, 'highpass');
+    this.playNoiseBurst(0.15, 0.18, 0.52, 4500, 'highpass');
+    // 5. Final triumphant scrap-clang accent
+    this.playTone(293.66, 0.38, 'square', 0.09, 0.48, 220, 0.32);
+  }
+
+  /** Bespoke audio cues for Tzeentch, Nurgle, Khorne, Slaanesh & Chaos Undivided mechanics */
+  public playChaosFx(
+    kind:
+      | 'tzeentch_rearrange'
+      | 'tzeentch_flux'
+      | 'nurgle_spread'
+      | 'nurgle_sevenfold'
+      | 'khorne_bloodlust'
+      | 'slaanesh_encore'
+      | 'slaanesh_perfection'
+      | 'chaos_undivided',
+  ) {
+    const ctx = this.ensureContext();
+    if (!ctx || ctx.state !== 'running') return;
+    this.duckBgm(kind === 'khorne_bloodlust' || kind === 'nurgle_sevenfold' ? 1200 : 880);
+
+    switch (kind) {
+      case 'tzeentch_rearrange': {
+        // Swirling prismatic Warp vortex + crystalline clockwork snap
+        this.playNoiseBurst(0.36, 0.14, 0, 2200, 'bandpass');
+        const notes = [329.63, 466.16, 622.25, 880, 1174.66];
+        notes.forEach((f, i) => {
+          this.playTone(f, 0.24, 'sine', 0.11, i * 0.055, f * 1.12);
+        });
+        this.playTone(146.83, 0.45, 'triangle', 0.16, 0.08, 293.66);
+        this.playNoiseBurst(0.14, 0.16, 0.34, 4200, 'highpass');
+        break;
+      }
+      case 'tzeentch_flux': {
+        // Ascending sorcerous rune chime + crystalline rank-up burst
+        this.playNoiseBurst(0.22, 0.11, 0, 3100, 'bandpass');
+        this.playTone(261.63, 0.22, 'triangle', 0.12, 0, 523.25);
+        this.playTone(392.0, 0.26, 'sine', 0.11, 0.08, 783.99);
+        this.playTone(587.33, 0.34, 'sine', 0.12, 0.2, 1174.66);
+        this.playTone(1046.5, 0.38, 'triangle', 0.09, 0.28, 1318.5);
+        break;
+      }
+      case 'nurgle_spread': {
+        // Wet bubbling plague spore pops & low noxious hiss
+        this.playNoiseBurst(0.26, 0.11, 0, 640, 'bandpass');
+        this.playTone(110, 0.22, 'sine', 0.16, 0, 62);
+        [0.04, 0.14, 0.24].forEach((t, i) => {
+          this.playTone(190 + i * 55, 0.09, 'sine', 0.13, t, 360 + i * 75);
+          this.playNoiseBurst(0.05, 0.08, t + 0.015, 1100 + i * 240, 'bandpass');
+        });
+        break;
+      }
+      case 'nurgle_sevenfold': {
+        // Deep tolling plague bell (7th chord resonance) + billowing toxic surge
+        this.playTone(73.42, 0.85, 'sawtooth', 0.22, 0, 65.41, 0.36);
+        this.playTone(146.83, 0.72, 'triangle', 0.18, 0.02, 138.6, 0.38);
+        this.playTone(220.0, 0.65, 'sine', 0.13, 0.04, 207.65);
+        this.playNoiseBurst(0.45, 0.16, 0.05, 580, 'lowpass');
+        this.playNoiseBurst(0.28, 0.11, 0.2, 1450, 'bandpass');
+        break;
+      }
+      case 'khorne_bloodlust': {
+        // Brutal Chainaxe rev + criss-crossing heavy iron slashes + blood-horn roar
+        this.playTone(92.5, 0.42, 'sawtooth', 0.26, 0, 48, 0.32);
+        this.playTone(138.59, 0.38, 'sawtooth', 0.2, 0.02, 65.41, 0.35);
+        // Slash 1
+        this.playNoiseBurst(0.14, 0.26, 0.04, 2400, 'bandpass');
+        this.playTone(580, 0.12, 'square', 0.12, 0.04, 140);
+        // Slash 2
+        this.playNoiseBurst(0.16, 0.26, 0.18, 1950, 'bandpass');
+        this.playTone(460, 0.14, 'square', 0.12, 0.18, 110);
+        // Heavy anvil slam
+        this.playTone(82.41, 0.55, 'sawtooth', 0.24, 0.28, 36);
+        this.playNoiseBurst(0.22, 0.2, 0.28, 3200, 'highpass');
+        break;
+      }
+      case 'slaanesh_encore': {
+        // Lush neon-synth sonic guitar chord + reverberant harmonic shimmer
+        const chord = [311.13, 392.0, 466.16, 622.25];
+        chord.forEach((f, i) => {
+          this.playTone(f, 0.34, 'sawtooth', 0.075, i * 0.035, f * 1.02, 0.36);
+        });
+        this.playNoiseBurst(0.18, 0.1, 0.02, 3400, 'bandpass');
+        this.playTone(932.33, 0.28, 'sine', 0.09, 0.12, 1244.5);
+        break;
+      }
+      case 'slaanesh_perfection': {
+        // Crystalline ascending harp arpeggio of excess perfection (x1.66)
+        const arp = [392.0, 493.88, 587.33, 783.99, 987.77, 1174.66];
+        arp.forEach((f, i) => {
+          this.playTone(f, 0.42, 'sine', 0.095, i * 0.048, f * 1.005);
+          this.playTone(f * 2, 0.2, 'triangle', 0.035, i * 0.048, f * 2);
+        });
+        this.playNoiseBurst(0.24, 0.08, 0.14, 5200, 'highpass');
+        break;
+      }
+      case 'chaos_undivided': {
+        // Ominous void-gold Eight-Pointed Star resonance uniting all four Chaos tones
+        this.playTone(65.41, 0.72, 'sawtooth', 0.2, 0, 58.27, 0.36);
+        [196.0, 233.08, 293.66, 369.99].forEach((f, i) => {
+          this.playTone(f, 0.52, 'triangle', 0.085, i * 0.05, f * 1.01);
+        });
+        this.playNoiseBurst(0.26, 0.15, 0.08, 2800, 'bandpass');
+        this.playTone(587.33, 0.44, 'sine', 0.085, 0.22, 440);
+        break;
+      }
     }
   }
 }

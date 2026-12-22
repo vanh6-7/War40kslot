@@ -39,6 +39,9 @@ import {
   BlightedCell,
   ChaosRunState,
   DakkaCell,
+  TyranidsCloneLink,
+  OrksDakkaShot,
+  TzeentchFluxLink,
 } from '../types/game';
 
 export interface ActiveRoundBuffs {
@@ -3816,6 +3819,7 @@ export function evaluateSpin(
 
   // --- NURGLE BLIGHTED CELLS EVOLUTION PHASE (Grow + Seed + Spread) ---
   let nurgleSpreadNewCount = 0;
+  const nurgleSpreadCells: PatternCoord[] = [];
   if (stats.nurgleTier > 0 || nextChaosState.blightedCells.length > 0) {
     const blightGrid = new Int8Array(15);
     for (let i = 0; i < nextChaosState.blightedCells.length; i++) {
@@ -3847,6 +3851,7 @@ export function evaluateSpin(
           const pick = unblighted[(Math.random() * unblighted.length) | 0];
           blightGrid[pick] = 1;
           currentBlightCount += 1;
+          nurgleSpreadCells.push({ row: (pick / 5) | 0, col: pick % 5 });
         }
       }
 
@@ -3869,6 +3874,7 @@ export function evaluateSpin(
           blightGrid[pick] = 1;
           currentBlightCount += 1;
           nurgleSpreadNewCount += 1;
+          nurgleSpreadCells.push({ row: (pick / 5) | 0, col: pick % 5 });
         }
       }
 
@@ -4925,6 +4931,7 @@ export function evaluateSpin(
 
   // --- TZEENTCH WARP FLUX (Sacred Number 9: every 9 mutations upgrade 2-4 cells by +1 rank) ---
   let tzeentchWarpFluxCells: PatternCoord[] = [];
+  const tzeentchWarpFluxLinks: TzeentchFluxLink[] = [];
   if (stats.doomsdayDiceTier > 0) {
     const extraSporeMut = hasCharm('nurgle_warp_spore') ? nurgleSpreadNewCount : 0;
     nextChaosState.tzeentchMutations += mutationsThisSpin + extraSporeMut;
@@ -4949,10 +4956,12 @@ export function evaluateSpin(
         const r = (idx / 5) | 0;
         const c = idx % 5;
         const curIdx = _flatSymScratch[idx];
+        const prevSymbolId = grid[r][c];
         const nextSym = CORE_SYMBOL_IDS[Math.min(6, curIdx + 1)];
         // Upgrade directly without recursively adding infinite mutation loop
         grid[r][c] = nextSym;
         tzeentchWarpFluxCells.push({ row: r, col: c });
+        tzeentchWarpFluxLinks.push({ row: r, col: c, prevSymbolId, newSymbolId: nextSym });
       }
       if (picks.length > 0) syncScratchFromGrid();
     }
@@ -5109,6 +5118,7 @@ export function evaluateSpin(
 
   // --- TYRANIDS SWARM CLONING (Adaptation 1+): Clone most frequent symbol onto 1..3+ weakest neighbor cells ---
   const tyranidsClonedCells: PatternCoord[] = [];
+  const tyranidsCloneLinks: TyranidsCloneLink[] = [];
   if (
     stats.tyranidsTier > 0 &&
     stats.tyranidsCloneCount > 0 &&
@@ -5135,12 +5145,14 @@ export function evaluateSpin(
       }
     }
     if (dominantSym) {
+      const motherCells: PatternCoord[] = [];
       const adjTargets: { row: number; col: number; val: number }[] = [];
       const fallbackTargets: { row: number; col: number; val: number }[] = [];
       const seenAdj = new Set<number>();
       for (let r = 0; r < 3; r++) {
         for (let c = 0; c < 5; c++) {
           if (grid[r][c] !== dominantSym) continue;
+          motherCells.push({ row: r, col: c });
           const dirs = [[-1, 0], [1, 0], [0, -1], [0, 1]];
           for (const [dr, dc] of dirs) {
             const nr = r + dr;
@@ -5172,8 +5184,26 @@ export function evaluateSpin(
       }
       const combined = [...adjTargets, ...fallbackTargets].slice(0, stats.tyranidsCloneCount);
       for (const cell of combined) {
+        const prevSymbolId = grid[cell.row][cell.col];
+        let bestMother = motherCells[0] ?? { row: cell.row, col: cell.col };
+        let bestDist = Infinity;
+        for (const m of motherCells) {
+          const dist = Math.abs(m.row - cell.row) + Math.abs(m.col - cell.col);
+          if (dist < bestDist) {
+            bestDist = dist;
+            bestMother = m;
+          }
+        }
         setCellSym(cell.row, cell.col, dominantSym);
         tyranidsClonedCells.push({ row: cell.row, col: cell.col });
+        tyranidsCloneLinks.push({
+          fromRow: bestMother.row,
+          fromCol: bestMother.col,
+          toRow: cell.row,
+          toCol: cell.col,
+          symbolId: dominantSym,
+          prevSymbolId,
+        });
       }
       if (combined.length > 0) syncScratchFromGrid();
     }
@@ -5195,6 +5225,7 @@ export function evaluateSpin(
   let orksLocksBroken = 0;
   let orksShootaWaaaghBonus = 0;
   let orksDakkaShotsFired = 0;
+  const orksDakkaShots: OrksDakkaShot[] = [];
 
   // Gork's Smash (Deity alternating turn A): smash 1 random column into its highest-value symbol (or Bolter) + attach DAKK
   if (orksIsGorkTurn) {
@@ -5265,14 +5296,25 @@ export function evaluateSpin(
       const bit = 1 << targetIdx;
 
       if ((lockedMask & bit) !== 0) {
+        let broke = false;
         if (Math.random() < lockBreakProb) {
           lockedMask &= ~bit;
           activeLockedCells = activeLockedCells.filter((lc) => !(lc.row === r && lc.col === c));
           orksLocksBroken += 1;
           lockedBrokenByDakka = true;
+          broke = true;
         }
+        orksDakkaShots.push({ row: r, col: c, brokeLock: broke, addedStack: false, isWaaagh: orksWaaaghActive });
       } else {
-        dakkaStacksByIdx[targetIdx] = Math.min(maxDakkaStacks, dakkaStacksByIdx[targetIdx] + 1);
+        const before = dakkaStacksByIdx[targetIdx];
+        dakkaStacksByIdx[targetIdx] = Math.min(maxDakkaStacks, before + 1);
+        orksDakkaShots.push({
+          row: r,
+          col: c,
+          brokeLock: false,
+          addedStack: dakkaStacksByIdx[targetIdx] > before,
+          isWaaagh: orksWaaaghActive,
+        });
         if (hasCharm('orks_shoota') && grid[r][c] === 'lemon') {
           orksShootaWaaaghBonus += 1;
         }
@@ -6313,6 +6355,7 @@ export function evaluateSpin(
     nextBeastState,
     nextChaosState,
     blightedCellsUsed: nextChaosState.blightedCells.length > 0 ? nextChaosState.blightedCells : undefined,
+    nurgleSpreadCells: nurgleSpreadCells.length > 0 ? nurgleSpreadCells : undefined,
     nurgleBlightedActivatedCount: nurgleBlightedActivatedCount > 0 ? nurgleBlightedActivatedCount : undefined,
     nurgleSevenFoldMult: nurgleSevenFoldMult > 1 ? nurgleSevenFoldMult : undefined,
     nurgleMortarion666Burst: nurgleMortarion666Burst > 0 ? nurgleMortarion666Burst : undefined,
@@ -6323,17 +6366,20 @@ export function evaluateSpin(
     khorneHpBurned: khorneHpBurned > 0 ? khorneHpBurned : undefined,
     khorneSkullsGained: khorneSkullsGained > 0 ? khorneSkullsGained : undefined,
     tzeentchWarpFluxCells: tzeentchWarpFluxCells.length > 0 ? tzeentchWarpFluxCells : undefined,
+    tzeentchWarpFluxLinks: tzeentchWarpFluxLinks.length > 0 ? tzeentchWarpFluxLinks : undefined,
     tzeentchRearranged: tzeentchRearranged || undefined,
     chaosUndividedWildcardActive: chaosUndividedWildcardActive || undefined,
     orksWaaaghActive: orksWaaaghActive || undefined,
     orksWaaaghGained: orksWaaaghGained > 0 ? orksWaaaghGained : undefined,
     orksDakkaCells: builtDakkaCells.length > 0 ? builtDakkaCells : undefined,
+    orksDakkaShots: orksDakkaShots.length > 0 ? orksDakkaShots : undefined,
     orksDakkaShotsFired: orksDakkaShotsFired > 0 ? orksDakkaShotsFired : undefined,
     orksLocksBroken: orksLocksBroken > 0 ? orksLocksBroken : undefined,
     orksMisfireTriggered: orksMisfireTriggered || undefined,
     orksScrapCoins: orksScrapCoins > 0 ? orksScrapCoins : undefined,
     tyranidsBiomassGained: tyranidsBiomassGained > 0 ? tyranidsBiomassGained : undefined,
     tyranidsClonedCells: tyranidsClonedCells.length > 0 ? tyranidsClonedCells : undefined,
+    tyranidsCloneLinks: tyranidsCloneLinks.length > 0 ? tyranidsCloneLinks : undefined,
   };
 }
 
