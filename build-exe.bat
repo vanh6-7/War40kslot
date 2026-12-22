@@ -1,7 +1,7 @@
 @echo off
 chcp 65001 >nul
 echo ============================================
-echo   DONG GOI HAM CO BON LA THANH FILE .EXE
+echo   DONG GOI THANH CO 40K THANH FILE .EXE
 echo ============================================
 echo.
 
@@ -31,7 +31,7 @@ call npx electron-builder --win portable --config electron-builder.json
 if errorlevel 1 goto :error
 
 echo.
-echo [THANH CONG] File .exe da nam trong thu muc: release\HamCoBonLa-Portable.exe
+echo [THANH CONG] File .exe da nam trong thu muc: release\ThanhCo40K-Portable.exe
 explorer release
 pause
 exit /b 0

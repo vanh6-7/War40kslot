@@ -6,7 +6,7 @@ const { pathToFileURL } = require('url');
 
 const DIST_DIR = path.resolve(__dirname, '..', 'dist');
 const APP_SCHEME = 'app';
-const APP_HOST = 'hamcobonla';
+const APP_HOST = 'thanhco40k';
 const MANIFEST_NAME = 'patch-manifest.json';
 
 const CHECK_TIMEOUT_MS = 4500;
@@ -19,7 +19,7 @@ let STAGING_DIR = null;
 let activePatchFiles = new Set();
 
 function readUpdateConfig() {
-  const defaults = { repo: 'vanh6-7/LuckyClover', branch: 'patch' };
+  const defaults = { repo: 'vanh6-7/War40kslot', branch: 'patch' };
   try {
     const cfgPath = path.join(__dirname, 'update-config.json');
     if (fs.existsSync(cfgPath)) {

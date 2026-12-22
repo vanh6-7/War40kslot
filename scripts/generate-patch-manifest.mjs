@@ -35,11 +35,11 @@ function readDefaultConfig() {
     );
     const parsed = JSON.parse(raw);
     return {
-      repo: parsed.repo || 'vanh6-7/LuckyClover',
+      repo: parsed.repo || 'vanh6-7/War40kslot',
       branch: parsed.branch || 'patch',
     };
   } catch {
-    return { repo: 'vanh6-7/LuckyClover', branch: 'patch' };
+    return { repo: 'vanh6-7/War40kslot', branch: 'patch' };
   }
 }
 
@@ -77,7 +77,7 @@ function shouldExclude(relPosix) {
   if (relPosix === 'sw.js' || relPosix === 'registerSW.js') return true;
   if (/^workbox-[^/]+\.js$/i.test(relPosix)) return true;
   // Exclude AI Studio chat attachment screenshots copied from public/
-  if (/^assets\/aistudio\/image_[^/]+\.png$/i.test(relPosix)) return true;
+  if (/^assets\/aistudio\/.+\.png$/i.test(relPosix)) return true;
   return false;
 }
 
