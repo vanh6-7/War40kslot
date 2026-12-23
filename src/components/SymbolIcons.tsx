@@ -678,6 +678,26 @@ export const TraitIcon: React.FC<{ traitId: TraitId; className?: string }> = ({
           <circle cx="12" cy="11" r="2.6" fill="currentColor" fillOpacity="0.28" />
         </svg>
       );
+    case 'orks':
+      // Orks Da Xanh — Iron Gob Skull & Horned Jaw Emblem
+      return (
+        <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="1.9">
+          <path d="M5 9.5L2.5 5.5L7.5 7.5H16.5L21.5 5.5L19 9.5V15.5L16 19.5H8L5 15.5V9.5Z" fill="currentColor" fillOpacity="0.22" strokeLinejoin="round" />
+          <circle cx="9.2" cy="11.5" r="1.4" fill="currentColor" />
+          <circle cx="14.8" cy="11.5" r="1.4" fill="currentColor" />
+          <path d="M8.5 16L10.5 14.2L12 16L13.5 14.2L15.5 16" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      );
+    case 'tyranids':
+      // Bầy Đàn Tyranids — Hive Fleet Carapace & Bio-Claws
+      return (
+        <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="1.9">
+          <path d="M12 3.5L16.5 9L14.5 14.5L12 20.5L9.5 14.5L7.5 9L12 3.5Z" fill="currentColor" fillOpacity="0.24" strokeLinejoin="round" />
+          <path d="M7.5 7.5L3.5 11.5L6.5 16.5" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M16.5 7.5L20.5 11.5L17.5 16.5" strokeLinecap="round" strokeLinejoin="round" />
+          <circle cx="12" cy="10" r="1.2" fill="currentColor" />
+        </svg>
+      );
   }
 };
 

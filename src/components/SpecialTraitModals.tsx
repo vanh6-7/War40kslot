@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { BLACK_MARKET_ITEMS, TRIBUTE_TIERS } from '../data/charms';
 import { TRAIT_LIST, TRAITS } from '../data/traits';
+import { audioEngine } from '../engine/audio';
 import { formatMoney } from '../engine/slotEngine';
 import {
   ActiveTraitState,
@@ -137,11 +138,25 @@ export const TributeModal: React.FC<TributeModalProps> = ({
   onCashoutAllIn,
   onClose,
 }) => {
+  const [openingStage, setOpeningStage] = useState<'idle' | 'rattle' | 'burst'>('idle');
+  const openTimersRef = useRef<number[]>([]);
+
+  useEffect(() => {
+    return () => {
+      openTimersRef.current.forEach((id) => window.clearTimeout(id));
+      openTimersRef.current = [];
+    };
+  }, []);
+
   const tierLocked = tributeTier < 1;
   const highestIdx = getHighestUnlockedTributeIndex(tributePoints);
   const allInPreview = getTributeAllInPreview(tributePoints, deadlineDebt);
   const canCashout =
-    !tierLocked && !claimedThisDeadline && !disabled && allInPreview !== null;
+    !tierLocked &&
+    !claimedThisDeadline &&
+    !disabled &&
+    allInPreview !== null &&
+    openingStage === 'idle';
   const cappedStreak = Math.min(5, tributeStreak);
   const streakPct = Math.round(cappedStreak * tributeStreakBonusRate * 100);
   const hoardStacks = Math.min(
@@ -149,9 +164,97 @@ export const TributeModal: React.FC<TributeModalProps> = ({
     Math.floor(Math.max(0, tributePoints) / 100)
   );
 
+  const handleOpenChestAnimated = () => {
+    if (!canCashout) return;
+    setOpeningStage('rattle');
+    audioEngine.playTributeChestBurst();
+    const t1 = window.setTimeout(() => {
+      setOpeningStage('burst');
+    }, 250);
+    const t2 = window.setTimeout(() => {
+      setOpeningStage('idle');
+      onCashoutAllIn();
+    }, 640);
+    openTimersRef.current.push(t1, t2);
+  };
+
+  const CHEST_COINS = [
+    { cx: '-82px', cy: '-54px', delay: '0ms' },
+    { cx: '-52px', cy: '-72px', delay: '35ms' },
+    { cx: '-22px', cy: '-84px', delay: '60ms' },
+    { cx: '18px', cy: '-80px', delay: '25ms' },
+    { cx: '54px', cy: '-68px', delay: '50ms' },
+    { cx: '86px', cy: '-48px', delay: '75ms' },
+    { cx: '-68px', cy: '-32px', delay: '90ms' },
+    { cx: '72px', cy: '-28px', delay: '105ms' },
+  ];
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#060504]/92 p-4">
-      <div className="flex max-h-[90dvh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-amber-500/50 bg-[#15110E] shadow-[0_24px_64px_rgba(0,0,0,0.92)]">
+      <div className="relative flex max-h-[90dvh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-amber-500/50 bg-[#15110E] shadow-[0_24px_64px_rgba(0,0,0,0.92)]">
+        {/* Chest Opening Ceremony Overlay (250ms rattle -> golden rays + coin shower) */}
+        {openingStage !== 'idle' && allInPreview && (
+          <div className="pointer-events-none absolute inset-0 z-40 flex flex-col items-center justify-center bg-black/70 backdrop-blur-[2px]">
+            <div className="relative flex flex-col items-center justify-center">
+              {openingStage === 'burst' && (
+                <>
+                  {/* Radiant Golden Starburst */}
+                  <div
+                    className="animate-chest-ray-burst absolute h-64 w-64 rounded-full"
+                    style={{
+                      background:
+                        'repeating-conic-gradient(from 0deg, rgba(253,224,71,0.55) 0deg 14deg, transparent 14deg 30deg)',
+                      filter: 'blur(2px)',
+                    }}
+                  />
+                  {/* Golden Coin Shower */}
+                  {CHEST_COINS.map((c, idx) => (
+                    <span
+                      key={idx}
+                      className="animate-chest-coin absolute flex h-6 w-6 items-center justify-center rounded-full border-2 border-amber-200 bg-gradient-to-b from-yellow-300 to-amber-500 font-pixel text-[10px] font-black text-amber-950 shadow-[0_0_12px_rgba(250,204,21,0.95)]"
+                      style={
+                        {
+                          '--cx': c.cx,
+                          '--cy': c.cy,
+                          animationDelay: c.delay,
+                        } as React.CSSProperties
+                      }
+                    >
+                      Φ
+                    </span>
+                  ))}
+                </>
+              )}
+
+              <div
+                className={`relative z-10 flex h-24 w-24 items-center justify-center rounded-2xl border-2 border-amber-300 bg-gradient-to-b from-amber-900/90 to-[#1A120A] shadow-[0_0_40px_rgba(251,191,36,0.85)] ${
+                  openingStage === 'rattle' ? 'animate-chest-rattle' : 'scale-110 transition-transform duration-200'
+                }`}
+              >
+                <TributeChestIcon
+                  accentHex={TRIBUTE_TIERS[Math.max(0, highestIdx)]?.accentHex ?? '#FACC15'}
+                  tierIndex={Math.max(0, highestIdx)}
+                  unlocked
+                  className="h-16 w-16"
+                />
+              </div>
+
+              <div className="relative z-10 mt-3 rounded-lg border border-amber-300/80 bg-black/85 px-4 py-1.5 text-center shadow-[0_0_24px_rgba(250,204,21,0.65)]">
+                <div className="font-pixel text-xs sm:text-sm font-black tracking-wider text-amber-200">
+                  {openingStage === 'rattle'
+                    ? `ĐANG MỞ ${allInPreview.tierLabel.toUpperCase()}...`
+                    : `✦ BUNG KHO BÁU ${allInPreview.tierLabel.toUpperCase()}!`}
+                </div>
+                {openingStage === 'burst' && (
+                  <div className="mt-0.5 font-mono-num text-xs font-bold text-emerald-300">
+                    +{formatMoney(allInPreview.coins)} Φ · +{allInPreview.tickets} Lệnh Ấn · +{allInPreview.xp} XP
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* Header */}
         <div className="flex items-center justify-between border-b border-amber-500/20 bg-[#1C1611] px-5 py-4">
           <div className="flex items-center gap-3">
@@ -252,7 +355,7 @@ export const TributeModal: React.FC<TributeModalProps> = ({
 
           <button
             type="button"
-            onClick={onCashoutAllIn}
+            onClick={handleOpenChestAnimated}
             disabled={!canCashout}
             className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold transition-all whitespace-nowrap shrink-0 ${
               canCashout

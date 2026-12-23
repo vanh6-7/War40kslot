@@ -1,6 +1,6 @@
 {
   "name": "Hầm Cỏ Bốn Lá",
-  "description": "Thánh Cơ 40K — Game roguelike Thánh Cơ 3×5 đậm chất Warhammer 40K kết hợp Thánh Tích, 25 Binh Chủng (bao gồm Tứ Đại Thần Hỗn Mang), Đội Hình, Cổ Vật STC, Nguyên Thể và 50 Trùm Chiến Dịch.",
+  "description": "Thánh Cơ 40K — Game roguelike Thánh Cơ 3×5 đậm chất Warhammer 40K kết hợp Thánh Tích, 27 Binh Chủng (bao gồm Tứ Đại Thần Hỗn Mang, Orks & Tyranids), Đội Hình, Cổ Vật STC, Nguyên Thể và 50 Trùm Chiến Dịch.",
   "requestFramePermissions": [],
   "majorCapabilities": [
     "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"

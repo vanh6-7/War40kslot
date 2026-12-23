@@ -2137,13 +2137,13 @@ const NON_META_ACHIEVEMENTS: AchievementDef[] = [
   {
     id: 'ref_thanos_50',
     title: 'Cân Bằng Tuyệt Đối Của Thiên Hà',
-    description: 'Mở khóa đúng một nửa bảng chiến công (94 Chiến Công).',
-    quote: 'Đúng 50% bảng Chiến Công (94/188) — một nửa chặng đường tới vinh quang tuyệt đối.',
+    description: 'Mở khóa đúng một nửa bảng chiến công (102 Chiến Công).',
+    quote: 'Đúng 50% bảng Chiến Công (102/204) — một nửa chặng đường tới vinh quang tuyệt đối.',
     referenceTag: 'Halfway Crusade',
     category: 'pop_culture',
     difficulty: 'very_hard',
-    check: (_s, unlockedNonMeta) => unlockedNonMeta >= 94,
-    progress: (_s, unlockedNonMeta) => ({ current: unlockedNonMeta, target: 94 }),
+    check: (_s, unlockedNonMeta) => unlockedNonMeta >= 102,
+    progress: (_s, unlockedNonMeta) => ({ current: unlockedNonMeta, target: 102 }),
   },
   {
     id: 'ref_wolf_clover_street',

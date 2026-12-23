@@ -58,6 +58,8 @@ interface RightRailProps {
   onSellCharm: (ownedUid: string) => void;
   onRerollShop: () => void;
   onToggleLockShop: () => void;
+  shopRollSeq?: number;
+  shopRollHighlightUids?: string[];
 }
 
 export function getSellRefund(
@@ -112,8 +114,14 @@ export const RightRail: React.FC<RightRailProps> = React.memo(({
   onSellCharm,
   onRerollShop,
   onToggleLockShop,
+  shopRollSeq = 0,
+  shopRollHighlightUids = [],
 }) => {
   const [rackView, setRackView] = useState<'list' | 'grid'>('list');
+  const rollHighlightSet = useMemo(
+    () => new Set(shopRollHighlightUids),
+    [shopRollHighlightUids]
+  );
   const canReroll = !disabled && coins >= rerollCost;
   const slotsFull = ownedCharms.length >= maxSlots;
   const ownedCharmCounts: Record<string, number> = {};
@@ -506,8 +514,8 @@ export const RightRail: React.FC<RightRailProps> = React.memo(({
                   >
                     <div
                       className={`group relative flex flex-col items-center justify-center rounded-lg border ${
-                        isActiveBeast ? 'border-lime-400/65 bg-[#0C1A12]' : `${rarityMeta.borderClass} bg-[#0F1826]`
-                      } p-1.5 transition-colors hover:bg-[#16243A]`}
+                        isActiveBeast ? 'border-lime-400/65 bg-[#0C1A12]' : `${rarityMeta.borderClass} bg-[#1A1410]`
+                      } p-1.5 transition-colors hover:bg-[#231B15]`}
                     >
                       <div data-beast-target={isActiveBeast ? 'true' : undefined}>
                         <CharmPixelAvatar
@@ -569,7 +577,7 @@ export const RightRail: React.FC<RightRailProps> = React.memo(({
                         disabled={disabled}
                         aria-label={`Thanh lý ${def.name}`}
                         title={`Thanh lý ${def.name} (${refund.tickets > 0 ? `+${refund.tickets} Ấn · ` : ''}+${formatMoney(refund.coins)} Φ)`}
-                        className="absolute top-0.5 right-0.5 flex h-5 w-5 items-center justify-center rounded border border-rose-500/60 bg-[#080E18]/95 text-rose-300 opacity-0 transition-opacity group-hover:opacity-100 focus:opacity-100 hover:bg-rose-950 hover:text-rose-100 disabled:opacity-0 cursor-pointer"
+                        className="absolute top-0.5 right-0.5 flex h-5 w-5 items-center justify-center rounded border border-rose-500/60 bg-[#100C09]/95 text-rose-300 opacity-0 transition-opacity group-hover:opacity-100 focus:opacity-100 hover:bg-rose-950 hover:text-rose-100 disabled:opacity-0 cursor-pointer"
                       >
                         <Trash2 className="h-2.5 w-2.5" />
                       </button>
@@ -589,9 +597,9 @@ export const RightRail: React.FC<RightRailProps> = React.memo(({
                   <div
                     className={`rounded-lg border ${
                       isActiveBeast
-                        ? 'border-lime-400/55 bg-gradient-to-r from-lime-950/35 to-[#0F1826]'
-                        : `${rarityMeta.borderClass} bg-[#0F1826]`
-                    } p-2 transition-colors hover:bg-[#152236]`}
+                        ? 'border-lime-400/55 bg-gradient-to-r from-lime-950/35 to-[#1A1410]'
+                        : `${rarityMeta.borderClass} bg-[#1A1410]`
+                    } p-2 transition-colors hover:bg-[#231B15]`}
                   >
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2.5 min-w-0">
@@ -690,7 +698,7 @@ export const RightRail: React.FC<RightRailProps> = React.memo(({
                         type="button"
                         onClick={() => onSellCharm(owned.uid)}
                         disabled={disabled}
-                        className="inline-flex items-center gap-1 rounded-md border border-slate-700 bg-[#080E18] px-1.5 py-1 text-[10px] font-medium text-slate-300 transition-colors hover:border-rose-400/70 hover:text-rose-300 disabled:opacity-40 cursor-pointer whitespace-nowrap shrink-0"
+                        className="inline-flex items-center gap-1 rounded-md border border-stone-700 bg-[#100C09] px-1.5 py-1 text-[10px] font-medium text-stone-300 transition-colors hover:border-rose-400/70 hover:text-rose-300 disabled:opacity-40 cursor-pointer whitespace-nowrap shrink-0"
                         title={`Thanh lý thu hồi ${refund.tickets > 0 ? `+${refund.tickets} Ấn & ` : ''}+${formatMoney(refund.coins)} Φ`}
                       >
                         <Trash2 className="h-3 w-3" />
@@ -795,7 +803,7 @@ export const RightRail: React.FC<RightRailProps> = React.memo(({
               return (
                 <div
                   key={slot.uid}
-                  className="flex h-[52px] items-center justify-center gap-1.5 rounded-lg border border-dashed border-slate-800/90 bg-[#070C14] text-[11px] text-slate-500"
+                  className="flex h-[52px] items-center justify-center gap-1.5 rounded-lg border border-dashed border-stone-800/90 bg-[#100C09] text-[11px] text-stone-500"
                 >
                   <Check className="h-3.5 w-3.5 text-emerald-500/70" />
                   <span>Đã mua ô này</span>
@@ -983,16 +991,29 @@ export const RightRail: React.FC<RightRailProps> = React.memo(({
                 content={shopHolo}
               >
                 <div
-                  className={`rounded-lg border ${
+                  className={`relative overflow-hidden rounded-lg border ${
                     unlocksTraitMilestone
-                      ? 'border-emerald-400/65 bg-gradient-to-r from-emerald-950/35 to-[#0F1826]'
+                      ? 'border-emerald-400/65 bg-gradient-to-r from-emerald-950/35 to-[#1A1410]'
                       : matchesPinnedTrait
-                        ? 'border-amber-300/80 ring-1 ring-amber-300/40 bg-gradient-to-r from-amber-950/35 to-[#0F1826]'
+                        ? 'border-amber-300/80 ring-1 ring-amber-300/40 bg-gradient-to-r from-amber-950/35 to-[#1A1410]'
                         : hasHpCost
-                          ? 'border-rose-500/45 bg-gradient-to-r from-rose-950/25 to-[#0F1826]'
-                          : `${rarityMeta.borderClass} bg-[#0F1826]`
-                  } p-2 transition-all hover:bg-[#152236]`}
+                          ? 'border-rose-500/45 bg-gradient-to-r from-rose-950/25 to-[#1A1410]'
+                          : `${rarityMeta.borderClass} bg-[#1A1410]`
+                  } p-2 transition-all hover:bg-[#231B15]`}
                 >
+                  {shopRollSeq > 0 && rollHighlightSet.has(slot.uid) && (
+                    <span
+                      key={`glint-${shopRollSeq}-${slot.uid}`}
+                      aria-hidden="true"
+                      className="animate-shop-gold-shimmer pointer-events-none absolute inset-y-0 left-0 z-20 w-1/2"
+                      style={{
+                        background:
+                          def.rarity === 'legendary' || matchesPinnedTrait
+                            ? 'linear-gradient(90deg, transparent 0%, rgba(254,240,138,0.68) 48%, rgba(251,191,36,0.38) 72%, transparent 100%)'
+                            : 'linear-gradient(90deg, transparent 0%, rgba(240,171,252,0.58) 48%, rgba(217,70,239,0.28) 72%, transparent 100%)',
+                      }}
+                    />
+                  )}
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2.5 min-w-0">
                       <CharmPixelAvatar

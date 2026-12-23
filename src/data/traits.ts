@@ -902,7 +902,7 @@ export const TRAITS: Record<TraitId, TraitDef> = {
   tyranids: {
     id: 'tyranids',
     name: 'Bầy Đàn Tyranids',
-    tagline: 'Thu hoạch Sinh Khối (Biomass) vĩnh viễn để mở 4 Đột Biến Thích Nghi (50 / 150 / 350 / 700 SK) & Nhân Bản Bầy Đàn. Cái giá: Lãi suất Throne cuối Đợt giảm 50%',
+    tagline: 'Thu hoạch Sinh Khối (Biomass) vĩnh viễn để mở 4 Đột Biến Thích Nghi [50 SK: Nhân Bản Bầy Đàn · 150 SK: Bóng Tối Warp · 350 SK: +6 SL & +6 Giáp/CD · 700 SK: Đột Biến Đỉnh Cao]. Cái giá: Lãi suất Throne cuối Đợt giảm 50%',
     accentHex: '#C026D3',
     breakpoints: [
       {

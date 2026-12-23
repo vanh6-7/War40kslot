@@ -541,6 +541,8 @@ export interface SpinResult {
   grid: SymbolId[][];
   /** Grid snapshot immediately after reel stop, BEFORE Deity & Doomsday cell conversions */
   preTransformGrid?: SymbolId[][];
+  /** Grid snapshot right before Beast Eating & Beast Skills (when Beast skills morph cells) */
+  preBeastGrid?: SymbolId[][];
   /** Exact center cells purified from cursed 6 -> 7 by Michaelis Deity */
   purifiedSixCells?: PatternCoord[];
   lockedCells: PatternCoord[];

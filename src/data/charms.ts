@@ -1588,7 +1588,7 @@ export const CHARMS: CharmDef[] = [
     cost: 19,
     traits: ['orks'],
     description:
-      'Thánh Tích Hoàng Kim đơn hệ Orks. Cộng +7.40× Ký hiệu, +6.00× Đội hình, +34 Phúc Đức, +130% thưởng cuối và +20 Sinh Lực tối đa. Trong lúc bật WAAAGH!!!, dấu DAKK được phép chồng lên tới 3 tầng trên cùng 1 ô, và mỗi lần bật WAAAGH!!! sẽ hồi +6 Sinh Lực.',
+      'Thánh Tích Hoàng Kim đơn hệ Orks. Cộng +7.60× Ký hiệu, +6.00× Đội hình, +36 Phúc Đức, +150% thưởng cuối và +20 Sinh Lực tối đa. Trong lúc bật WAAAGH!!!, dấu DAKK được phép chồng lên tới 3 tầng trên cùng 1 ô, và mỗi lần bật WAAAGH!!! sẽ hồi +6 Sinh Lực.',
     iconKey: 'orks_stompa',
   },
   // =========================================================================
@@ -1651,7 +1651,7 @@ export const CHARMS: CharmDef[] = [
     cost: 11,
     traits: ['tyranids', 'alchemist'],
     description:
-      'Cộng +2.30× Ký hiệu (+0.35× mỗi Cổ Vật STC) và +1.85× Đội hình. Thanh lý Thánh Tích cho gấp đôi Sinh Khối (+24 SK) và hoàn thêm +15% Throne.',
+      'Cộng +2.50× Ký hiệu (+0.35× mỗi Cổ Vật STC) và +1.95× Đội hình. Thanh lý Thánh Tích cho gấp đôi Sinh Khối (+24 SK) và hoàn thêm +15% Throne.',
     iconKey: 'tyranids_pool',
   },
   {

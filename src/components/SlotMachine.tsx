@@ -46,6 +46,14 @@ import {
 import { TyranidsCloneOverlay } from './TyranidsCloneOverlay';
 import { OrksFxOverlay } from './OrksFxOverlay';
 import { ChaosFxOverlay } from './ChaosFxOverlay';
+import { audioEngine } from '../engine/audio';
+import {
+  AmbushAeldariOverlay,
+  BossChaosDieBadge,
+  ExterminatusBeamOverlay,
+  RedButtonIgnitionFxState,
+  RedButtonIgnitionOverlay,
+} from './ImperialVfxOverlays';
 import {
   Zap,
   Lock,
@@ -144,6 +152,9 @@ interface SlotMachineProps {
   effectiveCost7Spins?: number;
   onToggleWarpRearrange?: () => void;
   onTriggerOrksWaaagh?: () => void;
+  redButtonIgnitionFx?: RedButtonIgnitionFxState | null;
+  brokenLockedCells?: PatternCoord[];
+  brokenLockedSeq?: number;
 }
 
 /** 60fps imperative DOM counter — prevents re-rendering the entire 3x5 slot grid on every RAF frame */
@@ -269,7 +280,7 @@ const AnimatedDebtBar: React.FC<{
         ? '#FB7185'
         : isComplete
           ? '#6EE7B7'
-          : '#67E8F9';
+          : '#FCD34D';
     }
     if (barFillRef.current) {
       barFillRef.current.style.width = `${clampedPct.toFixed(2)}%`;
@@ -284,8 +295,8 @@ const AnimatedDebtBar: React.FC<{
         barFillRef.current.style.boxShadow = '0 0 16px rgba(52,211,153,0.75)';
       } else {
         barFillRef.current.style.background =
-          'linear-gradient(90deg, #0891B2, #22D3EE, #FBBF24)';
-        barFillRef.current.style.boxShadow = '0 0 12px rgba(34,211,238,0.5)';
+          'linear-gradient(90deg, #92400E, #D97706, #FDE047)';
+        barFillRef.current.style.boxShadow = '0 0 12px rgba(245,158,11,0.55)';
       }
     }
     if (glintRef.current) {
@@ -883,6 +894,8 @@ interface SlotReelCellsProps {
   tyranidsCloneMotherSet: Set<string>;
   tyranidsCloneTargetSet: Set<string>;
   lockedSet: Set<string>;
+  brokenLockedSet: Set<string>;
+  brokenLockedSeq: number;
   highlightedCells: Set<string>;
   scoringStepSeq: number;
   isScoringPhase: boolean;
@@ -923,6 +936,8 @@ const SlotReelCells: React.FC<SlotReelCellsProps> = React.memo(({
   tyranidsCloneMotherSet,
   tyranidsCloneTargetSet,
   lockedSet,
+  brokenLockedSet,
+  brokenLockedSeq,
   highlightedCells,
   scoringStepSeq,
   isScoringPhase,
@@ -1758,10 +1773,94 @@ const SlotReelCells: React.FC<SlotReelCellsProps> = React.memo(({
               )}
 
               {isLocked && (
-                <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center bg-black/60">
-                  <Lock className="h-5 w-5 text-rose-400" />
-                  <span className="mt-0.5 text-[10px] font-bold text-rose-300">
-                    Khóa
+                <div className="animate-chain-slam pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center overflow-hidden rounded-xl bg-black/68">
+                  {/* 2 Crossed Iron Chains slamming across the locked cell */}
+                  <svg
+                    viewBox="0 0 100 100"
+                    preserveAspectRatio="none"
+                    className="absolute inset-0 h-full w-full opacity-90"
+                    fill="none"
+                    aria-hidden="true"
+                  >
+                    <line
+                      x1="6"
+                      y1="6"
+                      x2="94"
+                      y2="94"
+                      stroke="#57534E"
+                      strokeWidth="9"
+                      strokeDasharray="10 5"
+                      strokeLinecap="round"
+                    />
+                    <line
+                      x1="6"
+                      y1="6"
+                      x2="94"
+                      y2="94"
+                      stroke="#D6D3D1"
+                      strokeWidth="3"
+                      strokeDasharray="10 5"
+                      strokeLinecap="round"
+                    />
+                    <line
+                      x1="94"
+                      y1="6"
+                      x2="6"
+                      y2="94"
+                      stroke="#57534E"
+                      strokeWidth="9"
+                      strokeDasharray="10 5"
+                      strokeLinecap="round"
+                    />
+                    <line
+                      x1="94"
+                      y1="6"
+                      x2="6"
+                      y2="94"
+                      stroke="#D6D3D1"
+                      strokeWidth="3"
+                      strokeDasharray="10 5"
+                      strokeLinecap="round"
+                    />
+                  </svg>
+                  <div className="relative z-10 flex flex-col items-center rounded-md border border-rose-500/60 bg-black/80 px-1.5 py-0.5 shadow-[0_0_12px_rgba(244,63,94,0.5)]">
+                    <Lock className="h-4 w-4 text-rose-400" />
+                    <span className="text-[9px] font-bold text-rose-200 leading-tight">
+                      Khóa
+                    </span>
+                  </div>
+                </div>
+              )}
+
+              {!isLocked && brokenLockedSet.has(key) && brokenLockedSeq > 0 && (
+                <div
+                  key={`chain-break-${brokenLockedSeq}-${key}`}
+                  className="pointer-events-none absolute inset-0 z-25 flex items-center justify-center overflow-visible"
+                  aria-hidden="true"
+                >
+                  {[
+                    { cx: '-28px', cy: '-24px', c: '#FDE047' },
+                    { cx: '30px', cy: '-22px', c: '#FB923C' },
+                    { cx: '-32px', cy: '22px', c: '#F87171' },
+                    { cx: '28px', cy: '24px', c: '#FACC15' },
+                    { cx: '0px', cy: '-32px', c: '#FEF08A' },
+                    { cx: '0px', cy: '30px', c: '#F97316' },
+                  ].map((sp, sIdx) => (
+                    <span
+                      key={sIdx}
+                      className="animate-chain-spark absolute h-2 w-2 rounded-[1px]"
+                      style={
+                        {
+                          backgroundColor: sp.c,
+                          boxShadow: `0 0 8px ${sp.c}`,
+                          '--cx': sp.cx,
+                          '--cy': sp.cy,
+                        } as React.CSSProperties
+                      }
+                    />
+                  ))}
+                  <span className="animate-chain-spark rounded bg-amber-950/90 border border-amber-300/80 px-1 py-px font-pixel text-[8px] font-bold text-amber-200" style={{ '--cx': '0px', '--cy': '-22px' } as React.CSSProperties}>
+                    PHÁ KHÓA!
                   </span>
                 </div>
               )}
@@ -1838,6 +1937,9 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
   effectiveCost7Spins,
   onToggleWarpRearrange,
   onTriggerOrksWaaagh,
+  redButtonIgnitionFx = null,
+  brokenLockedCells = [],
+  brokenLockedSeq = 0,
 }) => {
   const featuredDeityDef = featuredDeity ? DEITIES[featuredDeity] : null;
   const nextBoss = BOSS_BY_DEADLINE[deadlineConfig.deadline + 1] ?? null;
@@ -1845,6 +1947,94 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
     () => new Set(lockedCells.map((c) => coordKey(c.row, c.col))),
     [lockedCells],
   );
+  const brokenLockedSet = useMemo(
+    () => new Set(brokenLockedCells.map((c) => coordKey(c.row, c.col))),
+    [brokenLockedCells],
+  );
+
+  // Trigger Exterminatus Orbital Beam + Raven Guard Claw Slash + Aeldari Fortune Overlay once per spin result
+  const [exterminatusBeamFx, setExterminatusBeamFx] = useState<{
+    active: boolean;
+    seq: number;
+    isOmega: boolean;
+  }>({ active: false, seq: 0, isOmega: false });
+  const [ambushAeldariFx, setAmbushAeldariFx] = useState<{
+    show: boolean;
+    seq: number;
+    ambushMult: number;
+    fortuneMult?: number;
+  }>({ show: false, seq: 0, ambushMult: 1 });
+  const lastExterminatusResultRef = useRef<SpinResult | null>(null);
+  const lastAmbushAeldariResultRef = useRef<SpinResult | null>(null);
+  const lastChainSlamResultRef = useRef<SpinResult | null>(null);
+
+  useEffect(() => {
+    if (!lastResult || isSpinning) return;
+    if (
+      lockedCells.length > 0 &&
+      lastChainSlamResultRef.current !== lastResult
+    ) {
+      lastChainSlamResultRef.current = lastResult;
+      audioEngine.playChainLockSlam();
+    }
+  }, [lastResult, isSpinning, lockedCells.length]);
+
+  useEffect(() => {
+    if (!lastResult) return;
+    if (spinFxStage !== 'scoring' && spinFxStage !== 'settled') return;
+
+    // 2. Orbital Exterminatus Beam for 15-cell Jackpot
+    if (
+      lastResult.jackpotTriggered &&
+      lastExterminatusResultRef.current !== lastResult
+    ) {
+      lastExterminatusResultRef.current = lastResult;
+      const isOmega =
+        lastResult.grid[0]?.[0] === 'seven' ||
+        lastResult.matches.some((m) => m.symbolId === 'seven' && m.patternId === 'jackpot');
+      audioEngine.playExterminatusBeam(isOmega);
+      setExterminatusBeamFx((prev) => ({
+        active: true,
+        seq: prev.seq + 1,
+        isOmega,
+      }));
+      const id = window.setTimeout(() => {
+        setExterminatusBeamFx((prev) => ({ ...prev, active: false }));
+      }, 950);
+      return () => window.clearTimeout(id);
+    }
+  }, [lastResult, spinFxStage]);
+
+  useEffect(() => {
+    if (!lastResult) return;
+    if (spinFxStage !== 'scoring' && spinFxStage !== 'settled') return;
+    if (lastAmbushAeldariResultRef.current === lastResult) return;
+
+    const hasAmbush = lastResult.ambushBurstMultiplier > 1.001;
+    const hasFortune =
+      lastResult.fortuneMultiplier !== undefined &&
+      Math.abs(lastResult.fortuneMultiplier - 1) > 0.001;
+
+    if (!hasAmbush && !hasFortune) return;
+    lastAmbushAeldariResultRef.current = lastResult;
+
+    if (hasAmbush) {
+      audioEngine.playAmbushSlash();
+    }
+    if (hasFortune) {
+      audioEngine.playAeldariFortune((lastResult.fortuneMultiplier ?? 1) > 1);
+    }
+    setAmbushAeldariFx((prev) => ({
+      show: true,
+      seq: prev.seq + 1,
+      ambushMult: lastResult.ambushBurstMultiplier,
+      fortuneMult: lastResult.fortuneMultiplier,
+    }));
+    const id = window.setTimeout(() => {
+      setAmbushAeldariFx((prev) => ({ ...prev, show: false }));
+    }, 800);
+    return () => window.clearTimeout(id);
+  }, [lastResult, spinFxStage]);
 
   const isBeastEating = !isSpinning && spinFxStage === 'beast_eating';
   const isBeastSkill =
@@ -2560,6 +2750,12 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
     isBeastSkill,
     beastSkillFx,
     isTransforming,
+    isChaosFxActive,
+    chaosFx,
+    isOrksSpinFx,
+    orksFx,
+    isTyranidsCloning,
+    tyranidsCloneFx,
     spinFxStage,
     activeMatch,
     highlightedMatchIndex,
@@ -3530,7 +3726,10 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
               </div>
             }
           >
-            <div className="w-full sm:w-[225px] xl:w-[248px] shrink-0 cursor-help">
+            <div
+              data-shield-bar
+              className="w-full sm:w-[225px] xl:w-[248px] shrink-0 cursor-help"
+            >
               <AnimatedHpBar
                 hp={hp}
                 maxHp={maxHp}
@@ -3600,6 +3799,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
               >
                 <button
                   type="button"
+                  data-pay-debt-btn
                   onClick={onPayDebt}
                   className="rounded-xl bg-gradient-to-b from-emerald-400 to-emerald-600 px-4 py-2 text-xs sm:text-sm font-bold text-[#04140D] shadow-[0_0_20px_rgba(52,211,153,0.45)] hover:brightness-110 active:scale-[0.98] transition-all cursor-pointer whitespace-nowrap shrink-0"
                 >
@@ -3691,6 +3891,15 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
               : undefined
           }
         >
+          {/* Red Button 350ms Crimson Cabinet Border Flash */}
+          {redButtonIgnitionFx && (
+            <div
+              key={`rb-cab-${redButtonIgnitionFx.seq}`}
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 z-25 rounded-2xl animate-ignition-cabinet-flash"
+            />
+          )}
+
           {/* Radiant Jackpot Aura Surrounding the Entire Slot Machine */}
           {isJackpotAuraActive && (
             <div
@@ -3903,7 +4112,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
             </div>
 
             {/* Live Stats Readout */}
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] font-mono-num">
+            <div className="vault-scroll flex max-h-[46px] flex-wrap items-center gap-x-2 gap-y-1 overflow-y-auto pr-0.5 text-[11px] font-mono-num">
               <span className="text-stone-300">
                 Biểu tượng <strong className="text-amber-300">×{stats.symbolMult.toFixed(2)}</strong>
               </span>
@@ -4062,6 +4271,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
               )}
               {stats.khorneTier > 0 && (
                 <span
+                  data-khorne-skull-badge
                   className={`rounded px-1.5 py-0.5 text-[10px] font-mono-num font-bold border ${
                     chaosState?.khorneBloodlustReady
                       ? 'bg-red-600/45 text-amber-100 border-amber-300/80 animate-pulse'
@@ -4170,7 +4380,10 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
                   <span className="text-rose-300/90">· CHỈ CHỮ L</span>
                 </div>
               )}
-              <div className="relative grid flex-1 min-h-0 h-full grid-cols-5 grid-rows-3 gap-1.5 sm:gap-2.5">
+              <div
+                data-slot-grid
+                className="relative grid flex-1 min-h-0 h-full grid-cols-5 grid-rows-3 gap-1.5 sm:gap-2.5"
+              >
                 <SlotReelCells
                   grid={grid}
                   isSpinning={isSpinning}
@@ -4189,6 +4402,8 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
                   tyranidsCloneMotherSet={tyranidsCloneMotherSet}
                   tyranidsCloneTargetSet={tyranidsCloneTargetSet}
                   lockedSet={lockedSet}
+                  brokenLockedSet={brokenLockedSet}
+                  brokenLockedSeq={brokenLockedSeq}
                   highlightedCells={highlightedCells}
                   scoringStepSeq={scoringStepSeq}
                   isScoringPhase={spinFxStage === 'scoring'}
@@ -4442,6 +4657,31 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
                   fx={isChaosFxActive ? chaosFx : null}
                   fastMode={fastMode}
                   isTurboMode={isTurboMode}
+                />
+
+                {/* Red Button Ignition Wave + Mechanicus Golden Cog Spark */}
+                <RedButtonIgnitionOverlay fx={redButtonIgnitionFx} />
+
+                {/* Boss dice_chaos Tumbling Die Corner Badge */}
+                <BossChaosDieBadge
+                  activeBoss={activeBoss}
+                  isSpinning={isSpinning}
+                  bossChaosRoll={lastResult?.bossChaosMultiplier}
+                />
+
+                {/* Raven Guard Lightning Claw Ambush & Aeldari Divination CRIT / Crack */}
+                <AmbushAeldariOverlay
+                  ambushMult={ambushAeldariFx.ambushMult}
+                  fortuneMult={ambushAeldariFx.fortuneMult}
+                  seq={ambushAeldariFx.seq}
+                  show={ambushAeldariFx.show}
+                />
+
+                {/* 15-Cell Orbital Exterminatus Beam */}
+                <ExterminatusBeamOverlay
+                  active={exterminatusBeamFx.active}
+                  seq={exterminatusBeamFx.seq}
+                  isOmega={exterminatusBeamFx.isOmega}
                 />
 
                 {/* 60fps Canvas 2D Pixel Particles (Bespoke Deity Hearts/Leaves/Ingots + Scoring Coins) */}
@@ -4940,6 +5180,31 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
                   {(lastResult.tyranidsBiomassGained ?? 0) > 0 && (
                     <span className="text-xs font-bold text-fuchsia-300">
                       +{lastResult.tyranidsBiomassGained} SK
+                    </span>
+                  )}
+                  {(lastResult.tyranidsClonedCells?.length ?? 0) > 0 && (
+                    <span className="text-xs font-bold text-fuchsia-200">
+                      Nhân Bản {lastResult.tyranidsClonedCells!.length} ô
+                    </span>
+                  )}
+                  {lastResult.khorneBloodlustTriggered && (
+                    <span className="text-xs font-bold text-red-400">
+                      Bão Khorne ×{(lastResult.khorneBloodlustMult ?? 1).toFixed(2)}
+                    </span>
+                  )}
+                  {(lastResult.nurgleSevenFoldMult ?? 1) > 1 && (
+                    <span className="text-xs font-bold text-lime-300">
+                      Nurgle ×{(lastResult.nurgleSevenFoldMult ?? 1).toFixed(2)}
+                    </span>
+                  )}
+                  {(lastResult.slaaneshPerfectionMult ?? 1) > 1 && (
+                    <span className="text-xs font-bold text-pink-300">
+                      Hoàn Mỹ ×{(lastResult.slaaneshPerfectionMult ?? 1).toFixed(2)}
+                    </span>
+                  )}
+                  {(lastResult.slaaneshEncoreCount ?? 0) > 0 && (
+                    <span className="text-xs font-bold text-pink-200">
+                      Sóng Âm ×{lastResult.slaaneshEncoreCount}
                     </span>
                   )}
                 </div>

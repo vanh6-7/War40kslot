@@ -62,6 +62,16 @@ import {
   saveRunHistory,
 } from './data/runStorage';
 import { RunHistoryModal } from './components/RunHistoryModal';
+import {
+  BossKillSealFxState,
+  BossKillSealOverlay,
+  ForgeEmbersBackdrop,
+  RedButtonIgnitionFxState,
+  ShieldBreakFxState,
+  ShieldBreakOverlay,
+  TicketFlightFxState,
+  TicketFlightOverlay,
+} from './components/ImperialVfxOverlays';
 import { BLACK_MARKET_ITEMS, CHARMS, CHARM_MAP } from './data/charms';
 import {
   FINAL_CAMPAIGN_DEADLINE,
@@ -355,6 +365,20 @@ export default function App() {
   const orksFxSeqRef = useRef<number>(0);
   const [chaosFx, setChaosFx] = useState<ActiveChaosFx | null>(null);
   const chaosFxSeqRef = useRef<number>(0);
+  const [bossKillSealFx, setBossKillSealFx] = useState<BossKillSealFxState | null>(null);
+  const [ticketFlightFx, setTicketFlightFx] = useState<TicketFlightFxState | null>(null);
+  const [redButtonIgnitionFx, setRedButtonIgnitionFx] =
+    useState<RedButtonIgnitionFxState | null>(null);
+  const [brokenLockedFx, setBrokenLockedFx] = useState<{
+    seq: number;
+    cells: PatternCoord[];
+  }>({ seq: 0, cells: [] });
+  const [shieldBreakFx, setShieldBreakFx] = useState<ShieldBreakFxState | null>(null);
+  const [shopRollHighlight, setShopRollHighlight] = useState<{
+    seq: number;
+    uids: string[];
+  }>({ seq: 0, uids: [] });
+  const isPayoffAnimatingRef = useRef<boolean>(false);
   const [beastIdleCryFx, setBeastIdleCryFx] = useState<{
     seq: number;
     text: string;
@@ -375,6 +399,10 @@ export default function App() {
       spinFxStage === 'orks_dakka' ||
       spinFxStage === 'orks_misfire' ||
       spinFxStage === 'chaos_fx' ||
+      spinFxStage === 'six_appear' ||
+      spinFxStage === 'six_reverse' ||
+      spinFxStage === 'six_coin' ||
+      spinFxStage === 'six_damage' ||
       spinFxStage === 'scoring');
   const isSpinBusy =
     isSpinning || isWaitingToScore || isResolvingFatalDamage || pendingDragonEvolution;
@@ -591,6 +619,18 @@ export default function App() {
     });
   }, []);
 
+  const triggerShieldBreakFx = useCallback((isKhorne: boolean, skullsGained?: number) => {
+    audioEngine.playShieldShatter(isKhorne);
+    setShieldBreakFx((prev) => ({
+      seq: (prev?.seq ?? 0) + 1,
+      isKhorne,
+      skullsGained,
+    }));
+    window.setTimeout(() => {
+      setShieldBreakFx((cur) => (cur ? null : cur));
+    }, 760);
+  }, []);
+
   const gainShield = useCallback((rawAmount: number, capOverride?: number): number => {
     const add = Math.max(0, Math.round(rawAmount));
     if (add <= 0) return 0;
@@ -598,6 +638,7 @@ export default function App() {
     if (khorneForbidShieldRef.current) {
       const skullsGained = Math.max(1, Math.floor(add / 2));
       addKhorneSkulls(skullsGained);
+      triggerShieldBreakFx(true, skullsGained);
       return 0;
     }
     const cap = capOverride ?? maxShieldRef.current;
@@ -616,7 +657,7 @@ export default function App() {
       audioEngine.playShieldGain();
     }
     return actual;
-  }, [addKhorneSkulls]);
+  }, [addKhorneSkulls, triggerShieldBreakFx]);
 
   const healHp = useCallback(
     (rawAmount: number, capOverride?: number): number => {
@@ -754,6 +795,9 @@ export default function App() {
       setShield(nextShield);
       hpRef.current = nextHp;
       setHp(nextHp);
+      if (prevShield > 0 && nextShield === 0 && shieldAbsorbed > 0) {
+        triggerShieldBreakFx(false);
+      }
 
       if (safeRaw > 0) {
         const fullBlock = actualHpLoss === 0 && shieldAbsorbed > 0;
@@ -839,7 +883,7 @@ export default function App() {
 
       return { nextHp, nextShield, actualHpLoss, shieldAbsorbed, isLethal };
     },
-    [scheduleTimer, recordCareerStats, addKhorneSkulls]
+    [scheduleTimer, recordCareerStats, addKhorneSkulls, triggerShieldBreakFx]
   );
 
   const showToast = useCallback((msg: string) => {
@@ -953,12 +997,14 @@ export default function App() {
       const shattered = shieldRef.current;
       shieldRef.current = 0;
       setShield(0);
-      addKhorneSkulls(Math.max(1, Math.floor(shattered / 2)));
+      const skullsGained = Math.max(1, Math.floor(shattered / 2));
+      addKhorneSkulls(skullsGained);
+      triggerShieldBreakFx(true, skullsGained);
     } else if (shieldRef.current > stats.maxShield) {
       shieldRef.current = stats.maxShield;
       setShield(stats.maxShield);
     }
-  }, [stats.maxHp, stats.maxShield, stats.khorneForbidShield, shield, addKhorneSkulls]);
+  }, [stats.maxHp, stats.maxShield, stats.khorneForbidShield, shield, addKhorneSkulls, triggerShieldBreakFx]);
 
   const levelCfg = useMemo(() => getLevelConfig(level), [level]);
   const maxSlots = levelCfg.slots + stats.extraCharmSlots;
@@ -1619,10 +1665,10 @@ export default function App() {
     });
     setShakeMachine(true);
     audioEngine.playOrksWaaagh();
-    window.setTimeout(() => {
+    scheduleTimer(() => {
       setShakeMachine(false);
     }, isTurboMode ? 180 : 480);
-    window.setTimeout(() => {
+    scheduleTimer(() => {
       setOrksFx((prev) => (prev && prev.seq === waaaghSeq ? null : prev));
     }, isTurboMode ? 280 : fastMode ? 780 : 1220);
     const extras = [
@@ -1645,6 +1691,7 @@ export default function App() {
     healHp,
     fastMode,
     isTurboMode,
+    scheduleTimer,
     recordCareerStats,
     showToast,
   ]);
@@ -1654,6 +1701,8 @@ export default function App() {
     if (isSpinBusy || !roundInProgress || spinsLeft <= 0 || pendingDragonEvolution) return;
 
     clearAllTimers();
+    setOrksFx(null);
+    setShakeMachine(false);
     audioEngine.stopJackpotSfx();
     setIsSpinning(true);
     setSpinFxStage('idle');
@@ -1740,6 +1789,24 @@ export default function App() {
       preSpinTime + 4 * colDelay + (isTurboMode ? 45 : fastMode ? 205 : colDelay + 50);
     scheduleTimer(() => {
       setLockedCells(result.lockedCells);
+      if (finalLocks.length > result.lockedCells.length) {
+        const remainingKeySet = new Set(
+          result.lockedCells.map((c) => `${c.row},${c.col}`)
+        );
+        const broken = finalLocks.filter(
+          (c) => !remainingKeySet.has(`${c.row},${c.col}`)
+        );
+        if (broken.length > 0) {
+          audioEngine.playChainLockShatter();
+          setBrokenLockedFx((prev) => ({
+            seq: prev.seq + 1,
+            cells: broken,
+          }));
+          window.setTimeout(() => {
+            setBrokenLockedFx((cur) => ({ ...cur, cells: [] }));
+          }, 560);
+        }
+      }
       setIsSpinning(false);
 
       // Update global 6 counters
@@ -2646,294 +2713,18 @@ export default function App() {
         }, maxSteps * stepMs + (isTurboMode ? 40 : 140));
       };
 
-      const runPostBeastDeityStepsAndScoring = (startingGrid: SymbolId[][]) => {
-        const tyranidsLinks = result.tyranidsCloneLinks ?? [];
-        const preCloneSettledGrid =
-          tyranidsLinks.length > 0
-            ? settledGrid.map((rowArr) => [...rowArr])
-            : settledGrid;
-        if (tyranidsLinks.length > 0) {
-          for (const link of tyranidsLinks) {
-            if (
-              preCloneSettledGrid[link.toRow] &&
-              preCloneSettledGrid[link.toRow][link.toCol] !== undefined
-            ) {
-              preCloneSettledGrid[link.toRow][link.toCol] = link.prevSymbolId;
-            }
-          }
-        }
+      // Phase 1..N Choreography (strictly ordered):
+      //   0. Doomsday Dice (lead step)
+      //   1. Post-Beast Deity transforms
+      //   2. Tzeentch Warp Flux & Warp Rearrange (engine order before Tyranids Clone; no jump-back!)
+      //   3. Tyranids Swarm Cloning
+      //   4. Orks DAKKA Barrage & Kẹt Nòng Misfire
+      //   5. Remaining Chaos FX (Nurgle / Khorne / Slaanesh / Chaos Undivided)
+      //   6. Beast Eating (runs AFTER all other board-affecting effects)
+      //   7. Beast Signature Skills (triggered IMMEDIATELY AFTER Beast absorbs symbols)
+      //   8. startScoringPhase() (6-6-6 or winning pattern highlights & payout)
+      const boardBeforeBeast = result.preBeastGrid ?? settledGrid;
 
-        const runChaosQueueThenScoring = () => {
-          type ChaosQueueItem = Omit<ActiveChaosFx, 'seq'>;
-          const queue: ChaosQueueItem[] = [];
-
-          if (result.tzeentchRearranged) {
-            queue.push({ kind: 'tzeentch_rearrange' });
-          }
-          if (result.tzeentchWarpFluxLinks && result.tzeentchWarpFluxLinks.length > 0) {
-            queue.push({
-              kind: 'tzeentch_flux',
-              fluxLinks: result.tzeentchWarpFluxLinks,
-              count: result.tzeentchWarpFluxLinks.length,
-            });
-          }
-          if (result.nurgleSpreadCells && result.nurgleSpreadCells.length > 0) {
-            queue.push({
-              kind: 'nurgle_spread',
-              cells: result.nurgleSpreadCells,
-              count: result.nurgleSpreadCells.length,
-            });
-          }
-          if ((result.nurgleSevenFoldMult ?? 1) > 1) {
-            queue.push({
-              kind: 'nurgle_sevenfold',
-              multiplier: result.nurgleSevenFoldMult,
-            });
-          }
-          if (result.khorneBloodlustTriggered) {
-            queue.push({
-              kind: 'khorne_bloodlust',
-              multiplier: result.khorneBloodlustMult,
-            });
-          }
-          if ((result.slaaneshEncoreCount ?? 0) > 0) {
-            queue.push({
-              kind: 'slaanesh_encore',
-              count: result.slaaneshEncoreCount,
-            });
-          }
-          if ((result.slaaneshPerfectionMult ?? 1) > 1) {
-            queue.push({
-              kind: 'slaanesh_perfection',
-              multiplier: result.slaaneshPerfectionMult,
-            });
-          }
-          if (result.chaosUndividedWildcardActive) {
-            queue.push({ kind: 'chaos_undivided' });
-          }
-
-          if (queue.length === 0) {
-            setChaosFx(null);
-            setGrid(settledGrid);
-            startScoringPhase();
-            return;
-          }
-
-          let cursorMs = 0;
-          queue.forEach((item) => {
-            const isMajor =
-              item.kind === 'khorne_bloodlust' ||
-              item.kind === 'nurgle_sevenfold' ||
-              item.kind === 'slaanesh_perfection' ||
-              item.kind === 'tzeentch_flux';
-            const stepMs = isTurboMode
-              ? isMajor
-                ? 145
-                : 110
-              : fastMode
-                ? isMajor
-                  ? 460
-                  : 360
-                : isMajor
-                  ? 840
-                  : 650;
-
-            const startItem = () => {
-              const seq = (chaosFxSeqRef.current += 1);
-              setSpinFxStage('chaos_fx');
-              setChaosFx({ seq, ...item });
-              audioEngine.playChaosFx(item.kind);
-
-              if (item.kind === 'tzeentch_flux' && item.fluxLinks && item.fluxLinks.length > 0) {
-                const preFluxGrid = settledGrid.map((r) => [...r]);
-                for (const l of item.fluxLinks) {
-                  if (preFluxGrid[l.row] && preFluxGrid[l.row][l.col] !== undefined) {
-                    preFluxGrid[l.row][l.col] = l.prevSymbolId;
-                  }
-                }
-                setGrid(preFluxGrid);
-                scheduleTimer(() => setGrid(settledGrid), Math.floor(stepMs * 0.45));
-              }
-
-              if (item.kind === 'khorne_bloodlust') {
-                setShakeMachine(true);
-                scheduleTimer(() => setShakeMachine(false), Math.min(420, stepMs));
-              }
-            };
-
-            if (cursorMs === 0) {
-              startItem();
-            } else {
-              scheduleTimer(startItem, cursorMs);
-            }
-            cursorMs += stepMs;
-          });
-
-          scheduleTimer(() => {
-            setChaosFx(null);
-            setShakeMachine(false);
-            setGrid(settledGrid);
-            startScoringPhase();
-          }, cursorMs);
-        };
-
-        const runOrksSequenceThenScoring = () => {
-          const dakkaShots = result.orksDakkaShots ?? [];
-          const hasMisfire = Boolean(result.orksMisfireTriggered);
-          if (dakkaShots.length === 0 && !hasMisfire) {
-            runChaosQueueThenScoring();
-            return;
-          }
-
-          let cursorMs = 0;
-
-          if (dakkaShots.length > 0) {
-            const shotStepMs = isTurboMode
-              ? Math.max(14, Math.floor(85 / dakkaShots.length))
-              : fastMode
-                ? Math.max(42, Math.floor(340 / dakkaShots.length))
-                : Math.max(68, Math.floor(580 / dakkaShots.length));
-            const dakkaDurationMs =
-              dakkaShots.length * shotStepMs +
-              (isTurboMode ? 100 : fastMode ? 240 : 420);
-
-            const seq = (orksFxSeqRef.current += 1);
-            setSpinFxStage('orks_dakka');
-            setOrksFx({
-              seq,
-              kind: 'dakka',
-              shots: dakkaShots,
-              locksBroken: result.orksLocksBroken ?? 0,
-              isWaaaghActive: Boolean(result.orksWaaaghActive),
-            });
-
-            // Sync rapid-fire Ork Shoota audio to tracer impacts (cap audio ticks to stay crisp)
-            const maxAudioTicks = Math.min(dakkaShots.length, isTurboMode ? 3 : 10);
-            for (let i = 0; i < maxAudioTicks; i++) {
-              const shotIdx = Math.floor((i * dakkaShots.length) / maxAudioTicks);
-              const shot = dakkaShots[shotIdx];
-              scheduleTimer(() => {
-                audioEngine.playOrksDakkaShot(shot.isWaaagh, shot.brokeLock);
-                if (shot.brokeLock) {
-                  setShakeMachine(true);
-                  scheduleTimer(() => setShakeMachine(false), 160);
-                }
-              }, shotIdx * shotStepMs + 35);
-            }
-
-            cursorMs += dakkaDurationMs;
-          }
-
-          if (hasMisfire) {
-            const misfireDurationMs = isTurboMode ? 180 : fastMode ? 560 : 940;
-            const startMisfire = () => {
-              const seq = (orksFxSeqRef.current += 1);
-              setSpinFxStage('orks_misfire');
-              setOrksFx({ seq, kind: 'misfire' });
-              setShakeMachine(true);
-              audioEngine.playOrksMisfire();
-              scheduleTimer(() => setShakeMachine(false), 420);
-            };
-            if (cursorMs === 0) {
-              startMisfire();
-            } else {
-              scheduleTimer(startMisfire, cursorMs);
-            }
-            cursorMs += misfireDurationMs;
-          }
-
-          scheduleTimer(() => {
-            setOrksFx(null);
-            setShakeMachine(false);
-            runChaosQueueThenScoring();
-          }, cursorMs);
-        };
-
-        const runTyranidsCloneThenScoring = () => {
-          if (tyranidsLinks.length === 0) {
-            setGrid(settledGrid);
-            runOrksSequenceThenScoring();
-            return;
-          }
-
-          const chargeMs = isTurboMode ? 85 : fastMode ? 360 : 660;
-          const resolveMs = isTurboMode ? 110 : fastMode ? 440 : 780;
-
-          // Keep original pre-clone symbols visible while tendrils grow & chrysalis cocoons wrap targets
-          setGrid(preCloneSettledGrid);
-          setSpinFxStage('tyranids_clone_charge');
-          setTyranidsCloneFx((prev) => ({
-            seq: (prev?.seq ?? 0) + 1,
-            phase: 'charge',
-            links: tyranidsLinks,
-            targetSymbol: tyranidsLinks[0].symbolId,
-          }));
-          audioEngine.playTyranidsClone('charge', tyranidsLinks.length);
-
-          // Hatch cocoons & metamorphose cells into cloned dominant symbol
-          scheduleTimer(() => {
-            setGrid(settledGrid);
-            setSpinFxStage('tyranids_clone_resolve');
-            setTyranidsCloneFx((prev) =>
-              prev
-                ? {
-                    ...prev,
-                    phase: 'resolve',
-                  }
-                : null
-            );
-            audioEngine.playTyranidsClone('resolve', tyranidsLinks.length);
-          }, chargeMs);
-
-          // Proceed to Orks DAKKA/Misfire & winning pattern highlights strictly AFTER cloning completes
-          scheduleTimer(() => {
-            setTyranidsCloneFx(null);
-            setGrid(settledGrid);
-            runOrksSequenceThenScoring();
-          }, chargeMs + resolveMs);
-        };
-
-        if (postBeastDeitySteps.length > 0) {
-          setGrid(startingGrid);
-
-          let cursorMs = 0;
-          postBeastDeitySteps.forEach((step, k) => {
-            const stepStartMs = cursorMs;
-            const stepChargeMs = isTurboMode ? 30 : fastMode ? 95 : 180;
-            const stepBeatMs = isTurboMode ? 95 : fastMode ? 420 : 1000;
-            cursorMs += stepBeatMs;
-
-            const runPreGlow = () => {
-              setActivePreEffectIndex(step.index);
-              setSpinFxStage('pre_glow');
-              audioEngine.playEffectCharge(step.category, k);
-            };
-
-            if (stepStartMs === 0) {
-              runPreGlow();
-            } else {
-              scheduleTimer(runPreGlow, stepStartMs);
-            }
-
-            scheduleTimer(() => {
-              setGrid(preCloneSettledGrid);
-              setSpinFxStage('morphed');
-              if (step.kind === 'deity') {
-                setDeitySurgeSeq((s) => s + 1);
-              }
-              audioEngine.playRhythmicEffect(step.category, k);
-            }, stepStartMs + stepChargeMs);
-          });
-
-          scheduleTimer(() => {
-            runTyranidsCloneThenScoring();
-          }, cursorMs);
-        } else {
-          runTyranidsCloneThenScoring();
-        }
-      };
-
-      // Phase 1.5: Evolved Divine Beast Signature Skill Animations (charge -> morph/resolve BEFORE scoring!)
       type BeastSkillStep = {
         kind: BeastSkillKind;
         headline: string;
@@ -3046,34 +2837,12 @@ export default function App() {
         }
       }
 
-      const runBeastSkillsThenPreSteps = (boardBeforeBeast: SymbolId[][]) => {
-        if (
-          beastEv &&
-          beastEv.eatenCells.length === 0 &&
-          (beastEv.xpGained > 0 ||
-            beastEv.tidalStacksGained > 0 ||
-            beastEv.tidalPoolReleased > 0 ||
-            beastEv.waterMorphCells.length > 0 ||
-            beastEv.iceFrozenCells.length > 0 ||
-            beastEv.fireBlazingCells.length > 0)
-        ) {
-          setBeastChompFx((prev) => ({
-            seq: prev.seq + 1,
-            xp: beastEv.xpGained,
-            accentHex: beastEv.accentHex,
-          }));
-          if (beastSkillQueue.length === 0) {
-            audioEngine.playBeastChomp(
-              beastEv.beastId,
-              Boolean(beastState.evolved),
-              beastState.dragonForm
-            );
-          }
-        }
-
+      // Phase 7: Beast Signature Skills (triggered IMMEDIATELY AFTER Beast absorbs symbols, right before scoring!)
+      const runBeastSkillsThenScoring = () => {
         if (beastSkillQueue.length === 0 || !beastEv) {
           setBeastSkillFx(null);
-          runPostBeastDeityStepsAndScoring(boardBeforeBeast);
+          setGrid(settledGrid);
+          startScoringPhase();
           return;
         }
 
@@ -3132,15 +2901,16 @@ export default function App() {
           }, startAt + chargeMs);
         });
 
-        const finalPostSkillGrid = workingGrid.map((rowArr) => [...rowArr]);
         scheduleTimer(() => {
           setBeastSkillFx(null);
-          runPostBeastDeityStepsAndScoring(finalPostSkillGrid);
+          setGrid(settledGrid);
+          startScoringPhase();
         }, beastSkillQueue.length * stepTotalMs);
       };
 
-      // Phase 1: Thần Thú ăn ký hiệu lẻ (SAU Xúc Xắc Tận Thế, TRƯỚC chiêu thức & các vị Thần khác)
-      const runBeastEatingPhase = (boardBeforeBeast: SymbolId[][]) => {
+      // Phase 6: Beast Eating runs AFTER all other board-affecting effects,
+      // and IMMEDIATELY triggers Beast Signature Skills before startScoringPhase().
+      const runBeastEatingThenSkills = () => {
         setActivePreEffectIndex(-1);
         if (beastEv && beastEv.eatenCells.length > 0) {
           const beastWasEvolved = Boolean(beastState.evolved);
@@ -3192,14 +2962,346 @@ export default function App() {
           scheduleTimer(() => {
             setBeastFeedingFlightActive(false);
             setBeastFlightFx(null);
-            runBeastSkillsThenPreSteps(boardBeforeBeast);
+            runBeastSkillsThenScoring();
           }, timings.totalPhaseMs);
         } else {
-          runBeastSkillsThenPreSteps(boardBeforeBeast);
+          if (
+            beastEv &&
+            (beastEv.xpGained > 0 ||
+              beastEv.tidalStacksGained > 0 ||
+              beastEv.tidalPoolReleased > 0 ||
+              beastEv.waterMorphCells.length > 0 ||
+              beastEv.iceFrozenCells.length > 0 ||
+              beastEv.fireBlazingCells.length > 0)
+          ) {
+            if (result.nextBeastState) {
+              setBeastState(result.nextBeastState);
+            }
+            setBeastChompFx((prev) => ({
+              seq: prev.seq + 1,
+              xp: beastEv.xpGained,
+              accentHex: beastEv.accentHex,
+            }));
+            if (beastSkillQueue.length === 0) {
+              audioEngine.playBeastChomp(
+                beastEv.beastId,
+                Boolean(beastState.evolved),
+                beastState.dragonForm
+              );
+            }
+          }
+          runBeastSkillsThenScoring();
         }
       };
 
-      // Phase 0: Xúc Xắc Tận Thế tung & chuyển hóa ô TRƯỚC KHI Thần Thú ăn và dùng chiêu
+      const runPostDoomsdaySequence = (startingGrid: SymbolId[][]) => {
+        const tyranidsLinks = result.tyranidsCloneLinks ?? [];
+        const preCloneBoard =
+          tyranidsLinks.length > 0
+            ? boardBeforeBeast.map((rowArr) => [...rowArr])
+            : boardBeforeBeast;
+        if (tyranidsLinks.length > 0) {
+          for (const link of tyranidsLinks) {
+            if (
+              preCloneBoard[link.toRow] &&
+              preCloneBoard[link.toRow][link.toCol] !== undefined
+            ) {
+              preCloneBoard[link.toRow][link.toCol] = link.prevSymbolId;
+            }
+          }
+        }
+
+        type ChaosQueueItem = Omit<ActiveChaosFx, 'seq'>;
+        const tzeentchQueue: ChaosQueueItem[] = [];
+        if (result.tzeentchWarpFluxLinks && result.tzeentchWarpFluxLinks.length > 0) {
+          tzeentchQueue.push({
+            kind: 'tzeentch_flux',
+            fluxLinks: result.tzeentchWarpFluxLinks,
+            count: result.tzeentchWarpFluxLinks.length,
+          });
+        }
+        if (result.tzeentchRearranged) {
+          tzeentchQueue.push({ kind: 'tzeentch_rearrange' });
+        }
+
+        const otherChaosQueue: ChaosQueueItem[] = [];
+        if (result.nurgleSpreadCells && result.nurgleSpreadCells.length > 0) {
+          otherChaosQueue.push({
+            kind: 'nurgle_spread',
+            cells: result.nurgleSpreadCells,
+            count: result.nurgleSpreadCells.length,
+          });
+        }
+        if ((result.nurgleSevenFoldMult ?? 1) > 1) {
+          otherChaosQueue.push({
+            kind: 'nurgle_sevenfold',
+            multiplier: result.nurgleSevenFoldMult,
+          });
+        }
+        if (result.khorneBloodlustTriggered) {
+          otherChaosQueue.push({
+            kind: 'khorne_bloodlust',
+            multiplier: result.khorneBloodlustMult,
+          });
+        }
+        if ((result.slaaneshEncoreCount ?? 0) > 0) {
+          otherChaosQueue.push({
+            kind: 'slaanesh_encore',
+            count: result.slaaneshEncoreCount,
+          });
+        }
+        if ((result.slaaneshPerfectionMult ?? 1) > 1) {
+          otherChaosQueue.push({
+            kind: 'slaanesh_perfection',
+            multiplier: result.slaaneshPerfectionMult,
+          });
+        }
+        if (result.chaosUndividedWildcardActive) {
+          otherChaosQueue.push({ kind: 'chaos_undivided' });
+        }
+
+        const playChaosBatch = (
+          queue: ChaosQueueItem[],
+          targetGridAfter: SymbolId[][],
+          onDone: () => void
+        ) => {
+          if (queue.length === 0) {
+            setChaosFx(null);
+            setGrid(targetGridAfter);
+            onDone();
+            return;
+          }
+
+          let cursorMs = 0;
+          queue.forEach((item) => {
+            const isMajor =
+              item.kind === 'khorne_bloodlust' ||
+              item.kind === 'nurgle_sevenfold' ||
+              item.kind === 'slaanesh_perfection' ||
+              item.kind === 'tzeentch_flux';
+            const stepMs = isTurboMode
+              ? isMajor
+                ? 145
+                : 110
+              : fastMode
+                ? isMajor
+                  ? 460
+                  : 360
+                : isMajor
+                  ? 840
+                  : 650;
+
+            const startItem = () => {
+              const seq = (chaosFxSeqRef.current += 1);
+              setSpinFxStage('chaos_fx');
+              setChaosFx({ seq, ...item });
+              audioEngine.playChaosFx(item.kind);
+
+              // Only show preFluxGrid when Warp Rearrange did NOT scramble cell coordinates
+              if (
+                item.kind === 'tzeentch_flux' &&
+                !result.tzeentchRearranged &&
+                item.fluxLinks &&
+                item.fluxLinks.length > 0
+              ) {
+                const preFluxGrid = targetGridAfter.map((r) => [...r]);
+                for (const l of item.fluxLinks) {
+                  if (preFluxGrid[l.row] && preFluxGrid[l.row][l.col] !== undefined) {
+                    preFluxGrid[l.row][l.col] = l.prevSymbolId;
+                  }
+                }
+                setGrid(preFluxGrid);
+                scheduleTimer(() => setGrid(targetGridAfter), Math.floor(stepMs * 0.45));
+              }
+
+              if (item.kind === 'khorne_bloodlust') {
+                setShakeMachine(true);
+                scheduleTimer(() => setShakeMachine(false), Math.min(420, stepMs));
+              }
+            };
+
+            if (cursorMs === 0) {
+              startItem();
+            } else {
+              scheduleTimer(startItem, cursorMs);
+            }
+            cursorMs += stepMs;
+          });
+
+          scheduleTimer(() => {
+            setChaosFx(null);
+            setShakeMachine(false);
+            setGrid(targetGridAfter);
+            onDone();
+          }, cursorMs);
+        };
+
+        const runOtherChaosQueueNext = () => {
+          playChaosBatch(otherChaosQueue, boardBeforeBeast, runBeastEatingThenSkills);
+        };
+
+        const runOrksSequenceNext = () => {
+          const dakkaShots = result.orksDakkaShots ?? [];
+          const hasMisfire = Boolean(result.orksMisfireTriggered);
+          if (dakkaShots.length === 0 && !hasMisfire) {
+            runOtherChaosQueueNext();
+            return;
+          }
+
+          let cursorMs = 0;
+
+          if (dakkaShots.length > 0) {
+            const shotStepMs = isTurboMode
+              ? Math.max(14, Math.floor(85 / dakkaShots.length))
+              : fastMode
+                ? Math.max(42, Math.floor(340 / dakkaShots.length))
+                : Math.max(68, Math.floor(580 / dakkaShots.length));
+            const dakkaDurationMs =
+              dakkaShots.length * shotStepMs +
+              (isTurboMode ? 100 : fastMode ? 240 : 420);
+
+            const seq = (orksFxSeqRef.current += 1);
+            setSpinFxStage('orks_dakka');
+            setOrksFx({
+              seq,
+              kind: 'dakka',
+              shots: dakkaShots,
+              locksBroken: result.orksLocksBroken ?? 0,
+              isWaaaghActive: Boolean(result.orksWaaaghActive),
+            });
+
+            // Sync rapid-fire Ork Shoota audio to tracer impacts (cap audio ticks to stay crisp)
+            const maxAudioTicks = Math.min(dakkaShots.length, isTurboMode ? 3 : 10);
+            for (let i = 0; i < maxAudioTicks; i++) {
+              const shotIdx = Math.floor((i * dakkaShots.length) / maxAudioTicks);
+              const shot = dakkaShots[shotIdx];
+              scheduleTimer(() => {
+                audioEngine.playOrksDakkaShot(shot.isWaaagh, shot.brokeLock);
+                if (shot.brokeLock) {
+                  setShakeMachine(true);
+                  scheduleTimer(() => setShakeMachine(false), 160);
+                }
+              }, shotIdx * shotStepMs + 35);
+            }
+
+            cursorMs += dakkaDurationMs;
+          }
+
+          if (hasMisfire) {
+            const misfireDurationMs = isTurboMode ? 180 : fastMode ? 560 : 940;
+            const startMisfire = () => {
+              const seq = (orksFxSeqRef.current += 1);
+              setSpinFxStage('orks_misfire');
+              setOrksFx({ seq, kind: 'misfire' });
+              setShakeMachine(true);
+              audioEngine.playOrksMisfire();
+              scheduleTimer(() => setShakeMachine(false), 420);
+            };
+            if (cursorMs === 0) {
+              startMisfire();
+            } else {
+              scheduleTimer(startMisfire, cursorMs);
+            }
+            cursorMs += misfireDurationMs;
+          }
+
+          scheduleTimer(() => {
+            setOrksFx(null);
+            setShakeMachine(false);
+            runOtherChaosQueueNext();
+          }, cursorMs);
+        };
+
+        const runTyranidsCloneNext = () => {
+          if (tyranidsLinks.length === 0) {
+            setGrid(boardBeforeBeast);
+            runOrksSequenceNext();
+            return;
+          }
+
+          const chargeMs = isTurboMode ? 85 : fastMode ? 360 : 660;
+          const resolveMs = isTurboMode ? 110 : fastMode ? 440 : 780;
+
+          // Keep original pre-clone symbols visible while tendrils grow & chrysalis cocoons wrap targets
+          setGrid(preCloneBoard);
+          setSpinFxStage('tyranids_clone_charge');
+          setTyranidsCloneFx((prev) => ({
+            seq: (prev?.seq ?? 0) + 1,
+            phase: 'charge',
+            links: tyranidsLinks,
+            targetSymbol: tyranidsLinks[0].symbolId,
+          }));
+          audioEngine.playTyranidsClone('charge', tyranidsLinks.length);
+
+          // Hatch cocoons & metamorphose cells into cloned dominant symbol
+          scheduleTimer(() => {
+            setGrid(boardBeforeBeast);
+            setSpinFxStage('tyranids_clone_resolve');
+            setTyranidsCloneFx((prev) =>
+              prev
+                ? {
+                    ...prev,
+                    phase: 'resolve',
+                  }
+                : null
+            );
+            audioEngine.playTyranidsClone('resolve', tyranidsLinks.length);
+          }, chargeMs);
+
+          // Proceed to Orks DAKKA/Misfire, remaining Chaos FX, Beast Eating -> Beast Skills, then scoring
+          scheduleTimer(() => {
+            setTyranidsCloneFx(null);
+            setGrid(boardBeforeBeast);
+            runOrksSequenceNext();
+          }, chargeMs + resolveMs);
+        };
+
+        const runTzeentchThenTyranids = () => {
+          playChaosBatch(tzeentchQueue, preCloneBoard, runTyranidsCloneNext);
+        };
+
+        if (postBeastDeitySteps.length > 0) {
+          setGrid(startingGrid);
+
+          let cursorMs = 0;
+          postBeastDeitySteps.forEach((step, k) => {
+            const stepStartMs = cursorMs;
+            const stepChargeMs = isTurboMode ? 30 : fastMode ? 95 : 180;
+            const stepBeatMs = isTurboMode ? 95 : fastMode ? 420 : 1000;
+            cursorMs += stepBeatMs;
+
+            const runPreGlow = () => {
+              setActivePreEffectIndex(step.index);
+              setSpinFxStage('pre_glow');
+              audioEngine.playEffectCharge(step.category, k);
+            };
+
+            if (stepStartMs === 0) {
+              runPreGlow();
+            } else {
+              scheduleTimer(runPreGlow, stepStartMs);
+            }
+
+            scheduleTimer(() => {
+              setGrid(preCloneBoard);
+              setSpinFxStage('morphed');
+              if (step.kind === 'deity') {
+                setDeitySurgeSeq((s) => s + 1);
+              }
+              audioEngine.playRhythmicEffect(step.category, k);
+            }, stepStartMs + stepChargeMs);
+          });
+
+          scheduleTimer(() => {
+            setActivePreEffectIndex(-1);
+            runTzeentchThenTyranids();
+          }, cursorMs);
+        } else {
+          runTzeentchThenTyranids();
+        }
+      };
+
+      // Phase 0: Doomsday Dice rolls & converts cells FIRST before all other effects
       if (doomsdayLeadStep) {
         const diceChargeMs = isTurboMode ? 90 : fastMode ? 400 : 680;
         const diceBeatMs = isTurboMode ? 190 : fastMode ? 960 : 1780;
@@ -3219,10 +3321,10 @@ export default function App() {
         }, diceChargeMs);
 
         scheduleTimer(() => {
-          runBeastEatingPhase(postDoomsdayGrid);
+          runPostDoomsdaySequence(postDoomsdayGrid);
         }, diceBeatMs);
       } else {
-        runBeastEatingPhase(preGrid);
+        runPostDoomsdaySequence(preGrid);
       }
     }, settleTotalMs);
   }, [
@@ -3417,7 +3519,7 @@ export default function App() {
           break;
         case 'orks_shokk_attack_gun':
           orksShokkTriggered = true;
-          orksWaaaghAdd += 4;
+          orksWaaaghAdd += 6;
           break;
         case 'tyranids_norn_emissary':
           hpSacrifice += 6;
@@ -3567,6 +3669,19 @@ export default function App() {
       ),
     }));
     audioEngine.playRedButton();
+    const hasMechanicusRedBonus =
+      stats.clockworkRedButtonBonus > 0 || stats.clockworkActiveRedButtonMult > 1.001;
+    setRedButtonIgnitionFx((prev) => ({
+      seq: (prev?.seq ?? 0) + 1,
+      isMechanicus: hasMechanicusRedBonus,
+      mechanicusMult:
+        stats.clockworkActiveRedButtonMult > 1.001
+          ? stats.clockworkActiveRedButtonMult
+          : 1 + stats.clockworkRedButtonBonus,
+    }));
+    window.setTimeout(() => {
+      setRedButtonIgnitionFx(null);
+    }, 560);
     const clockworkNote =
       stats.clockworkRedButtonBonus > 0
         ? ` · Cơ Giáo Mars +${Math.round(stats.clockworkRedButtonBonus * 100)}% thưởng cuối cả Đợt`
@@ -3590,6 +3705,7 @@ export default function App() {
     stats.redButtonSealed,
     stats.activeTraits,
     stats.clockworkRedButtonBonus,
+    stats.clockworkActiveRedButtonMult,
     stats.slaaneshMaxEcstasy,
     stats.orksTier,
     stats.tyranidsBiomassSpeedMult,
@@ -3636,6 +3752,7 @@ export default function App() {
 
   // Pay Debt (Requires >= 1 round played; applies Vault Carryover Cap, Tribute Streak & Contraband bounties)
   const handlePayDebt = useCallback(() => {
+    if (isPayoffAnimatingRef.current) return;
     if (isSpinBusy || roundsUsed < 1 || coins < deadlineConfig.debt) return;
 
     clearAllTimers();
@@ -3654,6 +3771,38 @@ export default function App() {
       roundsUsed,
       stats.extraEarlyPayoffTickets
     );
+
+    // 1B. Ticket Flight Overlay for early payoff (Round 1 / Round 2)
+    if (ticketReward > 0) {
+      audioEngine.playTicketFlight(ticketReward + 1);
+      setTicketFlightFx((prev) => ({
+        seq: (prev?.seq ?? 0) + 1,
+        ticketCount: ticketReward,
+      }));
+      window.setTimeout(() => {
+        setTicketFlightFx(null);
+      }, 880);
+    }
+
+    // 1A. Inquisitorial Red Wax Seal Stamp + Boss Pixel Avatar Shatter when clearing a Boss deadline
+    const defeatedBossDef = deadlineConfig.boss ?? null;
+    const bossTransitionDelayMs = defeatedBossDef
+      ? isTurboMode
+        ? 260
+        : 560
+      : 0;
+    if (defeatedBossDef) {
+      isPayoffAnimatingRef.current = true;
+      audioEngine.playInquisitorialSeal();
+      setBossKillSealFx((prev) => ({
+        seq: (prev?.seq ?? 0) + 1,
+        boss: defeatedBossDef,
+        isFinalBoss: deadline === FINAL_CAMPAIGN_DEADLINE,
+      }));
+      window.setTimeout(() => {
+        setBossKillSealFx(null);
+      }, 620);
+    }
 
     const bossTickets = deadlineConfig.boss?.rewardTickets ?? 0;
     const bossXp = deadlineConfig.boss?.rewardXp ?? 0;
@@ -3824,7 +3973,14 @@ export default function App() {
         wonRunAtOneHp: s.wonRunAtOneHp || hpRef.current === 1,
         wonRunAtExact50Hp: s.wonRunAtExact50Hp || hpRef.current === 50,
       }));
-      setPhase('VICTORY');
+      if (bossTransitionDelayMs > 0) {
+        window.setTimeout(() => {
+          isPayoffAnimatingRef.current = false;
+          setPhase('VICTORY');
+        }, bossTransitionDelayMs);
+      } else {
+        setPhase('VICTORY');
+      }
       return;
     }
 
@@ -3873,10 +4029,17 @@ export default function App() {
         setAugmentChoices(choices);
         setAugmentRerolled([false, false, false]);
         setPendingNextDeadline(nextDeadlineNum);
-        setPhase('AUGMENT_PICK');
         showToast(
           `Hoàn Thành Chiến Dịch ${deadline} · +${ticketReward + bossTickets} Lệnh Ấn${healNote}${contrabandNote} · Chọn Cổ Vật STC.`
         );
+        if (bossTransitionDelayMs > 0) {
+          window.setTimeout(() => {
+            isPayoffAnimatingRef.current = false;
+            setPhase('AUGMENT_PICK');
+          }, bossTransitionDelayMs);
+        } else {
+          setPhase('AUGMENT_PICK');
+        }
         return;
       }
     }
@@ -3886,7 +4049,14 @@ export default function App() {
         wasEarly ? ' (Cống sớm)' : ''
       } · +${xpGain} XP${healNote}${contrabandNote}${vaultNote}.`
     );
-    enterDeadline(nextDeadlineNum, updatedCharms, projectedLevel, stats.shieldPerDeadline);
+    if (bossTransitionDelayMs > 0) {
+      window.setTimeout(() => {
+        isPayoffAnimatingRef.current = false;
+        enterDeadline(nextDeadlineNum, updatedCharms, projectedLevel, stats.shieldPerDeadline);
+      }, bossTransitionDelayMs);
+    } else {
+      enterDeadline(nextDeadlineNum, updatedCharms, projectedLevel, stats.shieldPerDeadline);
+    }
   }, [
     isSpinBusy,
     roundsUsed,
@@ -3915,6 +4085,7 @@ export default function App() {
     enterDeadline,
     showToast,
     recordCareerStats,
+    isTurboMode,
   ]);
 
   // Select Augment
@@ -4366,8 +4537,33 @@ export default function App() {
     if (isSpinBusy || coins < rerollCost) return;
     setCoins((c) => c - rerollCost);
     setRerollsThisDeadline((n) => n + 1);
-    setShopSlots(rollShop(level, ownedCharms));
+    const nextSlots = rollShop(level, ownedCharms);
+    setShopSlots(nextSlots);
     setShopLocked(false);
+
+    // 6A. Balatro/TFT "pack-opening" golden glint + subtle ting! when rolling Legendary, Epic, or Pinned Trait
+    const pinnedSet = new Set(pinnedShopTraits);
+    const highlightUids = nextSlots
+      .filter((slot) => {
+        const def = CHARM_MAP[slot.charmId];
+        if (!def) return false;
+        return (
+          def.rarity === 'legendary' ||
+          def.rarity === 'epic' ||
+          def.traits.some((tId) => pinnedSet.has(tId))
+        );
+      })
+      .map((slot) => slot.uid);
+    if (highlightUids.length > 0) {
+      setShopRollHighlight((prev) => ({
+        seq: prev.seq + 1,
+        uids: highlightUids,
+      }));
+      audioEngine.playShopGoldTing();
+    } else {
+      setShopRollHighlight((prev) => ({ ...prev, uids: [] }));
+    }
+
     setChaosState((prev) => ({
       ...prev,
       slaaneshDeadlineRerolls: prev.slaaneshDeadlineRerolls + 1,
@@ -4397,6 +4593,7 @@ export default function App() {
     rerollCost,
     level,
     ownedCharms,
+    pinnedShopTraits,
     stats.slaaneshTier,
     stats.slaaneshMaxEcstasy,
     stats.activeTraits,
@@ -5984,12 +6181,24 @@ export default function App() {
     phase !== 'PLAYING' ||
     showSixUnlockNotice;
 
+  const ambientTierClass =
+    deadline <= 9
+      ? 'ambient-tier-1'
+      : deadline <= 31
+        ? 'ambient-tier-2'
+        : deadline <= 47
+          ? 'ambient-tier-3'
+          : 'ambient-tier-4';
+
   return (
     <div
-      className={`felt-surface flex h-dvh w-full flex-col overflow-hidden text-stone-100 ${
+      className={`felt-surface ${ambientTierClass} relative flex h-dvh w-full flex-col overflow-hidden text-stone-100 ${
         hasOpenModal ? 'modal-open-pause-bg' : ''
       }`}
     >
+      {/* 7. Campaign Tier 4 (CD 48–52) Forge Embers along left/right edges */}
+      <ForgeEmbersBackdrop active={deadline >= 48} />
+
       {/* Slim Top Imperial Cogitator HUD */}
       <header className="flex shrink-0 items-center justify-between gap-4 border-b border-amber-500/30 bg-[#120E0B]/95 px-4 py-2 sm:px-6 shadow-[0_4px_20px_rgba(0,0,0,0.65)]">
         <div className="flex items-center gap-3 whitespace-nowrap shrink-0">
@@ -6048,7 +6257,7 @@ export default function App() {
               </div>
             }
           >
-            <div className="flex items-center gap-1.5 cursor-help">
+            <div data-header-tickets className="flex items-center gap-1.5 cursor-help">
               <Ticket className="h-4 w-4 text-emerald-400" />
               <span className="font-mono-num text-sm sm:text-base font-bold text-emerald-300">
                 {tickets}
@@ -6483,6 +6692,9 @@ export default function App() {
             effectiveCost7Spins={effectiveCost7Spins}
             onToggleWarpRearrange={handleToggleWarpRearrange}
             onTriggerOrksWaaagh={handleTriggerOrksWaaagh}
+            redButtonIgnitionFx={redButtonIgnitionFx}
+            brokenLockedCells={brokenLockedFx.cells}
+            brokenLockedSeq={brokenLockedFx.seq}
           />
         </div>
 
@@ -6512,9 +6724,16 @@ export default function App() {
             beastChompXp={beastChompFx.xp}
             beastChompAccentHex={beastChompFx.accentHex}
             beastIdleCryFx={beastIdleCryFx}
+            shopRollSeq={shopRollHighlight.seq}
+            shopRollHighlightUids={shopRollHighlight.uids}
           />
         </div>
       </main>
+
+      {/* Fixed Imperial VFX Overlays (Boss Kill Wax Seal, Early Ticket Flight, Shield Break / Khorne Shatter) */}
+      <BossKillSealOverlay fx={bossKillSealFx} />
+      <TicketFlightOverlay fx={ticketFlightFx} />
+      <ShieldBreakOverlay fx={shieldBreakFx} />
 
       {/* Tribute (Hòm Phúc Lộc) Modal */}
       {showTributeModal && (

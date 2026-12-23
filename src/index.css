@@ -61,6 +61,58 @@
     linear-gradient(rgba(201, 154, 59, 0.04) 1px, transparent 1px),
     linear-gradient(90deg, rgba(201, 154, 59, 0.04) 1px, transparent 1px);
   background-size: 100% 100%, 100% 100%, 100% 100%, 32px 32px, 32px 32px;
+  transition: background-color 650ms ease;
+}
+
+/* Campaign Ambient Escalation — 0% CPU radial backdrop tiers across 52 Deadlines */
+.felt-surface.ambient-tier-1 {
+  /* CD 1–9: Warm Cathedral Brass glow */
+  background-color: #0C0A08;
+  background-image:
+    radial-gradient(ellipse 76% 60% at 50% 28%, rgba(180, 120, 36, 0.26), transparent 72%),
+    radial-gradient(circle at 14% 86%, rgba(161, 98, 7, 0.16), transparent 48%),
+    radial-gradient(circle at 88% 16%, rgba(234, 179, 8, 0.14), transparent 44%),
+    linear-gradient(rgba(212, 175, 55, 0.042) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(212, 175, 55, 0.042) 1px, transparent 1px);
+}
+
+.felt-surface.ambient-tier-2 {
+  /* CD 10–31: Dim Crimson Warp-rift glow at screen corners (6-6-6 unlocked) */
+  background-color: #0B0809;
+  background-image:
+    radial-gradient(ellipse 72% 56% at 50% 30%, rgba(120, 62, 24, 0.20), transparent 70%),
+    radial-gradient(circle at 6% 90%, rgba(185, 28, 28, 0.28), transparent 48%),
+    radial-gradient(circle at 94% 12%, rgba(153, 27, 27, 0.25), transparent 46%),
+    radial-gradient(circle at 92% 90%, rgba(127, 29, 29, 0.18), transparent 42%),
+    linear-gradient(rgba(190, 90, 55, 0.038) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(190, 90, 55, 0.038) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 100% 100%, 100% 100%, 32px 32px, 32px 32px;
+}
+
+.felt-surface.ambient-tier-3 {
+  /* CD 32–47: Ominous Cicatrix Maledictum violet-crimson abyss */
+  background-color: #0A070C;
+  background-image:
+    radial-gradient(ellipse 76% 58% at 50% 24%, rgba(107, 33, 168, 0.26), transparent 72%),
+    radial-gradient(circle at 10% 88%, rgba(159, 18, 57, 0.28), transparent 50%),
+    radial-gradient(circle at 90% 14%, rgba(126, 34, 206, 0.24), transparent 48%),
+    radial-gradient(circle at 86% 84%, rgba(136, 19, 55, 0.20), transparent 45%),
+    linear-gradient(rgba(168, 85, 247, 0.042) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(190, 24, 93, 0.042) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 100% 100%, 100% 100%, 32px 32px, 32px 32px;
+}
+
+.felt-surface.ambient-tier-4 {
+  /* CD 48–52: Final Siege Crimson-Gold Eclipse aura */
+  background-color: #0D0607;
+  background-image:
+    radial-gradient(ellipse 80% 56% at 50% 22%, rgba(217, 119, 6, 0.28), transparent 64%),
+    radial-gradient(ellipse 64% 48% at 50% 50%, rgba(185, 28, 28, 0.24), transparent 70%),
+    radial-gradient(circle at 6% 88%, rgba(220, 38, 38, 0.34), transparent 48%),
+    radial-gradient(circle at 94% 88%, rgba(234, 88, 12, 0.28), transparent 48%),
+    linear-gradient(rgba(245, 158, 11, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(220, 38, 38, 0.045) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 100% 100%, 100% 100%, 32px 32px, 32px 32px;
 }
 
 /* Weathered Mechanicus Auspex Phosphor & Cast-Iron Cogitator Plate */
@@ -1163,7 +1215,8 @@
 .modal-open-pause-bg main .deity-ornament-spin-rev,
 .modal-open-pause-bg main .deity-ornament-flutter,
 .modal-open-pause-bg main .deity-aura-breathe,
-.modal-open-pause-bg main .animate-jackpot-aura {
+.modal-open-pause-bg main .animate-jackpot-aura,
+.modal-open-pause-bg .forge-ember {
   animation-play-state: paused !important;
 }
 
@@ -2138,8 +2191,519 @@
   .animate-orks-waaagh-shake,
   .animate-orks-banner,
   .animate-orks-misfire-banner,
-  .animate-orks-waaagh-banner {
+  .animate-orks-waaagh-banner,
+  .forge-ember {
     animation: none;
   }
 }
+
+/* =====================================================================
+   7 WARHAMMER 40K VFX & GAME-FEEL ANIMATIONS
+   ===================================================================== */
+
+/* 1. Inquisitorial Red Wax Seal Stamp + Boss Pixel Shatter */
+@keyframes sealStampSlam {
+  0% {
+    opacity: 0;
+    transform: scale(2.45) rotate(-18deg);
+    filter: brightness(1.8);
+  }
+  38% {
+    opacity: 1;
+    transform: scale(0.92) rotate(-5deg);
+    filter: brightness(1.3);
+  }
+  58% {
+    opacity: 1;
+    transform: scale(1.04) rotate(-6deg);
+    filter: brightness(1.05);
+  }
+  82% {
+    opacity: 1;
+    transform: scale(1) rotate(-6deg);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.08) rotate(-6deg);
+  }
+}
+
+@keyframes bossShardFly {
+  0% {
+    opacity: 1;
+    transform: translate(0, 0) scale(1) rotate(0deg);
+  }
+  20% {
+    opacity: 1;
+    transform: translate(calc(var(--sx, 20px) * 0.35), calc(var(--sy, -20px) * 0.35)) scale(1.15) rotate(calc(var(--sr, 45deg) * 0.3));
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--sx, 60px), var(--sy, 60px)) scale(0.35) rotate(var(--sr, 180deg));
+  }
+}
+
+.animate-seal-stamp-slam {
+  animation: sealStampSlam 560ms cubic-bezier(0.16, 0.94, 0.24, 1) forwards;
+}
+
+.animate-boss-shard-fly {
+  animation: bossShardFly 540ms cubic-bezier(0.15, 0.85, 0.3, 1) forwards;
+}
+
+/* 1B. Early Payoff Ticket Light Beam Flight */
+@keyframes ticketBeamFly {
+  0% {
+    opacity: 0;
+    transform: translate(0px, 0px) scale(0.5);
+  }
+  14% {
+    opacity: 1;
+    transform: translate(calc(var(--tx, 0px) * 0.16 + var(--cx, 24px)), calc(var(--ty, -120px) * 0.2)) scale(1.15);
+  }
+  78% {
+    opacity: 1;
+    transform: translate(calc(var(--tx, 0px) * 0.88 + var(--cx, 24px) * 0.25), calc(var(--ty, -120px) * 0.88)) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--tx, 0px), var(--ty, -240px)) scale(0.35);
+  }
+}
+
+.animate-ticket-beam-fly {
+  animation: ticketBeamFly 640ms cubic-bezier(0.22, 0.85, 0.32, 1) forwards;
+}
+
+/* 2. Orbital Exterminatus Beam (15-Cell Jackpot) */
+@keyframes orbitalBeamStrike {
+  0% {
+    opacity: 0;
+    transform: scaleY(0.05) scaleX(0.35);
+    filter: brightness(2);
+  }
+  14% {
+    opacity: 1;
+    transform: scaleY(1) scaleX(1.35);
+    filter: brightness(1.85);
+  }
+  42% {
+    opacity: 0.96;
+    transform: scaleY(1) scaleX(0.95);
+    filter: brightness(1.3);
+  }
+  75% {
+    opacity: 0.72;
+    transform: scaleY(1) scaleX(0.65);
+  }
+  100% {
+    opacity: 0;
+    transform: scaleY(1) scaleX(0.12);
+  }
+}
+
+@keyframes exterminatusTextFlash {
+  0% {
+    opacity: 0;
+    transform: scale(1.75) translateY(-10px);
+    letter-spacing: 0.38em;
+  }
+  20% {
+    opacity: 1;
+    transform: scale(0.96) translateY(0);
+    letter-spacing: 0.16em;
+  }
+  72% {
+    opacity: 1;
+    transform: scale(1.03) translateY(0);
+    letter-spacing: 0.2em;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.16) translateY(-4px);
+    letter-spacing: 0.26em;
+  }
+}
+
+@keyframes exterminatusRingShock {
+  0% {
+    opacity: 0.95;
+    transform: scale(0.2);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(2.25);
+  }
+}
+
+.animate-orbital-beam {
+  transform-origin: top center;
+  animation: orbitalBeamStrike 920ms cubic-bezier(0.14, 0.9, 0.25, 1) forwards;
+}
+
+.animate-exterminatus-text {
+  animation: exterminatusTextFlash 920ms cubic-bezier(0.18, 0.92, 0.28, 1) forwards;
+}
+
+.animate-exterminatus-ring {
+  animation: exterminatusRingShock 760ms ease-out forwards;
+}
+
+/* 3A. Raven Guard Lightning Claw Slash */
+@keyframes ambushClawSlash {
+  0% {
+    opacity: 0;
+    stroke-dashoffset: 520;
+  }
+  22% {
+    opacity: 1;
+    stroke-dashoffset: 0;
+  }
+  65% {
+    opacity: 0.92;
+    stroke-dashoffset: 0;
+  }
+  100% {
+    opacity: 0;
+    stroke-dashoffset: -120;
+  }
+}
+
+@keyframes ambushBannerPop {
+  0% {
+    opacity: 0;
+    transform: scale(1.45) skewX(-10deg);
+  }
+  25% {
+    opacity: 1;
+    transform: scale(0.98) skewX(-6deg);
+  }
+  78% {
+    opacity: 1;
+    transform: scale(1.02) skewX(-4deg);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.1) skewX(-4deg) translateY(-6px);
+  }
+}
+
+.animate-ambush-claw {
+  stroke-dasharray: 520;
+  animation: ambushClawSlash 640ms cubic-bezier(0.15, 0.92, 0.25, 1) forwards;
+}
+
+.animate-ambush-banner {
+  animation: ambushBannerPop 760ms cubic-bezier(0.18, 0.9, 0.26, 1) forwards;
+}
+
+/* 3B. Aeldari Divination Rune Lightning (CRIT) & Frosted Glass Crack (MISS) */
+@keyframes aeldariRuneStrike {
+  0% {
+    opacity: 0;
+    transform: scaleY(0.15);
+    filter: brightness(2.2);
+  }
+  18% {
+    opacity: 1;
+    transform: scaleY(1);
+    filter: brightness(1.65);
+  }
+  42% {
+    opacity: 0.45;
+  }
+  58% {
+    opacity: 0.95;
+  }
+  100% {
+    opacity: 0;
+    transform: scaleY(1);
+  }
+}
+
+@keyframes aeldariGlassCrack {
+  0% {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+  18% {
+    opacity: 0.96;
+    transform: scale(1.02);
+  }
+  72% {
+    opacity: 0.82;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.04);
+  }
+}
+
+.animate-aeldari-rune {
+  transform-origin: top center;
+  animation: aeldariRuneStrike 740ms ease-out forwards;
+}
+
+.animate-aeldari-crack {
+  animation: aeldariGlassCrack 720ms ease-out forwards;
+}
+
+/* 4. Red Button Ignition Wave + Cabinet Border Flash + Mechanicus Cog Spark */
+@keyframes ignitionWaveRise {
+  0% {
+    opacity: 0.95;
+    transform: translateY(105%);
+  }
+  55% {
+    opacity: 0.88;
+    transform: translateY(-10%);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-115%);
+  }
+}
+
+@keyframes ignitionCabinetFlash {
+  0% {
+    box-shadow: inset 0 0 0 2px rgba(248, 113, 113, 0.95), 0 0 28px rgba(239, 68, 68, 0.85);
+  }
+  100% {
+    box-shadow: inset 0 0 0 0px rgba(248, 113, 113, 0), 0 0 0px rgba(239, 68, 68, 0);
+  }
+}
+
+@keyframes cogSparkJump {
+  0% {
+    opacity: 0;
+    transform: translate(0px, 60px) scale(0.4) rotate(0deg);
+  }
+  25% {
+    opacity: 1;
+    transform: translate(0px, 24px) scale(1.25) rotate(120deg);
+  }
+  80% {
+    opacity: 1;
+    transform: translate(0px, -18px) scale(1.05) rotate(300deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(0px, -36px) scale(0.45) rotate(420deg);
+  }
+}
+
+.animate-ignition-wave {
+  animation: ignitionWaveRise 420ms cubic-bezier(0.2, 0.85, 0.3, 1) forwards;
+}
+
+.animate-ignition-cabinet-flash {
+  animation: ignitionCabinetFlash 380ms ease-out forwards;
+}
+
+.animate-cog-spark-jump {
+  animation: cogSparkJump 520ms cubic-bezier(0.18, 0.88, 0.28, 1) forwards;
+}
+
+/* 5A. Boss Iron Chain Slam & Chain Shatter Sparks */
+@keyframes chainSlamIn {
+  0% {
+    opacity: 0;
+    transform: scale(1.65);
+  }
+  58% {
+    opacity: 1;
+    transform: scale(0.94);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes chainSparkBurst {
+  0% {
+    opacity: 1;
+    transform: translate(0, 0) scale(1.1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--cx, 24px), var(--cy, -24px)) scale(0.2);
+  }
+}
+
+.animate-chain-slam {
+  animation: chainSlamIn 190ms cubic-bezier(0.18, 0.94, 0.25, 1) both;
+}
+
+.animate-chain-spark {
+  animation: chainSparkBurst 460ms cubic-bezier(0.16, 0.88, 0.28, 1) forwards;
+}
+
+/* 5B. Boss dice_chaos Tumbling Die */
+@keyframes chaosDieTumble {
+  0% { transform: rotate(0deg) scale(1); }
+  25% { transform: rotate(95deg) scale(1.14) translateY(-2px); }
+  50% { transform: rotate(190deg) scale(0.95) translateY(1px); }
+  75% { transform: rotate(280deg) scale(1.12) translateY(-2px); }
+  100% { transform: rotate(360deg) scale(1); }
+}
+
+.animate-chaos-die-tumble {
+  animation: chaosDieTumble 280ms linear infinite;
+}
+
+/* 5C. Shield Break Shards & Khorne Skull Pop */
+@keyframes shieldShardPop {
+  0% {
+    opacity: 1;
+    transform: translate(0, 0) scale(1) rotate(0deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--dx, 32px), var(--dy, -24px)) scale(0.35) rotate(var(--dr, 120deg));
+  }
+}
+
+.animate-shield-shard {
+  animation: shieldShardPop 580ms cubic-bezier(0.18, 0.88, 0.3, 1) forwards;
+}
+
+/* 6A. Shop Gold Card Glint Sweep (Balatro / TFT roll moment) */
+@keyframes shopGoldShimmer {
+  0% {
+    opacity: 0;
+    transform: translateX(-135%) skewX(-24deg);
+  }
+  22% {
+    opacity: 0.95;
+  }
+  75% {
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(230%) skewX(-24deg);
+  }
+}
+
+.animate-shop-gold-shimmer {
+  animation: shopGoldShimmer 680ms cubic-bezier(0.22, 0.85, 0.36, 1) forwards;
+}
+
+/* 6B. Rank Up Rarity Unlock Popup & XP Bar Flash */
+@keyframes rankUnlockPop {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 10px) scale(0.84);
+  }
+  16% {
+    opacity: 1;
+    transform: translate(-50%, -4px) scale(1.04);
+  }
+  80% {
+    opacity: 1;
+    transform: translate(-50%, -10px) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -20px) scale(0.96);
+  }
+}
+
+@keyframes xpBarGoldFlash {
+  0% {
+    filter: brightness(2.2);
+    box-shadow: 0 0 18px rgba(251, 191, 36, 0.95);
+  }
+  100% {
+    filter: brightness(1);
+    box-shadow: 0 0 0 rgba(251, 191, 36, 0);
+  }
+}
+
+.animate-rank-unlock-pop {
+  animation: rankUnlockPop 2200ms cubic-bezier(0.18, 0.9, 0.25, 1) forwards;
+}
+
+.animate-xp-bar-gold-flash {
+  animation: xpBarGoldFlash 900ms ease-out forwards;
+}
+
+/* 6C. Tribute Chest Rattle + Golden Starburst + Coin Shower */
+@keyframes chestRattle {
+  0%, 100% { transform: translate(0, 0) rotate(0deg) scale(1); }
+  15% { transform: translate(-4px, -2px) rotate(-9deg) scale(1.08); }
+  30% { transform: translate(4px, 1px) rotate(9deg) scale(1.1); }
+  45% { transform: translate(-5px, -1px) rotate(-11deg) scale(1.12); }
+  60% { transform: translate(5px, 2px) rotate(11deg) scale(1.14); }
+  78% { transform: translate(-3px, -2px) rotate(-6deg) scale(1.18); }
+  90% { transform: translate(2px, 0px) rotate(4deg) scale(1.22); }
+}
+
+@keyframes chestRayBurst {
+  0% {
+    opacity: 0;
+    transform: scale(0.25) rotate(0deg);
+  }
+  30% {
+    opacity: 0.95;
+    transform: scale(1.2) rotate(28deg);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.85) rotate(68deg);
+  }
+}
+
+@keyframes chestCoinFall {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.5) rotate(0deg);
+  }
+  20% {
+    opacity: 1;
+    transform: translate(calc(var(--cx, 20px) * 0.5), calc(var(--cy, -35px))) scale(1.1) rotate(90deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--cx, 55px), calc(var(--cy, -35px) + 95px)) scale(0.75) rotate(320deg);
+  }
+}
+
+.animate-chest-rattle {
+  animation: chestRattle 260ms ease-in-out both;
+}
+
+.animate-chest-ray-burst {
+  animation: chestRayBurst 420ms ease-out forwards;
+}
+
+.animate-chest-coin {
+  animation: chestCoinFall 460ms cubic-bezier(0.2, 0.8, 0.35, 1) forwards;
+}
+
+/* 7. Campaign Tier 4 (CD 48–52) Forge Embers along left/right screen edges */
+@keyframes forgeEmberFloat {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) scale(0.6);
+  }
+  18% {
+    opacity: 0.85;
+  }
+  72% {
+    opacity: 0.65;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--ex, 18px), -145px, 0) scale(0.2);
+  }
+}
+
+.forge-ember {
+  will-change: transform, opacity;
+  animation: forgeEmberFloat var(--edur, 5.5s) ease-in var(--edelay, 0s) infinite;
+}
+
 

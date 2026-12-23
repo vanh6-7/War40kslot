@@ -1,10 +1,11 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AUGMENT_MAP, AUGMENT_TIER_META } from '../data/augments';
 import { RARITY_META, TRIBUTE_TIERS } from '../data/charms';
 import { getLevelConfig, MAX_LEVEL } from '../data/deadlines';
 import { DEITIES, evaluateDeityQuestStatus, maskDeityNamesInText } from '../data/deities';
 import { SYMBOL_LIST, SYMBOLS } from '../data/symbols';
 import { TRAITS } from '../data/traits';
+import { audioEngine } from '../engine/audio';
 import {
   BEAST_DEITY_MAX_LEVEL,
   BEAST_MAX_BASE_LEVEL,
@@ -114,6 +115,43 @@ export const LeftRail: React.FC<LeftRailProps> = React.memo(({
     () => new Set([...awakenedDeityIds, ...unlockedDeities]),
     [awakenedDeityIds, unlockedDeities]
   );
+
+  // Rank-up rarity-unlock celebration popup + gold XP bar flash
+  const prevLevelRef = useRef<number>(level);
+  const [rankUnlockFx, setRankUnlockFx] = useState<{
+    seq: number;
+    label: string;
+  } | null>(null);
+
+  useEffect(() => {
+    const prev = prevLevelRef.current;
+    prevLevelRef.current = level;
+    if (level <= prev) return;
+
+    let unlockedLabel: string | null = null;
+    if (prev < 17 && level >= 17) {
+      unlockedLabel = '★ MỞ KHÓA QUÂN HÀM TỐI ĐẠI!';
+    } else if (prev < 8 && level >= 8) {
+      unlockedLabel = '★ MỞ KHÓA HOÀNG KIM!';
+    } else if (prev < 5 && level >= 5) {
+      unlockedLabel = '★ MỞ KHÓA THÁNH CHẾ!';
+    } else if (prev < 2 && level >= 2) {
+      unlockedLabel = '★ MỞ KHÓA CỔ VẬT!';
+    }
+
+    if (unlockedLabel) {
+      audioEngine.playRankUnlockFanfare();
+      setRankUnlockFx((cur) => ({
+        seq: (cur?.seq ?? 0) + 1,
+        label: unlockedLabel!,
+      }));
+      const id = window.setTimeout(() => {
+        setRankUnlockFx(null);
+      }, 2250);
+      return () => window.clearTimeout(id);
+    }
+  }, [level]);
+
   const levelCfg = getLevelConfig(level);
   const nextLevelCfg = level < MAX_LEVEL ? getLevelConfig(level + 1) : null;
   const isMaxLevel = level >= MAX_LEVEL;
@@ -281,7 +319,16 @@ export const LeftRail: React.FC<LeftRailProps> = React.memo(({
         widthClass="w-80"
         content={levelHologramContent}
       >
-        <section className="rounded-xl border border-amber-500/30 bg-[#15110E]/95 p-3 shadow-[0_6px_18px_rgba(0,0,0,0.5)] transition-colors hover:border-amber-400/55">
+        <section className="relative rounded-xl border border-amber-500/30 bg-[#15110E]/95 p-3 shadow-[0_6px_18px_rgba(0,0,0,0.5)] transition-colors hover:border-amber-400/55">
+          {rankUnlockFx && (
+            <div
+              key={rankUnlockFx.seq}
+              aria-hidden="true"
+              className="animate-rank-unlock-pop pointer-events-none absolute -top-2 left-1/2 z-30 whitespace-nowrap rounded-lg border border-amber-300 bg-gradient-to-r from-amber-950/95 via-amber-800/95 to-amber-950/95 px-2.5 py-1 font-pixel text-[10px] font-black tracking-wider text-amber-100 shadow-[0_0_20px_rgba(251,191,36,0.85)]"
+            >
+              {rankUnlockFx.label}
+            </div>
+          )}
           <div className="flex items-center justify-between gap-2">
             <div>
               <div className="flex items-baseline gap-2">
@@ -323,12 +370,18 @@ export const LeftRail: React.FC<LeftRailProps> = React.memo(({
             )}
           </div>
 
-          <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-[#0A0806] border border-amber-500/25">
+          <div
+            className={`mt-2 h-1.5 w-full overflow-hidden rounded-full bg-[#0A0806] border border-amber-500/25 ${
+              rankUnlockFx ? 'animate-xp-bar-gold-flash' : ''
+            }`}
+          >
             <div
               className="h-full rounded-full transition-all duration-300"
               style={{
                 width: `${xpPercent}%`,
-                background: 'linear-gradient(90deg, #B91C1C, #F59E0B)',
+                background: rankUnlockFx
+                  ? 'linear-gradient(90deg, #F59E0B, #FEF08A, #FACC15)'
+                  : 'linear-gradient(90deg, #B91C1C, #F59E0B)',
               }}
             />
           </div>

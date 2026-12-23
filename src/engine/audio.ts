@@ -3250,6 +3250,153 @@ class VaultAudioEngine {
       }
     }
   }
+
+  /** Heavy crimson Inquisitorial wax seal stamp + boss avatar pixel shatter */
+  playInquisitorialSeal() {
+    if (this.muted) return;
+    // Heavy wax-stamp thud
+    this.playTone(135, 0.16, 'sawtooth', 0.26, 0, 42, 0.42);
+    this.playTone(68, 0.36, 'triangle', 0.28, 0.02, 28);
+    this.playNoiseBurst(0.14, 0.24, 0.01, 900, 'lowpass');
+    // Pixel armor shatter crunch slightly after impact
+    this.playNoiseBurst(0.22, 0.18, 0.09, 2600, 'highpass');
+    [740, 587, 466, 370].forEach((f, idx) => {
+      this.playTone(f, 0.11, 'square', 0.075, 0.09 + idx * 0.03, f * 0.68);
+    });
+    // Solemn Imperial brass confirmation chord
+    [220, 277.18, 329.63, 440].forEach((f, idx) => {
+      this.playTone(f, 0.38, 'triangle', 0.07, 0.16 + idx * 0.025, f * 1.005);
+    });
+  }
+
+  /** Crisp emerald light-beam chimes for early payoff tickets flying to header */
+  playTicketFlight(count = 4) {
+    if (this.muted) return;
+    const notes = [659.25, 783.99, 987.77, 1174.66, 1318.51];
+    const total = Math.max(2, Math.min(5, count));
+    for (let i = 0; i < total; i++) {
+      const f = notes[i % notes.length];
+      this.playTone(f, 0.22, 'sine', 0.09, i * 0.065, f * 1.12);
+      this.playTone(f * 2, 0.14, 'triangle', 0.035, i * 0.065 + 0.02, f * 2.08);
+    }
+  }
+
+  /** Colossal Orbital Exterminatus beam strike for 15-cell Jackpot */
+  playExterminatusBeam(isOmega = false) {
+    if (this.muted) return;
+    // Brief orbital lance charge sweep
+    this.playTone(180, 0.16, 'sawtooth', 0.14, 0, isOmega ? 1180 : 880, 0.28);
+    // Thunderous beam column impact
+    this.playTone(72, 0.85, 'sawtooth', 0.28, 0.12, 34, 0.45);
+    this.playTone(110, 0.72, 'square', 0.18, 0.12, 48, 0.35);
+    this.playNoiseBurst(0.45, 0.24, 0.12, 1800, 'bandpass');
+    this.playNoiseBurst(0.32, 0.18, 0.14, 4200, 'highpass');
+    // Gothic cathedral brass fanfare
+    const fanfare = isOmega
+      ? [293.66, 369.99, 440, 587.33, 880]
+      : [261.63, 329.63, 392, 523.25];
+    fanfare.forEach((f, idx) => {
+      this.playTone(f, 0.56, 'triangle', 0.1, 0.16 + idx * 0.045, f * 1.01);
+    });
+  }
+
+  /** 3 razor-sharp Raven Guard Lightning Claw slashes */
+  playAmbushSlash() {
+    if (this.muted) return;
+    [0, 0.065, 0.13].forEach((offset, idx) => {
+      const startFreq = 1650 + idx * 240;
+      this.playTone(startFreq, 0.13, 'sawtooth', 0.11, offset, 280 + idx * 60, 0.32);
+      this.playNoiseBurst(0.11, 0.18, offset, 3600 + idx * 500, 'highpass');
+    });
+    // Crisp lethal impact punch
+    this.playTone(118, 0.24, 'triangle', 0.2, 0.16, 48);
+  }
+
+  /** Aeldari Divination: violet-gold rune thunder (CRIT) or pale frosted crystal crack (miss) */
+  playAeldariFortune(isCrit: boolean) {
+    if (this.muted) return;
+    if (isCrit) {
+      // Mystic rune lightning bolt + resonant Eldar chime
+      this.playNoiseBurst(0.18, 0.2, 0, 3200, 'bandpass');
+      this.playTone(1120, 0.16, 'sawtooth', 0.12, 0, 290, 0.3);
+      [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, idx) => {
+        this.playTone(f, 0.38, 'sine', 0.09, 0.05 + idx * 0.04, f * 1.015);
+      });
+    } else {
+      // Pale frosted glass crack / fate fracture
+      this.playNoiseBurst(0.14, 0.14, 0, 5200, 'highpass');
+      [880, 622.25, 415.3].forEach((f, idx) => {
+        this.playTone(f, 0.14, 'triangle', 0.07, idx * 0.045, f * 0.86);
+      });
+    }
+  }
+
+  /** Heavy iron chain links slamming onto Boss-locked cells */
+  playChainLockSlam() {
+    if (this.muted) return;
+    this.playNoiseBurst(0.09, 0.16, 0, 2400, 'bandpass');
+    this.playTone(210, 0.13, 'square', 0.14, 0, 74, 0.35);
+    this.playTone(480, 0.08, 'triangle', 0.08, 0.03, 180);
+  }
+
+  /** Locked iron chains bursting into fiery sparks (Khorne / Orks / Eisenhorn) */
+  playChainLockShatter() {
+    if (this.muted) return;
+    this.playNoiseBurst(0.18, 0.2, 0, 3400, 'highpass');
+    this.playTone(320, 0.14, 'sawtooth', 0.15, 0, 95, 0.36);
+    [820, 1140, 1480].forEach((f, idx) => {
+      this.playTone(f, 0.12, 'triangle', 0.075, idx * 0.03, f * 0.72);
+    });
+  }
+
+  /** Ceramite shield shatter (+ Khorne blood skull toll when shattered by Khorne Cấm Giáp) */
+  playShieldShatter(isKhorne = false) {
+    if (this.muted) return;
+    this.playNoiseBurst(0.2, 0.2, 0, 3100, 'highpass');
+    this.playTone(240, 0.2, 'sawtooth', 0.18, 0, 62, 0.4);
+    [680, 510, 340].forEach((f, idx) => {
+      this.playTone(f, 0.13, 'square', 0.075, idx * 0.035, f * 0.65);
+    });
+    if (isKhorne) {
+      // Resonant brass skull chime
+      this.playTone(146.83, 0.42, 'sawtooth', 0.16, 0.08, 110, 0.35);
+      this.playTone(587.33, 0.24, 'triangle', 0.08, 0.12, 440);
+    }
+  }
+
+  /** Crisp golden Balatro/TFT "ting!" when rolling Legendary/Epic/Pinned charm in shop */
+  playShopGoldTing() {
+    if (this.muted) return;
+    this.playTone(1318.51, 0.22, 'sine', 0.095, 0, 1328);
+    this.playTone(1975.53, 0.28, 'sine', 0.075, 0.04, 1986);
+    this.playTone(2637.02, 0.18, 'triangle', 0.04, 0.075, 2650);
+  }
+
+  /** Rank Up rarity-unlock ceremonial chime */
+  playRankUnlockFanfare() {
+    if (this.muted) return;
+    [523.25, 659.25, 783.99, 1046.5].forEach((f, idx) => {
+      this.playTone(f, 0.34, 'triangle', 0.1, idx * 0.06, f * 1.01);
+      this.playTone(f * 2, 0.18, 'sine', 0.04, idx * 0.06 + 0.02, f * 2);
+    });
+  }
+
+  /** Tribute chest intense rattle + golden starburst coin shower */
+  playTributeChestBurst() {
+    if (this.muted) return;
+    // Rapid chest rattle (~240ms)
+    for (let i = 0; i < 4; i++) {
+      this.playTone(165 + i * 28, 0.05, 'square', 0.09, i * 0.055, 110);
+      this.playNoiseBurst(0.04, 0.08, i * 0.055, 1900, 'bandpass');
+    }
+    // Golden lid burst + coin cascade at 250ms
+    const burstNotes = [587.33, 739.99, 880, 1174.66, 1479.98];
+    burstNotes.forEach((f, idx) => {
+      this.playTone(f, 0.34, 'sine', 0.1, 0.25 + idx * 0.04, f * 1.04);
+      this.playTone(f * 1.5, 0.16, 'triangle', 0.045, 0.27 + idx * 0.04, f * 1.55);
+    });
+    this.playNoiseBurst(0.22, 0.14, 0.25, 4200, 'highpass');
+  }
 }
 
 export const audioEngine = new VaultAudioEngine();
