@@ -65,13 +65,21 @@ const BANNER_META: Record<
     subClass: 'text-amber-200',
     glow: '0 0 32px rgba(163,230,53,0.78)',
   },
-  khorne_bloodlust: {
-    title: 'Bão Huyết Chiến!',
-    borderClass: 'border-rose-400',
+  khorne_laugh: {
+    title: 'HA! HA! HA! · KHORNE CƯỜI',
+    borderClass: 'border-amber-300',
     bgClass: 'bg-[#2B060B]/95',
-    titleClass: 'text-rose-200',
-    subClass: 'text-amber-200',
-    glow: '0 0 34px rgba(244,63,94,0.85)',
+    titleClass: 'text-amber-200',
+    subClass: 'text-rose-200',
+    glow: '0 0 34px rgba(245,158,11,0.8)',
+  },
+  khorne_axe_slam: {
+    title: 'THỊNH NỘ KHORNE · ĐẦU LÂU ĐỎ',
+    borderClass: 'border-rose-400',
+    bgClass: 'bg-[#310408]/96',
+    titleClass: 'text-amber-100',
+    subClass: 'text-red-200',
+    glow: '0 0 42px rgba(239,68,68,0.95)',
   },
   slaanesh_encore: {
     title: 'Dư Âm Sóng Âm',
@@ -109,8 +117,10 @@ function getSubline(fx: ActiveChaosFx): string {
       return `Lây nhiễm ${fx.cells?.length ?? 0} ô dịch hạch mới`;
     case 'nurgle_sevenfold':
       return `≥7 ô dịch kích hoạt · ×${(fx.multiplier ?? 1.55).toFixed(2)} thưởng!`;
-    case 'khorne_bloodlust':
-      return `8 Đầu Lâu · ×${(fx.multiplier ?? 1.4).toFixed(2)} thưởng máu!`;
+    case 'khorne_laugh':
+      return `-10% Φ${(fx.coinDrain ?? 0) > 0 ? ` (-${fx.coinDrain!.toLocaleString('vi-VN')})` : ''} · +1 LƯỢT MIỄN PHÍ!`;
+    case 'khorne_axe_slam':
+      return `${(fx.hpLost ?? 0) > 0 ? `-${fx.hpLost} SL · ` : ''}JACKPOT ${(fx.redSkullValue ?? 6).toLocaleString('vi-VN')} Φ/ô!`;
     case 'slaanesh_encore':
       return `Vang vọng thêm ${fx.count ?? 1} đội hình!`;
     case 'slaanesh_perfection':
@@ -153,6 +163,186 @@ function drawJaggedLine(
   }
   ctx.lineTo(x1, y1);
   ctx.stroke();
+  ctx.restore();
+}
+
+/** Custom colossal Brass-Crimson Khorne double-headed Chain-Greataxe */
+function drawKhorneGreataxe(
+  ctx: CanvasRenderingContext2D,
+  pivotX: number,
+  pivotY: number,
+  scale: number,
+  angle: number,
+  alpha: number,
+  glowBoost: number,
+) {
+  if (alpha <= 0.01) return;
+  ctx.save();
+  ctx.translate(pivotX, pivotY);
+  ctx.rotate(angle);
+  ctx.scale(scale, scale);
+  ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+
+  ctx.shadowColor = '#EF4444';
+  ctx.shadowBlur = 18 + glowBoost * 28;
+
+  // Heavy wrapped obsidian-iron shaft
+  const shaftGrad = ctx.createLinearGradient(-8, -190, 8, -190);
+  shaftGrad.addColorStop(0, '#1C0303');
+  shaftGrad.addColorStop(0.5, '#57534E');
+  shaftGrad.addColorStop(1, '#1C0303');
+  ctx.fillStyle = shaftGrad;
+  ctx.fillRect(-7, -210, 14, 245);
+
+  // Brass spiral wrap rings along handle
+  ctx.fillStyle = '#D97706';
+  for (let y = -160; y <= 20; y += 22) {
+    ctx.fillRect(-9, y, 18, 5);
+  }
+
+  // Pommel spike (skull-cap)
+  ctx.fillStyle = '#F59E0B';
+  ctx.beginPath();
+  ctx.moveTo(0, 48);
+  ctx.lineTo(-11, 30);
+  ctx.lineTo(11, 30);
+  ctx.closePath();
+  ctx.fill();
+
+  // Twin sweeping serrated crimson-steel blades
+  const drawBladeSide = (dir: 1 | -1) => {
+    ctx.save();
+    ctx.scale(dir, 1);
+
+    // Outer molten crimson bevel
+    const bladeGrad = ctx.createLinearGradient(12, -195, 118, -155);
+    bladeGrad.addColorStop(0, '#450A0A');
+    bladeGrad.addColorStop(0.55, '#B91C1C');
+    bladeGrad.addColorStop(0.84, '#EF4444');
+    bladeGrad.addColorStop(1, '#FEF08A');
+    ctx.fillStyle = bladeGrad;
+    ctx.beginPath();
+    ctx.moveTo(10, -172);
+    ctx.quadraticCurveTo(58, -228, 108, -212);
+    ctx.quadraticCurveTo(134, -162, 104, -104);
+    ctx.quadraticCurveTo(56, -122, 10, -142);
+    ctx.closePath();
+    ctx.fill();
+
+    // Jagged glowing edge highlight
+    ctx.strokeStyle = glowBoost > 0.3 ? '#FEF08A' : '#FCA5A5';
+    ctx.lineWidth = 4.5;
+    ctx.beginPath();
+    ctx.moveTo(108, -212);
+    ctx.quadraticCurveTo(134, -162, 104, -104);
+    ctx.stroke();
+
+    // Ornate brass frame ribs
+    ctx.fillStyle = '#F59E0B';
+    ctx.beginPath();
+    ctx.moveTo(10, -172);
+    ctx.lineTo(66, -184);
+    ctx.lineTo(74, -162);
+    ctx.lineTo(56, -146);
+    ctx.lineTo(10, -142);
+    ctx.closePath();
+    ctx.fill();
+
+    // Glowing dark-iron rune notch
+    ctx.fillStyle = '#FEF08A';
+    ctx.beginPath();
+    ctx.arc(46, -162, 6, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+  };
+  drawBladeSide(1);
+  drawBladeSide(-1);
+
+  // Center spiked brass skull boss & top spearhead
+  ctx.fillStyle = '#FDE047';
+  ctx.beginPath();
+  ctx.moveTo(0, -252);
+  ctx.lineTo(-15, -184);
+  ctx.lineTo(15, -184);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = '#DC2626';
+  ctx.strokeStyle = '#F59E0B';
+  ctx.lineWidth = 3.5;
+  ctx.beginPath();
+  ctx.arc(0, -158, 19, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Angry brass eyes inside the axe-head skull
+  ctx.fillStyle = '#FEF08A';
+  ctx.fillRect(-9, -162, 6, 5);
+  ctx.fillRect(3, -162, 6, 5);
+
+  ctx.restore();
+}
+
+/** Deterministic spiderweb stone-cracks radiating out from axe impact point */
+function drawImpactCracks(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  maxRadius: number,
+  progress: number,
+  alpha: number,
+) {
+  if (progress <= 0.01 || alpha <= 0.01) return;
+  const rays = [
+    -2.9, -2.35, -1.9, -1.25, -0.78, -0.32, 0.14, 0.62, 1.15, 1.68, 2.25, 2.75,
+  ];
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+
+  rays.forEach((baseAng, idx) => {
+    const reach = maxRadius * progress * (idx % 3 === 0 ? 1.05 : idx % 2 === 0 ? 0.86 : 0.72);
+    const pts: Array<[number, number]> = [[cx, cy]];
+    const segs = 5;
+    for (let s = 1; s <= segs; s++) {
+      const f = s / segs;
+      const jitter = Math.sin(idx * 9.7 + s * 4.3) * 0.14;
+      const a = baseAng + jitter;
+      pts.push([cx + Math.cos(a) * reach * f, cy + Math.sin(a) * reach * f * 0.68]);
+    }
+    // Outer molten red-gold crack glow
+    ctx.strokeStyle = `rgba(239, 68, 68, ${(0.88 * alpha).toFixed(3)})`;
+    ctx.lineWidth = Math.max(2, (idx % 3 === 0 ? 7.5 : 4.5) * (0.65 + 0.35 * (1 - progress)));
+    ctx.shadowColor = '#EF4444';
+    ctx.shadowBlur = 14;
+    ctx.beginPath();
+    ctx.moveTo(pts[0][0], pts[0][1]);
+    for (let s = 1; s < pts.length; s++) ctx.lineTo(pts[s][0], pts[s][1]);
+    ctx.stroke();
+
+    // Inner white-hot fracture core
+    ctx.strokeStyle = `rgba(254, 240, 138, ${(0.95 * alpha).toFixed(3)})`;
+    ctx.lineWidth = Math.max(1, idx % 3 === 0 ? 2.6 : 1.5);
+    ctx.shadowBlur = 4;
+    ctx.beginPath();
+    ctx.moveTo(pts[0][0], pts[0][1]);
+    for (let s = 1; s < pts.length; s++) ctx.lineTo(pts[s][0], pts[s][1]);
+    ctx.stroke();
+
+    // Sub-branch crack on major rays
+    if (idx % 2 === 0 && progress > 0.25) {
+      const bPt = pts[2];
+      const ba = baseAng + (idx % 4 === 0 ? 0.55 : -0.58);
+      const bLen = reach * 0.32;
+      ctx.strokeStyle = `rgba(251, 146, 60, ${(0.72 * alpha).toFixed(3)})`;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(bPt[0], bPt[1]);
+      ctx.lineTo(bPt[0] + Math.cos(ba) * bLen, bPt[1] + Math.sin(ba) * bLen * 0.7);
+      ctx.stroke();
+    }
+  });
   ctx.restore();
 }
 
@@ -353,50 +543,63 @@ export const ChaosFxOverlay: React.FC<ChaosFxOverlayProps> = React.memo(
       observer.observe(container);
 
       const isMajor =
-        fx.kind === 'khorne_bloodlust' ||
+        fx.kind === 'khorne_axe_slam' ||
+        fx.kind === 'khorne_laugh' ||
         fx.kind === 'nurgle_sevenfold' ||
         fx.kind === 'slaanesh_perfection' ||
         fx.kind === 'tzeentch_flux';
       const durationMs = isTurboMode
-        ? isMajor
-          ? 145
-          : 110
+        ? fx.kind === 'khorne_axe_slam'
+          ? 190
+          : fx.kind === 'khorne_laugh'
+            ? 160
+            : isMajor
+              ? 145
+              : 110
         : fastMode
-          ? isMajor
-            ? 460
-            : 360
-          : isMajor
-            ? 1180
-            : 1140;
+          ? fx.kind === 'khorne_axe_slam'
+            ? 520
+            : fx.kind === 'khorne_laugh'
+              ? 420
+              : isMajor
+                ? 460
+                : 360
+          : fx.kind === 'khorne_axe_slam'
+            ? 1400
+            : fx.kind === 'khorne_laugh'
+              ? 1250
+              : isMajor
+                ? 1180
+                : 1140;
       const lifeScale = isTurboMode ? 0.25 : fastMode ? 0.62 : 1.0;
 
       const particles: Particle[] = [];
       const seeded = { done: false };
-      let khorneWave2Done = false;
+      let khorneImpactBurstDone = false;
       const spawnKhorneBurst = (ox: number, oy: number, count: number, speedMult: number) => {
         for (let i = 0; i < count; i++) {
           const ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.34;
-          const spd = (95 + Math.random() * 290) * speedMult;
+          const spd = (110 + Math.random() * 340) * speedMult;
           particles.push({
-            x: ox + (Math.random() - 0.5) * 110,
-            y: oy + (Math.random() - 0.5) * 60,
+            x: ox + (Math.random() - 0.5) * 90,
+            y: oy + (Math.random() - 0.5) * 40,
             vx: Math.cos(ang) * spd,
-            vy: Math.sin(ang) * spd - 45,
-            size: 3 + Math.random() * 5.2,
+            vy: Math.sin(ang) * spd - 70,
+            size: 3 + Math.random() * 6.2,
             life: 0,
-            maxLife: (0.48 + Math.random() * 0.42) * lifeScale,
+            maxLife: (0.52 + Math.random() * 0.48) * lifeScale,
             color:
               i % 4 === 0
                 ? '#FEF08A'
                 : i % 3 === 0
                   ? '#FCA5A5'
                   : i % 2 === 0
-                    ? '#E11D48'
+                    ? '#DC2626'
                     : '#F59E0B',
-            shape: i % 3 === 0 ? 'shard' : 'dot',
+            shape: i % 2 === 0 ? 'shard' : 'dot',
             angle: ang,
-            spin: (Math.random() - 0.5) * 14,
-            gravity: 240,
+            spin: (Math.random() - 0.5) * 16,
+            gravity: 280,
           });
         }
       };
@@ -405,8 +608,48 @@ export const ChaosFxOverlay: React.FC<ChaosFxOverlayProps> = React.memo(
         seeded.done = true;
         const cx = width * 0.5;
         const cy = height * 0.5;
-        if (fx.kind === 'khorne_bloodlust') {
-          spawnKhorneBurst(cx, cy, 48, 1.0);
+        if (fx.kind === 'khorne_laugh') {
+          // Golden Throne coin sparks spiraling inward & upward from across the board
+          for (let i = 0; i < 42; i++) {
+            const sx = Math.random() * width;
+            const sy = Math.random() * height;
+            const dx = cx - sx;
+            const dy = cy - sy;
+            const dist = Math.max(40, Math.hypot(dx, dy));
+            const speed = (dist / 0.72) * (0.75 + Math.random() * 0.55);
+            particles.push({
+              x: sx,
+              y: sy,
+              vx: (dx / dist) * speed,
+              vy: (dy / dist) * speed - 25,
+              size: 2.8 + Math.random() * 3.8,
+              life: 0,
+              maxLife: (0.55 + Math.random() * 0.55) * lifeScale,
+              color: i % 3 === 0 ? '#FEF08A' : i % 2 === 0 ? '#F59E0B' : '#FB7185',
+              shape: i % 4 === 0 ? 'shard' : 'dot',
+              angle: Math.random() * Math.PI * 2,
+              spin: (Math.random() - 0.5) * 10,
+              gravity: -60,
+            });
+          }
+        } else if (fx.kind === 'khorne_axe_slam') {
+          // Ambient rising blood-ember sparks during axe wind-up
+          for (let i = 0; i < 24; i++) {
+            particles.push({
+              x: cx + (Math.random() - 0.5) * width * 0.85,
+              y: height * (0.7 + Math.random() * 0.35),
+              vx: (Math.random() - 0.5) * 40,
+              vy: -(60 + Math.random() * 110),
+              size: 2.5 + Math.random() * 3.5,
+              life: 0,
+              maxLife: (0.5 + Math.random() * 0.45) * lifeScale,
+              color: i % 2 === 0 ? '#EF4444' : '#FDE047',
+              shape: 'dot',
+              angle: 0,
+              spin: 0,
+              gravity: -45,
+            });
+          }
         } else if (fx.kind === 'slaanesh_perfection' || fx.kind === 'slaanesh_encore') {
           const n = fx.kind === 'slaanesh_perfection' ? 32 : 20;
           for (let i = 0; i < n; i++) {
@@ -617,133 +860,172 @@ export const ChaosFxOverlay: React.FC<ChaosFxOverlayProps> = React.memo(
             ctx.stroke();
           }
           ctx.restore();
-        } else if (fx.kind === 'khorne_bloodlust') {
-          // Second ember/shard burst synchronized with the heavy horizontal cleave
-          if (!khorneWave2Done && p >= 0.42) {
-            khorneWave2Done = true;
-            spawnKhorneBurst(cx, cy, 42, 1.18);
-          }
-
-          // Deep crimson-obsidian darkening + boiling brass-blood core glow
-          const env = Math.sin(Math.min(1, p * 1.04) * Math.PI);
-          const bg = ctx.createRadialGradient(cx, cy, 12, cx, cy, Math.max(width, height) * 0.72);
-          bg.addColorStop(0, `rgba(185, 28, 28, ${(0.34 * env).toFixed(3)})`);
-          bg.addColorStop(0.55, `rgba(76, 5, 25, ${(0.52 * env).toFixed(3)})`);
-          bg.addColorStop(1, `rgba(24, 2, 8, ${(0.68 * env).toFixed(3)})`);
+        } else if (fx.kind === 'khorne_laugh') {
+          // Deep crimson-obsidian eclipse backdrop
+          const env = Math.sin(Math.min(1, p * 1.05) * Math.PI);
+          const bg = ctx.createRadialGradient(cx, cy, 18, cx, cy, Math.max(width, height) * 0.72);
+          bg.addColorStop(0, `rgba(180, 83, 9, ${(0.28 * env).toFixed(3)})`);
+          bg.addColorStop(0.45, `rgba(127, 29, 29, ${(0.52 * env).toFixed(3)})`);
+          bg.addColorStop(1, `rgba(18, 2, 6, ${(0.72 * env).toFixed(3)})`);
           ctx.fillStyle = bg;
           ctx.fillRect(0, 0, width, height);
 
-          // Brief crimson-white impact flashes on each axe strike
-          const flash1 = Math.max(0, 1 - Math.abs(p - 0.08) / 0.07);
-          const flash2 = Math.max(0, 1 - Math.abs(p - 0.24) / 0.07);
-          const flash3 = Math.max(0, 1 - Math.abs(p - 0.44) / 0.09);
-          const flashTotal = Math.min(1, flash1 * 0.35 + flash2 * 0.35 + flash3 * 0.5);
-          if (flashTotal > 0.01) {
-            ctx.fillStyle = `rgba(255, 210, 200, ${(flashTotal * 0.38).toFixed(3)})`;
+          // 4 booming laugh beats ("HA! - HA! - HA! - HA!")
+          const laughBeats = [0.06, 0.28, 0.5, 0.72];
+          let beatPulse = 0;
+          laughBeats.forEach((b, idx) => {
+            const d = p - b;
+            if (d >= 0 && d < 0.2) {
+              const bp = Math.sin((d / 0.2) * Math.PI);
+              beatPulse = Math.max(beatPulse, bp);
+              const rp = d / 0.42;
+              ctx.save();
+              ctx.strokeStyle =
+                idx % 2 === 0
+                  ? `rgba(253, 224, 71, ${(0.88 * (1 - rp)).toFixed(3)})`
+                  : `rgba(239, 68, 68, ${(0.92 * (1 - rp)).toFixed(3)})`;
+              ctx.lineWidth = Math.max(1.5, 6 * (1 - rp));
+              ctx.shadowColor = idx % 2 === 0 ? '#F59E0B' : '#DC2626';
+              ctx.shadowBlur = 16;
+              ctx.beginPath();
+              ctx.arc(cx, cy, minDim * 0.16 + rp * Math.max(width, height) * 0.45, 0, Math.PI * 2);
+              ctx.stroke();
+              ctx.restore();
+            }
+          });
+
+          // Laughing Mark of Khorne lunging & shaking on each beat
+          const lungeY = -beatPulse * 14 + Math.sin(p * Math.PI * 10) * 4;
+          const sigilScale = 0.88 + beatPulse * 0.22;
+          const sigilAlpha = p < 0.06 ? p / 0.06 : p > 0.84 ? Math.max(0, 1 - (p - 0.84) / 0.16) : 0.96;
+          drawMarkOfKhorne(ctx, cx, cy + lungeY, minDim * 0.29 * sigilScale, sigilAlpha, beatPulse);
+
+          // Bold demonic "HA! HA! HA!" text echo pulsing beside the sigil
+          ctx.save();
+          ctx.font = `900 ${Math.round(minDim * (0.095 + beatPulse * 0.03))}px sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          const textAlpha = env * (0.65 + beatPulse * 0.35);
+          ctx.fillStyle = `rgba(254, 240, 138, ${textAlpha.toFixed(3)})`;
+          ctx.shadowColor = '#DC2626';
+          ctx.shadowBlur = 18;
+          const laughWords = [
+            { x: cx - minDim * 0.56, y: cy - minDim * 0.22, t: 'HA!', s: 0.06 },
+            { x: cx + minDim * 0.56, y: cy - minDim * 0.16, t: 'HA!', s: 0.28 },
+            { x: cx - minDim * 0.52, y: cy + minDim * 0.24, t: 'HA!', s: 0.5 },
+            { x: cx + minDim * 0.52, y: cy + minDim * 0.22, t: 'HA!', s: 0.72 },
+          ];
+          laughWords.forEach((w) => {
+            if (p >= w.s) {
+              const pop = Math.min(1, (p - w.s) / 0.1);
+              ctx.save();
+              ctx.translate(w.x, w.y - (p - w.s) * 28);
+              ctx.scale(0.6 + pop * 0.55, 0.6 + pop * 0.55);
+              ctx.fillText(w.t, 0, 0);
+              ctx.restore();
+            }
+          });
+          ctx.restore();
+        } else if (fx.kind === 'khorne_axe_slam') {
+          const IMPACT_P = 0.48;
+          if (!khorneImpactBurstDone && p >= IMPACT_P) {
+            khorneImpactBurstDone = true;
+            spawnKhorneBurst(cx, cy, 86, 1.38);
+          }
+
+          // Deep molten-crimson darkening across entire board
+          const env = Math.sin(Math.min(1, p * 1.03) * Math.PI);
+          const bg = ctx.createRadialGradient(cx, cy, 10, cx, cy, Math.max(width, height) * 0.76);
+          bg.addColorStop(0, `rgba(220, 38, 38, ${(0.38 * env).toFixed(3)})`);
+          bg.addColorStop(0.55, `rgba(76, 5, 16, ${(0.6 * env).toFixed(3)})`);
+          bg.addColorStop(1, `rgba(18, 2, 5, ${(0.78 * env).toFixed(3)})`);
+          ctx.fillStyle = bg;
+          ctx.fillRect(0, 0, width, height);
+
+          // Spinning ominous Mark of Khorne behind the axe
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.rotate(p * 1.1);
+          const markAlpha = p < 0.08 ? p / 0.08 : p > 0.85 ? Math.max(0, 1 - (p - 0.85) / 0.15) : 0.48;
+          drawMarkOfKhorne(ctx, 0, 0, minDim * (0.34 + (p >= IMPACT_P ? 0.08 : 0)), markAlpha, p >= IMPACT_P ? 0.9 : 0.25);
+          ctx.restore();
+
+          // Blinding crimson-white flash right at exact axe slam impact
+          const impactFlash = Math.max(0, 1 - Math.abs(p - IMPACT_P) / 0.09);
+          if (impactFlash > 0.01) {
+            ctx.fillStyle = `rgba(255, 224, 210, ${(impactFlash * 0.62).toFixed(3)})`;
             ctx.fillRect(0, 0, width, height);
           }
 
-          // Pulsing crimson blood-lightning arcs erupting from the Mark of Khorne
-          if (p > 0.06 && p < 0.88) {
-            const arcCount = 5;
-            const arcAlpha = Math.sin(Math.min(1, (p - 0.06) / 0.82) * Math.PI) * 0.78;
-            for (let i = 0; i < arcCount; i++) {
-              const baseAng = (Math.PI * 2 * i) / arcCount + Math.floor(tSec * 14) * 0.47;
-              const len = minDim * (0.48 + 0.38 * ((i % 2) * 0.5 + 0.5));
-              drawJaggedLine(
-                ctx,
-                cx,
-                cy,
-                cx + Math.cos(baseAng) * len * 1.35,
-                cy + Math.sin(baseAng) * len,
-                i % 2 === 0 ? '#FDE047' : '#FB7185',
-                i % 2 === 0 ? 2.4 : 3.2,
-                14,
-                arcAlpha,
-              );
-            }
+          // Spiderweb cracks shattering across the entire board from impact
+          if (p >= IMPACT_P) {
+            const cp = Math.min(1, (p - IMPACT_P) / 0.18);
+            const ca = Math.max(0, 1 - Math.max(0, p - 0.66) / 0.34);
+            drawImpactCracks(ctx, cx, cy, Math.max(width, height) * 0.62, cp, ca);
+
+            // Triple expanding shockwave rings
+            [0, 0.07, 0.16].forEach((delay, idx) => {
+              const rp = Math.max(0, Math.min(1, (p - IMPACT_P - delay) / 0.42));
+              if (rp <= 0.01 || rp >= 1) return;
+              ctx.save();
+              ctx.strokeStyle =
+                idx === 1
+                  ? `rgba(253, 224, 71, ${(0.94 * (1 - rp)).toFixed(3)})`
+                  : `rgba(239, 68, 68, ${(0.96 * (1 - rp)).toFixed(3)})`;
+              ctx.lineWidth = Math.max(2, (idx === 0 ? 11 : 7) * (1 - rp));
+              ctx.shadowColor = idx === 1 ? '#F59E0B' : '#DC2626';
+              ctx.shadowBlur = 22;
+              ctx.beginPath();
+              ctx.arc(cx, cy, 20 + Math.pow(rp, 0.62) * Math.max(width, height) * 0.68, 0, Math.PI * 2);
+              ctx.stroke();
+              ctx.restore();
+            });
           }
 
-          // Mark of Khorne brass sigil slamming into the center
-          const slamT = Math.min(1, p / 0.14);
-          const sigilScale =
-            slamT < 1
-              ? 2.15 - 1.2 * (1 - Math.pow(1 - slamT, 3))
-              : 0.95 + Math.sin((p - 0.14) * Math.PI * 3) * 0.06 + flash3 * 0.16;
-          const sigilAlpha =
-            p < 0.05 ? p / 0.05 : p > 0.82 ? Math.max(0, 1 - (p - 0.82) / 0.18) : 0.96;
-          drawMarkOfKhorne(
-            ctx,
-            cx,
-            cy,
-            minDim * 0.27 * sigilScale,
-            sigilAlpha,
-            flashTotal,
-          );
+          // Colossal Brass-Crimson Greataxe wind-up -> ferocious slam down!
+          const axeBaseScale = (minDim / 340) * 1.15;
+          let axeAngle = -1.25;
+          let axeY = cy + minDim * 0.35;
+          let axeAlpha = 1;
+          let axeGlow = 0.25;
 
-          // Triple expanding brass-crimson shockwave rings
-          const ringDelays = [0.05, 0.24, 0.42];
-          ringDelays.forEach((delay, idx) => {
-            const rp = Math.max(0, Math.min(1, (p - delay) / 0.56));
-            if (rp <= 0.01 || rp >= 1) return;
+          if (p < 0.32) {
+            const u = p / 0.32;
+            const ease = 1 - Math.pow(1 - u, 3);
+            axeAngle = -0.35 - 0.92 * ease;
+            axeY = cy + minDim * (0.48 - 0.14 * ease);
+            axeAlpha = Math.min(1, p / 0.08);
+            axeGlow = 0.2 + 0.3 * u;
+          } else if (p < 0.41) {
+            const u = (p - 0.32) / 0.09;
+            axeAngle = -1.27 - 0.2 * Math.sin(u * Math.PI * 0.5) + Math.sin(tSec * 55) * 0.02;
+            axeY = cy + minDim * 0.34;
+            axeGlow = 0.6 + 0.35 * u;
+          } else if (p < IMPACT_P) {
+            const u = (p - 0.41) / (IMPACT_P - 0.41);
+            const ease = Math.pow(u, 2.6);
+            axeAngle = -1.47 + 1.47 * ease;
+            axeY = cy + minDim * (0.34 + 0.06 * ease);
+            axeGlow = 1.0;
+
             ctx.save();
-            ctx.strokeStyle =
-              idx === 1
-                ? `rgba(253, 224, 71, ${(0.88 * (1 - rp)).toFixed(3)})`
-                : `rgba(244, 63, 94, ${(0.92 * (1 - rp)).toFixed(3)})`;
-            ctx.lineWidth = Math.max(1.5, (idx === 2 ? 9 : 6.5) * (1 - rp));
-            ctx.shadowColor = idx === 1 ? '#F59E0B' : '#E11D48';
-            ctx.shadowBlur = 18;
+            ctx.translate(cx, cy + minDim * 0.36);
+            ctx.strokeStyle = `rgba(239, 68, 68, ${(0.55 * (1 - u * 0.3)).toFixed(3)})`;
+            ctx.lineWidth = minDim * 0.22;
             ctx.beginPath();
-            ctx.arc(cx, cy, 18 + Math.pow(rp, 0.68) * Math.max(width, height) * 0.64, 0, Math.PI * 2);
+            ctx.arc(0, 0, minDim * 0.5, -Math.PI * 0.5 + axeAngle - 0.65, -Math.PI * 0.5 + axeAngle);
             ctx.stroke();
             ctx.restore();
-          });
+          } else {
+            const d = p - IMPACT_P;
+            const shake = Math.exp(-d * 14) * Math.sin(tSec * 70) * 0.05;
+            axeAngle = shake;
+            axeY = cy + minDim * 0.42;
+            axeGlow = Math.max(0, 1 - d * 2.2);
+            axeAlpha = p > 0.72 ? Math.max(0, 1 - (p - 0.72) / 0.26) : 1;
+          }
 
-          // Cleave 1: Diagonal Chainaxe slash top-left -> bottom-right
-          const s1Prog = Math.min(1, Math.max(0, (p - 0.03) / 0.13));
-          const s1Fade = p < 0.03 ? 0 : Math.max(0, 1 - Math.max(0, p - 0.16) / 0.66);
-          drawBloodSlash(
-            ctx,
-            width * 0.06,
-            height * 0.08,
-            width * 0.94,
-            height * 0.92,
-            s1Prog,
-            s1Fade,
-            13,
-            '#F43F5E',
-          );
-
-          // Cleave 2: Diagonal Chainaxe slash top-right -> bottom-left
-          const s2Prog = Math.min(1, Math.max(0, (p - 0.2) / 0.13));
-          const s2Fade = p < 0.2 ? 0 : Math.max(0, 1 - Math.max(0, p - 0.33) / 0.58);
-          drawBloodSlash(
-            ctx,
-            width * 0.94,
-            height * 0.08,
-            width * 0.06,
-            height * 0.92,
-            s2Prog,
-            s2Fade,
-            12,
-            '#FBBF24',
-          );
-
-          // Cleave 3: Brutal horizontal finisher slicing right across the board center
-          const s3Prog = Math.min(1, Math.max(0, (p - 0.4) / 0.12));
-          const s3Fade = p < 0.4 ? 0 : Math.max(0, 1 - Math.max(0, p - 0.52) / 0.46);
-          drawBloodSlash(
-            ctx,
-            width * 0.02,
-            cy,
-            width * 0.98,
-            cy,
-            s3Prog,
-            s3Fade,
-            16,
-            '#FB7185',
-          );
+          drawKhorneGreataxe(ctx, cx, axeY, axeBaseScale, axeAngle, axeAlpha, axeGlow);
         } else if (fx.kind === 'slaanesh_encore') {
           // Horizontal neon-magenta sonic soundwaves rippling through the board
           const a = Math.sin(p * Math.PI);
@@ -873,7 +1155,7 @@ export const ChaosFxOverlay: React.FC<ChaosFxOverlayProps> = React.memo(
     if (!fx) return null;
     const meta = BANNER_META[fx.kind];
 
-    const isKhorne = fx.kind === 'khorne_bloodlust';
+    const isKhorne = fx.kind === 'khorne_laugh' || fx.kind === 'khorne_axe_slam';
 
     return (
       <div

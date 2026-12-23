@@ -120,7 +120,7 @@ export function createBiologisAugmentBonus(augment: AugmentDef): BiologisAugment
 }
 
 export const INITIAL_MAX_HP = 100;
-export const SIX_SIX_SIX_HP_DAMAGE = 13;
+export const SIX_SIX_SIX_HP_DAMAGE = 10;
 
 export function getSixSixSixHpDamage(
   deadline: number,
@@ -690,7 +690,7 @@ export function computeStats(ctx: StatsContext): ComputedStats {
 
   let khorneTier = 0;
   const khorneForbidShield = khorneActive;
-  let khorneBloodlustMult = 1.0;
+  let khorneRedSkullBaseValue = 0;
   const tzeentchCanRearrange = tzeentchActive;
 
   // Orks Da Xanh & Bầy Đàn Tyranids
@@ -941,8 +941,8 @@ export function computeStats(ctx: StatsContext): ComputedStats {
   const cursedTier = getTraitTier('cursed');
   if (cursedTier >= 0) {
     khorneTier = cursedTier + 1;
-    const bloodlustTable = [1.40, 1.55, 1.70, 1.85, 2.05, 2.10];
-    khorneBloodlustMult = bloodlustTable[Math.min(bloodlustTable.length - 1, cursedTier)];
+    const redSkullTable = [6, 8, 10, 13, 17, 22];
+    khorneRedSkullBaseValue = redSkullTable[Math.min(redSkullTable.length - 1, cursedTier)];
   }
   if (cursedTier === 0) {
     symbolMult += 1.40 * ktRivalryMult; patternMult += 1.12 * ktRivalryMult; spinTaxRate += 0.08 * chaosTradeoffFactor;
@@ -3345,7 +3345,7 @@ export function computeStats(ctx: StatsContext): ComputedStats {
     slaaneshRerollBonus,
     khorneTier,
     khorneForbidShield,
-    khorneBloodlustMult,
+    khorneRedSkullBaseValue,
     tzeentchCanRearrange,
     greatGameRivalries,
     chaosUndividedActive,
@@ -3875,35 +3875,51 @@ export function evaluateSpin(
     grid[r][c] = newSym;
   };
 
-  // --- KHORNE BLOODLUST PRE-PHASE (Smashes Boss lockedCells before matching!) ---
-  let khorneBloodlustTriggered = false;
-  let khorneBloodlustMult = 1.0;
+  // --- KHORNE 8-SPIN CYCLE PRE-PHASE ---
+  // Passive: Forbid Shield, extra tax, heal +1 HP per winning pattern (applied after scoring).
+  // Spin 7/8: Khorne laughs, drains 10% of current Throne, grants +1 free spin.
+  // Spin 8/8: Khorne rages (-8 HP non-lethal), slams Greataxe smashing ALL 15 cells (including Boss locks & 6-6-6),
+  //           replaces the entire board with 15 Red Skulls scored as a single full-board Jackpot with its own Throne value.
+  let khorneLaughTriggered = false;
+  let khorneCoinDrain = 0;
+  let khorneFreeSpinRefunded = false;
+  let khorneAxeTriggered = false;
+  let khorneHpLost = 0;
+  let khorneRedSkullValue = 0;
   let khorneHpHealed = 0;
-  let khorneSkullsGained = 0;
-  let khorneSmashedLockedCount = 0;
   let khorneBrokenLockCells: PatternCoord[] = [];
 
   if (stats.khorneTier > 0) {
     nextChaosState.khorneSpinCounter += 1;
-    if (nextChaosState.khorneBloodlustReady) {
-      khorneBloodlustTriggered = true;
-      nextChaosState.khorneBloodlustReady = false;
-      khorneBloodlustMult = stats.khorneBloodlustMult;
+    const khorneCycleStep = ((nextChaosState.khorneSpinCounter - 1) % 8) + 1;
+    if (khorneCycleStep === 7) {
+      khorneLaughTriggered = true;
+      khorneCoinDrain = Math.floor(Math.max(0, currentCoins) * 0.10);
+      khorneFreeSpinRefunded = true;
+    } else if (khorneCycleStep === 8) {
+      khorneAxeTriggered = true;
+      khorneHpLost = Math.max(0, Math.min(8, Math.floor(stats.effectiveHp - 1)));
+      const angronMult = hasDeity('cursed') ? 1.35 : 1.0;
+      khorneRedSkullValue = Math.round(stats.khorneRedSkullBaseValue * angronMult * 100) / 100;
       if (activeLockedCells.length > 0) {
-        khorneSmashedLockedCount = activeLockedCells.length;
         khorneBrokenLockCells = cloneLocks(activeLockedCells);
         activeLockedCells = [];
         lockedMask = 0;
       }
-      khorneHpHealed = stats.khorneTier >= 5 ? 4 : stats.khorneTier >= 3 ? 3 : 2;
+      // Overwrite all 15 board cells with Red Skull ('seven' internally + khorneAxeJackpotActive visual flag)
+      for (let r = 0; r < 3; r++) {
+        for (let c = 0; c < 5; c++) {
+          setCellSym(r, c, 'seven');
+        }
+      }
     }
   }
   const postKhorneLocks = cloneLocks(activeLockedCells);
 
   // --- ASTRA MILITARUM (4+ / ★15) ARTILLERY BARRAGE PRE-PHASE ---
-  // Every 3 spins at (4+), or EVERY spin at Capstone ★(15), bombard 1 random vertical column:
-  // shatters all Boss lockedCells in that column & doubles (x2) Quân Nhu values in that column this spin.
-  let astraArtilleryCol: number | undefined;
+  // Every 3 spins at (4+), or EVERY spin at Capstone ★(15), bombard 2 distinct random vertical columns:
+  // shatters all Boss lockedCells in those columns & multiplies (x1.5) Quân Nhu values in those columns this spin.
+  let astraArtilleryCols: number[] = [];
   let astraLocksBroken = 0;
   const astraBrokenLockCells: PatternCoord[] = [];
   if (stats.orchardTier >= 2) {
@@ -3911,13 +3927,16 @@ export function evaluateSpin(
     const triggerArtillery =
       stats.orchardTier >= 7 || nextChaosState.astraSpinCounter % 3 === 0;
     if (triggerArtillery) {
-      astraArtilleryCol = (Math.random() * 5) | 0;
+      const firstCol = (Math.random() * 5) | 0;
+      const secondPool = [0, 1, 2, 3, 4].filter((c) => c !== firstCol);
+      const secondCol = secondPool[(Math.random() * secondPool.length) | 0];
+      astraArtilleryCols = [firstCol, secondCol].sort((a, b) => a - b);
       if (activeLockedCells.length > 0) {
         const remainingLocks: PatternCoord[] = [];
         let rebuiltMask = 0;
         for (let i = 0; i < activeLockedCells.length; i++) {
           const lc = activeLockedCells[i];
-          if (lc.col === astraArtilleryCol) {
+          if (astraArtilleryCols.includes(lc.col)) {
             astraLocksBroken += 1;
             astraBrokenLockCells.push({ row: lc.row, col: lc.col });
           } else {
@@ -3951,10 +3970,12 @@ export function evaluateSpin(
   const matches: MatchedPattern[] = [];
 
   let sixCount = 0;
-  if (grid[1][1] === 'six') sixCount += 1;
-  if (grid[1][2] === 'six') sixCount += 1;
-  if (grid[1][3] === 'six') sixCount += 1;
-  const triggered666 = sixCount === 3;
+  if (!khorneAxeTriggered) {
+    if (grid[1][1] === 'six') sixCount += 1;
+    if (grid[1][2] === 'six') sixCount += 1;
+    if (grid[1][3] === 'six') sixCount += 1;
+  }
+  const triggered666 = !khorneAxeTriggered && sixCount === 3;
   const reversed666 = triggered666 && stats.reverse666;
   const scholarWarpStealXpTriggered = triggered666 && stats.scholarTier >= 3;
 
@@ -4057,24 +4078,50 @@ export function evaluateSpin(
       fxPayload: { lockedCells: initialLockedCells },
     });
   }
-  if (khorneBrokenLockCells.length > 0) {
+  if (khorneLaughTriggered) {
     timeline.push({
-      id: nextStepId('khorne_lock_smash'),
+      id: nextStepId('khorne_laugh'),
       act: 1,
-      kind: 'khorne_lock_smash',
-      stage: 'idle',
+      kind: 'khorne_laugh',
+      stage: 'chaos_fx',
       gridAfter: cloneGrid(preTransformGrid),
       lockedCellsAfter: postKhorneLocks,
-      debtCoinsAfter: currentCoins,
-      durationMs: { normal: 950, fast: 160, turbo: 75 },
+      debtCoinsAfter: Math.max(0, currentCoins - khorneCoinDrain),
+      durationMs: { normal: 1250, fast: 420, turbo: 160 },
       blocking: true,
-      bannerPriority: 3,
-      statusLabel: 'KHORNE PHÁ XIỀNG',
-      statusSubtext: `Bão Huyết Chiến đập nát ${khorneBrokenLockCells.length} Ô Xiềng Xích Trùm!`,
-      fxPayload: { brokenCells: khorneBrokenLockCells },
+      bannerPriority: 4,
+      statusLabel: 'KHORNE CƯỜI · -10% Φ',
+      statusSubtext: `Khorne cười vang! Rút -${khorneCoinDrain.toLocaleString('vi-VN')} Φ và tặng +1 lượt quay miễn phí!`,
+      fxPayload: { chaosKind: 'khorne_laugh', coinDrain: khorneCoinDrain },
     });
   }
-  if (astraArtilleryCol !== undefined) {
+  if (khorneAxeTriggered) {
+    const allRedSkullsGrid = cloneGrid(grid);
+    timeline.push({
+      id: nextStepId('khorne_axe_slam'),
+      act: 1,
+      kind: 'khorne_axe_slam',
+      stage: 'chaos_fx',
+      gridBefore: cloneGrid(preTransformGrid),
+      gridAfter: allRedSkullsGrid,
+      lockedCellsAfter: [],
+      debtCoinsAfter: currentCoins,
+      durationMs: { normal: 1400, fast: 520, turbo: 190 },
+      resolveDelayMs: { normal: 680, fast: 250, turbo: 90 },
+      blocking: true,
+      bannerPriority: 5,
+      statusLabel: 'THỊNH NỘ KHORNE · ĐẦU LÂU ĐỎ',
+      statusSubtext: `${khorneHpLost > 0 ? `-${khorneHpLost} SL · ` : ''}Rìu đập nát bàn → Jackpot Đầu Lâu Đỏ (${khorneRedSkullValue} Φ/ô)!`,
+      fxPayload: {
+        chaosKind: 'khorne_axe_slam',
+        hpLost: khorneHpLost,
+        redSkullValue: khorneRedSkullValue,
+        brokenCells: khorneBrokenLockCells,
+      },
+    });
+    lastBoardSnapshot = allRedSkullsGrid;
+  }
+  if (astraArtilleryCols.length > 0) {
     timeline.push({
       id: nextStepId('astra_artillery'),
       act: 1,
@@ -4088,11 +4135,11 @@ export function evaluateSpin(
       blocking: true,
       bannerPriority: 3,
       statusLabel: 'OANH TẠC PHÁO BINH',
-      statusSubtext: `Cột ${astraArtilleryCol + 1} · Quân Nhu ×2${
+      statusSubtext: `Cột ${astraArtilleryCols.map((c) => c + 1).join(' & ')} · Quân Nhu ×1.5${
         astraLocksBroken > 0 ? ` · Phá ${astraLocksBroken} Xiềng` : ''
       }`,
       fxPayload: {
-        col: astraArtilleryCol,
+        cols: astraArtilleryCols,
         locksBroken: astraLocksBroken,
         brokenLockCells: astraBrokenLockCells,
       },
@@ -4682,52 +4729,18 @@ export function evaluateSpin(
     }
   }
 
-  // --- ANGRON (KHORNE DEITY): Every 8 spins OR on Bloodlust, cleave Row 2 into highest-value symbol on grid ---
-  if (
-    hasDeity('cursed') &&
-    (khorneBloodlustTriggered || (nextChaosState.khorneSpinCounter > 0 && nextChaosState.khorneSpinCounter % 8 === 0))
-  ) {
-    let bestGridSym: CoreSymbolId = 'seven';
-    let bestGridVal = -1;
-    for (let r = 0; r < 3; r++) {
-      for (let c = 0; c < 5; c++) {
-        const s = grid[r][c];
-        if (s !== 'six' && stats.symbolValues[s] > bestGridVal) {
-          bestGridVal = stats.symbolValues[s];
-          bestGridSym = s;
-        }
-      }
-    }
-    const cleaved: PatternCoord[] = [];
-    for (let c = 0; c < 5; c++) {
-      if (triggered666 && c >= 1 && c <= 3) continue;
-      // Override Boss lockedCells on Row 2
-      const bit = 1 << (5 + c);
-      if ((lockedMask & bit) !== 0) {
-        lockedMask &= ~bit;
-        activeLockedCells = activeLockedCells.filter((lc) => !(lc.row === 1 && lc.col === c));
-        khorneSmashedLockedCount += 1;
-      }
-      setCellSym(1, c, bestGridSym);
-      cleaved.push({ row: 1, col: c });
-    }
-    if (cleaved.length > 0) {
-      syncScratchFromGrid();
-      const d = DEITIES.cursed;
-      pushDeityBoardEffect(
-        {
-          traitId: 'cursed',
-          deityName: d.name,
-          powerName: d.powerName,
-          accentHex: d.accentHex,
-          animationStyle: d.animationStyle,
-          summary: `Angron chém nát Hàng 2 thành 5 ô ${SYMBOLS[bestGridSym].shortName}!`,
-          affectedCells: cleaved,
-          affectedRow: 1,
-        },
-        cloneLocks(activeLockedCells)
-      );
-    }
+  // --- ANGRON (KHORNE DEITY): x1.35 Red Skull Jackpot value on every 8th spin ---
+  if (hasDeity('cursed') && khorneAxeTriggered) {
+    const d = DEITIES.cursed;
+    deityEffects.push({
+      traitId: 'cursed',
+      deityName: d.name,
+      powerName: d.powerName,
+      accentHex: d.accentHex,
+      animationStyle: d.animationStyle,
+      summary: `Angron cường hóa Đầu Lâu Đỏ ×1.35 → ${khorneRedSkullValue} Φ/ô!`,
+      affectedCells: [],
+    });
   }
 
   // --- TZEENTCH BIẾN HÓA DEITY: Test pairwise swaps and apply best swap if it improves pattern score ---
@@ -6188,7 +6201,73 @@ export function evaluateSpin(
   const hasOrpheus = hasDeity('harmony');
   const hasThanatos = hasDeity('four_horsemen');
 
-  for (let pIdx = 0; pIdx < COMPILED_PATTERNS.length; pIdx++) {
+  if (khorneAxeTriggered) {
+    const allCells: PatternCoord[] = [];
+    let blightedCellCount = 0;
+    let blightedStackSum = 0;
+    let dakkaStackSum = 0;
+    let badMoonsDakkaHits = 0;
+    const hasBadMoons = hasCharm('orks_bad_moons_chest');
+    for (let r = 0; r < 3; r++) {
+      for (let c = 0; c < 5; c++) {
+        allCells.push({ row: r, col: c });
+        const idx = r * 5 + c;
+        const bStacks = blightedStacksByIdx[idx];
+        if (bStacks > 0) {
+          blightedCellCount += 1;
+          blightedStackSum += bStacks;
+          if (bStacks >= 7) nurgleMaxStackBlightHits += 1;
+        }
+        const dStacks = dakkaStacksByIdx[idx];
+        if (dStacks > 0) {
+          dakkaStackSum += dStacks;
+          if (hasBadMoons) badMoonsDakkaHits += dStacks;
+        }
+      }
+    }
+    nurgleBlightedActivatedCount += blightedCellCount;
+    let patVal = stats.patternValues.jackpot;
+    if (bossModType === 'rotating_sovereign' && currentRound === 3) {
+      patVal = Math.round(patVal * 1.5 * 100) / 100;
+    } else if (bossModType === 'golden_gambit') {
+      const bigMult = bossModPow === 1 ? 1.35 : bossModPow === 2 ? 1.45 : 1.55;
+      patVal = Math.round(patVal * bigMult * 100) / 100;
+    } else if (bossModType === 'eclipse_sovereign') {
+      if (currentRound === 1) patVal = Math.round(patVal * 1.25 * 100) / 100;
+      else if (currentRound === 3) patVal = Math.round(patVal * 1.6 * 100) / 100;
+    }
+    if (blightedStackSum > 0 && stats.nurglePerStackBonus > 0) {
+      const blightBonus = Math.min(4.5, blightedStackSum * stats.nurglePerStackBonus);
+      patVal = Math.round(patVal * (1 + blightBonus) * 100) / 100;
+    }
+    if (dakkaStackSum > 0 && stats.orksDakkaBonus > 0) {
+      const dakkaBonusTotal = dakkaStackSum * stats.orksDakkaBonus + badMoonsDakkaHits * 0.15;
+      patVal = Math.round(patVal * (1 + dakkaBonusTotal) * 100) / 100;
+    }
+    let deityMatchMult = 1;
+    if (hasEuclidon) deityMatchMult *= 1.18;
+    if (stats.doomsdayJackpotBonus > 0) deityMatchMult *= 1 + stats.doomsdayJackpotBonus;
+    if (hasAzathoth) deityMatchMult *= 1.10;
+    const rawPayout = khorneRedSkullValue * patVal * multCommon * deityMatchMult;
+    const payout = rawPayout >= 1 ? Math.round(rawPayout) : 1;
+    matches.push({
+      patternId: 'jackpot',
+      patternName: 'JACKPOT ĐẦU LÂU ĐỎ',
+      patternCode: 'KHORNE',
+      symbolId: 'seven',
+      cells: allCells,
+      symbolValue: khorneRedSkullValue,
+      symbolMult: stats.symbolMult,
+      patternValue: patVal,
+      patternMult: stats.patternMult,
+      payout,
+      blightedCellCount: blightedCellCount > 0 ? blightedCellCount : undefined,
+      isKhorneRedSkull: true,
+    });
+    jackpotTriggered = true;
+  }
+
+  for (let pIdx = 0; !khorneAxeTriggered && pIdx < COMPILED_PATTERNS.length; pIdx++) {
     const entry = COMPILED_PATTERNS[pIdx];
     const patternId = entry.patternId;
 
@@ -6386,19 +6465,19 @@ export function evaluateSpin(
           }
         }
 
-        // Astra Militarum (4+) Artillery Zone: every Quân Nhu (fruit) symbol standing in astraArtilleryCol has x2 value
+        // Astra Militarum (4+) Artillery Zone: every Quân Nhu (fruit) symbol standing in astraArtilleryCols has x1.5 value
         let effectiveSymVal = symVal;
         if (
-          astraArtilleryCol !== undefined &&
+          astraArtilleryCols.length > 0 &&
           (firstSym === 'lemon' || firstSym === 'cherry' || firstSym === 'clover')
         ) {
           let cellsInArtillery = 0;
           for (const c of inst.cells) {
-            if (c.col === astraArtilleryCol) cellsInArtillery += 1;
+            if (astraArtilleryCols.includes(c.col)) cellsInArtillery += 1;
           }
           if (cellsInArtillery > 0) {
             effectiveSymVal =
-              Math.round(symVal * ((inst.cells.length + cellsInArtillery) / inst.cells.length) * 100) / 100;
+              Math.round(symVal * ((inst.cells.length + cellsInArtillery * 0.5) / inst.cells.length) * 100) / 100;
             astraBoostedMatchCount += 1;
           }
         }
@@ -6524,7 +6603,7 @@ export function evaluateSpin(
   }
 
   // Recount sixCount after beast eat/morph and deity transformations so consumed/morphed sixes never phantom-score
-  if (!triggered666) {
+  if (!triggered666 && !khorneAxeTriggered) {
     sixCount =
       (grid[1][1] === 'six' ? 1 : 0) +
       (grid[1][2] === 'six' ? 1 : 0) +
@@ -6661,9 +6740,9 @@ export function evaluateSpin(
     grossPayout = Math.round(grossPayout * slaaneshPerfectionMult);
   }
 
-  // Khorne Bloodlust Storm multiplier (x1.40..x2.10)
-  if (khorneBloodlustTriggered && grossPayout > 0) {
-    grossPayout = Math.round(grossPayout * khorneBloodlustMult);
+  // Khorne passive: heal +1 HP for every winning pattern/match hit!
+  if (stats.khorneTier > 0 && primaryMatchCount > 0) {
+    khorneHpHealed = primaryMatchCount;
   }
 
   // Orks Scrap Coins on dry spin + WAAAGH! Storm multiplier + Misfire tradeoff
@@ -6755,13 +6834,9 @@ export function evaluateSpin(
   }
 
   let taxDeducted =
-    khorneBloodlustTriggered
-      ? 0
-      : stats.spinTaxRate > 0
-        ? Math.floor(grossPayout * stats.spinTaxRate)
-        : 0;
+    stats.spinTaxRate > 0 ? Math.floor(grossPayout * stats.spinTaxRate) : 0;
 
-  if (!khorneBloodlustTriggered && hasDeity('cursed') && matches.length > 0 && taxDeducted > 0 && Math.random() < 0.25) {
+  if (hasDeity('cursed') && matches.length > 0 && taxDeducted > 0 && Math.random() < 0.25) {
     taxDeducted = 0;
     grossPayout = Math.round(grossPayout * 1.15);
     const d = DEITIES.cursed;
@@ -7008,25 +7083,6 @@ export function evaluateSpin(
     if (hasCharm('slaanesh_prism_chord') && stats.doomsdayDiceTier > 0) {
       nextChaosState.tzeentchMutations += slaaneshEncoreCount;
     }
-    if (hasCharm('slaanesh_screaming_saber') && nextChaosState.slaaneshEcstasy >= 6) {
-      khorneSkullsGained += slaaneshEncoreCount;
-    }
-  }
-
-  // Khorne Skull Counter accumulation (Sacred Number 8 -> arms Bloodlust Storm for next spin)
-  if (stats.khorneTier > 0) {
-    const hasStack7Blight = nextChaosState.blightedCells.some((bc) => bc.stacks >= 7);
-    khorneSkullsGained +=
-      primaryMatchCount +
-      khorneSmashedLockedCount +
-      (hasCharm('nurgle_plague_cleaver') && hasStack7Blight && primaryMatchCount > 0 ? 1 : 0);
-    if (khorneSkullsGained > 0) {
-      nextChaosState.khorneSkulls += khorneSkullsGained;
-      if (nextChaosState.khorneSkulls >= 8) {
-        nextChaosState.khorneSkulls -= 8;
-        nextChaosState.khorneBloodlustReady = true;
-      }
-    }
   }
 
   // Orks WAAAGH! energy gain (cap 12)
@@ -7076,7 +7132,10 @@ export function evaluateSpin(
   
   // Hàn Băng Long: don't trigger a misleading freeze-for-next-spin on the true final spin of a round
   const isFinalSpinOfRoundGlobal =
-    nextSpinsRemaining <= 0 && !deityFreeSpinRefunded && !ambushFreeSpinRefunded;
+    nextSpinsRemaining <= 0 &&
+    !deityFreeSpinRefunded &&
+    !ambushFreeSpinRefunded &&
+    !khorneFreeSpinRefunded;
   if (finalBeastEv && finalBeastEv.iceFrozenCells.length > 0) {
     if (isFinalSpinOfRoundGlobal) {
       finalBeastEv.iceFrozenCells = [];
@@ -7207,7 +7266,6 @@ export function evaluateSpin(
     kind:
       | 'mult_ambush'
       | 'mult_aeldari'
-      | 'mult_khorne'
       | 'mult_nurgle'
       | 'mult_slaanesh'
       | 'mult_orks_misfire';
@@ -7242,16 +7300,6 @@ export function evaluateSpin(
           : `Quẻ Tiên Tri trượt ×${fortuneRoll.toFixed(2)}!`,
         durationMs: { normal: 1200, fast: 380, turbo: 160 },
         fxPayload: { multiplier: fortuneRoll, isCrit },
-      });
-    }
-    if (khorneBloodlustTriggered && khorneBloodlustMult > 1.001 && grossPayout > 0) {
-      act4Items.push({
-        kind: 'mult_khorne',
-        factor: khorneBloodlustMult,
-        label: `BÃO HUYẾT CHIẾN ×${khorneBloodlustMult.toFixed(2)}`,
-        subtext: `8 Đầu Lâu Khorne nhân ×${khorneBloodlustMult.toFixed(2)} thưởng máu${khorneHpHealed > 0 ? ` · hồi +${khorneHpHealed} SL` : ''}!`,
-        durationMs: { normal: 1200, fast: 380, turbo: 160 },
-        fxPayload: { chaosKind: 'khorne_bloodlust', multiplier: khorneBloodlustMult },
       });
     }
     if (nurgleSevenFoldMult > 1.001 && grossPayout > 0) {
@@ -7488,7 +7536,7 @@ export function evaluateSpin(
       lockedCellsAfter: finalLocksSnap,
       ledgerAfter: preSixLedger,
       debtCoinsAfter: preSixDebtCoins,
-      durationMs: { normal: 1200, fast: 410, turbo: 130 },
+      durationMs: { normal: 360, fast: 180, turbo: 60 },
       blocking: true,
       bannerPriority: 5,
       statusLabel: 'BÁO ĐỘNG 6-6-6',
@@ -7502,7 +7550,7 @@ export function evaluateSpin(
         stage: 'six_reverse',
         ledgerAfter: preSixLedger,
         debtCoinsAfter: preSixDebtCoins,
-        durationMs: { normal: 1200, fast: 410, turbo: 130 },
+        durationMs: { normal: 480, fast: 200, turbo: 65 },
         blocking: true,
         bannerPriority: 5,
         statusLabel: reversed666 ? 'THANH TẨY 6-6-6' : 'MORTARION MIỄN 6-6-6',
@@ -7518,7 +7566,7 @@ export function evaluateSpin(
       kind: 'six_coin',
       stage: 'six_coin',
       debtCoinsAfter: preSixDebtCoins,
-      durationMs: { normal: 1200, fast: 390, turbo: 125 },
+      durationMs: { normal: 320, fast: 170, turbo: 60 },
       blocking: true,
       bannerPriority: 5,
       statusLabel: 'BIẾN ĐỘNG 6-6-6',
@@ -7530,7 +7578,7 @@ export function evaluateSpin(
         act: 3,
         kind: 'six_damage',
         stage: 'six_damage',
-        durationMs: { normal: 1200, fast: 540, turbo: 175 },
+        durationMs: { normal: 900, fast: 380, turbo: 130 },
         blocking: true,
         bannerPriority: 5,
         statusLabel: reversed666 ? 'SÁT THƯƠNG GIẢM' : 'TRỪNG PHẠT 6-6-6',
@@ -7647,10 +7695,13 @@ export function evaluateSpin(
     nurgleMortarion666Burst: nurgleMortarion666Burst > 0 ? nurgleMortarion666Burst : undefined,
     slaaneshEncoreCount: slaaneshEncoreCount > 0 ? slaaneshEncoreCount : undefined,
     slaaneshPerfectionMult: slaaneshPerfectionMult > 1 ? slaaneshPerfectionMult : undefined,
-    khorneBloodlustTriggered: khorneBloodlustTriggered || undefined,
-    khorneBloodlustMult: khorneBloodlustTriggered ? khorneBloodlustMult : undefined,
     khorneHpHealed: khorneHpHealed > 0 ? khorneHpHealed : undefined,
-    khorneSkullsGained: khorneSkullsGained > 0 ? khorneSkullsGained : undefined,
+    khorneLaughTriggered: khorneLaughTriggered || undefined,
+    khorneCoinDrain: khorneCoinDrain > 0 ? khorneCoinDrain : undefined,
+    khorneFreeSpinRefunded: khorneFreeSpinRefunded || undefined,
+    khorneAxeTriggered: khorneAxeTriggered || undefined,
+    khorneHpLost: khorneHpLost > 0 ? khorneHpLost : undefined,
+    khorneRedSkullValue: khorneAxeTriggered ? khorneRedSkullValue : undefined,
     tzeentchWarpFluxCells: tzeentchWarpFluxCells.length > 0 ? tzeentchWarpFluxCells : undefined,
     tzeentchWarpFluxLinks: tzeentchWarpFluxLinks.length > 0 ? tzeentchWarpFluxLinks : undefined,
     tzeentchRearranged: tzeentchRearranged || undefined,
@@ -7666,7 +7717,7 @@ export function evaluateSpin(
     tyranidsBiomassGained: tyranidsBiomassGained > 0 ? tyranidsBiomassGained : undefined,
     tyranidsClonedCells: tyranidsClonedCells.length > 0 ? tyranidsClonedCells : undefined,
     tyranidsCloneLinks: tyranidsCloneLinks.length > 0 ? tyranidsCloneLinks : undefined,
-    astraArtilleryCol,
+    astraArtilleryCols: astraArtilleryCols.length > 0 ? astraArtilleryCols : undefined,
     astraLocksBroken: astraLocksBroken > 0 ? astraLocksBroken : undefined,
     astraBrokenLockCells: astraBrokenLockCells.length > 0 ? astraBrokenLockCells : undefined,
     astraBoostedMatchCount: astraBoostedMatchCount > 0 ? astraBoostedMatchCount : undefined,

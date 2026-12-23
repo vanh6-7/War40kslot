@@ -1268,14 +1268,14 @@ export const EncyclopediaModal: React.FC<EncyclopediaModalProps> = ({
                         <li>
                           · <strong>Tỉ lệ theo chiến dịch:</strong> Chiến Dịch 1–9 là{' '}
                           <strong className="font-mono-num">0%</strong>. Từ Chiến Dịch 10 bắt đầu ở{' '}
-                          <strong className="font-mono-num text-red-400">2.0%</strong> mỗi ô giữa và tăng{' '}
+                          <strong className="font-mono-num text-red-400">1.0%</strong> mỗi ô giữa và tăng{' '}
                           <strong className="font-mono-num">+0.45%</strong> mỗi chiến dịch (tối đa{' '}
                           <strong className="font-mono-num">14.0%</strong> gốc).
                         </li>
                         <li>
                           · <strong>Khi rơi 3 Ngôi Sao Hỗn Mang:</strong> Khi cả 3 ô giữa cùng hiện Ngôi Sao Hỗn Mang, bạn mất{' '}
-                          <strong className="text-red-400">13 + ⌊Chiến Dịch / 2⌋ Sinh Lực</strong>{' '}
-                          <span className="text-stone-400">(18 ở CD 10 → 39 ở CD 52)</span> và mất{' '}
+                          <strong className="text-red-400">10 + ⌊Chiến Dịch / 2⌋ Sinh Lực</strong>{' '}
+                          <span className="text-stone-400">(15 ở CD 10 → 36 ở CD 52)</span> và mất{' '}
                           <strong>số Throne vừa kiếm được trong đợt hiện tại</strong> (giữ nguyên số Throne đã tích
                           từ trước đợt). Nếu Sinh Lực còn &gt; 0, bạn tiếp tục các lượt quay còn lại trong đợt.
                         </li>
@@ -1408,8 +1408,8 @@ export const EncyclopediaModal: React.FC<EncyclopediaModalProps> = ({
                     <div className="font-bold text-red-300">2. Sát Thương 3 Ngôi Sao Hỗn Mang</div>
                     <p className="text-[11px] text-stone-300">
                       Mỗi lần 3 ô giữa rơi đúng <strong className="text-red-300">3 Ngôi Sao Hỗn Mang</strong>,
-                      bạn mất <strong className="font-mono-num text-red-200">13 + ⌊Chiến Dịch / 2⌋ Sinh Lực</strong>{' '}
-                      <span className="text-stone-400">(18 ở CD 10 → 39 ở CD 52)</span> và
+                      bạn mất <strong className="font-mono-num text-red-200">10 + ⌊Chiến Dịch / 2⌋ Sinh Lực</strong>{' '}
+                      <span className="text-stone-400">(15 ở CD 10 → 36 ở CD 52)</span> và
                       mất số Throne vừa thu được trong đợt hiện tại. Hiệu ứng{' '}
                       <strong className="text-emerald-300">Đảo Ngược Lời Nguyền</strong> miễn trừ sát
                       thương Sinh Lực này.

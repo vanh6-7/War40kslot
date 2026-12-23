@@ -392,6 +392,7 @@ export default function App() {
   const [chaosFx, setChaosFx] = useState<ActiveChaosFx | null>(null);
   const chaosFxSeqRef = useRef<number>(0);
   const [nurgleSpreadFx, setNurgleSpreadFx] = useState<ActiveChaosFx | null>(null);
+  const [khorneAxeJackpotVisual, setKhorneAxeJackpotVisual] = useState<boolean>(false);
   const nurgleSpreadSeqRef = useRef<number>(0);
   const [bossKillSealFx, setBossKillSealFx] = useState<BossKillSealFxState | null>(null);
   const bossKillSealSeqRef = useRef<number>(0);
@@ -672,22 +673,8 @@ export default function App() {
     setAchievementToastQueue((prev) => (prev.length > 0 ? prev.slice(1) : prev));
   }, []);
 
-  const addKhorneSkulls = useCallback((delta: number) => {
-    const add = Math.max(0, Math.floor(delta));
-    if (add <= 0) return;
-    setChaosState((prev) => {
-      let nextSkulls = prev.khorneSkulls + add;
-      let ready = prev.khorneBloodlustReady;
-      if (!ready && nextSkulls >= 8) {
-        nextSkulls -= 8;
-        ready = true;
-      }
-      return {
-        ...prev,
-        khorneSkulls: nextSkulls,
-        khorneBloodlustReady: ready,
-      };
-    });
+  const addKhorneSkulls = useCallback((_delta: number) => {
+    // Legacy skull counter replaced by Khorne 8-spin cycle (Laugh at 7, Axe Slam Red Skull Jackpot at 8)
   }, []);
 
   const triggerShieldBreakFx = useCallback((isKhorne: boolean, skullsGained?: number) => {
@@ -706,11 +693,9 @@ export default function App() {
   const gainShield = useCallback((rawAmount: number, capOverride?: number): number => {
     const add = Math.max(0, Math.round(rawAmount));
     if (add <= 0) return 0;
-    // Khorne Cấm Giáp: shatter incoming Shield into Khorne Skulls (+1 Skull / 2 Shield)!
+    // Khorne Cấm Giáp: shatter incoming Shield immediately (no armor allowed)
     if (khorneForbidShieldRef.current) {
-      const skullsGained = Math.max(1, Math.floor(add / 2));
-      addKhorneSkulls(skullsGained);
-      triggerShieldBreakFx(true, skullsGained);
+      triggerShieldBreakFx(true, 0);
       return 0;
     }
     const cap = capOverride ?? maxShieldRef.current;
@@ -1069,12 +1054,9 @@ export default function App() {
       setHp(stats.maxHp);
     }
     if (stats.khorneForbidShield && shieldRef.current > 0) {
-      const shattered = shieldRef.current;
       shieldRef.current = 0;
       setShield(0);
-      const skullsGained = Math.max(1, Math.floor(shattered / 2));
-      addKhorneSkulls(skullsGained);
-      triggerShieldBreakFx(true, skullsGained);
+      triggerShieldBreakFx(true, 0);
     } else if (shieldRef.current > stats.maxShield) {
       shieldRef.current = stats.maxShield;
       setShield(stats.maxShield);
@@ -1398,6 +1380,7 @@ export default function App() {
     setTyranidsCloneFx(null);
     setOrksFx(null);
     setChaosFx(null);
+    setKhorneAxeJackpotVisual(false);
     setNurgleSpreadFx(null);
     setActiveTimelineStep(null);
     setMultBurstFx(null);
@@ -1902,6 +1885,7 @@ export default function App() {
     setOrksFx(null);
     setChaosFx(null);
     setNurgleSpreadFx(null);
+    setKhorneAxeJackpotVisual(false);
     setActiveTimelineStep(null);
     setMultBurstFx(null);
     setExterminatusBeamFx((prev) => (prev.active ? { ...prev, active: false } : prev));
@@ -2217,6 +2201,24 @@ export default function App() {
           true
         );
       }
+      // Khorne Spin 7 coin drain (-10% currently owned Throne)
+      if ((result.khorneCoinDrain ?? 0) > 0) {
+        spinNetDelta -= result.khorneCoinDrain!;
+      }
+      // Khorne Spin 8 non-lethal Axe Slam HP cost (deferred FX to impact beat!)
+      let deferredKhorneAxeLoss = 0;
+      const deferredKhorneAxeLabel =
+        (result.khorneHpLost ?? 0) > 0
+          ? `Cơn Thịnh Nộ Khorne chém -${result.khorneHpLost} Sinh Lực!`
+          : '';
+      if ((result.khorneHpLost ?? 0) > 0) {
+        deferredKhorneAxeLoss = spendHpDirect(
+          result.khorneHpLost!,
+          deferredKhorneAxeLabel,
+          false,
+          true
+        );
+      }
 
       // Handle 6-6-6 Strike economy & HP atomically (audio/shake/damage FX fire on scoring beat!)
       let sixSixSixToast: string | null = null;
@@ -2334,7 +2336,9 @@ export default function App() {
         setBlackCoins((prev) => prev + result.blackCoinsGained);
       }
       const extraSpinRefunds =
-        (result.ambushFreeSpinRefunded ? 1 : 0) + (result.deityFreeSpinRefunded ? 1 : 0);
+        (result.ambushFreeSpinRefunded ? 1 : 0) +
+        (result.deityFreeSpinRefunded ? 1 : 0) +
+        (result.khorneFreeSpinRefunded ? 1 : 0);
       if (extraSpinRefunds > 0 && !willBeFatal666) {
         setSpinsLeft((s) => s + extraSpinRefunds);
       }
@@ -2360,7 +2364,8 @@ export default function App() {
         willBeFatal666 ||
         (nextSpinsRemaining <= 0 &&
           !result.ambushFreeSpinRefunded &&
-          !result.deityFreeSpinRefunded);
+          !result.deityFreeSpinRefunded &&
+          !result.khorneFreeSpinRefunded);
       const endBlackTokens = roundEnded && !willBeFatal666 ? stats.contrabandEndRoundTokens : 0;
       const rawInterest =
         roundEnded && !willBeFatal666 && stats.endOfRoundInterestRate > 0
@@ -2680,6 +2685,49 @@ export default function App() {
               }, isTurboMode ? 320 : fastMode ? 520 : 1080);
               setShakeMachine(true);
               scheduleTimer(() => setShakeMachine(false), isTurboMode ? 80 : fastMode ? 180 : 380);
+            }
+            break;
+          }
+          case 'khorne_laugh': {
+            if (step.gridAfter) setGrid(step.gridAfter);
+            const coinDrain = Number(payload.coinDrain ?? 0);
+            const seq = (chaosFxSeqRef.current += 1);
+            setChaosFx({ seq, kind: 'khorne_laugh', coinDrain });
+            audioEngine.playChaosFx('khorne_laugh');
+            setShakeMachine(true);
+            scheduleTimer(() => setShakeMachine(false), isTurboMode ? 90 : fastMode ? 210 : 480);
+            break;
+          }
+          case 'khorne_axe_slam': {
+            if (step.gridBefore) setGrid(step.gridBefore);
+            const hpLost = Number(payload.hpLost ?? 0);
+            const redSkullValue = Number(payload.redSkullValue ?? 6);
+            const broken = (payload.brokenCells as PatternCoord[] | undefined) ?? [];
+            const seq = (chaosFxSeqRef.current += 1);
+            setChaosFx({ seq, kind: 'khorne_axe_slam', hpLost, redSkullValue });
+            audioEngine.playChaosFx('khorne_axe_slam');
+            const delay = step.resolveDelayMs ? pickMs(step.resolveDelayMs) : 0;
+            const applyImpact = () => {
+              if (step.gridAfter) setGrid(step.gridAfter);
+              setLockedCells([]);
+              setKhorneAxeJackpotVisual(true);
+              if (broken.length > 0) {
+                const nextSeq = (brokenLockedSeqRef.current += 1);
+                setBrokenLockedFx({ seq: nextSeq, cells: broken });
+                window.setTimeout(() => {
+                  setBrokenLockedFx((cur) => (cur.seq === nextSeq ? { ...cur, cells: [] } : cur));
+                }, isTurboMode ? 320 : fastMode ? 520 : 1080);
+              }
+              if (deferredKhorneAxeLoss > 0) {
+                playDeferredHpBurnFx(deferredKhorneAxeLoss, deferredKhorneAxeLabel);
+              }
+              setShakeMachine(true);
+              scheduleTimer(() => setShakeMachine(false), isTurboMode ? 100 : fastMode ? 240 : 620);
+            };
+            if (delay > 0) {
+              scheduleTimer(applyImpact, delay);
+            } else {
+              applyImpact();
             }
             break;
           }
@@ -3073,7 +3121,6 @@ export default function App() {
             audioEngine.playAeldariFortune(isCrit);
             break;
           }
-          case 'mult_khorne':
           case 'mult_nurgle':
           case 'mult_slaanesh': {
             const chaosKind = payload.chaosKind as ActiveChaosFx['kind'];
@@ -3081,10 +3128,6 @@ export default function App() {
             const seq = (chaosFxSeqRef.current += 1);
             setChaosFx({ seq, kind: chaosKind, multiplier });
             audioEngine.playChaosFx(chaosKind);
-            if (step.kind === 'mult_khorne') {
-              setShakeMachine(true);
-              scheduleTimer(() => setShakeMachine(false), isTurboMode ? 90 : fastMode ? 190 : 560);
-            }
             break;
           }
           case 'mult_orks_misfire': {
@@ -3686,6 +3729,7 @@ export default function App() {
     setTyranidsCloneFx(null);
     setOrksFx(null);
     setChaosFx(null);
+    setKhorneAxeJackpotVisual(false);
     setNurgleSpreadFx(null);
     setActiveTimelineStep(null);
     setMultBurstFx(null);
@@ -5001,6 +5045,7 @@ export default function App() {
     setTyranidsCloneFx(null);
     setOrksFx(null);
     setChaosFx(null);
+    setKhorneAxeJackpotVisual(false);
     setNurgleSpreadFx(null);
     setActiveTimelineStep(null);
     setMultBurstFx(null);
@@ -6753,6 +6798,8 @@ export default function App() {
             multBurstFx={multBurstFx}
             exterminatusBeamFx={exterminatusBeamFx}
             sideHarvestChipFx={sideHarvestChipFx}
+            khorneAxeJackpotActive={khorneAxeJackpotVisual}
+            khorneRedSkullValue={lastResult?.khorneRedSkullValue ?? stats.khorneRedSkullBaseValue}
           />
         </div>
 

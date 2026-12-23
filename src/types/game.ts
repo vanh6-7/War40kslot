@@ -355,6 +355,8 @@ export interface MatchedPattern {
   isSonicEncore?: boolean;
   /** Number of Nurgle Blighted Cells contributing to this pattern */
   blightedCellCount?: number;
+  /** True when this match is Khorne's 8th-spin full-board Red Skull Jackpot */
+  isKhorneRedSkull?: boolean;
 }
 
 export type DeityHandMotion =
@@ -519,7 +521,8 @@ export type ChaosFxKind =
   | 'tzeentch_flux'
   | 'nurgle_spread'
   | 'nurgle_sevenfold'
-  | 'khorne_bloodlust'
+  | 'khorne_laugh'
+  | 'khorne_axe_slam'
   | 'slaanesh_encore'
   | 'slaanesh_perfection'
   | 'chaos_undivided';
@@ -539,6 +542,9 @@ export interface ActiveChaosFx {
   fluxLinks?: TzeentchFluxLink[];
   multiplier?: number;
   count?: number;
+  coinDrain?: number;
+  hpLost?: number;
+  redSkullValue?: number;
   /** When true (e.g. Act 1 parallel Nurgle spore spread), render board particles without a competing center banner */
   suppressBanner?: boolean;
 }
@@ -575,7 +581,8 @@ export type SpinTimelineStepKind =
   | 'tidal_release'
   | 'mult_ambush'
   | 'mult_aeldari'
-  | 'mult_khorne'
+  | 'khorne_laugh'
+  | 'khorne_axe_slam'
   | 'mult_nurgle'
   | 'mult_slaanesh'
   | 'mult_orks_misfire'
@@ -727,11 +734,14 @@ export interface SpinResult {
   slaaneshEncoreCount?: number;
   /** Slaanesh Perfection x1.50 multiplier at 6/12 Ecstasy */
   slaaneshPerfectionMult?: number;
-  /** Khorne Bloodlust Storm triggered on this spin */
-  khorneBloodlustTriggered?: boolean;
-  khorneBloodlustMult?: number;
+  /** Khorne 8-spin cycle outcomes (passive heal, spin 7 laugh, spin 8 axe slam Red Skull Jackpot) */
   khorneHpHealed?: number;
-  khorneSkullsGained?: number;
+  khorneLaughTriggered?: boolean;
+  khorneCoinDrain?: number;
+  khorneFreeSpinRefunded?: boolean;
+  khorneAxeTriggered?: boolean;
+  khorneHpLost?: number;
+  khorneRedSkullValue?: number;
   /** Tzeentch Warp Flux upgraded cells on this spin */
   tzeentchWarpFluxCells?: PatternCoord[];
   /** Detailed before/after symbol links for Tzeentch Warp Flux animation */
@@ -753,8 +763,8 @@ export interface SpinResult {
   tyranidsBiomassGained?: number;
   tyranidsClonedCells?: PatternCoord[];
   tyranidsCloneLinks?: TyranidsCloneLink[];
-  /** Astra Militarum (4+) Artillery Barrage column */
-  astraArtilleryCol?: number;
+  /** Astra Militarum (4+) Artillery Barrage columns (2 random columns) */
+  astraArtilleryCols?: number[];
   astraLocksBroken?: number;
   astraBrokenLockCells?: PatternCoord[];
   astraBoostedMatchCount?: number;
@@ -964,7 +974,7 @@ export interface ComputedStats {
   slaaneshRerollBonus: number;
   khorneTier: number;
   khorneForbidShield: boolean;
-  khorneBloodlustMult: number;
+  khorneRedSkullBaseValue: number;
   tzeentchCanRearrange: boolean;
   greatGameRivalries: Array<'khorne_tzeentch' | 'nurgle_slaanesh'>;
   chaosUndividedActive: boolean;

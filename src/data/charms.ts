@@ -1387,7 +1387,7 @@ export const CHARMS: CharmDef[] = [
     cost: 10,
     traits: ['nurgle', 'cursed'],
     description:
-      'Cộng +2.20× Ký hiệu, +1.75× Đội hình, +14 Phúc Đức và +15% thưởng cuối. Khi có Ô Dịch Hạch đạt Tầng 7 trên bảng, mỗi lượt trúng cộng thêm +1 Điểm Đầu Lâu.',
+      'Cộng +2.20× Ký hiệu, +1.75× Đội hình, +14 Phúc Đức và +15% thưởng cuối. Tương tác cộng hưởng giữa Ô Dịch Hạch Nurgle và Jackpot Đầu Lâu Đỏ của Khorne.',
     iconKey: 'nurgle_cleaver',
   },
   {
@@ -1490,7 +1490,7 @@ export const CHARMS: CharmDef[] = [
     cost: 14,
     traits: ['slaanesh', 'cursed'],
     description:
-      'Cộng +4.00× Ký hiệu, +3.20× Đội hình, +24 Phúc Đức và +55% thưởng cuối. Khi đạt từ 6 tầng Hưng Phấn trở lên, mỗi lần Sóng Âm nổ cộng thêm +1 Điểm Đầu Lâu.',
+      'Cộng +4.00× Ký hiệu, +3.20× Đội hình, +24 Phúc Đức và +55% thưởng cuối. Tương tác cộng hưởng giữa Sóng Âm Slaanesh và chu kỳ Huyết Thệ Khorne.',
     iconKey: 'slaanesh_saber',
   },
   {

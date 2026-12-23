@@ -131,7 +131,7 @@ export const BOSS_LIST: BossDef[] = [
     deadline: 10,
     modifierType: 'six_surge',
     modifierPower: 3.0,
-    mechanicSummary: 'Mở khóa Ngôi Sao Hỗn Mang (gốc 2.0% từ Chiến Dịch 10) và tăng thêm +3.0% tại 3 ô giữa.',
+    mechanicSummary: 'Mở khóa Ngôi Sao Hỗn Mang (gốc 1.0% từ Chiến Dịch 10) và tăng thêm +3.0% tại 3 ô giữa.',
     rewardTickets: 2,
     rewardXp: 4,
     accentHex: '#F43F5E',
@@ -852,7 +852,7 @@ const SPIN_UNIT_COST_TABLE: number[] = [
 
 export function getBaseSixChance(deadline: number): number {
   if (deadline < 10) return 0;
-  const raw = 2.0 + (deadline - 10) * 0.45;
+  const raw = 1.0 + (deadline - 10) * 0.45;
   return Math.round(Math.min(14.0, raw) * 100) / 100;
 }
 

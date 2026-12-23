@@ -281,80 +281,94 @@ export const ScholarXpFxOverlay: React.FC<{
  * 3. ASTRA MILITARUM (4+ / ★15): ARTILLERY BARRAGE COLUMN OVERLAY
  * ============================================================================ */
 export const AstraArtilleryOverlay: React.FC<{
-  col: number;
+  cols: number[];
   activeStrike: boolean;
   locksBroken?: number;
   brokenLockCells?: PatternCoord[];
   seq: number;
-}> = ({ col, activeStrike, locksBroken = 0, brokenLockCells = [], seq }) => {
-  const leftPct = col * 20;
+}> = ({ cols, activeStrike, locksBroken = 0, brokenLockCells = [], seq }) => {
+  const colsLabel = cols.map((c) => c + 1).join(' & ');
 
   return (
     <div
-      key={`astra_${seq}_${col}`}
+      key={`astra_${seq}_${cols.join('-')}`}
       className="pointer-events-none absolute inset-0 z-[36] overflow-hidden rounded-[6px]"
     >
-      {/* Persistent Artillery Zone Column Highlight (stays visible while spin resolves) */}
-      <div
-        className="absolute top-0 bottom-0 transition-opacity duration-300"
-        style={{
-          left: `${leftPct}%`,
-          width: '20%',
-          background: activeStrike
-            ? 'linear-gradient(180deg, rgba(251,146,60,0.42) 0%, rgba(239,68,68,0.28) 55%, rgba(34,197,94,0.24) 100%)'
-            : 'linear-gradient(180deg, rgba(34,197,94,0.16) 0%, rgba(245,158,11,0.12) 100%)',
-          boxShadow: activeStrike
-            ? 'inset 0 0 24px rgba(251,146,60,0.85), 0 0 22px rgba(249,115,22,0.7)'
-            : 'inset 0 0 14px rgba(34,197,94,0.45)',
-          borderLeft: '1.5px dashed rgba(251,191,36,0.65)',
-          borderRight: '1.5px dashed rgba(251,191,36,0.65)',
-        }}
-      >
-        {/* Top Column Tag */}
-        <div className="absolute top-1 left-1/2 -translate-x-1/2 whitespace-nowrap rounded bg-emerald-950/95 px-1.5 py-0.5 font-mono text-[9px] font-black uppercase tracking-wider text-amber-200 border border-amber-400/75 shadow-[0_0_10px_rgba(245,158,11,0.55)]">
-          🎯 PHÁO ×2
-        </div>
-      </div>
+      {/* Persistent Artillery Zone Column Highlights (stay visible while spin resolves) */}
+      {cols.map((col) => {
+        const leftPct = col * 20;
+        return (
+          <div
+            key={`col_${col}`}
+            className="absolute top-0 bottom-0 transition-opacity duration-300"
+            style={{
+              left: `${leftPct}%`,
+              width: '20%',
+              background: activeStrike
+                ? 'linear-gradient(180deg, rgba(251,146,60,0.42) 0%, rgba(239,68,68,0.28) 55%, rgba(34,197,94,0.24) 100%)'
+                : 'linear-gradient(180deg, rgba(34,197,94,0.16) 0%, rgba(245,158,11,0.12) 100%)',
+              boxShadow: activeStrike
+                ? 'inset 0 0 24px rgba(251,146,60,0.85), 0 0 22px rgba(249,115,22,0.7)'
+                : 'inset 0 0 14px rgba(34,197,94,0.45)',
+              borderLeft: '1.5px dashed rgba(251,191,36,0.65)',
+              borderRight: '1.5px dashed rgba(251,191,36,0.65)',
+            }}
+          >
+            {/* Top Column Tag */}
+            <div className="absolute top-1 left-1/2 -translate-x-1/2 whitespace-nowrap rounded bg-emerald-950/95 px-1.5 py-0.5 font-mono text-[9px] font-black uppercase tracking-wider text-amber-200 border border-amber-400/75 shadow-[0_0_10px_rgba(245,158,11,0.55)]">
+              🎯 PHÁO ×1.5
+            </div>
+          </div>
+        );
+      })}
 
-      {/* Active Barrage Shell Streaks & Triple Explosions */}
+      {/* Active Barrage Shell Streaks & Triple Explosions across both columns */}
       {activeStrike && (
         <>
-          {[0, 1, 2].map((rowIdx) => (
-            <React.Fragment key={rowIdx}>
-              {/* Incoming fiery shell */}
-              <div
-                className="absolute animate-astra-shell"
-                style={
-                  {
-                    left: `${leftPct + 8.5}%`,
-                    top: `${rowIdx * 33.33 + 6}%`,
-                    width: '3%',
-                    height: '22%',
-                    background:
-                      'linear-gradient(180deg, transparent 0%, #F97316 45%, #FEF08A 100%)',
-                    borderRadius: '999px',
-                    boxShadow: '0 0 16px #FB923C',
-                    '--sdelay': `${rowIdx * 95}ms`,
-                  } as React.CSSProperties
-                }
-              />
-              {/* Impact explosion ring */}
-              <div
-                className="absolute animate-astra-blast rounded-full border-2 border-amber-300/90"
-                style={
-                  {
-                    left: `${leftPct + 2}%`,
-                    top: `${rowIdx * 33.33 + 4}%`,
-                    width: '16%',
-                    height: '26%',
-                    background:
-                      'radial-gradient(circle, rgba(254,240,138,0.85) 0%, rgba(249,115,22,0.55) 45%, transparent 72%)',
-                    '--bdelay': `${110 + rowIdx * 95}ms`,
-                  } as React.CSSProperties
-                }
-              />
-            </React.Fragment>
-          ))}
+          {cols.map((col, colOrder) => {
+            const leftPct = col * 20;
+            const colDelay = colOrder * 75;
+            return (
+              <React.Fragment key={`strike_${col}`}>
+                {[0, 1, 2].map((rowIdx) => (
+                  <React.Fragment key={`${col}_${rowIdx}`}>
+                    {/* Incoming fiery shell */}
+                    <div
+                      className="absolute animate-astra-shell"
+                      style={
+                        {
+                          left: `${leftPct + 8.5}%`,
+                          top: `${rowIdx * 33.33 + 6}%`,
+                          width: '3%',
+                          height: '22%',
+                          background:
+                            'linear-gradient(180deg, transparent 0%, #F97316 45%, #FEF08A 100%)',
+                          borderRadius: '999px',
+                          boxShadow: '0 0 16px #FB923C',
+                          '--sdelay': `${colDelay + rowIdx * 95}ms`,
+                        } as React.CSSProperties
+                      }
+                    />
+                    {/* Impact explosion ring */}
+                    <div
+                      className="absolute animate-astra-blast rounded-full border-2 border-amber-300/90"
+                      style={
+                        {
+                          left: `${leftPct + 2}%`,
+                          top: `${rowIdx * 33.33 + 4}%`,
+                          width: '16%',
+                          height: '26%',
+                          background:
+                            'radial-gradient(circle, rgba(254,240,138,0.85) 0%, rgba(249,115,22,0.55) 45%, transparent 72%)',
+                          '--bdelay': `${colDelay + 110 + rowIdx * 95}ms`,
+                        } as React.CSSProperties
+                      }
+                    />
+                  </React.Fragment>
+                ))}
+              </React.Fragment>
+            );
+          })}
 
           {/* Shattered Boss Lock sparks */}
           {brokenLockCells.map((lc, idx) => (
@@ -379,7 +393,7 @@ export const AstraArtilleryOverlay: React.FC<{
 
           {/* Center-top Barrage Banner */}
           <div className="absolute top-1.5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded border border-amber-400/90 bg-gradient-to-r from-emerald-950/95 via-amber-950/95 to-red-950/95 px-3 py-1 font-mono text-[10px] font-black uppercase tracking-[0.12em] text-amber-200 shadow-[0_0_20px_rgba(245,158,11,0.75)]">
-            💥 OANH TẠC PHÁO BINH CỘT {col + 1} · QUÂN NHU ×2
+            💥 OANH TẠC PHÁO BINH CỘT {colsLabel} · QUÂN NHU ×1.5
             {locksBroken > 0 ? ` · PHÁ ${locksBroken} XIỀNG!` : ''}
           </div>
         </>

@@ -5,7 +5,7 @@ export const TRAITS: Record<TraitId, TraitDef> = {
     id: 'orchard',
     name: 'Astra Militarum',
     tagline:
-      'Tập trung vào nhóm Quân Nhu (Đạn Bolter, Ấn Thanh Tẩy, Bánh Răng Cơ Giáo) để xuất hiện dày và ổn định.\nMốc (4)+ mở Oanh Tạc Pháo Binh dội xuống 1 cột dọc.',
+      'Tập trung vào nhóm Quân Nhu (Đạn Bolter, Ấn Thanh Tẩy, Bánh Răng Cơ Giáo) để xuất hiện dày và ổn định.\nMốc (4)+ mở Oanh Tạc Pháo Binh dội xuống 2 cột dọc (×1.5 Quân Nhu).',
     accentHex: '#22C55E',
     breakpoints: [
       {
@@ -50,7 +50,7 @@ export const TRAITS: Record<TraitId, TraitDef> = {
         unlockCount: 4,
         name: 'Oanh Tạc Pháo Binh',
         description:
-          'Cứ mỗi 3 lượt quay, pháo binh dội xuống 1 cột dọc ngẫu nhiên.\nPhá hủy mọi Ô Khóa Trùm trong cột đó.\nNhân ×2 giá trị mọi ký hiệu Quân Nhu đứng trong cột ở lượt này.\nỞ mốc tối thượng ★(15), kỹ năng kích hoạt mỗi lượt quay.',
+          'Cứ mỗi 3 lượt quay, pháo binh dội xuống 2 cột dọc ngẫu nhiên.\nPhá hủy mọi Ô Khóa Trùm trong 2 cột đó.\nNhân ×1.5 giá trị mọi ký hiệu Quân Nhu đứng trong 2 cột ở lượt này.\nỞ mốc tối thượng ★(15), kỹ năng kích hoạt mỗi lượt quay.',
       },
     ],
   },
@@ -297,47 +297,47 @@ export const TRAITS: Record<TraitId, TraitDef> = {
     id: 'cursed',
     name: 'Huyết Thệ Cuồng Chiến',
     tagline:
-      'Khorne (số thiêng 8): Đổi Giáp và máu để tích Đầu Lâu rồi nổ Bão Huyết Chiến.\nCái giá: Cấm Giáp và chịu thêm Huyết Thuế mỗi lượt quay.\nKhắc Tzeentch (-10% chỉ số nếu thiếu Ấn Đại Hỗn Mang).',
+      'Khorne (số thiêng 8): Cấm Giáp và chịu thêm Huyết Thuế, đổi lại hồi +1 Sinh Lực mỗi đội hình trúng.\nCứ mỗi 8 lượt quay: lượt 7 Khorne cười (-10% Throne, +1 lượt miễn phí), lượt 8 Khorne vung rìu đập nát bàn thay bằng Jackpot Đầu Lâu Đỏ.\nKhắc Tzeentch (-10% chỉ số nếu thiếu Ấn Đại Hỗn Mang).',
     accentHex: '#EF4444',
     breakpoints: [
       {
         count: 2,
         summary:
-          '+1.40× Ký hiệu · +1.12× Đội hình · Bão Huyết Chiến ×1.40 (hồi +2 Sinh Lực) · Cái giá: Chịu thêm 8% Huyết Thuế mỗi lượt',
+          '+1.40× Ký hiệu · +1.12× Đội hình · Hồi +1 SL/đội hình trúng · Đầu Lâu Đỏ 6 Φ/ô (lượt 8) · Cái giá: Cấm Giáp, +8% Huyết Thuế mỗi lượt',
       },
       {
         count: 4,
         summary:
-          '+5.50× Ký hiệu · +4.40× Đội hình · +18 Phúc Đức · Bão Huyết Chiến ×1.55 (hồi +2 Sinh Lực) · Cái giá: Chịu thêm 12% Huyết Thuế mỗi lượt',
+          '+5.50× Ký hiệu · +4.40× Đội hình · +18 Phúc Đức · Hồi +1 SL/đội hình trúng · Đầu Lâu Đỏ 8 Φ/ô (lượt 8) · Cái giá: Cấm Giáp, +12% Huyết Thuế mỗi lượt',
       },
       {
         count: 6,
         summary:
-          '+15.50× Ký hiệu · +12.40× Đội hình · +34 Phúc Đức · +180% thưởng cuối · Bão Huyết Chiến ×1.70 (hồi +3 Sinh Lực) · Cái giá: Chịu thêm 16% Huyết Thuế mỗi lượt',
+          '+15.50× Ký hiệu · +12.40× Đội hình · +34 Phúc Đức · +180% thưởng cuối · Hồi +1 SL/đội hình trúng · Đầu Lâu Đỏ 10 Φ/ô (lượt 8) · Cái giá: Cấm Giáp, +16% Huyết Thuế mỗi lượt',
       },
       {
         count: 8,
         summary:
-          '+38.00× Ký hiệu · +30.40× Đội hình · +56 Phúc Đức · +400% thưởng cuối · Bão Huyết Chiến ×1.85 (hồi +3 Sinh Lực) · Cái giá: Chịu thêm 22% Huyết Thuế mỗi lượt',
+          '+38.00× Ký hiệu · +30.40× Đội hình · +56 Phúc Đức · +400% thưởng cuối · Hồi +1 SL/đội hình trúng · Đầu Lâu Đỏ 13 Φ/ô (lượt 8) · Cái giá: Cấm Giáp, +22% Huyết Thuế mỗi lượt',
       },
       {
         count: 11,
         summary:
-          '+74.00× Ký hiệu · +59.20× Đội hình · +86 Phúc Đức · +860% thưởng cuối · Bão Huyết Chiến ×2.05 (hồi +4 Sinh Lực) · Giảm 18% sát thương Sinh Lực · Cái giá: Chịu thêm 26% Huyết Thuế mỗi lượt',
+          '+74.00× Ký hiệu · +59.20× Đội hình · +86 Phúc Đức · +860% thưởng cuối · Hồi +1 SL/đội hình trúng · Đầu Lâu Đỏ 17 Φ/ô (lượt 8) · Giảm 18% sát thương Sinh Lực · Cái giá: Cấm Giáp, +26% Huyết Thuế mỗi lượt',
       },
       {
         count: 15,
         capstone: true,
         summary:
-          'MỐC TỐI THƯỢNG (13 Thánh Tích khác tên + Angron Huyết Thần): +95.0× Ký hiệu · +76.0× Đội hình · +116 Phúc Đức · +1250% thưởng cuối · Bão Huyết Chiến ×2.10 (hồi +4 Sinh Lực) · Giảm 30% sát thương Sinh Lực · Cái giá: Chịu thêm 32% Huyết Thuế mỗi lượt',
+          'MỐC TỐI THƯỢNG (13 Thánh Tích khác tên + Angron Huyết Thần): +95.0× Ký hiệu · +76.0× Đội hình · +116 Phúc Đức · +1250% thưởng cuối · Hồi +1 SL/đội hình trúng · Đầu Lâu Đỏ 22 Φ/ô (lượt 8) · Giảm 30% sát thương Sinh Lực · Cái giá: Cấm Giáp, +32% Huyết Thuế mỗi lượt',
       },
     ],
     signatureSkills: [
       {
         unlockCount: 2,
-        name: 'Ngai Sọ & Bão Huyết Chiến (8 Đầu Lâu)',
+        name: 'Chu Kỳ 8 Lượt: Cười & Rìu Đầu Lâu Đỏ',
         description:
-          'Cấm Giáp: mọi Giáp đang có hoặc nhận thêm sẽ vỡ thành +1 Đầu Lâu mỗi 2 Giáp (tối thiểu +1).\nCách tích Đầu Lâu: +1 mỗi đội hình chính trúng · +1 mỗi Ô Khóa Trùm bị phá · +1 mỗi 10 Sinh Lực mất đi.\nKhi đủ 8/8 Đầu Lâu, lượt quay kế tiếp nổ Bão Huyết Chiến: đập nát Ô Khóa Trùm, miễn Huyết Thuế, nhân thưởng máu và hồi +2–4 Sinh Lực.',
+          'Nội tại: Không thể nhận Giáp (Giáp cũ/mới tự vỡ ngay), chịu thêm Huyết Thuế, đổi lại hồi +1 Sinh Lực cho mỗi đội hình trúng.\nLượt thứ 7: Khorne cười vang, rút 10% số Throne đang sở hữu và tặng +1 lượt quay miễn phí.\nLượt thứ 8: Khorne tức giận trừ 8 Sinh Lực (không gây tử vong), vung rìu đập nát toàn bộ 15 ô trên bàn (kể cả Xiềng Xích Trùm & 6-6-6), thay bằng 1 Jackpot toàn Đầu Lâu Đỏ — giá trị riêng 6–22 Φ/ô và vẫn nhân trọn với mọi hệ số tăng cường.',
       },
     ],
   },

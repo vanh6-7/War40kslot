@@ -807,3 +807,69 @@ export const TributeChestIcon: React.FC<{
   );
 });
 TributeChestIcon.displayName = 'TributeChestIcon';
+
+/** Blazing crimson horned skull pixel-art icon for Khorne's 8th-spin Red Skull Jackpot */
+export const KhorneRedSkullSvg: React.FC<{ className?: string }> = React.memo(({ className = 'w-11 h-11' }) => (
+  <svg
+    viewBox="0 0 16 16"
+    className={className}
+    shapeRendering="crispEdges"
+    aria-hidden="true"
+  >
+    {/* Sweeping brass-crimson horns */}
+    <rect x="1" y="1" width="2" height="2" fill="#FDE047" />
+    <rect x="13" y="1" width="2" height="2" fill="#FDE047" />
+    <rect x="1" y="3" width="2" height="2" fill="#D97706" />
+    <rect x="13" y="3" width="2" height="2" fill="#D97706" />
+    <rect x="2" y="4" width="2" height="2" fill="#B91C1C" />
+    <rect x="12" y="4" width="2" height="2" fill="#B91C1C" />
+    <rect x="3" y="3" width="1" height="2" fill="#F59E0B" />
+    <rect x="12" y="3" width="1" height="2" fill="#F59E0B" />
+
+    {/* Outer obsidian shadow silhouette */}
+    <rect x="4" y="2" width="8" height="1" fill="#450A0A" />
+    <rect x="3" y="3" width="10" height="8" fill="#450A0A" />
+    <rect x="4" y="11" width="8" height="3" fill="#450A0A" />
+    <rect x="5" y="14" width="6" height="1" fill="#450A0A" />
+
+    {/* Blazing crimson skull cranium */}
+    <rect x="4" y="3" width="8" height="1" fill="#EF4444" />
+    <rect x="5" y="3" width="6" height="1" fill="#FCA5A5" />
+    <rect x="3" y="4" width="10" height="6" fill="#DC2626" />
+    <rect x="4" y="4" width="8" height="2" fill="#EF4444" />
+    <rect x="5" y="4" width="2" height="1" fill="#FECACA" />
+
+    {/* Brass Khorne forehead rune spike */}
+    <rect x="7" y="2" width="2" height="1" fill="#FDE047" />
+    <rect x="7" y="3" width="2" height="2" fill="#F59E0B" />
+    <rect x="6" y="4" width="1" height="1" fill="#D97706" />
+    <rect x="9" y="4" width="1" height="1" fill="#D97706" />
+
+    {/* Molten hollow eye sockets with fierce ember core */}
+    <rect x="4" y="6" width="3" height="3" fill="#1C0303" />
+    <rect x="9" y="6" width="3" height="3" fill="#1C0303" />
+    <rect x="5" y="7" width="2" height="1" fill="#FBBF24" />
+    <rect x="9" y="7" width="2" height="1" fill="#FBBF24" />
+    <rect x="5" y="7" width="1" height="1" fill="#FEF08A" />
+    <rect x="10" y="7" width="1" height="1" fill="#FEF08A" />
+
+    {/* Nasal cavity & jagged crimson cheekbones */}
+    <rect x="7" y="8" width="2" height="2" fill="#1C0303" />
+    <rect x="4" y="9" width="2" height="1" fill="#991B1B" />
+    <rect x="10" y="9" width="2" height="1" fill="#991B1B" />
+    <rect x="3" y="9" width="1" height="2" fill="#B91C1C" />
+    <rect x="12" y="9" width="1" height="2" fill="#B91C1C" />
+
+    {/* Iron-brass jaw & blood-stained teeth */}
+    <rect x="4" y="10" width="8" height="1" fill="#B91C1C" />
+    <rect x="5" y="11" width="6" height="3" fill="#7F1D1D" />
+    <rect x="5" y="11" width="1" height="2" fill="#FEE2E2" />
+    <rect x="7" y="11" width="2" height="2" fill="#FCA5A5" />
+    <rect x="10" y="11" width="1" height="2" fill="#FEE2E2" />
+    <rect x="6" y="11" width="1" height="3" fill="#1C0303" />
+    <rect x="9" y="11" width="1" height="3" fill="#1C0303" />
+    <rect x="5" y="13" width="6" height="1" fill="#D97706" />
+  </svg>
+));
+KhorneRedSkullSvg.displayName = 'KhorneRedSkullSvg';
+

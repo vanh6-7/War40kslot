@@ -958,19 +958,25 @@ export const LeftRail: React.FC<LeftRailProps> = React.memo(({
                           </div>
                         </div>
                       )}
-                      {item.trait.id === 'cursed' && stats.khorneTier > 0 && (
-                        <div className="space-y-0.5 text-red-200 leading-snug">
-                          <div className="flex items-center justify-between gap-2">
-                            <span>Đầu Lâu Khorne: <strong>{chaosState?.khorneSkulls ?? 0}/8</strong></span>
-                            {chaosState?.khorneBloodlustReady && (
-                              <span className="font-bold text-amber-300">★ BÃO SẴN SÀNG!</span>
-                            )}
+                      {item.trait.id === 'cursed' && stats.khorneTier > 0 && (() => {
+                        const kStep = (chaosState?.khorneSpinCounter ?? 0) % 8;
+                        return (
+                          <div className="space-y-0.5 text-red-200 leading-snug">
+                            <div className="flex items-center justify-between gap-2">
+                              <span>Chu kỳ Khorne: <strong>{kStep}/8</strong></span>
+                              {kStep === 6 && (
+                                <span className="font-bold text-amber-300">Kế: Cười (-10% Φ, +1 Lượt)</span>
+                              )}
+                              {kStep === 7 && (
+                                <span className="font-bold text-rose-300">Kế: Rìu Đầu Lâu Đỏ (-8 SL)!</span>
+                              )}
+                            </div>
+                            <div className="text-[9.5px] text-rose-300/90">
+                              Cấm Giáp · +1 SL/đội hình trúng · Đầu Lâu Đỏ: {stats.khorneRedSkullBaseValue} Φ/ô
+                            </div>
                           </div>
-                          <div className="text-[9.5px] text-rose-300/90">
-                            Cấm Giáp: mọi Giáp tự vỡ thành +1 Đầu Lâu / 2 Giáp
-                          </div>
-                        </div>
-                      )}
+                        );
+                      })()}
                       {item.trait.id === 'doomsday_dice' && stats.doomsdayDiceTier > 0 && (
                         <div className="flex items-center justify-between gap-2 text-indigo-200">
                           <span>Biến Hóa: <strong>{chaosState?.tzeentchMutations ?? 0}/9</strong></span>

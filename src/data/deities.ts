@@ -147,9 +147,9 @@ export const DEITIES: Record<TraitId, DeityDef> = {
       'Kích hoạt Huyết Thệ Cuồng Chiến (Khorne) mốc (4) trở lên và nộp Huyết Thuế tổng cộng 310 lượt thắng.',
     questTarget: 310,
     questUnit: 'lượt chịu thuế',
-    powerName: 'Chém Nát Hàng Giữa',
+    powerName: 'Đại Phủ Đầu Lâu Đỏ',
     powerSummary:
-      '+2 mốc Khorne. Nhân ×1.24 tổng thưởng cuối, giảm thêm 15% sát thương SL, 25% biến Huyết Thuế thành ×1.15 thưởng, và cứ mỗi 8 lượt quay (hoặc khi kích Bão Huyết Chiến) chém nát toàn bộ Hàng 2 thành 5 ô ký hiệu giá trị cao nhất trên bảng (đè cả ô khóa của Trùm).',
+      '+2 mốc Khorne. Nhân ×1.24 tổng thưởng cuối, giảm thêm 15% sát thương SL, 25% biến Huyết Thuế thành ×1.15 thưởng, và nhân ×1.35 giá trị cơ bản của Đầu Lâu Đỏ ở mỗi lượt quay thứ 8.',
     animationStyle: 'baal_bloodfire',
   },
   hex666: {

@@ -35,7 +35,7 @@ import {
   SymbolId,
   TraitId,
 } from '../types/game';
-import { SymbolSvg, CoinPhiIcon, PixelDiceIcon, PixelDieFaceSvg } from './SymbolIcons';
+import { SymbolSvg, CoinPhiIcon, PixelDiceIcon, PixelDieFaceSvg, KhorneRedSkullSvg } from './SymbolIcons';
 import { BossPixelAvatar } from './BossPixelAvatars';
 import { DeityHandsOverlay } from './DeityHands';
 import { HologramAnchor } from './HologramPopover';
@@ -168,6 +168,8 @@ interface SlotMachineProps {
   multBurstFx?: ActiveMultBurstFx | null;
   exterminatusBeamFx?: { active: boolean; seq: number; isOmega: boolean };
   sideHarvestChipFx?: SideHarvestChipFx | null;
+  khorneAxeJackpotActive?: boolean;
+  khorneRedSkullValue?: number;
 }
 
 /** 60fps imperative DOM counter — prevents re-rendering the entire 3x5 slot grid on every RAF frame */
@@ -929,6 +931,8 @@ interface SlotReelCellsProps {
   canChooseBlessedSymbol: boolean;
   blessedSymbol: SymbolId;
   symbolValues: ComputedStats['symbolValues'];
+  khorneAxeJackpotActive: boolean;
+  khorneRedSkullValue: number;
 }
 
 const SlotReelCells: React.FC<SlotReelCellsProps> = React.memo(({
@@ -971,6 +975,8 @@ const SlotReelCells: React.FC<SlotReelCellsProps> = React.memo(({
   canChooseBlessedSymbol,
   blessedSymbol,
   symbolValues,
+  khorneAxeJackpotActive,
+  khorneRedSkullValue,
 }) => {
   // Localized fast symbol-blur ticker: ONLY these 15 cells re-render while reels spin (zero parent re-renders!)
   const [shuffleTick, setShuffleTick] = useState(0);
@@ -1378,12 +1384,16 @@ const SlotReelCells: React.FC<SlotReelCellsProps> = React.memo(({
                         }`
                 }`}
               >
-                <SymbolSvg
-                  symbolId={symId}
-                  className={`h-[74%] w-auto aspect-square max-h-[76px] max-w-[76px] ${
-                    isColSpinning ? '' : 'drop-shadow-[0_2px_6px_rgba(0,0,0,0.7)]'
-                  } ${isLocked ? 'opacity-25 grayscale' : ''}`}
-                />
+                {khorneAxeJackpotActive && !isColSpinning && !isLocked ? (
+                  <KhorneRedSkullSvg className="h-[80%] w-auto aspect-square max-h-[82px] max-w-[82px] drop-shadow-[0_0_12px_rgba(239,68,68,0.95)]" />
+                ) : (
+                  <SymbolSvg
+                    symbolId={symId}
+                    className={`h-[74%] w-auto aspect-square max-h-[76px] max-w-[76px] ${
+                      isColSpinning ? '' : 'drop-shadow-[0_2px_6px_rgba(0,0,0,0.7)]'
+                    } ${isLocked ? 'opacity-25 grayscale' : ''}`}
+                  />
+                )}
               </div>
 
               {/* Divine Beast Active Skill Per-Cell Animations */}
@@ -1780,8 +1790,12 @@ const SlotReelCells: React.FC<SlotReelCellsProps> = React.memo(({
               )}
 
               {!isLocked && !isSix && !isBeastEaten && !isColSpinning && (
-                <span className="pointer-events-none absolute bottom-0.5 right-1.5 font-mono-num text-[10px] font-bold text-amber-200/80">
-                  {symbolValues[symId]}
+                <span
+                  className={`pointer-events-none absolute bottom-0.5 right-1.5 font-mono-num text-[10px] font-bold ${
+                    khorneAxeJackpotActive ? 'text-red-300 drop-shadow-[0_0_6px_rgba(239,68,68,0.95)]' : 'text-amber-200/80'
+                  }`}
+                >
+                  {khorneAxeJackpotActive ? khorneRedSkullValue : symbolValues[symId]}
                 </span>
               )}
 
@@ -1958,6 +1972,8 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
   multBurstFx = null,
   exterminatusBeamFx = { active: false, seq: 0, isOmega: false },
   sideHarvestChipFx = null,
+  khorneAxeJackpotActive = false,
+  khorneRedSkullValue = 0,
 }) => {
   const featuredDeityDef = featuredDeity ? DEITIES[featuredDeity] : null;
   const nextBoss = BOSS_BY_DEADLINE[deadlineConfig.deadline + 1] ?? null;
@@ -4113,19 +4129,26 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
                   ♪ {chaosState?.slaaneshEcstasy ?? 0}/{stats.slaaneshMaxEcstasy}
                 </span>
               )}
-              {stats.khorneTier > 0 && (
-                <span
-                  data-khorne-skull-badge
-                  className={`rounded px-1.5 py-0.5 text-[10px] font-mono-num font-bold border ${
-                    chaosState?.khorneBloodlustReady
-                      ? 'bg-red-600/45 text-amber-100 border-amber-300/80 animate-pulse'
-                      : 'bg-red-950/70 text-red-200 border-red-500/50'
-                  }`}
-                  title={`Khorne Ngai Sọ: ${chaosState?.khorneSkulls ?? 0}/8 Đầu Lâu${chaosState?.khorneBloodlustReady ? ' — BÃO HUYẾT CHIẾN SẴN SÀNG LƯỢT TỚI!' : ''} (+1 mỗi Đội hình trúng · +1 mỗi Ô Khóa phá · +1 mỗi 10 SL mất · Cấm Giáp: +1 mỗi 2 Giáp vỡ)`}
-                >
-                  ☠ {chaosState?.khorneSkulls ?? 0}/8{chaosState?.khorneBloodlustReady ? ' BÃO!' : ''}
-                </span>
-              )}
+              {stats.khorneTier > 0 && (() => {
+                const kStep = (chaosState?.khorneSpinCounter ?? 0) % 8;
+                const nextLaugh = kStep === 6;
+                const nextAxe = kStep === 7;
+                return (
+                  <span
+                    data-khorne-skull-badge
+                    className={`rounded px-1.5 py-0.5 text-[10px] font-mono-num font-bold border ${
+                      nextAxe
+                        ? 'bg-red-600/55 text-amber-100 border-amber-300/90 animate-pulse'
+                        : nextLaugh
+                          ? 'bg-amber-900/65 text-amber-100 border-amber-400/80 animate-pulse'
+                          : 'bg-red-950/70 text-red-200 border-red-500/50'
+                    }`}
+                    title={`Chu kỳ Khorne: ${kStep}/8 · Nội tại: Cấm Giáp, +1 SL/đội hình trúng · Lượt 7: Cười (-10% Φ, +1 lượt) · Lượt 8: Rìu đập nát bàn → Jackpot Đầu Lâu Đỏ (${stats.khorneRedSkullBaseValue} Φ/ô, -8 SL)`}
+                  >
+                    ☠ {kStep}/8{nextAxe ? ' RÌU!' : nextLaugh ? ' CƯỜI!' : ''}
+                  </span>
+                );
+              })()}
               {stats.doomsdayDiceTier > 0 && (
                 <span
                   className="rounded bg-indigo-950/75 px-1.5 py-0.5 text-[10px] font-mono-num font-bold text-indigo-200 border border-indigo-400/50"
@@ -4265,6 +4288,8 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
                   canChooseBlessedSymbol={stats.canChooseBlessedSymbol}
                   blessedSymbol={stats.blessedSymbol}
                   symbolValues={stats.symbolValues}
+                  khorneAxeJackpotActive={khorneAxeJackpotActive}
+                  khorneRedSkullValue={khorneRedSkullValue > 0 ? khorneRedSkullValue : stats.khorneRedSkullBaseValue}
                 />
 
                 {/* Pre-Scoring Board-Level Deity FX Overlays (render cleanly BEFORE scoring highlights!) */}
@@ -4527,12 +4552,13 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
                   isTurboMode={isTurboMode}
                 />
 
-                {/* Astra Militarum (4+ / ★15) Artillery Barrage Column Overlay */}
+                {/* Astra Militarum (4+ / ★15) Artillery Barrage Columns Overlay */}
                 {!isSpinning &&
                   spinFxStage !== 'idle' &&
-                  lastResult?.astraArtilleryCol !== undefined && (
+                  lastResult?.astraArtilleryCols &&
+                  lastResult.astraArtilleryCols.length > 0 && (
                     <AstraArtilleryOverlay
-                      col={lastResult.astraArtilleryCol}
+                      cols={lastResult.astraArtilleryCols}
                       activeStrike={isAstraArtillery}
                       locksBroken={lastResult.astraLocksBroken}
                       brokenLockCells={lastResult.astraBrokenLockCells}
@@ -4648,7 +4674,9 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
                   PHÁ XIỀNG!
                 </span>
               </div>
-            ) : isAstraArtillery && lastResult?.astraArtilleryCol !== undefined ? (
+            ) : isAstraArtillery &&
+              lastResult?.astraArtilleryCols &&
+              lastResult.astraArtilleryCols.length > 0 ? (
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs animate-payout-punch">
                 <div className="flex items-center gap-2 min-w-0">
                   <Sparkles className="h-4 w-4 shrink-0 text-amber-300" />
@@ -4656,15 +4684,16 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
                     Astra Militarum · Oanh Tạc Pháo Binh
                   </span>
                   <span className="text-stone-200 truncate">
-                    Đạn pháo dội xuống Cột {lastResult.astraArtilleryCol + 1}:{' '}
+                    Đạn pháo dội xuống Cột{' '}
+                    {lastResult.astraArtilleryCols.map((c) => c + 1).join(' & ')}:{' '}
                     {(lastResult.astraLocksBroken ?? 0) > 0
                       ? `phá nát ${lastResult.astraLocksBroken} Ô Xiềng Xích Trùm & `
                       : ''}
-                    ×2 giá trị mọi Quân Nhu trong cột!
+                    ×1.5 giá trị mọi Quân Nhu trong 2 cột!
                   </span>
                 </div>
                 <span className="font-pixel text-[10px] text-amber-300 shrink-0">
-                  PHÁO BINH ×2!
+                  PHÁO BINH ×1.5!
                 </span>
               </div>
             ) : isUltraOathReroll && lastResult?.ultraOathRow !== undefined ? (
@@ -4754,38 +4783,42 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
                 <div className="flex items-center gap-2 min-w-0">
                   <Sparkles className="h-4 w-4 shrink-0 text-amber-300" />
                   <span className="font-display font-bold text-amber-200 shrink-0">
-                    {chaosFx.kind === 'khorne_bloodlust'
-                      ? 'Khorne · Bão Huyết Chiến'
-                      : chaosFx.kind === 'nurgle_sevenfold'
-                        ? 'Nurgle · Thất Trùng Dịch Hạch'
-                        : chaosFx.kind === 'nurgle_spread'
-                          ? 'Nurgle · Bào Tử Lây Lan'
-                          : chaosFx.kind === 'slaanesh_perfection'
-                            ? 'Slaanesh · Hoàn Mỹ'
-                            : chaosFx.kind === 'slaanesh_encore'
-                              ? 'Slaanesh · Dư Âm Sóng Âm'
-                              : chaosFx.kind === 'tzeentch_flux'
-                                ? 'Tzeentch · Biến Động Warp'
-                                : chaosFx.kind === 'tzeentch_rearrange'
-                                  ? 'Tzeentch · Hoán Đổi Warp'
-                                  : 'Chaos Undivided · Ấn Vạn Năng'}
+                    {chaosFx.kind === 'khorne_laugh'
+                      ? 'Khorne · HA! HA! HA!'
+                      : chaosFx.kind === 'khorne_axe_slam'
+                        ? 'Khorne · Rìu Đầu Lâu Đỏ'
+                        : chaosFx.kind === 'nurgle_sevenfold'
+                          ? 'Nurgle · Thất Trùng Dịch Hạch'
+                          : chaosFx.kind === 'nurgle_spread'
+                            ? 'Nurgle · Bào Tử Lây Lan'
+                            : chaosFx.kind === 'slaanesh_perfection'
+                              ? 'Slaanesh · Hoàn Mỹ'
+                              : chaosFx.kind === 'slaanesh_encore'
+                                ? 'Slaanesh · Dư Âm Sóng Âm'
+                                : chaosFx.kind === 'tzeentch_flux'
+                                  ? 'Tzeentch · Biến Động Warp'
+                                  : chaosFx.kind === 'tzeentch_rearrange'
+                                    ? 'Tzeentch · Hoán Đổi Warp'
+                                    : 'Chaos Undivided · Ấn Vạn Năng'}
                   </span>
                   <span className="text-stone-200 truncate">
-                    {chaosFx.kind === 'khorne_bloodlust'
-                      ? `8 Đầu Lâu bùng nổ · ×${(chaosFx.multiplier ?? 1.4).toFixed(2)} thưởng${(lastResult?.khorneHpHealed ?? 0) > 0 ? ` · hồi +${lastResult!.khorneHpHealed} SL` : ''}!`
-                      : chaosFx.kind === 'nurgle_sevenfold'
-                        ? `≥7 ô dịch kích hoạt · ×${(chaosFx.multiplier ?? 1.55).toFixed(2)} thưởng!`
-                        : chaosFx.kind === 'nurgle_spread'
-                          ? `Lây nhiễm ${chaosFx.cells?.length ?? 0} ô dịch hạch mới.`
-                          : chaosFx.kind === 'slaanesh_perfection'
-                            ? `Đỉnh cao Hưng Phấn · ×${(chaosFx.multiplier ?? 1.50).toFixed(2)} thưởng!`
-                            : chaosFx.kind === 'slaanesh_encore'
-                              ? `Vang vọng thêm ${chaosFx.count ?? 1} đội hình.`
-                              : chaosFx.kind === 'tzeentch_flux'
-                                ? `Nâng cấp +1 bậc cho ${chaosFx.fluxLinks?.length ?? 0} ô · +15% thưởng lượt.`
-                                : chaosFx.kind === 'tzeentch_rearrange'
-                                  ? 'Ma trận tái sắp xếp tối ưu đội hình.'
-                                  : '3 Ấn 6-6-6 giữa hóa biểu tượng vạn năng!'}
+                    {chaosFx.kind === 'khorne_laugh'
+                      ? `Rút -10% Φ${(chaosFx.coinDrain ?? 0) > 0 ? ` (-${formatMoney(chaosFx.coinDrain!)})` : ''} · +1 lượt quay miễn phí!`
+                      : chaosFx.kind === 'khorne_axe_slam'
+                        ? `${(chaosFx.hpLost ?? 0) > 0 ? `-${chaosFx.hpLost} SL · ` : ''}Đập nát bàn → Jackpot Đầu Lâu Đỏ (${chaosFx.redSkullValue ?? 6} Φ/ô)!`
+                        : chaosFx.kind === 'nurgle_sevenfold'
+                          ? `≥7 ô dịch kích hoạt · ×${(chaosFx.multiplier ?? 1.55).toFixed(2)} thưởng!`
+                          : chaosFx.kind === 'nurgle_spread'
+                            ? `Lây nhiễm ${chaosFx.cells?.length ?? 0} ô dịch hạch mới.`
+                            : chaosFx.kind === 'slaanesh_perfection'
+                              ? `Đỉnh cao Hưng Phấn · ×${(chaosFx.multiplier ?? 1.50).toFixed(2)} thưởng!`
+                              : chaosFx.kind === 'slaanesh_encore'
+                                ? `Vang vọng thêm ${chaosFx.count ?? 1} đội hình.`
+                                : chaosFx.kind === 'tzeentch_flux'
+                                  ? `Nâng cấp +1 bậc cho ${chaosFx.fluxLinks?.length ?? 0} ô · +15% thưởng lượt.`
+                                  : chaosFx.kind === 'tzeentch_rearrange'
+                                    ? 'Ma trận tái sắp xếp tối ưu đội hình.'
+                                    : '3 Ấn 6-6-6 giữa hóa biểu tượng vạn năng!'}
                   </span>
                 </div>
                 <span className="font-pixel text-[10px] text-amber-300 shrink-0">
@@ -5204,9 +5237,14 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
                       Nhân Bản {lastResult.tyranidsClonedCells!.length} ô
                     </span>
                   )}
-                  {lastResult.khorneBloodlustTriggered && (
+                  {lastResult.khorneAxeTriggered && (
                     <span className="text-xs font-bold text-red-400">
-                      Bão Khorne ×{(lastResult.khorneBloodlustMult ?? 1).toFixed(2)}
+                      Rìu Khorne · Đầu Lâu Đỏ ({lastResult.khorneRedSkullValue ?? stats.khorneRedSkullBaseValue} Φ/ô)
+                    </span>
+                  )}
+                  {lastResult.khorneLaughTriggered && (
+                    <span className="text-xs font-bold text-amber-300">
+                      Khorne Cười (-10% Φ · +1 Lượt)
                     </span>
                   )}
                   {(lastResult.nurgleSevenFoldMult ?? 1) > 1 && (

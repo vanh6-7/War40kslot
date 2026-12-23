@@ -339,24 +339,24 @@ export function getBeastIdleCryMeta(
   const pick = (items: string[]) => items[Math.floor(Math.random() * items.length)];
   if (beastId === 'beast_cat') {
     return evolved
-      ? { text: pick(['Gừ... Custodes!', 'Khực!']), accentHex: '#FDE047' }
-      : { text: pick(['Gâu cơ giới!', 'Vùu~']), accentHex: '#FBBF24' };
+      ? { text: pick(['GẦM CUSTODES!', 'VỆ THẦN!', 'AURAMITE!']), accentHex: '#FDE047' }
+      : { text: pick(['GẦM CƠ GIỚI!', 'TRUY NÃ!', 'KHỰC!']), accentHex: '#FBBF24' };
   }
   if (beastId === 'beast_deer') {
     return evolved
-      ? { text: pick(['Thánh ca~', 'Ave Terra~']), accentHex: '#FDE68A' }
-      : { text: pick(['Vù cánh~', 'Bíp~']), accentHex: '#D6D3D1' };
+      ? { text: pick(['AVE TERRA!', 'THÁNH CA!', 'THIÊN QUÂN!']), accentHex: '#FDE68A' }
+      : { text: pick(['VÙ CÁNH~', 'BÍP... AVE!', 'PHÙ HỘ!']), accentHex: '#D6D3D1' };
   }
   if (!evolved) {
-    return { text: pick(['Khè lò rèn~', 'Xì hơi~']), accentHex: '#FB923C' };
+    return { text: pick(['KHÈ LÒ RÈN!', 'PHỤT HƠI!', 'NOCTURNE!']), accentHex: '#FB923C' };
   }
   if (dragonForm === 'water') {
-    return { text: pick(['Vù Plasma~', 'Nạp lõi~']), accentHex: '#38BDF8' };
+    return { text: pick(['NẠP PLASMA!', 'VÙ ION!', 'QUÁ TẢI!']), accentHex: '#38BDF8' };
   }
   if (dragonForm === 'ice') {
-    return { text: pick(['Ngưng đọng~', 'Rít tĩnh~']), accentHex: '#BAE6FD' };
+    return { text: pick(['NGƯNG ĐỌNG!', 'RÍT HƯ KHÔNG!', 'ĐÓNG BĂNG!']), accentHex: '#BAE6FD' };
   }
-  return { text: pick(['Gầm Melta~', 'Rực cháy~']), accentHex: '#FB7185' };
+  return { text: pick(['GẦM MELTA!', 'THIÊU RỤI!', 'HỎA NGỤC!']), accentHex: '#FB7185' };
 }
 
 class VaultAudioEngine {
@@ -2381,208 +2381,396 @@ class VaultAudioEngine {
   }
 
   /**
-   * Gentle, pleasant ambient idle vocalization for the player's active Thần Thú.
-   * Carefully volume-balanced (~0.075–0.11) to sit cozily alongside the 0.15 BGM.
+   * Ferocious Warhammer 40K lore-accurate vocalizations for every Chiến Hồn
+   * (base & evolved forms). Uses layered synthesis, soft saturation, servo/anvil
+   * harmonics, gothic organ chords, and reactor/melta sweeps while staying
+   * cleanly balanced against the BGM.
    */
   public playBeastIdleCry(
     beastId: BeastId,
     evolved: boolean = false,
     dragonForm: DragonEvolution | null = null
   ) {
-    if (this.muted) return;
+    if (this.muted || this.sfxVolume <= 0.001) return;
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+
+    // Gentle local saturation helper for snarls, brass, and drake roars
+    const playDrivenGrowl = (
+      freq: number,
+      midFreq: number,
+      endFreq: number,
+      duration: number,
+      type: OscillatorType,
+      volume: number,
+      delay: number,
+      opts: {
+        filterFreq: number;
+        filterMidFreq: number;
+        filterEndFreq: number;
+        filterQ?: number;
+        drive?: number;
+        raspHz?: number;
+        raspDepth?: number;
+        attackSec?: number;
+        sustainRatio?: number;
+      }
+    ) => {
+      try {
+        const now = ctx.currentTime + delay;
+        const osc = ctx.createOscillator();
+        osc.type = type;
+        osc.frequency.setValueAtTime(Math.max(24, freq), now);
+        osc.frequency.exponentialRampToValueAtTime(Math.max(24, midFreq), now + duration * 0.34);
+        osc.frequency.exponentialRampToValueAtTime(Math.max(24, endFreq), now + duration);
+
+        let raspOsc: OscillatorNode | null = null;
+        if (opts.raspHz && opts.raspDepth) {
+          raspOsc = ctx.createOscillator();
+          const raspGain = ctx.createGain();
+          raspOsc.type = 'sawtooth';
+          raspOsc.frequency.setValueAtTime(opts.raspHz, now);
+          raspGain.gain.setValueAtTime(opts.raspDepth, now);
+          raspOsc.connect(raspGain);
+          raspGain.connect(osc.frequency);
+          raspOsc.start(now);
+          raspOsc.stop(now + duration + 0.05);
+        }
+
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.Q.setValueAtTime(opts.filterQ ?? 2.2, now);
+        filter.frequency.setValueAtTime(Math.max(60, opts.filterFreq), now);
+        filter.frequency.exponentialRampToValueAtTime(
+          Math.max(60, opts.filterMidFreq),
+          now + duration * 0.32
+        );
+        filter.frequency.exponentialRampToValueAtTime(Math.max(60, opts.filterEndFreq), now + duration);
+
+        const gain = ctx.createGain();
+        const scaledVol = Math.max(0.0001, volume * this.sfxVolume);
+        const atk = Math.min(opts.attackSec ?? 0.018, duration * 0.35);
+        const sus = Math.max(atk + 0.015, duration * (opts.sustainRatio ?? 0.56));
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(scaledVol, now + atk);
+        gain.gain.linearRampToValueAtTime(scaledVol * 0.88, now + sus);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+        const drive = opts.drive ?? 0;
+        if (drive > 0 && typeof ctx.createWaveShaper === 'function') {
+          const shaper = ctx.createWaveShaper();
+          const samples = 256;
+          const curve = new Float32Array(samples);
+          const k = drive * 18;
+          for (let i = 0; i < samples; i++) {
+            const x = (i * 2) / samples - 1;
+            curve[i] = ((1 + k) * x) / (1 + k * Math.abs(x));
+          }
+          shaper.curve = curve;
+          shaper.oversample = '2x';
+          osc.connect(shaper);
+          shaper.connect(filter);
+        } else {
+          osc.connect(filter);
+        }
+
+        filter.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + duration + 0.05);
+      } catch {
+        // Fallback silently on unsupported WebAudio environments
+      }
+    };
+
+    // Short metallic strike / anvil / servo clank
+    const playMetalClang = (baseHz: number, volume: number, delay: number, decay: number = 0.22) => {
+      this.playTone(baseHz, decay, 'triangle', volume, delay, baseHz * 0.96, 0.14);
+      this.playTone(baseHz * 2.13, decay * 0.72, 'sine', volume * 0.55, delay, baseHz * 2.08, 0.1);
+      this.playTone(baseHz * 3.41, decay * 0.45, 'sine', volume * 0.35, delay, undefined, 0.08);
+    };
 
     if (beastId === 'beast_cat') {
       if (!evolved) {
-        // Adorable soft kitten "meo~ meo~" with warm vocal formant sweep
-        const doubleMeow = Math.random() < 0.62;
-        this.playFilteredTone(590, 0.24, 'triangle', 0.09, 0, {
-          midFreq: 830,
-          midTimeRatio: 0.38,
-          endFreq: 510,
+        // ── Chiến Ngao Arbites (Cyber-Mastiff): fierce double metallic bark-snarl + servo jaw snap ──
+        playDrivenGrowl(195, 315, 102, 0.22, 'sawtooth', 0.15, 0, {
+          filterFreq: 540,
+          filterMidFreq: 1380,
+          filterEndFreq: 380,
+          filterQ: 2.8,
+          drive: 0.9,
+          raspHz: 34,
+          raspDepth: 22,
+          attackSec: 0.012,
+          sustainRatio: 0.42,
+        });
+        this.playFilteredTone(98, 0.2, 'square', 0.085, 0, {
+          midFreq: 138,
+          endFreq: 58,
           filterType: 'lowpass',
-          filterFreq: 1150,
-          filterMidFreq: 1750,
-          filterEndFreq: 880,
-          filterQ: 2.0,
-          vibratoRate: 6.5,
-          vibratoDepth: 8,
-          attackSec: 0.038,
-          sustainRatio: 0.55,
+          filterFreq: 280,
+          attackSec: 0.01,
         });
-        this.playFilteredTone(1180, 0.2, 'sine', 0.032, 0.015, {
-          midFreq: 1660,
-          midTimeRatio: 0.38,
-          endFreq: 1020,
-          filterFreq: 2200,
-          attackSec: 0.04,
-        });
+        this.playNoiseBurst(0.06, 0.09, 0.005, 2900, 'highpass', 0.006, 1.4);
+        playMetalClang(680, 0.055, 0.01, 0.12);
 
-        if (doubleMeow) {
-          this.playFilteredTone(630, 0.26, 'triangle', 0.082, 0.3, {
-            midFreq: 880,
-            midTimeRatio: 0.36,
-            endFreq: 530,
-            filterType: 'lowpass',
-            filterFreq: 1200,
-            filterMidFreq: 1850,
-            filterEndFreq: 900,
-            filterQ: 2.0,
-            vibratoRate: 6.5,
-            vibratoDepth: 8,
-            attackSec: 0.038,
-            sustainRatio: 0.52,
+        // Aggressive follow-up cyber-bark or low servo snarl
+        if (Math.random() < 0.68) {
+          playDrivenGrowl(220, 345, 114, 0.2, 'sawtooth', 0.135, 0.25, {
+            filterFreq: 620,
+            filterMidFreq: 1520,
+            filterEndFreq: 410,
+            filterQ: 2.8,
+            drive: 1.0,
+            raspHz: 38,
+            raspDepth: 24,
+            attackSec: 0.012,
+            sustainRatio: 0.4,
+          });
+          this.playNoiseBurst(0.055, 0.085, 0.255, 3150, 'highpass', 0.006, 1.5);
+          playMetalClang(740, 0.05, 0.26, 0.11);
+        } else {
+          playDrivenGrowl(112, 130, 74, 0.34, 'sawtooth', 0.11, 0.23, {
+            filterFreq: 320,
+            filterMidFreq: 460,
+            filterEndFreq: 190,
+            filterQ: 2.4,
+            drive: 0.85,
+            raspHz: 26,
+            raspDepth: 16,
+            attackSec: 0.03,
+            sustainRatio: 0.6,
           });
         }
         return;
       }
 
-      // Mèo Thần Tài: warm aristocratic "myaoo~" + delicate tiny lucky shrine bell
-      this.playFilteredTone(435, 0.34, 'triangle', 0.095, 0, {
-        midFreq: 625,
-        midTimeRatio: 0.38,
-        endFreq: 385,
-        filterType: 'lowpass',
-        filterFreq: 920,
-        filterMidFreq: 1450,
-        filterEndFreq: 760,
-        filterQ: 1.9,
-        vibratoRate: 5.8,
-        vibratoDepth: 7,
-        attackSec: 0.045,
-        sustainRatio: 0.58,
+      // ── Chiến Ngao Custodes (Auramite War-Hound): deep lion-hound war roar + noble golden brass fifth ──
+      playMetalClang(1080, 0.05, 0, 0.16);
+      playDrivenGrowl(118, 174, 72, 0.46, 'sawtooth', 0.155, 0.02, {
+        filterFreq: 360,
+        filterMidFreq: 1120,
+        filterEndFreq: 260,
+        filterQ: 2.5,
+        drive: 1.1,
+        raspHz: 28,
+        raspDepth: 15,
+        attackSec: 0.028,
+        sustainRatio: 0.54,
       });
-      this.playFilteredTone(870, 0.28, 'sine', 0.035, 0.02, {
-        midFreq: 1250,
-        midTimeRatio: 0.38,
-        endFreq: 770,
-        filterFreq: 1800,
-        attackSec: 0.045,
+      this.playTone(58.27, 0.48, 'sine', 0.14, 0.01, 41.2, 0.52);
+      this.playNoiseBurst(0.24, 0.085, 0.06, 780, 'bandpass', 0.03, 1.2);
+
+      // Regal Auramite brass horn fifth (D3 + A3 + D4) swelling out of the roar
+      [146.83, 220.0, 293.66].forEach((hz, i) => {
+        this.playFilteredTone(hz, 0.52, 'sawtooth', i === 2 ? 0.048 : 0.062, 0.16, {
+          endFreq: hz * 0.996,
+          filterType: 'lowpass',
+          filterFreq: 420,
+          filterMidFreq: 980,
+          filterEndFreq: 520,
+          filterQ: 1.6,
+          attackSec: 0.08,
+          sustainRatio: 0.58,
+          vibratoRate: 4.8,
+          vibratoDepth: 1.8,
+        });
       });
-      this.playTone(1567.98, 0.22, 'sine', 0.048, 0.26, undefined, 0.45);
       return;
     }
 
     if (beastId === 'beast_deer') {
       if (!evolved) {
-        // Sweet gentle baby fawn bleat
-        this.playFilteredTone(485, 0.26, 'triangle', 0.088, 0, {
-          midFreq: 615,
-          midTimeRatio: 0.4,
-          endFreq: 515,
-          filterType: 'lowpass',
-          filterFreq: 1120,
-          filterMidFreq: 1480,
-          filterEndFreq: 980,
-          filterQ: 1.6,
-          vibratoRate: 7.5,
-          vibratoDepth: 11,
-          attackSec: 0.035,
-          sustainRatio: 0.56,
+        // ── Thiên Sứ Cherub (Servo-Cherub): mechanical wing-flutter + gothic sanctuary bell + vox telemetry ──
+        [0, 0.078, 0.156].forEach((t, i) => {
+          this.playNoiseBurst(0.068, 0.068, t, 1500 + i * 280, 'bandpass', 0.014, 2.4);
         });
-        this.playFilteredTone(970, 0.2, 'sine', 0.03, 0.02, {
-          midFreq: 1230,
-          midTimeRatio: 0.4,
-          endFreq: 1030,
-          filterFreq: 1900,
-          attackSec: 0.035,
-        });
+        // Bronze thurible / sanctuary bell fifth (E5 + B5 + shimmer E6)
+        this.playTone(659.25, 0.42, 'sine', 0.082, 0.05, 654, 0.18);
+        this.playTone(987.77, 0.36, 'triangle', 0.048, 0.055, 982, 0.15);
+        this.playTone(1318.51, 0.28, 'sine', 0.036, 0.07, undefined, 0.12);
+        // Mechanicus vox-cherub double confirmation chirp
+        this.playTone(1480, 0.065, 'sine', 0.055, 0.24, 1940, 0.5);
+        this.playTone(1240, 0.085, 'sine', 0.048, 0.32, 1620, 0.45);
+        this.playNoiseBurst(0.05, 0.03, 0.24, 3800, 'highpass', 0.008, 1.5);
         return;
       }
 
-      // Bạch Lộc Trường Sinh: serene ethereal forest stag flute-call + faint emerald chime
-      this.playFilteredTone(329.63, 0.42, 'sine', 0.095, 0, {
-        midFreq: 440.0,
-        midTimeRatio: 0.44,
-        endFreq: 392.0,
+      // ── Thánh Dực Seraphim: gothic cathedral pipe-organ chord + soaring golden war-trumpet + sanctuary chimes ──
+      // Radiant wing-sweep
+      this.playNoiseBurst(0.32, 0.075, 0, 1450, 'bandpass', 0.08, 1.8);
+
+      // Cathedral D-minor organ/choir chord (D3, A3, D4, F4)
+      [146.83, 220.0, 293.66, 349.23].forEach((hz, i) => {
+        this.playFilteredTone(hz, 0.68, i < 2 ? 'sawtooth' : 'triangle', i < 2 ? 0.055 : 0.062, 0.02, {
+          filterType: 'lowpass',
+          filterFreq: 480,
+          filterMidFreq: 1050,
+          filterEndFreq: 560,
+          filterQ: 1.4,
+          attackSec: 0.11,
+          sustainRatio: 0.62,
+          vibratoRate: 5.0,
+          vibratoDepth: 2.2,
+        });
+      });
+
+      // Soaring Seraphim golden trumpet call (A4 -> D5)
+      this.playFilteredTone(440.0, 0.17, 'sawtooth', 0.072, 0.09, {
+        endFreq: 444.0,
         filterType: 'lowpass',
-        filterFreq: 980,
-        filterEndFreq: 760,
-        vibratoRate: 5.2,
-        vibratoDepth: 6,
+        filterFreq: 950,
+        filterMidFreq: 1650,
+        filterEndFreq: 1200,
+        filterQ: 1.8,
+        attackSec: 0.03,
+        sustainRatio: 0.68,
+      });
+      this.playFilteredTone(587.33, 0.44, 'sawtooth', 0.082, 0.25, {
+        filterType: 'lowpass',
+        filterFreq: 1100,
+        filterMidFreq: 1950,
+        filterEndFreq: 860,
+        filterQ: 1.7,
+        attackSec: 0.035,
+        sustainRatio: 0.6,
+        vibratoRate: 5.6,
+        vibratoDepth: 5.5,
+      });
+
+      // Reverberant sanctus bell echo
+      this.playTone(1174.66, 0.36, 'sine', 0.048, 0.34, undefined, 0.18);
+      this.playTone(880.0, 0.34, 'sine', 0.036, 0.5, undefined, 0.18);
+      return;
+    }
+
+    // ── Beast Dragon: Salamanders Forge-Wyrm (base & 3 iconic 40K evolutions) ──
+    if (!evolved) {
+      // Cơ Long Đúc Lò: pressurized furnace hiss + Nocturne anvil clang + volcanic growl
+      playMetalClang(520, 0.082, 0, 0.24);
+      playDrivenGrowl(136, 192, 92, 0.38, 'sawtooth', 0.145, 0.04, {
+        filterFreq: 380,
+        filterMidFreq: 840,
+        filterEndFreq: 250,
+        filterQ: 2.3,
+        drive: 0.95,
+        raspHz: 25,
+        raspDepth: 14,
+        attackSec: 0.032,
+        sustainRatio: 0.56,
+      });
+      this.playTone(68, 0.36, 'sine', 0.12, 0.03, 49, 0.54);
+      this.playNoiseBurst(0.24, 0.09, 0.18, 1250, 'bandpass', 0.03, 1.3);
+      return;
+    }
+
+    if (dragonForm === 'water') {
+      // ── Cơ Long Plasma: iconic 40K plasma turbine charge + deep drake growl + EMP ion snap + steam vent ──
+      // Rising plasma coil whine
+      this.playFilteredTone(215, 0.34, 'sawtooth', 0.085, 0, {
+        midFreq: 520,
+        midTimeRatio: 0.58,
+        endFreq: 960,
+        filterType: 'bandpass',
+        filterFreq: 480,
+        filterMidFreq: 1450,
+        filterEndFreq: 2650,
+        filterQ: 4.2,
         attackSec: 0.06,
+        sustainRatio: 0.72,
+      });
+      this.playFilteredTone(322, 0.32, 'sine', 0.055, 0.02, {
+        endFreq: 1440,
+        attackSec: 0.06,
+        sustainRatio: 0.7,
+      });
+      // Deep armored drake resonance underneath
+      playDrivenGrowl(88, 132, 66, 0.48, 'sawtooth', 0.135, 0.05, {
+        filterFreq: 260,
+        filterMidFreq: 680,
+        filterEndFreq: 210,
+        filterQ: 2.2,
+        drive: 0.9,
+        raspHz: 22,
+        raspDepth: 12,
+        attackSec: 0.04,
+        sustainRatio: 0.6,
+      });
+      // Plasma discharge snap + coolant steam hiss
+      this.playTone(540, 0.18, 'triangle', 0.115, 0.33, 68, 0.25);
+      this.playNoiseBurst(0.11, 0.095, 0.33, 3300, 'highpass', 0.008, 1.4);
+      this.playNoiseBurst(0.28, 0.072, 0.38, 1080, 'bandpass', 0.04, 1.6);
+      return;
+    }
+
+    if (dragonForm === 'ice') {
+      // ── Cơ Long Hư Không / Stasis: time-dilation bass drop + eerie void-drake shriek + frost shards ──
+      // Stasis field gravity drop
+      this.playTone(178, 0.56, 'sine', 0.145, 0, 44, 0.5);
+      playDrivenGrowl(124, 96, 54, 0.52, 'sawtooth', 0.095, 0.02, {
+        filterFreq: 420,
+        filterMidFreq: 260,
+        filterEndFreq: 140,
+        filterQ: 2.4,
+        drive: 0.65,
+        raspHz: 14,
+        raspDepth: 8,
+        attackSec: 0.03,
         sustainRatio: 0.62,
       });
-      this.playFilteredTone(659.25, 0.36, 'triangle', 0.042, 0.03, {
-        midFreq: 880.0,
-        midTimeRatio: 0.44,
-        endFreq: 783.99,
-        filterFreq: 1350,
-        attackSec: 0.06,
-      });
-      this.playTone(1174.66, 0.28, 'sine', 0.038, 0.28, undefined, 0.45);
-      return;
-    }
-
-    // Beast Dragon
-    if (!evolved) {
-      // Cute playful baby dragon purr-growl + tiny warm breath puff
-      this.playFilteredTone(188, 0.32, 'triangle', 0.1, 0, {
-        midFreq: 235,
-        midTimeRatio: 0.42,
-        endFreq: 168,
-        filterType: 'lowpass',
-        filterFreq: 480,
-        filterMidFreq: 620,
-        filterEndFreq: 360,
-        filterQ: 1.5,
-        vibratoRate: 18,
+      // Eerie metallic void-drake resonant call
+      this.playFilteredTone(435, 0.42, 'triangle', 0.078, 0.04, {
+        midFreq: 645,
+        midTimeRatio: 0.35,
+        endFreq: 350,
+        filterType: 'bandpass',
+        filterFreq: 1150,
+        filterMidFreq: 2250,
+        filterEndFreq: 860,
+        filterQ: 3.4,
+        vibratoRate: 11,
         vibratoDepth: 9,
-        attackSec: 0.045,
-        sustainRatio: 0.58,
+        attackSec: 0.05,
+        sustainRatio: 0.55,
       });
-      this.playFilteredTone(94, 0.3, 'sine', 0.08, 0.01, {
-        midFreq: 118,
-        midTimeRatio: 0.42,
-        endFreq: 84,
-        filterFreq: 260,
-        attackSec: 0.045,
+      // Crystalline stasis ice chimes
+      this.playNoiseBurst(0.22, 0.068, 0.08, 3200, 'highpass', 0.03, 2.2);
+      [1975.53, 1479.98, 1174.66].forEach((hz, i) => {
+        this.playTone(hz, 0.28, 'sine', 0.048, 0.2 + i * 0.065, hz * 0.985, 0.22);
       });
-      this.playNoiseBurst(0.11, 0.042, 0.22, 680, 'lowpass', 0.025, 1.0);
       return;
     }
 
-    // Evolved Dragons: warm, smooth, resonant low dragon growl (heavily lowpass-filtered — cozy & majestic, never harsh)
-    const baseFreq = dragonForm === 'ice' ? 112 : dragonForm === 'water' ? 98 : 90;
-    const peakFreq = dragonForm === 'ice' ? 132 : dragonForm === 'water' ? 116 : 106;
-    const endFreq = dragonForm === 'ice' ? 92 : dragonForm === 'water' ? 80 : 72;
-
-    this.playFilteredTone(baseFreq, 0.48, 'sine', 0.11, 0, {
-      midFreq: peakFreq,
-      midTimeRatio: 0.38,
-      endFreq,
-      filterType: 'lowpass',
-      filterFreq: 240,
-      vibratoRate: 15,
-      vibratoDepth: 4,
-      attackSec: 0.065,
-      sustainRatio: 0.62,
-    });
-    this.playFilteredTone(baseFreq * 1.5, 0.44, 'sawtooth', 0.068, 0.015, {
-      midFreq: peakFreq * 1.5,
-      midTimeRatio: 0.38,
-      endFreq: endFreq * 1.5,
-      filterType: 'lowpass',
+    // ── Cơ Long Melta / Địa Ngục (Fire): twin-oscillator Hell-Drake roar + Melta sizzle + furnace shockwave ──
+    playMetalClang(340, 0.072, 0, 0.16);
+    playDrivenGrowl(82, 142, 54, 0.58, 'sawtooth', 0.165, 0.02, {
       filterFreq: 300,
-      filterMidFreq: 360,
-      filterEndFreq: 210,
-      filterQ: 1.4,
-      vibratoRate: 16,
-      vibratoDepth: 6,
-      attackSec: 0.07,
+      filterMidFreq: 1240,
+      filterEndFreq: 220,
+      filterQ: 2.6,
+      drive: 1.3,
+      raspHz: 31,
+      raspDepth: 19,
+      attackSec: 0.028,
       sustainRatio: 0.58,
     });
-
-    // Subtle elemental exhale tail matching Water / Ice / Fire
-    if (dragonForm === 'water') {
-      this.playNoiseBurst(0.18, 0.048, 0.18, 700, 'bandpass', 0.04, 1.8);
-      this.playTone(587.33, 0.22, 'sine', 0.042, 0.3, 659.25, 0.4);
-    } else if (dragonForm === 'ice') {
-      this.playNoiseBurst(0.15, 0.045, 0.16, 2300, 'bandpass', 0.035, 2.2);
-      this.playTone(1318.51, 0.22, 'sine', 0.04, 0.28, 1174.66, 0.42);
-    } else {
-      // Fire Dragon warm hearth ember exhale
-      this.playNoiseBurst(0.22, 0.065, 0.16, 460, 'lowpass', 0.045, 1.0);
-    }
+    // Fifth harmonic demonic twin-voice roar
+    playDrivenGrowl(123, 213, 81, 0.54, 'sawtooth', 0.105, 0.035, {
+      filterFreq: 420,
+      filterMidFreq: 1480,
+      filterEndFreq: 290,
+      filterQ: 2.2,
+      drive: 1.15,
+      raspHz: 35,
+      raspDepth: 16,
+      attackSec: 0.035,
+      sustainRatio: 0.54,
+    });
+    // Sub-bass furnace shockwave
+    this.playTone(50, 0.58, 'sine', 0.16, 0.01, 33, 0.56);
+    // Superheated Melta microwave roar & molten slag crackle
+    this.playNoiseBurst(0.42, 0.11, 0.04, 520, 'lowpass', 0.04, 1.1);
+    this.playNoiseBurst(0.32, 0.078, 0.09, 2550, 'bandpass', 0.05, 1.7);
   }
 
   /** Signature elemental SFX when an evolved Divine Beast triggers its active grid skill */
@@ -3208,14 +3396,19 @@ class VaultAudioEngine {
       | 'tzeentch_flux'
       | 'nurgle_spread'
       | 'nurgle_sevenfold'
-      | 'khorne_bloodlust'
+      | 'khorne_laugh'
+      | 'khorne_axe_slam'
       | 'slaanesh_encore'
       | 'slaanesh_perfection'
       | 'chaos_undivided',
   ) {
     const ctx = this.ensureContext();
     if (!ctx || ctx.state !== 'running') return;
-    this.duckBgm(kind === 'khorne_bloodlust' || kind === 'nurgle_sevenfold' ? 1200 : 880);
+    this.duckBgm(
+      kind === 'khorne_axe_slam' || kind === 'khorne_laugh' || kind === 'nurgle_sevenfold'
+        ? 1250
+        : 880,
+    );
 
     switch (kind) {
       case 'tzeentch_rearrange': {
@@ -3257,19 +3450,41 @@ class VaultAudioEngine {
         this.playNoiseBurst(0.28, 0.11, 0.2, 1450, 'bandpass');
         break;
       }
-      case 'khorne_bloodlust': {
-        // Brutal Chainaxe rev + criss-crossing heavy iron slashes + blood-horn roar
-        this.playTone(92.5, 0.42, 'sawtooth', 0.26, 0, 48, 0.32);
-        this.playTone(138.59, 0.38, 'sawtooth', 0.2, 0.02, 65.41, 0.35);
-        // Slash 1
-        this.playNoiseBurst(0.14, 0.26, 0.04, 2400, 'bandpass');
-        this.playTone(580, 0.12, 'square', 0.12, 0.04, 140);
-        // Slash 2
-        this.playNoiseBurst(0.16, 0.26, 0.18, 1950, 'bandpass');
-        this.playTone(460, 0.14, 'square', 0.12, 0.18, 110);
-        // Heavy anvil slam
-        this.playTone(82.41, 0.55, 'sawtooth', 0.24, 0.28, 36);
-        this.playNoiseBurst(0.22, 0.2, 0.28, 3200, 'highpass');
+      case 'khorne_laugh': {
+        // Ominous 4-beat demonic brass/iron laugh ("HA — HA — HA — HA!") dropping in pitch
+        const beats = [
+          { t: 0.0, f: 146.83 },
+          { t: 0.23, f: 130.81 },
+          { t: 0.46, f: 116.54 },
+          { t: 0.69, f: 98.0 },
+        ];
+        beats.forEach(({ t, f }) => {
+          this.playTone(f, 0.18, 'sawtooth', 0.22, t, f * 0.78, 0.34);
+          this.playTone(f * 2.02, 0.14, 'square', 0.09, t + 0.01, f * 1.45, 0.38);
+          this.playNoiseBurst(0.11, 0.16, t, 780, 'bandpass');
+        });
+        // Metallic coin drain shimmer + crimson free-spin chime
+        [0.14, 0.32, 0.52, 0.74].forEach((t, i) => {
+          this.playTone(1480 - i * 140, 0.11, 'triangle', 0.08, t, 1120 - i * 110);
+        });
+        this.playTone(587.33, 0.36, 'sine', 0.11, 0.86, 880);
+        break;
+      }
+      case 'khorne_axe_slam': {
+        // Phase 1: Revving Chain-Greataxe wind-up rumble
+        this.playTone(62, 0.48, 'sawtooth', 0.18, 0, 140, 0.32);
+        this.playNoiseBurst(0.38, 0.16, 0.08, 1200, 'bandpass');
+        // Phase 2: Whoosh drop + colossal sub-bass war-axe impact SLAM!
+        this.playNoiseBurst(0.16, 0.24, 0.42, 2600, 'bandpass');
+        this.playTone(125, 0.72, 'sawtooth', 0.34, 0.56, 28, 0.28);
+        this.playTone(65.41, 0.85, 'triangle', 0.32, 0.56, 24);
+        // Shattering steel/stone/bone burst
+        this.playNoiseBurst(0.28, 0.32, 0.56, 3600, 'highpass');
+        this.playNoiseBurst(0.4, 0.26, 0.58, 1100, 'bandpass');
+        // Resonant brass blood-horn roar announcing full Red Skull Jackpot
+        this.playTone(110, 0.65, 'sawtooth', 0.16, 0.68, 104, 0.36);
+        this.playTone(164.81, 0.62, 'sawtooth', 0.13, 0.7, 155.56, 0.38);
+        this.playTone(220, 0.58, 'triangle', 0.11, 0.74, 220);
         break;
       }
       case 'slaanesh_encore': {
