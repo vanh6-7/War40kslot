@@ -71,6 +71,55 @@ const EMBER_MOTES: ReadonlyArray<{
   { left: '88%', top: '82%', size: 3, color: '#DC2626', delay: '5.1s', duration: '10.0s' },
 ];
 
+/** Generates a crisp trapezoidal involute-style gear path centered at (cx, cy). */
+function buildGearPath(
+  cx: number,
+  cy: number,
+  outerR: number,
+  rootR: number,
+  teeth: number,
+  baseHalfFrac: number = 0.28,
+  tipHalfFrac: number = 0.16
+): string {
+  const step = (Math.PI * 2) / teeth;
+  const parts: string[] = [];
+  const fmt = (n: number) => n.toFixed(2);
+  for (let i = 0; i < teeth; i++) {
+    const a = i * step - Math.PI / 2;
+    const a0 = a - step * baseHalfFrac;
+    const a1 = a - step * tipHalfFrac;
+    const a2 = a + step * tipHalfFrac;
+    const a3 = a + step * baseHalfFrac;
+    const p0x = cx + rootR * Math.cos(a0);
+    const p0y = cy + rootR * Math.sin(a0);
+    const p1x = cx + outerR * Math.cos(a1);
+    const p1y = cy + outerR * Math.sin(a1);
+    const p2x = cx + outerR * Math.cos(a2);
+    const p2y = cy + outerR * Math.sin(a2);
+    const p3x = cx + rootR * Math.cos(a3);
+    const p3y = cy + rootR * Math.sin(a3);
+    parts.push(`${i === 0 ? 'M' : 'L'}${fmt(p0x)} ${fmt(p0y)}`);
+    parts.push(`L${fmt(p1x)} ${fmt(p1y)}`);
+    parts.push(`L${fmt(p2x)} ${fmt(p2y)}`);
+    parts.push(`L${fmt(p3x)} ${fmt(p3y)}`);
+  }
+  parts.push('Z');
+  return parts.join(' ');
+}
+
+const MAIN_COG_CX = 380;
+const MAIN_COG_CY = 112;
+const MAIN_GEAR_PATH = buildGearPath(MAIN_COG_CX, MAIN_COG_CY, 101, 84, 16, 0.29, 0.17);
+const MAIN_GEAR_BEVEL_PATH = buildGearPath(MAIN_COG_CX, MAIN_COG_CY, 97, 86.5, 16, 0.24, 0.14);
+const INNER_GEAR_PATH = buildGearPath(MAIN_COG_CX, MAIN_COG_CY, 71, 61, 12, 0.28, 0.15);
+
+const SPUR_GEARS = {
+  ul: { cx: 282, cy: 56, path: buildGearPath(282, 56, 28, 21, 10, 0.29, 0.16), ratio: -1.6 },
+  lr: { cx: 478, cy: 168, path: buildGearPath(478, 168, 28, 21, 10, 0.29, 0.16), ratio: -1.6 },
+  ur: { cx: 476, cy: 57, path: buildGearPath(476, 57, 21, 15.5, 8, 0.3, 0.16), ratio: -2.0 },
+  ll: { cx: 284, cy: 167, path: buildGearPath(284, 167, 21, 15.5, 8, 0.3, 0.16), ratio: -2.0 },
+} as const;
+
 export const TitleScreen: React.FC<TitleScreenProps> = React.memo(({
   onStart,
   onResume,
@@ -99,6 +148,16 @@ export const TitleScreen: React.FC<TitleScreenProps> = React.memo(({
   const [showAudioMenu, setShowAudioMenu] = useState(false);
   const audioMenuRef = useRef<HTMLDivElement | null>(null);
   const corrupted40kRef = useRef<HTMLSpanElement | null>(null);
+  const mainGearRef = useRef<SVGGElement | null>(null);
+  const innerGearRef = useRef<SVGGElement | null>(null);
+  const spurUlRef = useRef<SVGGElement | null>(null);
+  const spurLrRef = useRef<SVGGElement | null>(null);
+  const spurUrRef = useRef<SVGGElement | null>(null);
+  const spurLlRef = useRef<SVGGElement | null>(null);
+  const gearAngleRef = useRef(0);
+  const gearDirRef = useRef<1 | -1>(1);
+  const disableKeyboardRef = useRef(disableKeyboard);
+  disableKeyboardRef.current = disableKeyboard;
 
   const achievementPct =
     achievementsTotal > 0
@@ -165,6 +224,106 @@ export const TitleScreen: React.FC<TitleScreenProps> = React.memo(({
       window.removeEventListener('keydown', handleGestureUnlock);
     };
   }, [introReplayKey]);
+
+  // Randomized heavy mechanical back-and-forth cogwheel rotation via native SVG transform (60fps rAF)
+  useEffect(() => {
+    let rafId: number | null = null;
+    let timerId: number | null = null;
+    let cancelled = false;
+
+    const setGearAngles = (angle: number) => {
+      mainGearRef.current?.setAttribute(
+        'transform',
+        `rotate(${angle.toFixed(2)} ${MAIN_COG_CX} ${MAIN_COG_CY})`
+      );
+      innerGearRef.current?.setAttribute(
+        'transform',
+        `rotate(${(-angle * 1.333).toFixed(2)} ${MAIN_COG_CX} ${MAIN_COG_CY})`
+      );
+      spurUlRef.current?.setAttribute(
+        'transform',
+        `rotate(${(angle * SPUR_GEARS.ul.ratio).toFixed(2)} ${SPUR_GEARS.ul.cx} ${SPUR_GEARS.ul.cy})`
+      );
+      spurLrRef.current?.setAttribute(
+        'transform',
+        `rotate(${(angle * SPUR_GEARS.lr.ratio).toFixed(2)} ${SPUR_GEARS.lr.cx} ${SPUR_GEARS.lr.cy})`
+      );
+      spurUrRef.current?.setAttribute(
+        'transform',
+        `rotate(${(angle * SPUR_GEARS.ur.ratio).toFixed(2)} ${SPUR_GEARS.ur.cx} ${SPUR_GEARS.ur.cy})`
+      );
+      spurLlRef.current?.setAttribute(
+        'transform',
+        `rotate(${(angle * SPUR_GEARS.ll.ratio).toFixed(2)} ${SPUR_GEARS.ll.cx} ${SPUR_GEARS.ll.cy})`
+      );
+    };
+
+    // Initialize explicit SVG transforms so the gears are always ready from frame 0
+    setGearAngles(gearAngleRef.current);
+
+    // Mechanical ease-out with subtle pawl detent overshoot + settle
+    const easeMechanicalDetent = (t: number): number => {
+      const c1 = 1.15;
+      const c3 = c1 + 1;
+      const u = t - 1;
+      return 1 + c3 * u * u * u + c1 * u * u;
+    };
+
+    const runTurn = (steps: number, dir: 1 | -1, durationMs: number, onDone: () => void) => {
+      const startAngle = gearAngleRef.current;
+      const targetAngle = startAngle + dir * steps * 22.5;
+      const startTime = performance.now();
+
+      if (!disableKeyboardRef.current) {
+        audioEngine.playCogwheelTurn(steps, dir, durationMs);
+      }
+
+      const tick = (now: number) => {
+        if (cancelled) return;
+        const p = Math.min(1, (now - startTime) / durationMs);
+        const eased = easeMechanicalDetent(p);
+        setGearAngles(startAngle + (targetAngle - startAngle) * eased);
+        if (p < 1) {
+          rafId = window.requestAnimationFrame(tick);
+        } else {
+          gearAngleRef.current = targetAngle;
+          setGearAngles(targetAngle);
+          onDone();
+        }
+      };
+      rafId = window.requestAnimationFrame(tick);
+    };
+
+    const scheduleNext = (delayMs: number) => {
+      if (cancelled) return;
+      timerId = window.setTimeout(() => {
+        if (cancelled) return;
+        // Strongly bias toward reversing so the gears visibly swing back and forth
+        const flip = Math.random() < 0.78;
+        const dir: 1 | -1 = flip ? (gearDirRef.current === 1 ? -1 : 1) : gearDirRef.current;
+        gearDirRef.current = dir;
+
+        // Bold discrete tooth swings (2..6 teeth × 22.5° = 45°..135°)
+        const roll = Math.random();
+        const steps = roll < 0.2 ? 2 : roll < 0.5 ? 3 : roll < 0.76 ? 4 : roll < 0.92 ? 5 : 6;
+        const durationMs = Math.round(420 + steps * 135 + Math.random() * 90);
+
+        runTurn(steps, dir, durationMs, () => {
+          const pauseMs = Math.round(850 + Math.random() * 1750);
+          scheduleNext(pauseMs);
+        });
+      }, delayMs);
+    };
+
+    // Start moving promptly on the title screen so the user immediately sees it alive
+    scheduleNext(introComplete ? 420 : 1650);
+
+    return () => {
+      cancelled = true;
+      if (timerId !== null) window.clearTimeout(timerId);
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
+    };
+  }, [introComplete]);
 
   useEffect(() => {
     if (disableKeyboard) return;
@@ -452,53 +611,268 @@ export const TitleScreen: React.FC<TitleScreenProps> = React.memo(({
                     <stop offset="100%" stopColor="#78350F" stopOpacity="0.2" />
                   </linearGradient>
                   <radialGradient id="w40kCogGlow" cx="50%" cy="50%" r="50%">
-                    <stop offset="0%" stopColor="#B91C1C" stopOpacity="0.34" />
-                    <stop offset="62%" stopColor="#78350F" stopOpacity="0.16" />
+                    <stop offset="0%" stopColor="#B91C1C" stopOpacity="0.38" />
+                    <stop offset="56%" stopColor="#92400E" stopOpacity="0.22" />
                     <stop offset="100%" stopColor="#0A0807" stopOpacity="0" />
+                  </radialGradient>
+                  <linearGradient id="w40kBrassBody" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stopColor="#FDE68A" stopOpacity="0.92" />
+                    <stop offset="28%" stopColor="#D97706" stopOpacity="0.95" />
+                    <stop offset="62%" stopColor="#78350F" stopOpacity="0.96" />
+                    <stop offset="100%" stopColor="#451A03" stopOpacity="0.98" />
+                  </linearGradient>
+                  <linearGradient id="w40kBrassRim" x1="1" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#FEF3C7" stopOpacity="0.88" />
+                    <stop offset="45%" stopColor="#B45309" stopOpacity="0.9" />
+                    <stop offset="100%" stopColor="#2E1305" stopOpacity="0.95" />
+                  </linearGradient>
+                  <linearGradient id="w40kBronzeInner" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#7C5630" stopOpacity="0.95" />
+                    <stop offset="50%" stopColor="#3B2514" stopOpacity="0.96" />
+                    <stop offset="100%" stopColor="#1E120A" stopOpacity="0.98" />
+                  </linearGradient>
+                  <radialGradient id="w40kIronWell" cx="50%" cy="50%" r="50%">
+                    <stop offset="0%" stopColor="#0F0906" stopOpacity="0.92" />
+                    <stop offset="70%" stopColor="#1E130B" stopOpacity="0.82" />
+                    <stop offset="100%" stopColor="#3B2310" stopOpacity="0.55" />
                   </radialGradient>
                 </defs>
 
-                {/* Central Mechanicus 16-Tooth Cogwheel Halo */}
-                <circle cx="380" cy="112" r="96" fill="url(#w40kCogGlow)" />
+                {/* Central Mechanicus Multi-Gear Clockwork Assembly */}
+                <circle cx="380" cy="112" r="106" fill="url(#w40kCogGlow)" />
+
+                {/* Interlocking Companion Spur Gears (Upper-Left & Lower-Right) */}
+                {(
+                  [
+                    { key: 'ul', ref: spurUlRef, cfg: SPUR_GEARS.ul, fill: 'url(#w40kBrassRim)' },
+                    { key: 'lr', ref: spurLrRef, cfg: SPUR_GEARS.lr, fill: 'url(#w40kBrassRim)' },
+                    { key: 'ur', ref: spurUrRef, cfg: SPUR_GEARS.ur, fill: 'url(#w40kBronzeInner)' },
+                    { key: 'll', ref: spurLlRef, cfg: SPUR_GEARS.ll, fill: 'url(#w40kBronzeInner)' },
+                  ] as const
+                ).map(({ key, ref, cfg, fill }) => {
+                  const isLarge = key === 'ul' || key === 'lr';
+                  const innerR = isLarge ? 15.5 : 11;
+                  const holeR = isLarge ? 6 : 4.2;
+                  const spokes = isLarge ? 5 : 4;
+                  return (
+                    <g
+                      key={key}
+                      ref={ref}
+                      opacity={isLarge ? 0.92 : 0.84}
+                    >
+                      <path
+                        d={cfg.path}
+                        fill={fill}
+                        stroke="#F59E0B"
+                        strokeWidth={isLarge ? 0.9 : 0.75}
+                        strokeOpacity="0.72"
+                        strokeLinejoin="round"
+                      />
+                      <circle
+                        cx={cfg.cx}
+                        cy={cfg.cy}
+                        r={innerR}
+                        fill="#140D08"
+                        stroke="#92400E"
+                        strokeWidth="1.2"
+                      />
+                      {Array.from({ length: spokes }).map((_, si) => (
+                        <line
+                          key={si}
+                          x1={cfg.cx}
+                          y1={cfg.cy}
+                          x2={cfg.cx}
+                          y2={cfg.cy - innerR}
+                          stroke="#B45309"
+                          strokeWidth={isLarge ? 2.6 : 2}
+                          transform={`rotate(${(si * 360) / spokes} ${cfg.cx} ${cfg.cy})`}
+                        />
+                      ))}
+                      <circle
+                        cx={cfg.cx}
+                        cy={cfg.cy}
+                        r={holeR}
+                        fill="#78350F"
+                        stroke="#FDE68A"
+                        strokeWidth="0.9"
+                        strokeOpacity="0.75"
+                      />
+                      <circle cx={cfg.cx} cy={cfg.cy} r={holeR * 0.45} fill="#0F0906" />
+                    </g>
+                  );
+                })}
+
+                {/* Great Outer 16-Tooth Mechanicus Brass Cogwheel */}
                 <g
-                  style={{
-                    transformOrigin: '380px 112px',
-                    animation: 'spin 90s linear infinite',
-                  }}
-                  opacity="0.58"
+                  ref={mainGearRef}
+                  opacity="0.96"
                 >
-                  {Array.from({ length: 16 }).map((_, i) => (
-                    <rect
-                      key={i}
-                      x="373"
-                      y="16"
-                      width="14"
-                      height="18"
-                      rx="1.5"
-                      fill="#92400E"
-                      stroke="#F59E0B"
-                      strokeWidth="0.9"
-                      transform={`rotate(${i * 22.5} 380 112)`}
-                    />
+                  {/* Main sculpted trapezoidal gear silhouette */}
+                  <path
+                    d={MAIN_GEAR_PATH}
+                    fill="url(#w40kBrassBody)"
+                    stroke="#1C0E05"
+                    strokeWidth="1.4"
+                    strokeLinejoin="round"
+                  />
+                  {/* Recessed beveled face inside teeth */}
+                  <path
+                    d={MAIN_GEAR_BEVEL_PATH}
+                    fill="none"
+                    stroke="#FEF3C7"
+                    strokeWidth="0.85"
+                    strokeOpacity="0.48"
+                    strokeLinejoin="round"
+                  />
+                  {/* Dark iron recessed ring well */}
+                  <circle
+                    cx="380"
+                    cy="112"
+                    r="80.5"
+                    fill="url(#w40kIronWell)"
+                    stroke="#2A1407"
+                    strokeWidth="1.8"
+                  />
+                  {/* Outer machined brass flange ring */}
+                  <circle
+                    cx="380"
+                    cy="112"
+                    r="76"
+                    fill="none"
+                    stroke="url(#w40kBrassRim)"
+                    strokeWidth="5.2"
+                  />
+                  <circle
+                    cx="380"
+                    cy="112"
+                    r="79"
+                    fill="none"
+                    stroke="#FDE68A"
+                    strokeWidth="0.85"
+                    strokeOpacity="0.62"
+                  />
+                  <circle
+                    cx="380"
+                    cy="112"
+                    r="72.5"
+                    fill="none"
+                    stroke="#451A03"
+                    strokeWidth="1.1"
+                  />
+                  {/* 8 Sculpted Gothic Radial Spokes & Crimson Enamel Accent Nodes */}
+                  {Array.from({ length: 8 }).map((_, i) => (
+                    <g key={i} transform={`rotate(${i * 45} 380 112)`}>
+                      <path
+                        d="M374.5 40 L385.5 40 L383 78 L377 78 Z"
+                        fill="url(#w40kBrassRim)"
+                        stroke="#2A1407"
+                        strokeWidth="0.9"
+                      />
+                      <path
+                        d="M378 46 L382 46 L380.8 70 L379.2 70 Z"
+                        fill="#7F1D1D"
+                        fillOpacity="0.72"
+                        stroke="#F59E0B"
+                        strokeWidth="0.45"
+                        strokeOpacity="0.65"
+                      />
+                    </g>
                   ))}
-                  <circle cx="380" cy="112" r="82" stroke="#B45309" strokeWidth="9" />
-                  <circle cx="380" cy="112" r="76" stroke="#FDE68A" strokeWidth="1" strokeOpacity="0.55" />
-                  <circle cx="380" cy="112" r="64" stroke="#78350F" strokeWidth="1.5" strokeDasharray="8 6" />
+                  {/* 16 Precision Brass Rivets + Degree Tick Marks */}
+                  {Array.from({ length: 16 }).map((_, i) => (
+                    <g key={i} transform={`rotate(${i * 22.5} 380 112)`}>
+                      <circle
+                        cx="380"
+                        cy="36"
+                        r="1.9"
+                        fill="#FEF3C7"
+                        stroke="#451A03"
+                        strokeWidth="0.7"
+                      />
+                      <line
+                        x1="380"
+                        y1="26"
+                        x2="380"
+                        y2="30.5"
+                        stroke="#FDE68A"
+                        strokeWidth="0.9"
+                        strokeOpacity="0.58"
+                      />
+                    </g>
+                  ))}
+                </g>
+
+                {/* Counter-Rotating Inner 12-Tooth Bronze Planetary Gear */}
+                <g
+                  ref={innerGearRef}
+                  opacity="0.9"
+                >
+                  <path
+                    d={INNER_GEAR_PATH}
+                    fill="url(#w40kBronzeInner)"
+                    stroke="#D97706"
+                    strokeWidth="0.85"
+                    strokeOpacity="0.72"
+                    strokeLinejoin="round"
+                  />
+                  <circle
+                    cx="380"
+                    cy="112"
+                    r="56"
+                    fill="#100A07"
+                    fillOpacity="0.82"
+                    stroke="#B45309"
+                    strokeWidth="2.4"
+                  />
+                  <circle
+                    cx="380"
+                    cy="112"
+                    r="51.5"
+                    fill="none"
+                    stroke="#FDE68A"
+                    strokeWidth="0.7"
+                    strokeDasharray="6 4"
+                    strokeOpacity="0.52"
+                  />
+                  {Array.from({ length: 6 }).map((_, i) => (
+                    <g key={i} transform={`rotate(${i * 60} 380 112)`}>
+                      <rect
+                        x="377"
+                        y="60"
+                        width="6"
+                        height="26"
+                        rx="1"
+                        fill="#78350F"
+                        stroke="#F59E0B"
+                        strokeWidth="0.6"
+                        strokeOpacity="0.65"
+                      />
+                      <circle cx="380" cy="64" r="1.4" fill="#FDE68A" opacity="0.8" />
+                    </g>
+                  ))}
+                  <circle
+                    cx="380"
+                    cy="112"
+                    r="28"
+                    fill="#160E09"
+                    stroke="#D97706"
+                    strokeWidth="2"
+                  />
                 </g>
 
                 {/* Sacred Gothic Pointed Cathedral Arch & Vertical Relic Pillar */}
                 <path
                   d="M380 14 L424 58 L412 112 L424 166 L380 206 L336 166 L348 112 L336 58 Z"
                   fill="#120C08"
-                  fillOpacity="0.7"
+                  fillOpacity="0.56"
                   stroke="url(#w40kBrassTrim)"
-                  strokeWidth="1.4"
+                  strokeWidth="1.5"
                 />
                 <path
                   d="M380 24 L414 62 L404 112 L414 162 L380 196 L346 162 L356 112 L346 62 Z"
                   stroke="#991B1B"
-                  strokeWidth="1"
-                  strokeOpacity="0.7"
+                  strokeWidth="1.05"
+                  strokeOpacity="0.75"
                 />
 
                 {/* Riveted Iron-and-Brass Industrial Reliquary Wing Chassis */}
@@ -543,25 +917,8 @@ export const TitleScreen: React.FC<TitleScreenProps> = React.memo(({
                 IN THE GRIM DARKNESS OF THE 41ST MILLENNIUM
               </div>
 
-              {/* Unified Rock-Solid Single-Line Lockup with Left-to-Right Warhammer Light Sweep */}
+              {/* Unified Rock-Solid Single-Line Lockup with Per-Glyph Clipped Light Sweep */}
               <div className="relative inline-block overflow-visible">
-                {/* Razor-sharp Left-to-Right Imperial Gold / Forge-Light Glint Beam */}
-                {sweepActive && (
-                  <div
-                    key={`sweep-${introReplayKey}`}
-                    aria-hidden="true"
-                    className="pointer-events-none absolute -inset-x-6 -inset-y-3 z-30 overflow-hidden rounded-lg"
-                  >
-                    <div
-                      className="w40k-title-sweep-beam h-full w-[42%]"
-                      style={{
-                        background:
-                          'linear-gradient(90deg, transparent 0%, rgba(245,158,11,0.18) 24%, rgba(254,240,138,0.68) 45%, rgba(255,255,255,0.96) 50%, rgba(245,158,11,0.62) 56%, rgba(185,28,28,0.22) 76%, transparent 100%)',
-                        mixBlendMode: 'screen',
-                      }}
-                    />
-                  </div>
-                )}
 
                 <h1
                   key={introReplayKey}
@@ -582,10 +939,10 @@ export const TitleScreen: React.FC<TitleScreenProps> = React.memo(({
                             return (
                               <span
                                 key={globalIdx}
-                                className={sweepActive ? 'w40k-letter-flare inline-block' : 'inline-block'}
+                                className={sweepActive ? 'w40k-letter-flare relative inline-block' : 'relative inline-block'}
                                 style={
                                   sweepActive
-                                    ? { animationDelay: `${globalIdx * 58}ms` }
+                                    ? { animationDelay: `${globalIdx * 36}ms` }
                                     : undefined
                                 }
                               >
@@ -599,6 +956,15 @@ export const TitleScreen: React.FC<TitleScreenProps> = React.memo(({
                                 >
                                   {ch}
                                 </span>
+                                {sweepActive && (
+                                  <span
+                                    aria-hidden="true"
+                                    className="w40k-glyph-sheen pointer-events-none absolute inset-0 inline-block py-1"
+                                    style={{ animationDelay: `${globalIdx * 36}ms` }}
+                                  >
+                                    {ch}
+                                  </span>
+                                )}
                               </span>
                             );
                           })}
@@ -613,7 +979,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = React.memo(({
                     className={`inline-flex items-center justify-center shrink-0 mx-0.5 sm:mx-1 transition-all duration-500 ${
                       sweepActive ? 'w40k-letter-flare' : ''
                     }`}
-                    style={sweepActive ? { animationDelay: '470ms' } : undefined}
+                    style={sweepActive ? { animationDelay: '288ms' } : undefined}
                   >
                     <svg
                       viewBox="0 0 28 28"
@@ -623,6 +989,18 @@ export const TitleScreen: React.FC<TitleScreenProps> = React.memo(({
                           : ''
                       }`}
                     >
+                      <defs>
+                        <clipPath id="w40kTitleGearClip">
+                          <path d="M14 1 L16.5 5.5 L21.5 4 L21 9.2 L26 11 L23 15.2 L26 19.4 L21 21.2 L21.5 26.2 L16.5 24.5 L14 28 L11.5 24.5 L6.5 26.2 L7 21.2 L2 19.4 L5 15.2 L2 11 L7 9.2 L6.5 4 L11.5 5.5 Z" />
+                        </clipPath>
+                        <linearGradient id="w40kTitleGearSheen" x1="0" y1="0" x2="1" y2="0">
+                          <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0" />
+                          <stop offset="35%" stopColor="#FEF08A" stopOpacity="0.6" />
+                          <stop offset="50%" stopColor="#FFFFFF" stopOpacity="0.98" />
+                          <stop offset="65%" stopColor="#FEF08A" stopOpacity="0.6" />
+                          <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0" />
+                        </linearGradient>
+                      </defs>
                       <path
                         d="M14 1 L16.5 5.5 L21.5 4 L21 9.2 L26 11 L23 15.2 L26 19.4 L21 21.2 L21.5 26.2 L16.5 24.5 L14 28 L11.5 24.5 L6.5 26.2 L7 21.2 L2 19.4 L5 15.2 L2 11 L7 9.2 L6.5 4 L11.5 5.5 Z"
                         fill={chaosCorrupted ? '#3B0764' : '#78350F'}
@@ -638,6 +1016,19 @@ export const TitleScreen: React.FC<TitleScreenProps> = React.memo(({
                         strokeWidth="1.2"
                       />
                       <path d="M14 11.2 V17.8 M10.7 14.5 H17.3" stroke="#FEF3C7" strokeWidth="1.2" />
+                      {sweepActive && !chaosCorrupted && (
+                        <g clipPath="url(#w40kTitleGearClip)">
+                          <rect
+                            x="6"
+                            y="-2"
+                            width="16"
+                            height="32"
+                            fill="url(#w40kTitleGearSheen)"
+                            className="w40k-gear-sheen"
+                            style={{ animationDelay: '288ms' }}
+                          />
+                        </g>
+                      )}
                     </svg>
                   </span>
 
@@ -693,14 +1084,32 @@ export const TitleScreen: React.FC<TitleScreenProps> = React.memo(({
                             return (
                               <span
                                 key={globalIdx}
-                                className="pixel-letter-drop inline-block bg-gradient-to-b from-[#FFFDF2] via-[#FACC15] via-52% to-[#92400E] bg-clip-text text-transparent"
-                                style={{
-                                  animationDelay: `${LETTER_BASE_DELAY_MS + globalIdx * LETTER_STAGGER_MS}ms`,
-                                  animationDuration: `${LETTER_DROP_DURATION_MS}ms`,
-                                  WebkitTextStroke: '1.15px rgba(20, 6, 4, 0.92)',
-                                }}
+                                className={sweepActive ? 'w40k-letter-flare relative inline-block' : 'relative inline-block'}
+                                style={
+                                  sweepActive
+                                    ? { animationDelay: `${globalIdx * 36}ms` }
+                                    : undefined
+                                }
                               >
-                                {ch}
+                                <span
+                                  className="pixel-letter-drop inline-block bg-gradient-to-b from-[#FFFDF2] via-[#FACC15] via-52% to-[#92400E] bg-clip-text text-transparent"
+                                  style={{
+                                    animationDelay: `${LETTER_BASE_DELAY_MS + globalIdx * LETTER_STAGGER_MS}ms`,
+                                    animationDuration: `${LETTER_DROP_DURATION_MS}ms`,
+                                    WebkitTextStroke: '1.15px rgba(20, 6, 4, 0.92)',
+                                  }}
+                                >
+                                  {ch}
+                                </span>
+                                {sweepActive && (
+                                  <span
+                                    aria-hidden="true"
+                                    className="w40k-glyph-sheen pointer-events-none absolute inset-0 inline-block"
+                                    style={{ animationDelay: `${globalIdx * 36}ms` }}
+                                  >
+                                    {ch}
+                                  </span>
+                                )}
                               </span>
                             );
                           })}

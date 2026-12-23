@@ -2985,6 +2985,60 @@ class VaultAudioEngine {
     return true;
   }
 
+  /** Heavy Mechanicus brass-and-iron cogwheel disengage, ratchet teeth ticks, and detent lock clack */
+  public playCogwheelTurn(
+    steps: number = 2,
+    direction: 1 | -1 = 1,
+    durationMs: number = 650
+  ): boolean {
+    const ctx = this.ensureContext();
+    if (!ctx || ctx.state !== 'running' || this.sfxVolume <= 0.001) return false;
+
+    const clampedSteps = Math.max(1, Math.min(8, Math.round(steps)));
+    const totalSec = Math.max(0.28, Math.min(1.6, durationMs / 1000));
+    const dirPitch = direction > 0 ? 1.0 : 0.87;
+
+    // 1. Initial cast-iron clutch / pawl release thump
+    this.playTone(96 * dirPitch, 0.085, 'triangle', 0.072, 0, 48 * dirPitch, 0.2);
+    this.playNoiseBurst(0.055, 0.058, 0, 640 * dirPitch, 'bandpass', 0.006, 2.2);
+
+    // 2. Subtle metallic grinding hum while the massive brass teeth mesh
+    this.playNoiseBurst(
+      totalSec * 0.86,
+      0.026,
+      0.03,
+      (direction > 0 ? 410 : 340),
+      'bandpass',
+      0.05,
+      3.4
+    );
+
+    // 3. Discrete tooth-by-tooth ratchet ticks matching the heavy ease-out curve
+    for (let i = 0; i < clampedSteps; i++) {
+      // Ease-out spacing: ticks start crisper, then slow slightly as the gear settles
+      const u = (i + 0.55) / (clampedSteps + 0.25);
+      const t = totalSec * (1 - Math.pow(1 - u, 1.45)) * 0.9;
+      const tickPitch = (860 + (i % 2) * 145 + (direction > 0 ? 60 : -50)) * (0.96 + Math.random() * 0.08);
+      const tickVol = 0.052 + (i === clampedSteps - 1 ? 0.014 : 0);
+
+      // Crisp brass tooth click
+      this.playNoiseBurst(0.022, tickVol, t, 2100 * dirPitch, 'bandpass', 0.003, 4.2);
+      // Resonant iron pawl ping
+      this.playTone(tickPitch, 0.036, 'triangle', tickVol * 0.65, t, tickPitch * 0.68, 0.15);
+      // Tiny sub-knock coupling to heavy chassis
+      this.playTone(132 * dirPitch, 0.042, 'sine', 0.034, t, 64, 0.18);
+    }
+
+    // 4. Final heavy detent lock-in clack as the gear catches its pawl
+    const lockAt = Math.max(0.08, totalSec * 0.92);
+    this.playNoiseBurst(0.045, 0.082, lockAt, 1320 * dirPitch, 'bandpass', 0.004, 2.8);
+    this.playNoiseBurst(0.02, 0.055, lockAt + 0.004, 3400, 'highpass', 0.002, 1.8);
+    this.playTone(148 * dirPitch, 0.095, 'triangle', 0.068, lockAt, 56, 0.2);
+    this.playTone(540 * dirPitch, 0.06, 'sine', 0.028, lockAt + 0.003, 390 * dirPitch, 0.2);
+
+    return true;
+  }
+
   /** Punchy rapid-fire Warhammer 40K Bolter crack + subtle Warp deflection ping (Title Screen cameo) */
   public playBolterShot(): boolean {
     const ctx = this.ensureContext();
