@@ -1149,7 +1149,7 @@ export const LeftRail: React.FC<LeftRailProps> = React.memo(({
                     </div>
                   )}
 
-                  <div className="space-y-1.5 pt-0.5">
+                  <div className="space-y-1 pt-0.5">
                     {item.trait.breakpoints.map((bp, idx) => {
                       const reached = item.activeTierIndex >= idx;
                       const currentTier = item.activeTierIndex === idx;
@@ -1157,7 +1157,7 @@ export const LeftRail: React.FC<LeftRailProps> = React.memo(({
                       return (
                         <div
                           key={bp.count}
-                          className={`rounded-md px-2.5 py-2 border ${
+                          className={`rounded-md px-2 py-1 border ${
                             isCapstone
                               ? currentTier
                                 ? 'border-amber-300/75 bg-amber-950/55 text-amber-100 shadow-[0_0_10px_rgba(251,191,36,0.2)]'
@@ -1169,18 +1169,18 @@ export const LeftRail: React.FC<LeftRailProps> = React.memo(({
                                   : 'border-white/5 bg-black/20 text-slate-400'
                           }`}
                         >
-                          <div className="flex items-start gap-2">
+                          <div className="flex items-start gap-1.5">
                             <span
-                              className={`font-mono-num text-[11px] font-bold shrink-0 min-w-[30px] pt-px ${
+                              className={`tabular-nums text-[10.5px] font-bold shrink-0 leading-[1.32] ${
                                 isCapstone
                                   ? currentTier
                                     ? 'text-amber-300'
                                     : 'text-amber-400/80'
                                   : currentTier
-                                    ? 'text-emerald-300'
+                                    ? 'min-w-[20px] text-emerald-300'
                                     : reached
-                                      ? 'text-amber-300'
-                                      : 'text-slate-500'
+                                      ? 'min-w-[20px] text-amber-300'
+                                      : 'min-w-[20px] text-slate-500'
                               }`}
                             >
                               {isCapstone ? `★(${bp.count})` : `(${bp.count})`}

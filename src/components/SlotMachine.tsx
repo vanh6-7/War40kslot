@@ -3849,106 +3849,114 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
           )}
 
           {/* Cabinet Top Brass Accent Bevel & Digital LED Payout Marquee */}
-          <div className="mb-1.5 shrink-0 flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border-2 border-amber-500/35 bg-[#0C0907] px-3 sm:px-4 py-1.5 sm:py-2 shadow-[inset_0_3px_16px_rgba(0,0,0,0.95)]">
-            <div className="flex items-center gap-3">
-              {/* Enhanced prominent Coin Counter Box — illuminates & merges total at exact final beat */}
-              <div
-                className={`relative flex items-center gap-2 rounded-xl border-2 px-3.5 sm:px-4 py-1.5 sm:py-2 transition-all duration-300 ${
-                  ledgerFlash
-                    ? 'border-amber-300 bg-amber-500/30 shadow-[0_0_32px_rgba(251,191,36,0.9),inset_0_0_16px_rgba(251,191,36,0.5)] animate-ledger-flash ring-2 ring-amber-300/75'
-                    : is666Strike && !isSafe666
-                      ? 'border-rose-500/80 bg-rose-950/60 shadow-[0_0_22px_rgba(244,63,94,0.7)]'
-                      : activeMatch
-                        ? 'border-amber-400/80 bg-[#161208] shadow-[0_0_20px_rgba(251,191,36,0.5)]'
-                        : 'border-amber-500/45 bg-[#17110B] shadow-[inset_0_2px_8px_rgba(0,0,0,0.85),0_0_14px_rgba(245,158,11,0.22)]'
-                }`}
-              >
-                {ledgerFlash && (
-                  <span
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-0 rounded-xl bg-gradient-to-r from-amber-400/25 via-white/40 to-amber-400/25 animate-pulse"
+          <div className="mb-1.5 shrink-0 flex flex-col gap-1 rounded-2xl border-2 border-amber-500/35 bg-[#0C0907] px-3 sm:px-3.5 py-1.5 shadow-[inset_0_3px_16px_rgba(0,0,0,0.95)]">
+            {/* Row 1: Fixed-height Coin Counter + Truncated Single-line Status + Pinned Spins Badge */}
+            <div className="flex h-[40px] sm:h-[44px] items-center justify-between gap-2.5">
+              <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                {/* Enhanced prominent Coin Counter Box — illuminates & merges total at exact final beat */}
+                <div
+                  className={`relative flex shrink-0 min-w-[128px] sm:min-w-[150px] items-center justify-end gap-1.5 rounded-xl border-2 px-2.5 sm:px-3.5 py-1 transition-colors duration-300 ${
+                    ledgerFlash
+                      ? 'border-amber-300 bg-amber-500/30 shadow-[0_0_28px_rgba(251,191,36,0.85),inset_0_0_14px_rgba(251,191,36,0.45)] animate-ledger-flash ring-2 ring-amber-300/75'
+                      : is666Strike && !isSafe666
+                        ? 'border-rose-500/80 bg-rose-950/60 shadow-[0_0_22px_rgba(244,63,94,0.7)]'
+                        : activeMatch
+                          ? 'border-amber-400/80 bg-[#161208] shadow-[0_0_20px_rgba(251,191,36,0.5)]'
+                          : 'border-amber-500/45 bg-[#17110B] shadow-[inset_0_2px_8px_rgba(0,0,0,0.85),0_0_14px_rgba(245,158,11,0.22)]'
+                  }`}
+                >
+                  {ledgerFlash && (
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0 rounded-xl bg-gradient-to-r from-amber-400/25 via-white/40 to-amber-400/25 animate-pulse"
+                    />
+                  )}
+                  <AnimatedLedger
+                    target={targetLedger}
+                    fastMode={fastMode}
+                    resetToZeroKey={scoringResetKeyRef.current}
+                    is666Error={false}
+                    className={`font-pixel text-lg sm:text-2xl tracking-wider select-none whitespace-nowrap ${
+                      is666Strike && !isSafe666
+                        ? 'text-rose-400 drop-shadow-[0_0_12px_rgba(244,63,94,0.9)]'
+                        : activeMatch || ledgerFlash
+                          ? 'text-amber-300 drop-shadow-[0_0_16px_rgba(251,191,36,0.85)]'
+                          : 'text-amber-200 drop-shadow-[0_0_14px_rgba(245,158,11,0.55)]'
+                    }`}
                   />
-                )}
-                <AnimatedLedger
-                  target={targetLedger}
-                  fastMode={fastMode}
-                  resetToZeroKey={scoringResetKeyRef.current}
-                  is666Error={false}
-                  className={`font-pixel text-xl sm:text-2xl lg:text-3xl tracking-wider select-none ${
-                    is666Strike && !isSafe666
-                      ? 'text-rose-400 drop-shadow-[0_0_12px_rgba(244,63,94,0.9)]'
-                      : activeMatch || ledgerFlash
-                        ? 'text-amber-300 drop-shadow-[0_0_16px_rgba(251,191,36,0.85)]'
-                        : 'text-amber-200 drop-shadow-[0_0_14px_rgba(245,158,11,0.55)]'
-                  }`}
-                />
-                <CoinPhiIcon className="h-5 w-5 sm:h-6 sm:w-6 shrink-0 text-amber-300 drop-shadow-[0_0_8px_rgba(251,191,36,0.6)]" />
+                  <CoinPhiIcon className="h-4 w-4 sm:h-5 sm:w-5 shrink-0 text-amber-300 drop-shadow-[0_0_8px_rgba(251,191,36,0.6)]" />
 
-                {/* Act 5 Non-Blocking Floating Mini-Chips beside LED Box (-thuế, +SL, +Giáp, Giáp Đỡ) */}
-                {sideHarvestChipFx && (
-                  <div
-                    key={`led-side-${sideHarvestChipFx.seq}`}
-                    className="pointer-events-none absolute -top-3.5 right-0 z-30 flex items-center gap-1 whitespace-nowrap animate-led-float-chip"
-                  >
-                    {(sideHarvestChipFx.hpHealed ?? 0) > 0 && (
-                      <span className="inline-flex items-center gap-0.5 rounded-md border border-emerald-400/70 bg-emerald-950/95 px-1.5 py-0.5 font-mono-num text-[10px] font-bold text-emerald-200 shadow-[0_0_12px_rgba(16,185,129,0.55)]">
-                        +{sideHarvestChipFx.hpHealed} SL
-                      </span>
-                    )}
-                    {(sideHarvestChipFx.shieldGained ?? 0) > 0 && (
-                      <span className="inline-flex items-center gap-0.5 rounded-md border border-sky-300/75 bg-[#0A2030]/95 px-1.5 py-0.5 font-mono-num text-[10px] font-bold text-sky-200 shadow-[0_0_12px_rgba(56,189,248,0.55)]">
-                        +{sideHarvestChipFx.shieldGained} Giáp
-                      </span>
-                    )}
-                    {(sideHarvestChipFx.taxDeducted ?? 0) > 0 && (
-                      <span className="inline-flex items-center gap-0.5 rounded-md border border-rose-400/60 bg-[#2A0B14]/95 px-1.5 py-0.5 font-mono-num text-[10px] font-bold text-rose-200 shadow-[0_0_12px_rgba(244,63,94,0.5)]">
-                        -{formatMoney(sideHarvestChipFx.taxDeducted!)} thuế
-                      </span>
-                    )}
-                  </div>
-                )}
-                {hpDamageFx && (hpDamageFx.shieldAbsorbed ?? 0) > 0 && (
+                  {/* Act 5 Non-Blocking Floating Mini-Chips beside LED Box (-thuế, +SL, +Giáp, Giáp Đỡ) */}
+                  {sideHarvestChipFx && (
+                    <div
+                      key={`led-side-${sideHarvestChipFx.seq}`}
+                      className="pointer-events-none absolute -top-3.5 right-0 z-30 flex items-center gap-1 whitespace-nowrap animate-led-float-chip"
+                    >
+                      {(sideHarvestChipFx.hpHealed ?? 0) > 0 && (
+                        <span className="inline-flex items-center gap-0.5 rounded-md border border-emerald-400/70 bg-emerald-950/95 px-1.5 py-0.5 font-mono-num text-[10px] font-bold text-emerald-200 shadow-[0_0_12px_rgba(16,185,129,0.55)]">
+                          +{sideHarvestChipFx.hpHealed} SL
+                        </span>
+                      )}
+                      {(sideHarvestChipFx.shieldGained ?? 0) > 0 && (
+                        <span className="inline-flex items-center gap-0.5 rounded-md border border-sky-300/75 bg-[#0A2030]/95 px-1.5 py-0.5 font-mono-num text-[10px] font-bold text-sky-200 shadow-[0_0_12px_rgba(56,189,248,0.55)]">
+                          +{sideHarvestChipFx.shieldGained} Giáp
+                        </span>
+                      )}
+                      {(sideHarvestChipFx.taxDeducted ?? 0) > 0 && (
+                        <span className="inline-flex items-center gap-0.5 rounded-md border border-rose-400/60 bg-[#2A0B14]/95 px-1.5 py-0.5 font-mono-num text-[10px] font-bold text-rose-200 shadow-[0_0_12px_rgba(244,63,94,0.5)]">
+                          -{formatMoney(sideHarvestChipFx.taxDeducted!)} thuế
+                        </span>
+                      )}
+                    </div>
+                  )}
+                  {hpDamageFx && (hpDamageFx.shieldAbsorbed ?? 0) > 0 && (
+                    <span
+                      key={`led-shield-${hpDamageFx.seq}`}
+                      className="pointer-events-none absolute -bottom-3.5 right-0 z-30 inline-flex items-center gap-1 rounded-md border border-sky-300/75 bg-[#0A2030]/95 px-1.5 py-0.5 font-mono-num text-[10px] font-bold text-sky-200 shadow-[0_0_12px_rgba(56,189,248,0.6)] whitespace-nowrap animate-led-float-chip"
+                    >
+                      <Shield className="h-2.5 w-2.5 text-sky-300 fill-sky-400/35" />
+                      <span>GIÁP ĐỠ {hpDamageFx.shieldAbsorbed}</span>
+                    </span>
+                  )}
+                </div>
+
+                {/* Dynamic Label & Subtext locked to 2 crisp truncated lines */}
+                <div className="flex min-w-0 flex-1 flex-col justify-center text-[11px] sm:text-xs leading-[1.25]">
                   <span
-                    key={`led-shield-${hpDamageFx.seq}`}
-                    className="pointer-events-none absolute -bottom-3.5 right-0 z-30 inline-flex items-center gap-1 rounded-md border border-sky-300/75 bg-[#0A2030]/95 px-1.5 py-0.5 font-mono-num text-[10px] font-bold text-sky-200 shadow-[0_0_12px_rgba(56,189,248,0.6)] whitespace-nowrap animate-led-float-chip"
+                    className={`truncate font-mono-num font-bold uppercase tracking-wider transition-colors duration-200 ${
+                      ledgerFlash
+                        ? 'text-amber-200'
+                        : activeMatch
+                          ? 'text-amber-300'
+                          : is666Strike && !isSafe666
+                            ? 'text-rose-400'
+                            : 'text-amber-300/90'
+                    }`}
                   >
-                    <Shield className="h-2.5 w-2.5 text-sky-300 fill-sky-400/35" />
-                    <span>GIÁP ĐỠ {hpDamageFx.shieldAbsorbed}</span>
+                    {displayLabel}
                   </span>
-                )}
+                  <span
+                    title={displaySubtext}
+                    className={`truncate font-mono-num font-semibold transition-colors duration-200 ${
+                      ledgerFlash
+                        ? 'text-white'
+                        : activeMatch
+                          ? 'text-amber-100'
+                          : 'text-stone-300'
+                    }`}
+                  >
+                    {displaySubtext}
+                  </span>
+                </div>
               </div>
 
-              {/* Dynamic Label & Subtext synchronized with slot machine state */}
-              <div className="flex flex-col text-[11px] sm:text-xs leading-tight">
-                <span
-                  className={`font-mono-num font-bold uppercase tracking-wider transition-colors duration-200 ${
-                    ledgerFlash
-                      ? 'text-amber-200'
-                      : activeMatch
-                        ? 'text-amber-300'
-                        : is666Strike && !isSafe666
-                          ? 'text-rose-400'
-                          : 'text-amber-300/90'
-                  }`}
-                >
-                  {displayLabel}
-                </span>
-                <span
-                  className={`font-mono-num font-semibold transition-colors duration-200 ${
-                    ledgerFlash
-                      ? 'text-white'
-                      : activeMatch
-                        ? 'text-amber-100'
-                        : 'text-stone-300'
-                  }`}
-                >
-                  {displaySubtext}
-                </span>
-              </div>
+              <span className="shrink-0 whitespace-nowrap rounded-md border border-amber-400/40 bg-amber-500/12 px-2 py-0.5 font-pixel text-xs text-amber-300">
+                {roundInProgress ? `${spinsLeft} LƯỢT` : 'CHỜ'}
+              </span>
             </div>
 
-            {/* Live Stats Readout */}
-            <div className="vault-scroll flex max-h-[46px] flex-wrap items-center gap-x-2 gap-y-1 overflow-y-auto pr-0.5 text-[11px] font-mono-num">
+            {/* Row 2: Fixed single-line Live Stats Readout (never wraps vertically) */}
+            <div className="vault-scroll flex h-[24px] items-center gap-x-2 overflow-x-auto overflow-y-hidden whitespace-nowrap border-t border-amber-500/15 pt-1 text-[11px] font-mono-num">
               <span className="text-stone-300">
                 Biểu tượng <strong className="text-amber-300">×{stats.symbolMult.toFixed(2)}</strong>
               </span>
@@ -4185,9 +4193,6 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
                   -{(stats.spinTaxRate * 100).toFixed(1).replace(/\.0$/, '')}%
                 </span>
               )}
-              <span className="ml-1 rounded-md border border-amber-400/40 bg-amber-500/12 px-2 py-0.5 font-pixel text-xs text-amber-300">
-                {roundInProgress ? `${spinsLeft} LƯỢT` : 'CHỜ'}
-              </span>
             </div>
           </div>
 

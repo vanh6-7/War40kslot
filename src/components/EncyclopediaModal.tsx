@@ -493,20 +493,20 @@ const TraitCard = memo(
                 <div className="text-[11px] text-[#D9A441]">Binh Chủng Độc Nhất (1 / 3★)</div>
               </div>
             </div>
-            <div className="mt-2.5 space-y-1.5">
+            <div className="mt-2 space-y-1">
               {trait.breakpoints.map((bp) => (
                 <div
                   key={bp.count}
                   className={
                     bp.capstone
-                      ? 'rounded-lg border border-amber-400/40 bg-amber-950/35 px-3 py-1.5 text-[#FEF3C7]'
-                      : 'rounded-lg border border-stone-800/80 bg-black/25 px-3 py-1.5 text-[#E5DFD0]'
+                      ? 'rounded-lg border border-amber-400/40 bg-amber-950/35 px-2.5 py-1 text-[#FEF3C7]'
+                      : 'rounded-lg border border-stone-800/80 bg-black/25 px-2.5 py-1 text-[#E5DFD0]'
                   }
                 >
-                  <div className="flex items-start gap-2">
+                  <div className="flex items-start gap-1.5">
                     <span
-                      className={`font-mono-num text-xs font-bold shrink-0 min-w-[34px] pt-px ${
-                        bp.capstone ? 'text-[#FBBF24]' : 'text-[#F5CE73]'
+                      className={`tabular-nums text-[11.5px] font-bold shrink-0 leading-[1.32] ${
+                        bp.capstone ? 'text-[#FBBF24]' : 'min-w-[20px] text-[#F5CE73]'
                       }`}
                     >
                       {bp.capstone ? `★(${bp.count})` : `(${bp.count})`}
@@ -569,20 +569,20 @@ const TraitCard = memo(
             <ReadableTagline text={trait.tagline} />
           </div>
 
-          <div className="mt-2.5 space-y-1.5">
+          <div className="mt-2 space-y-1">
             {trait.breakpoints.map((bp) => (
               <div
                 key={bp.count}
                 className={
                   bp.capstone
-                    ? 'rounded-lg border border-amber-400/40 bg-amber-950/30 px-3 py-1.5 text-[#FEF3C7]'
-                    : 'rounded-lg border border-stone-800/80 bg-black/20 px-3 py-1.5 text-stone-300'
+                    ? 'rounded-lg border border-amber-400/40 bg-amber-950/30 px-2.5 py-1 text-[#FEF3C7]'
+                    : 'rounded-lg border border-stone-800/80 bg-black/20 px-2.5 py-1 text-stone-300'
                 }
               >
-                <div className="flex items-start gap-2">
+                <div className="flex items-start gap-1.5">
                   <span
-                    className={`font-mono-num text-xs font-bold shrink-0 min-w-[34px] pt-px ${
-                      bp.capstone ? 'text-[#FBBF24]' : 'text-[#F5CE73]'
+                    className={`tabular-nums text-[11.5px] font-bold shrink-0 leading-[1.32] ${
+                      bp.capstone ? 'text-[#FBBF24]' : 'min-w-[20px] text-[#F5CE73]'
                     }`}
                   >
                     {bp.capstone ? `★(${bp.count})` : `(${bp.count})`}

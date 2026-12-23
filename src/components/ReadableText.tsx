@@ -214,7 +214,7 @@ export const ReadableBreakpointSummary: React.FC<{
     const isWarning = only.tone === 'warning';
     return (
       <div
-        className={`${textSize} leading-relaxed ${
+        className={`${textSize} leading-[1.32] ${
           isWarning ? 'text-rose-200/95' : capstone ? 'text-amber-50/95' : ''
         }`}
       >
@@ -229,13 +229,13 @@ export const ReadableBreakpointSummary: React.FC<{
   }
 
   return (
-    <div className={`space-y-1 ${textSize} leading-relaxed`}>
+    <div className={`space-y-0.5 ${textSize} leading-[1.32]`}>
       {header && (
         <div className="font-mono-num text-[10px] font-bold uppercase tracking-wide text-amber-300/95">
           {header}
         </div>
       )}
-      <ul className="space-y-0.5">
+      <ul className="space-y-px">
         {grouped.map((entry, idx) => {
           const isWarning = entry.tone === 'warning';
           const isStat = entry.tone === 'stat';
@@ -252,10 +252,10 @@ export const ReadableBreakpointSummary: React.FC<{
               ? 'text-amber-50/95'
               : '';
           return (
-            <li key={idx} className={`flex items-start gap-1.5 ${itemClass}`}>
+            <li key={idx} className={`flex items-start gap-1 ${itemClass}`}>
               <span
                 aria-hidden="true"
-                className={`mt-[4px] shrink-0 text-[8px] leading-none font-bold ${bulletClass}`}
+                className={`mt-[0.52em] shrink-0 text-[8px] leading-none font-bold ${bulletClass}`}
               >
                 {isWarning ? '▲' : '•'}
               </span>
