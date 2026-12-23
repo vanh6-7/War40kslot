@@ -442,7 +442,8 @@ export default function App() {
 
   const isWaitingToScore =
     !isSpinning &&
-    (spinFxStage === 'astra_artillery' ||
+    (activeTimelineStep !== null ||
+      spinFxStage === 'astra_artillery' ||
       spinFxStage === 'beast_eating' ||
       spinFxStage === 'beast_skill_charge' ||
       spinFxStage === 'beast_skill_resolve' ||
@@ -2652,7 +2653,15 @@ export default function App() {
         const payload = step.fxPayload ?? {};
 
         if (step.blocking) {
-          clearCenterOverlays();
+          const usesChaosOverlay =
+            step.kind === 'tzeentch_flux' ||
+            step.kind === 'tzeentch_rearrange' ||
+            step.kind === 'chaos_undivided' ||
+            step.kind === 'mult_khorne' ||
+            step.kind === 'mult_nurgle' ||
+            step.kind === 'mult_slaanesh' ||
+            (step.kind === 'match_hit' && Boolean(payload.isSonicEncore));
+          clearCenterOverlays(!usesChaosOverlay);
           setActiveTimelineStep(step);
           setSpinFxStage(step.stage);
         }

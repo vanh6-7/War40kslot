@@ -5710,11 +5710,11 @@ export function evaluateSpin(
     // --- ACT 2.6 TIMELINE: Salamanders Chiến Hồn Hấp Thụ → Kỹ Năng Chiến Hồn (trên bảng) ---
     if (finalBeastEv) {
       if (finalBeastEv.eatenCells.length > 0) {
-        const itemCount = finalBeastEv.eatenCells.length;
-        const normalStagger = Math.min(62, Math.max(24, Math.floor(220 / Math.max(1, itemCount))));
-        const fastStagger = Math.min(34, Math.max(14, Math.floor(110 / Math.max(1, itemCount))));
-        const normalTotal = (itemCount - 1) * normalStagger + 720 + 260;
-        const fastTotal = (itemCount - 1) * fastStagger + 390 + 140;
+        const count = Math.max(1, finalBeastEv.eatenCells.length);
+        const normalStagger = Math.min(68, Math.floor(260 / count));
+        const fastStagger = Math.min(36, Math.floor(140 / count));
+        const normalTotal = 1240 + Math.max(0, count - 1) * normalStagger + 140;
+        const fastTotal = 760 + Math.max(0, count - 1) * fastStagger + 80;
         timeline.push({
           id: nextStepId('beast_eat'),
           act: 2,
@@ -7191,7 +7191,7 @@ export function evaluateSpin(
         factor: ambushBurstMultiplier,
         label: `PHỤC KÍCH ×${ambushBurstMultiplier.toFixed(2).replace(/\.00$/, '')}`,
         subtext: `Raven Guard tung đòn phục kích nhân ×${ambushBurstMultiplier.toFixed(2)}!`,
-        durationMs: { normal: 240, fast: 180, turbo: 105 },
+        durationMs: { normal: 720, fast: 380, turbo: 160 },
         fxPayload: { multiplier: ambushBurstMultiplier },
       });
     }
@@ -7206,7 +7206,7 @@ export function evaluateSpin(
         subtext: isCrit
           ? `Aeldari bói trúng đại cát ×${fortuneRoll.toFixed(2)}!`
           : `Quẻ Tiên Tri trượt ×${fortuneRoll.toFixed(2)}!`,
-        durationMs: { normal: 240, fast: 180, turbo: 105 },
+        durationMs: { normal: 720, fast: 380, turbo: 160 },
         fxPayload: { multiplier: fortuneRoll, isCrit },
       });
     }
@@ -7216,7 +7216,7 @@ export function evaluateSpin(
         factor: khorneBloodlustMult,
         label: `BÃO HUYẾT CHIẾN ×${khorneBloodlustMult.toFixed(2)}`,
         subtext: `8 Đầu Lâu Khorne nhân ×${khorneBloodlustMult.toFixed(2)} thưởng máu!`,
-        durationMs: { normal: 240, fast: 180, turbo: 105 },
+        durationMs: { normal: 720, fast: 380, turbo: 160 },
         fxPayload: { chaosKind: 'khorne_bloodlust', multiplier: khorneBloodlustMult },
       });
     }
@@ -7226,7 +7226,7 @@ export function evaluateSpin(
         factor: nurgleSevenFoldMult,
         label: `THẤT TRÙNG ×${nurgleSevenFoldMult.toFixed(2)}`,
         subtext: `Nurgle ≥7 ô dịch hạch nhân ×${nurgleSevenFoldMult.toFixed(2)}!`,
-        durationMs: { normal: 240, fast: 180, turbo: 105 },
+        durationMs: { normal: 720, fast: 380, turbo: 160 },
         fxPayload: { chaosKind: 'nurgle_sevenfold', multiplier: nurgleSevenFoldMult },
       });
     }
@@ -7236,7 +7236,7 @@ export function evaluateSpin(
         factor: slaaneshPerfectionMult,
         label: `HOÀN MỸ ×${slaaneshPerfectionMult.toFixed(2)}`,
         subtext: `Slaanesh đạt đỉnh Hưng Phấn nhân ×${slaaneshPerfectionMult.toFixed(2)}!`,
-        durationMs: { normal: 240, fast: 180, turbo: 105 },
+        durationMs: { normal: 720, fast: 380, turbo: 160 },
         fxPayload: { chaosKind: 'slaanesh_perfection', multiplier: slaaneshPerfectionMult },
       });
     }
@@ -7250,7 +7250,7 @@ export function evaluateSpin(
         grossPayout > 0
           ? 'Súng nổ ngược -25% thưởng vừa tính · đổi +3 WAAAGH!'
           : 'Súng kẹt nòng bốc khói · tích +3 WAAAGH!',
-      durationMs: { normal: 260, fast: 195, turbo: 115 },
+      durationMs: { normal: 880, fast: 520, turbo: 185 },
       fxPayload: { multiplier: 0.75, hasPayout: grossPayout > 0 },
     });
   }

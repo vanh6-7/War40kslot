@@ -2005,7 +2005,8 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
       spinFxStage === 'settled');
   const isWaitingScore =
     !isSpinning &&
-    (spinFxStage === 'astra_artillery' ||
+    (activeTimelineStep !== null ||
+      spinFxStage === 'astra_artillery' ||
       spinFxStage === 'beast_eating' ||
       spinFxStage === 'beast_skill_charge' ||
       spinFxStage === 'beast_skill_resolve' ||
@@ -3683,7 +3684,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
       {/* ── 3D CYBERPUNK SLOT MACHINE CABINET + RIGHT PULLABLE LEVER ── */}
       <div
         className={`slot-3d-stage relative min-h-0 flex-1 flex items-stretch justify-center ${
-          featuredDeityDef ? 'px-2 sm:px-14 pt-2' : 'pr-0 sm:pr-14'
+          featuredDeityDef ? 'px-2 sm:px-8 xl:px-14 pt-2' : 'pr-0 sm:pr-14'
         }`}
       >
         <div
