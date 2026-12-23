@@ -718,7 +718,7 @@ export interface SpinResult {
   nurgleMortarion666Burst?: number;
   /** Slaanesh Sonic Encore retriggers fired on this spin */
   slaaneshEncoreCount?: number;
-  /** Slaanesh Perfection x1.66 multiplier at 6/12 Ecstasy */
+  /** Slaanesh Perfection x1.50 multiplier at 6/12 Ecstasy */
   slaaneshPerfectionMult?: number;
   /** Khorne Bloodlust Storm triggered on this spin */
   khorneBloodlustTriggered?: boolean;

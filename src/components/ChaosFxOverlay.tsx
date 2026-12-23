@@ -104,17 +104,17 @@ function getSubline(fx: ActiveChaosFx): string {
     case 'tzeentch_rearrange':
       return 'Ma trận tái sắp xếp tối ưu đội hình';
     case 'tzeentch_flux':
-      return `Nâng cấp +1 bậc cho ${fx.fluxLinks?.length ?? fx.count ?? 0} ô!`;
+      return `Nâng cấp +1 bậc cho ${fx.fluxLinks?.length ?? fx.count ?? 0} ô · +15% thưởng!`;
     case 'nurgle_spread':
       return `Lây nhiễm ${fx.cells?.length ?? 0} ô dịch hạch mới`;
     case 'nurgle_sevenfold':
-      return `≥7 ô dịch kích hoạt · ×${(fx.multiplier ?? 1.7).toFixed(2)} thưởng!`;
+      return `≥7 ô dịch kích hoạt · ×${(fx.multiplier ?? 1.55).toFixed(2)} thưởng!`;
     case 'khorne_bloodlust':
       return `8 Đầu Lâu · ×${(fx.multiplier ?? 1.4).toFixed(2)} thưởng máu!`;
     case 'slaanesh_encore':
       return `Vang vọng thêm ${fx.count ?? 1} đội hình!`;
     case 'slaanesh_perfection':
-      return `6/12 Hưng Phấn · ×${(fx.multiplier ?? 1.66).toFixed(2)} thưởng!`;
+      return `6/12 Hưng Phấn · ×${(fx.multiplier ?? 1.50).toFixed(2)} thưởng!`;
     case 'chaos_undivided':
       return '3 Ấn 6-6-6 giữa hóa biểu tượng vạn năng!';
   }

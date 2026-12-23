@@ -4767,15 +4767,15 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
                     {chaosFx.kind === 'khorne_bloodlust'
                       ? `8 Đầu Lâu bùng nổ · ×${(chaosFx.multiplier ?? 1.4).toFixed(2)} thưởng!`
                       : chaosFx.kind === 'nurgle_sevenfold'
-                        ? `≥7 ô dịch kích hoạt · ×${(chaosFx.multiplier ?? 1.7).toFixed(2)} thưởng!`
+                        ? `≥7 ô dịch kích hoạt · ×${(chaosFx.multiplier ?? 1.55).toFixed(2)} thưởng!`
                         : chaosFx.kind === 'nurgle_spread'
                           ? `Lây nhiễm ${chaosFx.cells?.length ?? 0} ô dịch hạch mới.`
                           : chaosFx.kind === 'slaanesh_perfection'
-                            ? `Đỉnh cao Hưng Phấn · ×${(chaosFx.multiplier ?? 1.66).toFixed(2)} thưởng!`
+                            ? `Đỉnh cao Hưng Phấn · ×${(chaosFx.multiplier ?? 1.50).toFixed(2)} thưởng!`
                             : chaosFx.kind === 'slaanesh_encore'
                               ? `Vang vọng thêm ${chaosFx.count ?? 1} đội hình.`
                               : chaosFx.kind === 'tzeentch_flux'
-                                ? `Nâng cấp +1 bậc cho ${chaosFx.fluxLinks?.length ?? 0} ô.`
+                                ? `Nâng cấp +1 bậc cho ${chaosFx.fluxLinks?.length ?? 0} ô · +15% thưởng lượt.`
                                 : chaosFx.kind === 'tzeentch_rearrange'
                                   ? 'Ma trận tái sắp xếp tối ưu đội hình.'
                                   : '3 Ấn 6-6-6 giữa hóa biểu tượng vạn năng!'}

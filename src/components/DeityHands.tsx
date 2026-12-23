@@ -30,411 +30,400 @@ interface DeityHandVisualSpec {
 }
 
 /**
- * 19 completely distinct high-detail vector visual palettes & anatomical archetypes
- * — one bespoke divine hand design for every Trait Deity.
+ * 27 lore-accurate Warhammer 40K Primarch & Entity hand visual palettes & archetypes
+ * — one bespoke divine/armored hand design for every Trait Entity.
  */
 const DEITY_HAND_SPECS: Record<TraitId, DeityHandVisualSpec> = {
-  // 1. Sylvanis (Vườn Quả): Living ancient oak bark + glowing emerald moss + cherry blossoms
+  // 1. Thánh Macharius (Astra Militarum): Cadian Olive-Drab & Imperial Gold Command Gauntlet + Purity Seal
   orchard: {
-    archetype: 'bark_vine',
-    skinLight: '#8B5E3C',
-    skinMid: '#5C3A21',
-    skinDark: '#2E1B0E',
-    outline: '#140D07',
-    cuffPrimary: '#166534',
-    cuffSecondary: '#22C55E',
-    trimGold: '#86EFAC',
-    nailColor: '#4ADE80',
-    nailGlow: '#BBF7D0',
-    auraColor: '#22C55E',
-    veinColor: '#4ADE80',
+    archetype: 'armored_gauntlet',
+    skinLight: '#84A955',
+    skinMid: '#4B6B2B',
+    skinDark: '#233315',
+    outline: '#0E1608',
+    cuffPrimary: '#365314',
+    cuffSecondary: '#CA8A04',
+    trimGold: '#FACC15',
+    nailColor: '#FEF08A',
+    nailGlow: '#FACC15',
+    auraColor: '#4ADE80',
+    veinColor: '#D9F99D',
     hasRing: true,
-    ringColor: '#F472B6',
+    ringColor: '#DC2626',
   },
-  // 2. Midas-09 (Hoàng Kim): Heavy royal hammered gold gauntlet + diamond core + ruby ring
+  // 2. Constantin Valdor (Adeptus Custodes): Radiant Auramite Gold Power Gauntlet + Royal Crimson Trim
   gilded: {
     archetype: 'armored_gauntlet',
     skinLight: '#FEF08A',
-    skinMid: '#EAB308',
-    skinDark: '#854D0E',
-    outline: '#2A1604',
-    cuffPrimary: '#A16207',
-    cuffSecondary: '#FDE047',
+    skinMid: '#D97706',
+    skinDark: '#78350F',
+    outline: '#271203',
+    cuffPrimary: '#991B1B',
+    cuffSecondary: '#FACC15',
     trimGold: '#FEF9C3',
-    nailColor: '#E0F2FE',
-    nailGlow: '#38BDF8',
+    nailColor: '#FEF9C3',
+    nailGlow: '#FDE047',
     auraColor: '#FACC15',
-    veinColor: '#FEF9C3',
+    veinColor: '#FEF08A',
     hasRing: true,
-    ringColor: '#F43F5E',
+    ringColor: '#DC2626',
   },
-  // 3. Euclidon (Hình Học): Floating faceted cyan hologram prism hand + laser joints
+  // 3. Szarekh Vô Ngôn (Triều Đại Necron): Angular Living-Metal Necrodermis Bronze-Gunmetal + Gauss Green
   geometer: {
     archetype: 'crystal_prism',
-    skinLight: '#A5F3FC',
-    skinMid: '#0EA5E9',
-    skinDark: '#0C4A6E',
-    outline: '#041C2C',
-    cuffPrimary: '#0369A1',
-    cuffSecondary: '#22D3EE',
-    trimGold: '#E0F2FE',
-    nailColor: '#ECFEFF',
-    nailGlow: '#22D3EE',
-    auraColor: '#22D3EE',
-    veinColor: '#67E8F9',
+    skinLight: '#D6D3D1',
+    skinMid: '#78716C',
+    skinDark: '#292524',
+    outline: '#0C0A09',
+    cuffPrimary: '#44403C',
+    cuffSecondary: '#B45309',
+    trimGold: '#F59E0B',
+    nailColor: '#86EFAC',
+    nailGlow: '#22C55E',
+    auraColor: '#22C55E',
+    veinColor: '#4ADE80',
   },
-  // 4. Tyche-X (Mệnh Số): Starry royal-violet silk & astral ivory hand + golden fate coin
+  // 4. Eldrad Ulthran (Tiên Tri Aeldari — Craftworld Ulthwé): Wraithbone Ivory & Ulthwé Jet-Black Rune Armour + Spirit Stone
   fortune: {
     archetype: 'celestial_grace',
-    skinLight: '#F3E8FF',
-    skinMid: '#C084FC',
-    skinDark: '#581C87',
-    outline: '#1E0836',
-    cuffPrimary: '#6B21A8',
-    cuffSecondary: '#A855F7',
-    trimGold: '#FDE047',
-    nailColor: '#FEF08A',
-    nailGlow: '#FACC15',
+    skinLight: '#F7F1E3',
+    skinMid: '#C8B99B',
+    skinDark: '#5C503D',
+    outline: '#14101D',
+    cuffPrimary: '#181326',
+    cuffSecondary: '#4C1D95',
+    trimGold: '#FACC15',
+    nailColor: '#FDE047',
+    nailGlow: '#C084FC',
     auraColor: '#C084FC',
-    veinColor: '#FDE047',
+    veinColor: '#E9D5FF',
     hasRing: true,
-    ringColor: '#FACC15',
+    ringColor: '#A855F7',
   },
-  // 5. Chronos-Prime (Cơ Giới): Articulated brass & copper steampunk gauntlet + spinning gears
+  // 5. Belisarius Cawl (Adeptus Mechanicus): Martian Crimson Robe-Cuff + Steel & Brass Bionic Augmetic Hand + Opus Machina
   clockwork: {
     archetype: 'clockwork_mech',
-    skinLight: '#FED7AA',
-    skinMid: '#C26728',
-    skinDark: '#5C290B',
-    outline: '#1C0D05',
-    cuffPrimary: '#7C2D12',
-    cuffSecondary: '#EA580C',
-    trimGold: '#FBBF24',
+    skinLight: '#E2E8F0',
+    skinMid: '#94A3B8',
+    skinDark: '#334155',
+    outline: '#120907',
+    cuffPrimary: '#7F1D1D',
+    cuffSecondary: '#DC2626',
+    trimGold: '#F59E0B',
     nailColor: '#FDBA74',
-    nailGlow: '#FB923C',
+    nailGlow: '#38BDF8',
     auraColor: '#FB923C',
     veinColor: '#FDE68A',
   },
-  // 6. Plutus-Rex (Thương Buôn): Emerald-jade & brushed gold sovereign financier gauntlet
+  // 6. Von Valancius (Thương Đoàn Rogue): Baroque Void-Teal & Burnished Gold Lord-Captain Gauntlet + Warrant Seal
   tycoon: {
     archetype: 'armored_gauntlet',
-    skinLight: '#99F6E4',
-    skinMid: '#0D9488',
-    skinDark: '#115E59',
-    outline: '#042F2E',
-    cuffPrimary: '#064E3B',
-    cuffSecondary: '#14B8A6',
+    skinLight: '#5EEAD4',
+    skinMid: '#0F766E',
+    skinDark: '#134E4A',
+    outline: '#042322',
+    cuffPrimary: '#1E1B4B',
+    cuffSecondary: '#0D9488',
     trimGold: '#FACC15',
     nailColor: '#FEF08A',
     nailGlow: '#FACC15',
     auraColor: '#2DD4BF',
-    veinColor: '#5EEAD4',
+    veinColor: '#99F6E4',
     hasRing: true,
-    ringColor: '#FACC15',
+    ringColor: '#DC2626',
   },
-  // 7. Baal-Vex (Huyết Ước): Charred crimson demon claw + iron shackles + molten blood veins
+  // 7. Angron Huyết Thần (Khorne — World Eaters): Blood-Red Daemonic Musculature + Nuceria Gladiator Chains + Khorne Brass
   cursed: {
     archetype: 'demon_claw',
-    skinLight: '#B91C1C',
-    skinMid: '#6D1119',
-    skinDark: '#26060B',
-    outline: '#0D0204',
-    cuffPrimary: '#475569',
-    cuffSecondary: '#94A3B8',
-    trimGold: '#FB923C',
-    nailColor: '#FEF08A',
+    skinLight: '#DC2626',
+    skinMid: '#7F1D1D',
+    skinDark: '#2A0505',
+    outline: '#0D0202',
+    cuffPrimary: '#78350F',
+    cuffSecondary: '#B45309',
+    trimGold: '#F59E0B',
+    nailColor: '#1E293B',
     nailGlow: '#EF4444',
     auraColor: '#EF4444',
     veinColor: '#FB923C',
   },
-  // 8. Abaddon-666 (Huyết Ấn 666): Obsidian volcanic lord claw + blazing 666 magma cracks
+  // 8. Abaddon Hủy Diệt (Black Legion): Left = Black-and-Gold Terminator Gauntlet; Right = Talon of Horus (override below)
   hex666: {
-    archetype: 'demon_claw',
-    skinLight: '#4C1D2D',
-    skinMid: '#240B16',
-    skinDark: '#0D0409',
-    outline: '#050103',
-    cuffPrimary: '#881337',
-    cuffSecondary: '#F43F5E',
-    trimGold: '#FDA4AF',
+    archetype: 'armored_gauntlet',
+    skinLight: '#3F3F46',
+    skinMid: '#18181B',
+    skinDark: '#09090B',
+    outline: '#030304',
+    cuffPrimary: '#27272A',
+    cuffSecondary: '#B45309',
+    trimGold: '#F59E0B',
     nailColor: '#F43F5E',
-    nailGlow: '#FFE4E6',
+    nailGlow: '#F59E0B',
     auraColor: '#F43F5E',
     veinColor: '#F43F5E',
   },
-  // 9. Thoth-AI (Học Giả): Arcane sapphire crystal-tech sage hand + holographic astrolabe
+  // 9. Tigurius (Thư Viện Astartes — Chief Librarian): Cobalt-Blue & Gold Astartes Librarian Power Gauntlet + Psychic Hood Arcs
   scholar: {
-    archetype: 'crystal_prism',
-    skinLight: '#DBEAFE',
-    skinMid: '#3B82F6',
-    skinDark: '#1E3A8A',
-    outline: '#0A193C',
-    cuffPrimary: '#1D4ED8',
-    cuffSecondary: '#60A5FA',
-    trimGold: '#93C5FD',
-    nailColor: '#EFF6FF',
-    nailGlow: '#60A5FA',
+    archetype: 'armored_gauntlet',
+    skinLight: '#60A5FA',
+    skinMid: '#1D4ED8',
+    skinDark: '#172554',
+    outline: '#09112A',
+    cuffPrimary: '#1E3A8A',
+    cuffSecondary: '#3B82F6',
+    trimGold: '#FACC15',
+    nailColor: '#E0F2FE',
+    nailGlow: '#38BDF8',
     auraColor: '#60A5FA',
     veinColor: '#BAE6FD',
   },
-  // 10. Hermes-Core (Giả Kim): Liquid-mercury silver & violet alchemical void hand
+  // 10. Archmagos Biologis (Biologis Magos — Genetor): Sterile Silver-Brass Bionic Genetor Hand + Geneseed Vials
   alchemist: {
-    archetype: 'cosmic_void',
+    archetype: 'clockwork_mech',
     skinLight: '#F1F5F9',
     skinMid: '#94A3B8',
     skinDark: '#3B1E54',
-    outline: '#170B24',
+    outline: '#160B22',
     cuffPrimary: '#581C87',
     cuffSecondary: '#A855F7',
-    trimGold: '#E879F9',
-    nailColor: '#F5D0FE',
-    nailGlow: '#C084FC',
+    trimGold: '#EAB308',
+    nailColor: '#86EFAC',
+    nailGlow: '#22C55E',
     auraColor: '#A855F7',
     veinColor: '#E879F9',
-    hasRing: true,
-    ringColor: '#22D3EE',
   },
-  // 11. Nyx-Shadow (Phục Kích): Midnight assassin shadow-claw + crimson-amber blade cuff
+  // 11. Corvus Corax (Raven Guard): Matte Raven-Black & Silver Master-Crafted Lightning Claws + Black Feathers
   ambush: {
     archetype: 'demon_claw',
-    skinLight: '#334155',
-    skinMid: '#1E293B',
-    skinDark: '#090D16',
-    outline: '#020408',
-    cuffPrimary: '#9A3412',
-    cuffSecondary: '#FB923C',
-    trimGold: '#FDBA74',
-    nailColor: '#FB923C',
-    nailGlow: '#F43F5E',
-    auraColor: '#FB923C',
-    veinColor: '#F43F5E',
+    skinLight: '#52525B',
+    skinMid: '#18181B',
+    skinDark: '#09090B',
+    outline: '#020203',
+    cuffPrimary: '#18181B',
+    cuffSecondary: '#71717A',
+    trimGold: '#E4E4E7',
+    nailColor: '#F8FAFC',
+    nailGlow: '#38BDF8',
+    auraColor: '#94A3B8',
+    veinColor: '#38BDF8',
   },
-  // 12. Orpheus-∞ (Hợp Lưu): Iridescent teal-rose maestro hand + golden harp strings
+  // 12. Roboute Guilliman (Ultramarines): Macragge Cobalt-Blue & Imperial Filigree Gold Armour of Fate + Hand of Dominion (Left)
   harmony: {
-    archetype: 'celestial_grace',
-    skinLight: '#CCFBF1',
-    skinMid: '#2DD4BF',
-    skinDark: '#115E59',
-    outline: '#042F2E',
-    cuffPrimary: '#0F766E',
-    cuffSecondary: '#F472B6',
-    trimGold: '#FEF08A',
-    nailColor: '#FBCFE8',
-    nailGlow: '#2DD4BF',
-    auraColor: '#2DD4BF',
-    veinColor: '#F472B6',
-    hasRing: true,
-    ringColor: '#FDE047',
-  },
-  // 13. Caishen-Vault (Hòm Phúc Lộc): Imperial scarlet-gold prosperity gauntlet + Yuanbao ingot
-  tribute: {
     archetype: 'armored_gauntlet',
-    skinLight: '#FDE68A',
-    skinMid: '#D97706',
-    skinDark: '#78350F',
-    outline: '#2B1004',
-    cuffPrimary: '#B91C1C',
-    cuffSecondary: '#EF4444',
-    trimGold: '#FEF08A',
-    nailColor: '#FEF9C3',
-    nailGlow: '#FACC15',
-    auraColor: '#FACC15',
-    veinColor: '#FDE047',
+    skinLight: '#60A5FA',
+    skinMid: '#1D4ED8',
+    skinDark: '#1E3A8A',
+    outline: '#0A1633',
+    cuffPrimary: '#1E3A8A',
+    cuffSecondary: '#2563EB',
+    trimGold: '#FACC15',
+    nailColor: '#FEF08A',
+    nailGlow: '#F59E0B',
+    auraColor: '#3B82F6',
+    veinColor: '#93C5FD',
     hasRing: true,
-    ringColor: '#10B981',
+    ringColor: '#FACC15',
   },
-  // 14. Kraken-Black (Ngoại Binh): Abyssal bioluminescent deep-sea claw + writhing tentacles
+  // 13. Malcador Ấn Quan (Regent of Terra): Aged Regent Psyker Hand + Imperial Burgundy-Gold Robe Cuff + Sigillite Wax Seals
+  tribute: {
+    archetype: 'celestial_grace',
+    skinLight: '#F5E6D3',
+    skinMid: '#D6B894',
+    skinDark: '#7C5A3B',
+    outline: '#241409',
+    cuffPrimary: '#7F1D1D',
+    cuffSecondary: '#B45309',
+    trimGold: '#FACC15',
+    nailColor: '#FEF3C7',
+    nailGlow: '#F59E0B',
+    auraColor: '#FACC15',
+    veinColor: '#FDE68A',
+    hasRing: true,
+    ringColor: '#DC2626',
+  },
+  // 14. Inquisitor Eisenhorn (Ordo Xenos): Dark Charcoal-Leather & Tarnished Bronze Inquisitor Gauntlet + Rosette
   contraband: {
-    archetype: 'abyssal_tentacle',
-    skinLight: '#2DD4BF',
-    skinMid: '#0F766E',
-    skinDark: '#062E2B',
-    outline: '#021514',
-    cuffPrimary: '#7C2D12',
-    cuffSecondary: '#FB923C',
-    trimGold: '#34D399',
+    archetype: 'armored_gauntlet',
+    skinLight: '#71717A',
+    skinMid: '#3F3F46',
+    skinDark: '#18181B',
+    outline: '#09090B',
+    cuffPrimary: '#450A0A',
+    cuffSecondary: '#92400E',
+    trimGold: '#F59E0B',
     nailColor: '#A7F3D0',
     nailGlow: '#34D399',
     auraColor: '#34D399',
-    veinColor: '#FB923C',
+    veinColor: '#34D399',
+    hasRing: true,
+    ringColor: '#10B981',
   },
-  // 15. Seraphiel (Ban Phước): Radiant ivory-rose Seraphim hand + layered feathered angel wings
+  // 15. Thánh Celestine (Adepta Sororitas): Radiant Golden Armour of Saint Katherine + Pure White-Gold Feathered Wings + Fleur-de-Lys
   blessed: {
     archetype: 'celestial_grace',
-    skinLight: '#FFF5F8',
-    skinMid: '#FBCFE8',
-    skinDark: '#BE185D',
-    outline: '#4A0724',
-    cuffPrimary: '#F472B6',
+    skinLight: '#FEF9C3',
+    skinMid: '#F59E0B',
+    skinDark: '#92400E',
+    outline: '#3B1706',
+    cuffPrimary: '#991B1B',
     cuffSecondary: '#FEF08A',
-    trimGold: '#FDE047',
-    nailColor: '#FEF9C3',
-    nailGlow: '#F472B6',
-    auraColor: '#F472B6',
-    veinColor: '#FEF08A',
+    trimGold: '#FFFBEB',
+    nailColor: '#FFFFFF',
+    nailGlow: '#FDE047',
+    auraColor: '#FDE047',
+    veinColor: '#FEF9C3',
     hasRing: true,
-    ringColor: '#FDE047',
+    ringColor: '#DC2626',
   },
-  // 16. Azathoth-D6 (Xúc Xắc Tận Thế): Cosmic indigo-void eldritch hand + floating D6 & staring eye
+  // 16. Tzeentch Biến Hóa (Chaos God of Change): Iridescent Sapphire-Cyan, Magenta & Gold Warp-Flame Hand + Lord of Change Feathers
   doomsday_dice: {
     archetype: 'cosmic_void',
-    skinLight: '#818CF8',
-    skinMid: '#312E81',
-    skinDark: '#0F0C29',
-    outline: '#050312',
-    cuffPrimary: '#4338CA',
-    cuffSecondary: '#F43F5E',
-    trimGold: '#C7D2FE',
-    nailColor: '#FDA4AF',
-    nailGlow: '#818CF8',
-    auraColor: '#818CF8',
-    veinColor: '#F43F5E',
-  },
-  // 17. Michaelis (Thánh Tẩy): Pure platinum-ivory Archangel hand + blazing holy wings & cross
-  exorcist: {
-    archetype: 'celestial_grace',
-    skinLight: '#FFFFFF',
-    skinMid: '#E0F2FE',
-    skinDark: '#0284C7',
-    outline: '#082F49',
-    cuffPrimary: '#F59E0B',
-    cuffSecondary: '#FEF08A',
-    trimGold: '#FFFFFF',
-    nailColor: '#FEF08A',
+    skinLight: '#38BDF8',
+    skinMid: '#2563EB',
+    skinDark: '#1E1B4B',
+    outline: '#08051A',
+    cuffPrimary: '#6B21A8',
+    cuffSecondary: '#0EA5E9',
+    trimGold: '#FACC15',
+    nailColor: '#F472B6',
     nailGlow: '#38BDF8',
-    auraColor: '#FEF08A',
-    veinColor: '#38BDF8',
-    hasRing: true,
-    ringColor: '#38BDF8',
+    auraColor: '#38BDF8',
+    veinColor: '#E879F9',
   },
-  // 18. Lucifer-IX (Chúa Tể Lục Ấn): Horned Hell-King crimson-obsidian claw + molten gold hellfire
-  archfiend: {
-    archetype: 'demon_claw',
-    skinLight: '#9F1239',
-    skinMid: '#3B0716',
-    skinDark: '#120208',
-    outline: '#050002',
-    cuffPrimary: '#B91C1C',
-    cuffSecondary: '#FBBF24',
-    trimGold: '#FDE047',
-    nailColor: '#FDE047',
-    nailGlow: '#FB7185',
-    auraColor: '#FB7185',
-    veinColor: '#FBBF24',
-    hasRing: true,
-    ringColor: '#FDE047',
-  },
-  // 19. Imperator-Ω (Đế Vương Vô Cực): Celestial ivory & sovereign gold imperial gauntlet + crown
-  sovereign: {
-    archetype: 'armored_gauntlet',
-    skinLight: '#F8FAFC',
-    skinMid: '#CBD5E1',
-    skinDark: '#475569',
-    outline: '#0F172A',
-    cuffPrimary: '#B45309',
-    cuffSecondary: '#FBBF24',
-    trimGold: '#FEF08A',
-    nailColor: '#22D3EE',
-    nailGlow: '#FEF08A',
-    auraColor: '#FBBF24',
-    veinColor: '#22D3EE',
-    hasRing: true,
-    ringColor: '#22D3EE',
-  },
-  // 20. Aegis-Prime (Thánh Giáp): Radiant steel-cyan paladin bulwark gauntlet
-  aegis: {
-    archetype: 'armored_gauntlet',
-    skinLight: '#E0F2FE',
-    skinMid: '#38BDF8',
-    skinDark: '#0E7490',
-    outline: '#082F49',
-    cuffPrimary: '#0891B2',
-    cuffSecondary: '#FBBF24',
-    trimGold: '#FEF08A',
-    nailColor: '#CFFAFE',
-    nailGlow: '#06B6D4',
-    auraColor: '#06B6D4',
-    veinColor: '#67E8F9',
-    hasRing: true,
-    ringColor: '#FBBF24',
-  },
-  // 21. Vaelor-Huyết Đế (Cuồng Huyết): Scarlet blood-forged berserker claw with crimson veins
-  bloodfury: {
-    archetype: 'demon_claw',
-    skinLight: '#FB7185',
-    skinMid: '#BE123C',
-    skinDark: '#4C0519',
-    outline: '#190208',
-    cuffPrimary: '#881337',
-    cuffSecondary: '#E11D48',
-    trimGold: '#FDA4AF',
-    nailColor: '#FFE4E6',
-    nailGlow: '#E11D48',
-    auraColor: '#E11D48',
-    veinColor: '#FDA4AF',
-    hasRing: true,
-    ringColor: '#E11D48',
-  },
-  // 22. Thanatos-IV (Tứ Mã): Pale bone-armored knight gauntlet with crimson apocalyptic L-seal
-  four_horsemen: {
+  // 17. Kaldor Draigo (Grey Knights): Unpainted Burnished Aegis Silver-Steel Terminator Gauntlet + Nemesis Psychic Wards
+  exorcist: {
     archetype: 'armored_gauntlet',
     skinLight: '#F8FAFC',
     skinMid: '#94A3B8',
     skinDark: '#334155',
-    outline: '#090D16',
-    cuffPrimary: '#1E293B',
-    cuffSecondary: '#DC2626',
-    trimGold: '#E2E8F0',
-    nailColor: '#F1F5F9',
-    nailGlow: '#DC2626',
-    auraColor: '#CBD5E1',
-    veinColor: '#EF4444',
+    outline: '#0F172A',
+    cuffPrimary: '#475569',
+    cuffSecondary: '#E2E8F0',
+    trimGold: '#FACC15',
+    nailColor: '#BAE6FD',
+    nailGlow: '#38BDF8',
+    auraColor: '#38BDF8',
+    veinColor: '#38BDF8',
+  },
+  // 18. Horus Lupercal (Hắc Quân Đoàn — Warmaster): Left = Serpent's Scales Black-Gold Terminator Gauntlet; Right = Talon of Horus
+  archfiend: {
+    archetype: 'armored_gauntlet',
+    skinLight: '#44403C',
+    skinMid: '#1C1917',
+    skinDark: '#0C0A09',
+    outline: '#030202',
+    cuffPrimary: '#7F1D1D',
+    cuffSecondary: '#D97706',
+    trimGold: '#FACC15',
+    nailColor: '#FDE047',
+    nailGlow: '#EF4444',
+    auraColor: '#EF4444',
+    veinColor: '#F59E0B',
+  },
+  // 19. Hoàng Đế Nhân Loại (Emperor of Mankind): Left = Emperor's Golden Solar Lightning Claw; Right = Radiant Solar Gauntlet (override below)
+  sovereign: {
+    archetype: 'demon_claw',
+    skinLight: '#FEFCE8',
+    skinMid: '#EAB308',
+    skinDark: '#854D0E',
+    outline: '#2A1403',
+    cuffPrimary: '#991B1B',
+    cuffSecondary: '#FACC15',
+    trimGold: '#FEFCE8',
+    nailColor: '#FFFFFF',
+    nailGlow: '#FDE047',
+    auraColor: '#FACC15',
+    veinColor: '#FEF9C3',
     hasRing: true,
     ringColor: '#DC2626',
   },
-  // 23. Feralis-Ω (Luyện Thú): Primal emerald-gold beastlord gauntlet with glowing spirit paw sigil
-  beast_tamer: {
-    archetype: 'demon_claw',
-    skinLight: '#ECFCCB',
-    skinMid: '#65A30D',
-    skinDark: '#1A2E05',
-    outline: '#091403',
-    cuffPrimary: '#365314',
-    cuffSecondary: '#A3E635',
-    trimGold: '#FACC15',
+  // 20. Rogal Dorn (Imperial Fists — Praetorian of Terra): Imperial Yellow & Burnished Auric Gold Power Gauntlet + Black Fist Crest
+  aegis: {
+    archetype: 'armored_gauntlet',
+    skinLight: '#FEF08A',
+    skinMid: '#EAB308',
+    skinDark: '#A16207',
+    outline: '#1C1204',
+    cuffPrimary: '#18181B',
+    cuffSecondary: '#CA8A04',
+    trimGold: '#FEF9C3',
     nailColor: '#FEF08A',
-    nailGlow: '#A3E635',
-    auraColor: '#A3E635',
-    veinColor: '#FACC15',
-    hasRing: true,
-    ringColor: '#FACC15',
+    nailGlow: '#F59E0B',
+    auraColor: '#FACC15',
+    veinColor: '#FEF9C3',
   },
-  // 24. Mortarion (Nurgle — Vệ Binh Tử Thần): Rusted brass & toxic blight armored gauntlet
+  // 21. Sanguinius (Blood Angels — The Great Angel): Resplendent Golden Artificer Armour + Crimson Trim + Pure White Angelic Wings
+  bloodfury: {
+    archetype: 'armored_gauntlet',
+    skinLight: '#FEF08A',
+    skinMid: '#EAB308',
+    skinDark: '#92400E',
+    outline: '#2E0A0D',
+    cuffPrimary: '#991B1B',
+    cuffSecondary: '#DC2626',
+    trimGold: '#FEF9C3',
+    nailColor: '#FFE4E6',
+    nailGlow: '#FACC15',
+    auraColor: '#F43F5E',
+    veinColor: '#FEF08A',
+    hasRing: true,
+    ringColor: '#DC2626',
+  },
+  // 22. Jaghatai Khan (White Scars — Warhawk of Chogoris): Pearl-White Ceramite Armour + Chogorian Crimson Lightning + Gold Lamellar
+  four_horsemen: {
+    archetype: 'armored_gauntlet',
+    skinLight: '#FFFFFF',
+    skinMid: '#E2E8F0',
+    skinDark: '#64748B',
+    outline: '#0F172A',
+    cuffPrimary: '#991B1B',
+    cuffSecondary: '#F8FAFC',
+    trimGold: '#F59E0B',
+    nailColor: '#FFFFFF',
+    nailGlow: '#EF4444',
+    auraColor: '#EF4444',
+    veinColor: '#DC2626',
+  },
+  // 23. Vulkan Thợ Rèn (Salamanders — Lord of Drakes): Nocturne Deep-Emerald Green & Forged Gold Power Gauntlet + Firedrake Scales & Forge Embers
+  beast_tamer: {
+    archetype: 'armored_gauntlet',
+    skinLight: '#4ADE80',
+    skinMid: '#15803D',
+    skinDark: '#052E16',
+    outline: '#04140A',
+    cuffPrimary: '#1C1917',
+    cuffSecondary: '#B45309',
+    trimGold: '#F59E0B',
+    nailColor: '#FED7AA',
+    nailGlow: '#F97316',
+    auraColor: '#F97316',
+    veinColor: '#FB923C',
+  },
+  // 24. Mortarion (Nurgle — Vệ Binh Tử Thần): Pallid Bone-Olive & Rusted Bronze Death Guard Terminator Gauntlet + Mark of Nurgle
   nurgle: {
     archetype: 'armored_gauntlet',
-    skinLight: '#D9F99D',
-    skinMid: '#65A30D',
-    skinDark: '#1A2E05',
-    outline: '#071103',
-    cuffPrimary: '#365314',
+    skinLight: '#D9E5B2',
+    skinMid: '#6B7F38',
+    skinDark: '#263210',
+    outline: '#0B1104',
+    cuffPrimary: '#5C3A1B',
     cuffSecondary: '#84CC16',
-    trimGold: '#A16207',
+    trimGold: '#B45309',
     nailColor: '#BEF264',
     nailGlow: '#84CC16',
     auraColor: '#84CC16',
     veinColor: '#BEF264',
-    hasRing: true,
-    ringColor: '#84CC16',
+    hasRing: false,
   },
-  // 25. Fulgrim (Slaanesh — Con Của Hoàng Đế): Gilded pink-violet sonic perfectionist hand
+  // 25. Fulgrim (Slaanesh — Con Của Hoàng Đế): Royal Imperial Purple, Rose-Magenta & Filigree Gold Phoenician Hand
   slaanesh: {
     archetype: 'celestial_grace',
     skinLight: '#FCE7F3',
-    skinMid: '#EC4899',
-    skinDark: '#831843',
-    outline: '#1B0414',
+    skinMid: '#D946EF',
+    skinDark: '#701A75',
+    outline: '#1B0418',
     cuffPrimary: '#581C87',
-    cuffSecondary: '#F472B6',
+    cuffSecondary: '#EC4899',
     trimGold: '#FACC15',
     nailColor: '#FDE047',
     nailGlow: '#F472B6',
@@ -460,7 +449,7 @@ const DEITY_HAND_SPECS: Record<TraitId, DeityHandVisualSpec> = {
     hasRing: true,
     ringColor: '#EF4444',
   },
-  // 27. Swarmlord (Bầy Đàn Tyranids): 4-clawed purple-ivory chitin hands wielding bio-acid Bone Sabres
+  // 27. Swarmlord (Bầy Đàn Tyranids — Hive Fleet Leviathan): 4-clawed purple-ivory chitin hands wielding bio-acid Bone Sabres
   tyranids: {
     archetype: 'demon_claw',
     skinLight: '#F0ABFC',
@@ -478,652 +467,825 @@ const DEITY_HAND_SPECS: Record<TraitId, DeityHandVisualSpec> = {
   },
 };
 
-const ORKS_MORK_RIGHT_SPEC: DeityHandVisualSpec = {
-  archetype: 'clockwork_mech',
-  skinLight: '#CBD5E1',
-  skinMid: '#64748B',
-  skinDark: '#1E293B',
-  outline: '#090D12',
-  cuffPrimary: '#4D7C0F',
-  cuffSecondary: '#FACC15',
-  trimGold: '#FACC15',
-  nailColor: '#BEF264',
-  nailGlow: '#FACC15',
-  auraColor: '#84CC16',
-  veinColor: '#FACC15',
-  hasRing: false,
+/**
+ * Lore-accurate asymmetric RIGHT-hand overrides for iconic dual-loadout entities:
+ * - Gork (Left) & Mork (Right)
+ * - Abaddon: Terminator Gauntlet (Left) & Talon of Horus Lightning Claw (Right)
+ * - Horus Lupercal: Warmaster Gauntlet (Left) & Talon of Horus Lightning Claw (Right)
+ * - Emperor of Mankind: Golden Solar Lightning Claw (Left) & Flaming-Sword Solar Gauntlet (Right)
+ */
+const DEITY_RIGHT_HAND_OVERRIDES: Partial<Record<TraitId, DeityHandVisualSpec>> = {
+  orks: {
+    archetype: 'clockwork_mech',
+    skinLight: '#CBD5E1',
+    skinMid: '#64748B',
+    skinDark: '#1E293B',
+    outline: '#090D12',
+    cuffPrimary: '#4D7C0F',
+    cuffSecondary: '#FACC15',
+    trimGold: '#FACC15',
+    nailColor: '#BEF264',
+    nailGlow: '#FACC15',
+    auraColor: '#84CC16',
+    veinColor: '#FACC15',
+    hasRing: false,
+  },
+  hex666: {
+    // Talon of Horus (Abaddon's Right Hand)
+    archetype: 'demon_claw',
+    skinLight: '#3F3F46',
+    skinMid: '#18181B',
+    skinDark: '#09090B',
+    outline: '#030304',
+    cuffPrimary: '#18181B',
+    cuffSecondary: '#D97706',
+    trimGold: '#FACC15',
+    nailColor: '#FDE047',
+    nailGlow: '#F43F5E',
+    auraColor: '#F43F5E',
+    veinColor: '#F59E0B',
+    hasRing: false,
+  },
+  archfiend: {
+    // Talon of Horus (Horus Lupercal's Right Hand)
+    archetype: 'demon_claw',
+    skinLight: '#44403C',
+    skinMid: '#1C1917',
+    skinDark: '#0C0A09',
+    outline: '#030202',
+    cuffPrimary: '#7F1D1D',
+    cuffSecondary: '#F59E0B',
+    trimGold: '#FDE047',
+    nailColor: '#FEF08A',
+    nailGlow: '#EF4444',
+    auraColor: '#EF4444',
+    veinColor: '#FACC15',
+    hasRing: false,
+  },
+  sovereign: {
+    // Emperor's Right Hand — Radiant Solar Artificer Gauntlet wielding the Flaming Sword
+    archetype: 'armored_gauntlet',
+    skinLight: '#FEFCE8',
+    skinMid: '#EAB308',
+    skinDark: '#854D0E',
+    outline: '#2A1403',
+    cuffPrimary: '#991B1B',
+    cuffSecondary: '#FACC15',
+    trimGold: '#FEFCE8',
+    nailColor: '#FEF9C3',
+    nailGlow: '#F97316',
+    auraColor: '#FACC15',
+    veinColor: '#FEF08A',
+    hasRing: true,
+    ringColor: '#DC2626',
+  },
 };
 
+function getDeityHandSpec(traitId: TraitId, side: 'left' | 'right'): DeityHandVisualSpec {
+  if (side === 'right' && DEITY_RIGHT_HAND_OVERRIDES[traitId]) {
+    return DEITY_RIGHT_HAND_OVERRIDES[traitId]!;
+  }
+  return DEITY_HAND_SPECS[traitId];
+}
+
 /**
- * Renders 19 completely distinct bespoke SVG ornaments (cuff wings, spinning gears,
- * floating D6, imperial crowns, demon chains, blossoms, tentacles, sacred geometry, etc.)
+ * Renders 27 bespoke Warhammer 40K lore-accurate SVG ornaments
+ * (Imperial Aquilas, Purity Seals, Talon of Horus bolters, Necron Ankh, Opus Machina,
+ * Inquisitorial Rosette, Fleur-de-Lys, Winged Blood Drop, Chaos Marks, Bone Sabres, etc.)
  */
 function renderDeitySignature(
   traitId: TraitId,
-  spec: DeityHandVisualSpec,
+  _spec: DeityHandVisualSpec,
   side: 'left' | 'right' = 'left'
 ): React.ReactNode {
   switch (traitId) {
     case 'orchard':
+      // Thánh Macharius (Astra Militarum): Gold-rimmed Command Carapace + Red Wax Purity Seal & Parchment + Imperial Command Star
       return (
         <g>
-          {/* Wrapping emerald vines & leaves around wrist and dorsum */}
+          {/* Reinforced Cadian Commander Vambrace with Golden Trim & Rivets */}
           <path
-            d="M8,118 C28,108 42,134 62,124 C78,116 86,144 108,136"
-            fill="none"
-            stroke="#22C55E"
-            strokeWidth="4.5"
-            strokeLinecap="round"
+            d="M12,102 L48,96 L54,184 L12,178 Z"
+            fill="#365314"
+            stroke="#FACC15"
+            strokeWidth="2.4"
           />
-          <path
-            d="M12,168 C34,158 50,174 72,158 C88,146 100,164 114,156"
-            fill="none"
-            stroke="#4ADE80"
-            strokeWidth="3"
-            strokeLinecap="round"
-          />
-          {/* Glowing 4-leaf clover emblem on back of hand */}
+          <circle cx="22" cy="114" r="2.6" fill="#FACC15" />
+          <circle cx="22" cy="166" r="2.6" fill="#FACC15" />
+          {/* Flowing Crimson Wax Purity Seal & Litany Parchment Strip */}
+          <g className="deity-ornament-flutter" style={{ transformOrigin: '34px 140px' }}>
+            <path d="M28,144 L22,198 L33,191 L39,202 L42,144 Z" fill="#F5E6C8" stroke="#78350F" strokeWidth="1.5" />
+            <line x1="29" y1="158" x2="36" y2="158" stroke="#78350F" strokeWidth="1.2" opacity="0.7" />
+            <line x1="28" y1="168" x2="36" y2="168" stroke="#78350F" strokeWidth="1.2" opacity="0.7" />
+            <line x1="27" y1="178" x2="35" y2="178" stroke="#78350F" strokeWidth="1.2" opacity="0.7" />
+            <circle cx="34" cy="140" r="9" fill="#B91C1C" stroke="#FCA5A5" strokeWidth="1.8" />
+            <circle cx="34" cy="140" r="4" fill="#EF4444" />
+          </g>
+          {/* Astra Militarum Winged Imperial Command Star on dorsum */}
           <g transform="translate(86, 138)">
-            <circle cx="-7" cy="-7" r="7" fill="#22C55E" stroke="#14532D" strokeWidth="1.5" />
-            <circle cx="7" cy="-7" r="7" fill="#4ADE80" stroke="#14532D" strokeWidth="1.5" />
-            <circle cx="-7" cy="7" r="7" fill="#4ADE80" stroke="#14532D" strokeWidth="1.5" />
-            <circle cx="7" cy="7" r="7" fill="#22C55E" stroke="#14532D" strokeWidth="1.5" />
-            <circle cx="0" cy="0" r="4" fill="#FEF08A" />
-          </g>
-          {/* Blooming cherry blossoms along wrist cuff */}
-          <g className="deity-ornament-flutter" style={{ transformOrigin: '36px 104px' }}>
-            <circle cx="36" cy="96" r="6" fill="#F472B6" />
-            <circle cx="44" cy="102" r="6" fill="#F9A8D4" />
-            <circle cx="40" cy="110" r="6" fill="#F472B6" />
-            <circle cx="31" cy="109" r="6" fill="#F9A8D4" />
-            <circle cx="29" cy="100" r="6" fill="#F472B6" />
-            <circle cx="36" cy="104" r="3.5" fill="#FEF08A" />
-          </g>
-          <g className="deity-ornament-flutter" style={{ transformOrigin: '42px 178px', animationDelay: '-0.8s' }}>
-            <circle cx="42" cy="172" r="5" fill="#F9A8D4" />
-            <circle cx="48" cy="177" r="5" fill="#F472B6" />
-            <circle cx="44" cy="184" r="5" fill="#F9A8D4" />
-            <circle cx="37" cy="182" r="5" fill="#F472B6" />
-            <circle cx="42" cy="178" r="2.8" fill="#FEF08A" />
+            <path d="M-19,-4 L-7,-12 L-5,-3 L-16,4 Z M19,-4 L7,-12 L5,-3 L16,4 Z" fill="#FACC15" stroke="#422006" strokeWidth="1.2" />
+            <polygon
+              points="0,-16 4,-5 15,-5 6,2 10,14 0,7 -10,14 -6,2 -15,-5 -4,-5"
+              fill="#FEF08A"
+              stroke="#713F12"
+              strokeWidth="1.6"
+            />
+            <circle cx="0" cy="0" r="3.5" fill="#166534" />
           </g>
         </g>
       );
 
     case 'gilded':
+      // Constantin Valdor (Adeptus Custodes): Winged Auramite Plates + Royal Crimson Trim + Custodes Lightning Aquila
       return (
         <g>
-          {/* Royal hammered gold cuff plates with studs */}
+          {/* Sculpted Auramite & Crimson Custodes Vambrace */}
           <path
-            d="M16,102 L48,96 L54,186 L16,180 Z"
-            fill="#A16207"
+            d="M14,102 L48,94 L54,186 L14,178 Z"
+            fill="#991B1B"
             stroke="#FEF08A"
-            strokeWidth="2.5"
+            strokeWidth="2.6"
           />
-          <line x1="34" y1="100" x2="38" y2="183" stroke="#FEF9C3" strokeWidth="2" opacity="0.7" />
-          <circle cx="26" cy="116" r="3" fill="#FEF08A" />
-          <circle cx="26" cy="142" r="3.5" fill="#F43F5E" />
-          <circle cx="26" cy="166" r="3" fill="#FEF08A" />
-          {/* Faceted Diamond Emblem on dorsum */}
+          <path d="M22,102 L46,98 L49,182 L22,178 Z" fill="none" stroke="#FACC15" strokeWidth="1.6" />
+          <circle cx="34" cy="116" r="3.4" fill="#FEF08A" />
+          <circle cx="34" cy="140" r="4.5" fill="#DC2626" stroke="#FEF08A" strokeWidth="1.6" />
+          <circle cx="34" cy="164" r="3.4" fill="#FEF08A" />
+          {/* Custodes Winged Aquila & Crackling Lightning Bolts on dorsum */}
           <g transform="translate(86, 138)">
-            <polygon
-              points="0,-20 16,-4 0,20 -16,-4"
-              fill="#38BDF8"
-              stroke="#FEF9C3"
-              strokeWidth="2.2"
+            <path
+              d="M-21,-10 L-8,-14 L-4,-4 L4,-4 L8,-14 L21,-10 L15,4 L6,12 L0,17 L-6,12 L-15,4 Z"
+              fill="#78350F"
+              stroke="#FEF08A"
+              strokeWidth="2"
             />
-            <polygon points="0,-16 11,-4 0,14 -11,-4" fill="#E0F2FE" opacity="0.85" />
-            <line x1="-16" y1="-4" x2="16" y2="-4" stroke="#0284C7" strokeWidth="1.4" />
+            <path
+              d="M-16,-6 L-6,-9 L0,-2 L6,-9 L16,-6 L11,2 L0,11 L-11,2 Z"
+              fill="#FACC15"
+            />
+            {/* Custodes Thunderbolts */}
+            <path d="M-2,-17 L2,-7 L-2,-2 L3,10" fill="none" stroke="#E0F2FE" strokeWidth="2.2" strokeLinecap="round" />
+            <circle cx="0" cy="-2" r="3" fill="#FEF9C3" />
           </g>
-          {/* Specular sparkle */}
-          <path d="M98,108 L101,116 L109,119 L101,122 L98,130 L95,122 L87,119 L95,116 Z" fill="#FEF9C3" />
         </g>
       );
 
     case 'geometer':
+      // Szarekh Vô Ngôn (Triều Đại Necron): Living-Metal Szarekhan Bronze Plates + Glowing Gauss Green Triarch Ankh
       return (
         <g>
-          {/* Spinning cyber-sacred geometry halo behind wrist */}
-          <g className="deity-ornament-spin" style={{ transformOrigin: '42px 140px' }}>
-            <polygon
-              points="42,96 78,118 78,162 42,184 6,162 6,118"
-              fill="none"
-              stroke="#22D3EE"
-              strokeWidth="2"
-              strokeDasharray="6 4"
-              opacity="0.85"
-            />
-            <rect
-              x="22"
-              y="120"
-              width="40"
-              height="40"
-              fill="none"
-              stroke="#A5F3FC"
-              strokeWidth="1.6"
-              transform="rotate(45 42 140)"
-              opacity="0.75"
-            />
-          </g>
-          {/* Glowing dorsal prism diamond */}
+          {/* Geometric Necron Szarekhan Dynasty Bronze Cuff with Gauss Conduits */}
+          <polygon
+            points="10,104 46,96 52,184 10,176"
+            fill="#292524"
+            stroke="#B45309"
+            strokeWidth="2.6"
+          />
+          <line x1="18" y1="116" x2="44" y2="112" stroke="#22C55E" strokeWidth="2.4" />
+          <line x1="18" y1="140" x2="46" y2="140" stroke="#4ADE80" strokeWidth="3" />
+          <line x1="18" y1="164" x2="44" y2="168" stroke="#22C55E" strokeWidth="2.4" />
+          {/* Glowing Gauss-Green Ankh of the Triarch on dorsum */}
           <g transform="translate(86, 138)">
-            <polygon points="0,-18 15,0 0,18 -15,0" fill="#082F49" stroke="#22D3EE" strokeWidth="2.2" />
-            <polygon points="0,-10 8,0 0,10 -8,0" fill="#A5F3FC" />
-            <line x1="-22" y1="0" x2="22" y2="0" stroke="#67E8F9" strokeWidth="1.2" opacity="0.7" />
+            <polygon points="0,-20 15,-6 11,16 0,20 -11,16 -15,-6" fill="#0C0A09" stroke="#B45309" strokeWidth="2.2" />
+            <path
+              d="M0,-14 L7,-6 L0,2 L-7,-6 Z"
+              fill="none"
+              stroke="#4ADE80"
+              strokeWidth="2.6"
+              strokeLinejoin="round"
+            />
+            <line x1="0" y1="2" x2="0" y2="15" stroke="#4ADE80" strokeWidth="2.8" strokeLinecap="round" />
+            <line x1="-10" y1="4" x2="10" y2="4" stroke="#4ADE80" strokeWidth="2.6" strokeLinecap="round" />
+            <circle cx="0" cy="-6" r="2.6" fill="#BBF7D0" />
           </g>
         </g>
       );
 
     case 'fortune':
+      // Eldrad Ulthran (Craftworld Ulthwé Aeldari): Black-and-Bone Rune Cuff + Glowing Oval Spirit Stone + Farseer Rune
       return (
         <g>
-          {/* Orbiting Fate Coin & Starry Crescent on wrist */}
-          <g className="deity-ornament-flutter" style={{ transformOrigin: '36px 138px' }}>
-            <circle cx="36" cy="138" r="21" fill="#4C1D95" stroke="#FDE047" strokeWidth="2.4" />
-            <path d="M40,124 A14,14 0 1,0 40,152 A10,10 0 1,1 40,124 Z" fill="#FDE047" />
-          </g>
-          {/* Dorsal glowing Fortune Star */}
+          {/* Ulthwé Jet-Black & Wraithbone Ribbed Rune Cuff */}
           <path
-            d="M86,119 L91,132 L105,134 L94,142 L97,156 L86,148 L75,156 L78,142 L67,134 L81,132 Z"
-            fill="#FDE047"
-            stroke="#581C87"
-            strokeWidth="1.8"
+            d="M12,102 C28,96 42,96 52,102 L54,178 C42,184 28,184 12,178 Z"
+            fill="#14101D"
+            stroke="#F7F1E3"
+            strokeWidth="2.2"
           />
-          <circle cx="64" cy="108" r="3" fill="#FEF08A" />
-          <circle cx="104" cy="166" r="2.5" fill="#FDE047" />
+          {/* Iconic Aeldari Oval Spirit Stone (Linh Thạch) mounted in gold bezel */}
+          <g className="deity-ornament-flutter" style={{ transformOrigin: '34px 140px' }}>
+            <ellipse cx="34" cy="140" rx="11" ry="17" fill="#4C1D95" stroke="#FACC15" strokeWidth="2.6" />
+            <ellipse cx="34" cy="140" rx="6.5" ry="11" fill="#C084FC" />
+            <ellipse cx="31.5" cy="135" rx="2.5" ry="4.5" fill="#FAF5FF" opacity="0.85" />
+          </g>
+          {/* Glowing Aeldari Farseer Psychic Rune on Wraithbone dorsum */}
+          <g transform="translate(86, 138)">
+            <circle cx="0" cy="-11" r="6" fill="none" stroke="#C084FC" strokeWidth="2.2" />
+            <path d="M-12,-2 Q0,-10 12,-2" fill="none" stroke="#FACC15" strokeWidth="2.4" strokeLinecap="round" />
+            <line x1="0" y1="-5" x2="0" y2="16" stroke="#FACC15" strokeWidth="2.6" strokeLinecap="round" />
+            <path d="M-10,12 L0,4 L10,12" fill="none" stroke="#C084FC" strokeWidth="2.2" strokeLinecap="round" />
+            <circle cx="0" cy="-11" r="2.2" fill="#FEF08A" />
+          </g>
         </g>
       );
 
     case 'clockwork':
+      // Belisarius Cawl (Adeptus Mechanicus): Martian Crimson Cog-Tooth Cuff + Mechadendrite Gears + Opus Machina (Skull-in-Cog)
       return (
         <g>
-          {/* Counter-rotating interlocking brass clockwork gears! */}
-          <g className="deity-ornament-spin" style={{ transformOrigin: '34px 124px' }}>
-            <circle cx="34" cy="124" r="17" fill="#7C2D12" stroke="#FBBF24" strokeWidth="3.5" strokeDasharray="6 4" />
-            <circle cx="34" cy="124" r="10" fill="#B45309" stroke="#FED7AA" strokeWidth="1.8" />
-            <circle cx="34" cy="124" r="4" fill="#1C0D05" />
+          {/* Martian Crimson Mechanicus Robe-Cuff with White Cog-Tooth Trim */}
+          <path d="M8,100 L48,96 L52,184 L8,180 Z" fill="#7F1D1D" stroke="#F59E0B" strokeWidth="2.2" />
+          <path
+            d="M44,102 L50,102 L50,112 L44,112 L44,122 L50,122 L50,132 L44,132 L44,148 L50,148 L50,158 L44,158 L44,168 L50,168 L50,178 L44,178"
+            fill="none"
+            stroke="#F8FAFC"
+            strokeWidth="2.4"
+          />
+          {/* Spinning Brass Mechadendrite Gear */}
+          <g className="deity-ornament-spin" style={{ transformOrigin: '28px 140px' }}>
+            <circle cx="28" cy="140" r="14" fill="#1E293B" stroke="#F59E0B" strokeWidth="3.2" strokeDasharray="5 3.5" />
+            <circle cx="28" cy="140" r="7" fill="#DC2626" stroke="#FDE68A" strokeWidth="1.5" />
           </g>
-          <g className="deity-ornament-spin-rev" style={{ transformOrigin: '42px 158px' }}>
-            <circle cx="42" cy="158" r="14" fill="#9A3412" stroke="#FDBA74" strokeWidth="3" strokeDasharray="5 3.5" />
-            <circle cx="42" cy="158" r="7" fill="#EA580C" stroke="#FEF08A" strokeWidth="1.5" />
-            <circle cx="42" cy="158" r="3" fill="#1C0D05" />
-          </g>
-          {/* Chronometer dial on back of hand */}
+          {/* Opus Machina (Adeptus Mechanicus Skull-in-Cogwheel) on dorsum */}
           <g transform="translate(86, 138)">
-            <circle cx="0" cy="0" r="16" fill="#1C0D05" stroke="#FBBF24" strokeWidth="2.5" />
-            <circle cx="0" cy="0" r="12" fill="none" stroke="#FB923C" strokeWidth="1" strokeDasharray="2 3" />
-            <line x1="0" y1="0" x2="0" y2="-9" stroke="#FEF08A" strokeWidth="2.2" strokeLinecap="round" />
-            <line x1="0" y1="0" x2="7" y2="4" stroke="#FB923C" strokeWidth="2" strokeLinecap="round" />
-            <circle cx="0" cy="0" r="2.4" fill="#FEF08A" />
+            <circle cx="0" cy="0" r="17" fill="#0F172A" stroke="#F59E0B" strokeWidth="3.6" strokeDasharray="6 3.5" />
+            {/* Half-Bone / Half-Bionic Mechanicus Skull */}
+            <path d="M0,-10 C-7,-10 -10,-5 -10,1 C-10,6 -6,9 -4,10 L0,10 Z" fill="#F8FAFC" />
+            <path d="M0,-10 C7,-10 10,-5 10,1 C10,6 6,9 4,10 L0,10 Z" fill="#64748B" />
+            <circle cx="-4" cy="-1" r="2.5" fill="#0F172A" />
+            <circle cx="4" cy="-1" r="2.5" fill="#38BDF8" />
+            <line x1="-3" y1="6" x2="3" y2="6" stroke="#0F172A" strokeWidth="1.6" />
           </g>
         </g>
       );
 
     case 'tycoon':
+      // Von Valancius (Rogue Trader): Baroque Admiral Cuff + Crimson Warrant of Trade Wax Seal + 8-Point Navigator Compass Star
       return (
         <g>
-          {/* Emerald Jade Sovereign Cuff with gold bars */}
-          <rect x="16" y="102" width="32" height="76" rx="8" fill="#064E3B" stroke="#FACC15" strokeWidth="2.6" />
-          <line x1="22" y1="118" x2="42" y2="118" stroke="#5EEAD4" strokeWidth="2.2" />
-          <line x1="22" y1="140" x2="42" y2="140" stroke="#FACC15" strokeWidth="2.8" />
-          <line x1="22" y1="162" x2="42" y2="162" stroke="#5EEAD4" strokeWidth="2.2" />
-          {/* Golden Φ (Phi) Currency Medallion on dorsum */}
+          {/* Baroque Void-Navy & Gold Filigree Admiral Cuff */}
+          <rect x="14" y="100" width="34" height="80" rx="6" fill="#134E4A" stroke="#FACC15" strokeWidth="2.6" />
+          <line x1="20" y1="112" x2="42" y2="112" stroke="#FACC15" strokeWidth="2" />
+          <line x1="20" y1="168" x2="42" y2="168" stroke="#FACC15" strokeWidth="2" />
+          {/* Warrant of Trade Wax Seal & Ribbon */}
+          <g className="deity-ornament-flutter" style={{ transformOrigin: '31px 140px' }}>
+            <path d="M26,144 L23,194 L31,188 L39,194 L36,144 Z" fill="#FEF3C7" stroke="#92400E" strokeWidth="1.4" />
+            <circle cx="31" cy="140" r="9.5" fill="#991B1B" stroke="#FACC15" strokeWidth="2" />
+            <circle cx="31" cy="140" r="4" fill="#FDE047" />
+          </g>
+          {/* Golden 8-Point Rogue Trader Void-Navigator Compass Star on dorsum */}
           <g transform="translate(86, 138)">
-            <circle cx="0" cy="0" r="16" fill="#042F2E" stroke="#FACC15" strokeWidth="2.4" />
-            <circle cx="0" cy="0" r="8" fill="none" stroke="#FEF08A" strokeWidth="2.4" />
-            <line x1="0" y1="-12" x2="0" y2="12" stroke="#FEF08A" strokeWidth="2.6" strokeLinecap="round" />
+            <circle cx="0" cy="0" r="17" fill="#042F2E" stroke="#FACC15" strokeWidth="2.2" />
+            <path
+              d="M0,-15 L3,-3 L15,0 L3,3 L0,15 L-3,3 L-15,0 L-3,-3 Z"
+              fill="#FACC15"
+            />
+            <path
+              d="M-9,-9 L-2,-2 L9,-9 L2,-2 L9,9 L2,2 L-9,9 L-2,2 Z"
+              fill="#5EEAD4"
+              opacity="0.9"
+            />
+            <circle cx="0" cy="0" r="3.5" fill="#FEF9C3" />
           </g>
         </g>
       );
 
     case 'cursed':
+      // Angron (Khorne — World Eaters): Brass Khorne Vambrace + Nuceria Gladiator Chains + Iconic Mark of Khorne
       return (
         <g>
-          {/* Heavy iron shackle cuff + broken chain links */}
-          <rect x="14" y="102" width="30" height="76" rx="6" fill="#334155" stroke="#94A3B8" strokeWidth="2.4" />
+          {/* Tarnished Khorne Brass Vambrace + Wrapped Nuceria Gladiator Chains */}
+          <rect x="12" y="100" width="34" height="80" rx="5" fill="#78350F" stroke="#F59E0B" strokeWidth="2.4" />
+          <path d="M14,116 L46,126 M14,138 L46,148 M14,160 L46,170" stroke="#94A3B8" strokeWidth="4" strokeLinecap="round" />
           <ellipse cx="28" cy="192" rx="8" ry="11" fill="none" stroke="#94A3B8" strokeWidth="3.5" />
           <ellipse cx="26" cy="212" rx="7" ry="10" fill="none" stroke="#64748B" strokeWidth="3.2" />
-          {/* Burning Blood-Pact Rune & Magma Cracks */}
-          <path d="M54,122 L76,134 L62,150 L98,142" fill="none" stroke="#FB923C" strokeWidth="2.2" />
+          {/* Authentic Geometric Mark of Khorne (8-angled Blood God Rune) on dorsum */}
           <g transform="translate(86, 138)">
-            <polygon points="0,-16 14,12 -14,12" fill="none" stroke="#EF4444" strokeWidth="2.6" />
-            <circle cx="0" cy="2" r="5" fill="#FB923C" />
+            <circle cx="0" cy="0" r="18" fill="#1C0303" stroke="#F59E0B" strokeWidth="2.2" />
+            <path
+              d="M-10,-12 L-10,-3 L10,-3 L10,-12 M0,-14 L0,14 M-11,4 L11,4 M-8,13 L0,5 L8,13"
+              fill="none"
+              stroke="#EF4444"
+              strokeWidth="3"
+              strokeLinecap="square"
+              strokeLinejoin="miter"
+            />
+            <circle cx="0" cy="-3" r="3" fill="#FACC15" />
           </g>
         </g>
       );
 
     case 'hex666':
+      // Abaddon the Despoiler (Black Legion):
+      // Right = Talon of Horus (Twin Storm-Bolter Ports + Eye of Horus); Left = Black Legion Terminator Gauntlet + 8-Pointed Chaos Star
+      if (side === 'right') {
+        return (
+          <g>
+            {/* Talon of Horus Underslung Twin Storm-Bolter Housing on Vambrace */}
+            <rect x="12" y="98" width="38" height="84" rx="5" fill="#18181B" stroke="#F59E0B" strokeWidth="2.6" />
+            <rect x="16" y="78" width="32" height="22" rx="4" fill="#27272A" stroke="#F59E0B" strokeWidth="2.2" />
+            <circle cx="46" cy="85" r="3.2" fill="#F43F5E" />
+            <circle cx="46" cy="93" r="3.2" fill="#F43F5E" />
+            <polygon points="14,182 28,204 40,182" fill="#F59E0B" stroke="#09090B" strokeWidth="1.6" />
+            {/* Blazing Eye of Horus on Talon of Horus */}
+            <g transform="translate(86, 138)">
+              <path d="M-20,0 Q0,-16 20,0 Q0,16 -20,0 Z" fill="#18181B" stroke="#FACC15" strokeWidth="2.5" />
+              <circle cx="0" cy="0" r="7.5" fill="#F43F5E" />
+              <ellipse cx="0" cy="0" rx="2.2" ry="7" fill="#09090B" />
+            </g>
+          </g>
+        );
+      }
       return (
         <g>
-          {/* Spiked Obsidian Demon Bracer */}
-          <polygon points="10,104 42,96 46,184 10,176" fill="#2A0815" stroke="#F43F5E" strokeWidth="2.4" />
-          <polygon points="16,96 28,74 36,98" fill="#F43F5E" stroke="#0D0409" strokeWidth="1.6" />
-          <polygon points="16,182 28,204 36,180" fill="#F43F5E" stroke="#0D0409" strokeWidth="1.6" />
-          {/* Blazing 666 Dorsal Seal */}
+          {/* Black Legion Jet-Black & Gold Spiked Terminator Cuff */}
+          <polygon points="10,104 46,96 50,184 10,176" fill="#18181B" stroke="#F59E0B" strokeWidth="2.6" />
+          <polygon points="16,96 28,74 36,98" fill="#F59E0B" stroke="#09090B" strokeWidth="1.6" />
+          <polygon points="16,182 28,204 36,180" fill="#F59E0B" stroke="#09090B" strokeWidth="1.6" />
+          {/* 8-Pointed Star of Chaos (Ngôi Sao Hỗn Mang) on dorsum */}
           <g transform="translate(86, 138)">
-            <circle cx="0" cy="0" r="18" fill="#19040C" stroke="#F43F5E" strokeWidth="2.4" />
-            <text
-              x="0"
-              y="5"
-              textAnchor="middle"
-              fill="#FDA4AF"
-              fontSize="12"
-              fontWeight="900"
-              fontFamily="monospace"
-            >
-              666
-            </text>
+            <circle cx="0" cy="0" r="14" fill="#09090B" stroke="#F59E0B" strokeWidth="2.2" />
+            <path
+              d="M0,-20 L0,20 M-20,0 L20,0 M-14,-14 L14,14 M-14,14 L14,-14"
+              stroke="#F59E0B"
+              strokeWidth="2.4"
+              strokeLinecap="round"
+            />
+            <circle cx="0" cy="0" r="6" fill="#9F1239" stroke="#FDE047" strokeWidth="1.6" />
           </g>
         </g>
       );
 
     case 'scholar':
+      // Tigurius (Chief Librarian Ultramarines): Psychic Hood Conduits + Wax Purity Seal + Librarius Horned Skull
       return (
         <g>
-          {/* Orbiting Arcane Astrolabe Ring */}
-          <g className="deity-ornament-spin" style={{ transformOrigin: '36px 140px' }}>
-            <circle cx="36" cy="140" r="24" fill="none" stroke="#60A5FA" strokeWidth="2" strokeDasharray="8 5" />
-            <circle cx="36" cy="116" r="3.5" fill="#BAE6FD" />
-            <circle cx="36" cy="164" r="3.5" fill="#BAE6FD" />
-          </g>
-          {/* All-Knowing Sapphire Eye on back of hand */}
-          <g transform="translate(86, 138)">
+          {/* Librarian Blue-Gold Vambrace with Psychic Energy Cables */}
+          <rect x="12" y="100" width="36" height="80" rx="6" fill="#1E3A8A" stroke="#FACC15" strokeWidth="2.4" />
+          <path d="M18,116 L46,116 M18,164 L46,164" stroke="#38BDF8" strokeWidth="2.4" />
+          {/* Crackling Psychic Lightning Arcs */}
+          <g className="deity-ornament-flutter" style={{ transformOrigin: '36px 140px' }}>
             <path
-              d="M-19,0 Q0,-16 19,0 Q0,16 -19,0 Z"
-              fill="#0A193C"
-              stroke="#93C5FD"
-              strokeWidth="2.2"
+              d="M22,126 L34,136 L26,144 L44,154"
+              fill="none"
+              stroke="#BAE6FD"
+              strokeWidth="2.6"
+              strokeLinecap="round"
+              strokeLinejoin="round"
             />
-            <circle cx="0" cy="0" r="7" fill="#3B82F6" />
-            <circle cx="0" cy="0" r="3.2" fill="#EFF6FF" />
+          </g>
+          {/* Librarius Horned Skull Crest on dorsum */}
+          <g transform="translate(86, 138)">
+            <circle cx="0" cy="0" r="18" fill="#0F172A" stroke="#FACC15" strokeWidth="2.2" />
+            {/* Curved Ram Horns */}
+            <path d="M-8,-6 C-16,-14 -17,-2 -10,4 M8,-6 C16,-14 17,-2 10,4" fill="none" stroke="#FACC15" strokeWidth="2.4" strokeLinecap="round" />
+            {/* Glowing Psychic Skull */}
+            <circle cx="0" cy="-2" r="8" fill="#E0F2FE" />
+            <rect x="-4" y="4" width="8" height="6" rx="1.5" fill="#E0F2FE" />
+            <circle cx="-3" cy="-2" r="2.2" fill="#38BDF8" />
+            <circle cx="3" cy="-2" r="2.2" fill="#38BDF8" />
           </g>
         </g>
       );
 
     case 'alchemist':
+      // Archmagos Biologis (Genetor Mechanicus): Glowing Geneseed Bio-Vials + Double-Helix DNA inside Mechanicus Cog
       return (
         <g>
-          {/* Rotating Philosopher's Transmutation Circle */}
-          <g className="deity-ornament-spin" style={{ transformOrigin: '86px 138px' }}>
-            <circle cx="86" cy="138" r="19" fill="none" stroke="#E879F9" strokeWidth="2" />
-            <polygon points="86,121 101,147 71,147" fill="none" stroke="#C084FC" strokeWidth="1.6" />
-            <polygon points="86,155 101,129 71,129" fill="none" stroke="#22D3EE" strokeWidth="1.6" />
+          {/* Genetor Plum-Crimson Vambrace with Glowing Geneseed Glass Vials */}
+          <rect x="12" y="100" width="36" height="80" rx="6" fill="#3B0764" stroke="#EAB308" strokeWidth="2.2" />
+          <rect x="18" y="109" width="24" height="10" rx="4" fill="#052E16" stroke="#86EFAC" strokeWidth="1.6" />
+          <rect x="20" y="111" width="16" height="6" rx="3" fill="#22C55E" />
+          <rect x="18" y="135" width="24" height="10" rx="4" fill="#3B0764" stroke="#F0ABFC" strokeWidth="1.6" />
+          <rect x="20" y="137" width="18" height="6" rx="3" fill="#D946EF" />
+          <rect x="18" y="161" width="24" height="10" rx="4" fill="#082F49" stroke="#7DD3FC" strokeWidth="1.6" />
+          <rect x="20" y="163" width="15" height="6" rx="3" fill="#38BDF8" />
+          {/* Double-Helix Geneseed inside Mechanicus Cogwheel on dorsum */}
+          <g transform="translate(86, 138)">
+            <circle cx="0" cy="0" r="18" fill="#170B24" stroke="#EAB308" strokeWidth="3.2" strokeDasharray="6 3.5" />
+            <path d="M-6,-11 C6,-5 -6,5 6,11" fill="none" stroke="#4ADE80" strokeWidth="2.4" strokeLinecap="round" />
+            <path d="M6,-11 C-6,-5 6,5 -6,11" fill="none" stroke="#E879F9" strokeWidth="2.4" strokeLinecap="round" />
+            <line x1="-4" y1="-5" x2="4" y2="-5" stroke="#FEF08A" strokeWidth="1.4" />
+            <line x1="-4" y1="5" x2="4" y2="5" stroke="#FEF08A" strokeWidth="1.4" />
           </g>
-          {/* Floating liquid mercury & amethyst drops */}
-          <circle cx="34" cy="114" r="7" fill="#A855F7" stroke="#F5D0FE" strokeWidth="1.8" />
-          <circle cx="30" cy="144" r="9" fill="#CBD5E1" stroke="#E879F9" strokeWidth="1.8" />
-          <circle cx="38" cy="170" r="6" fill="#22D3EE" stroke="#E0F2FE" strokeWidth="1.5" />
         </g>
       );
 
     case 'ambush':
+      // Corvus Corax (Raven Guard): Swept Black-Silver Raven Feathers + Lightning Claw Conduit + White Raven Crest
       return (
         <g>
-          {/* Swept Crimson-Steel Assassin Forearm Blade */}
-          <path
-            d="M4,96 L52,102 L40,74 L14,82 Z"
-            fill="#FB923C"
-            stroke="#020408"
-            strokeWidth="2"
-          />
-          <path
-            d="M4,182 L52,176 L38,206 L14,196 Z"
-            fill="#F43F5E"
-            stroke="#020408"
-            strokeWidth="2"
-          />
-          {/* Sniper Crosshair Crest on dorsum */}
+          {/* Swept Raven-Black & Silver Wing-Feathers trailing from vambrace */}
+          <g className="deity-ornament-flutter" style={{ transformOrigin: '42px 104px' }}>
+            <path d="M44,104 C28,74 10,58 2,42 C24,52 44,68 58,94 Z" fill="#18181B" stroke="#E4E4E7" strokeWidth="1.8" />
+            <path d="M48,110 C32,88 18,78 8,66 C28,72 44,84 56,102 Z" fill="#3F3F46" stroke="#94A3B8" strokeWidth="1.4" />
+          </g>
+          <g className="deity-ornament-flutter" style={{ transformOrigin: '42px 176px', animationDelay: '-0.85s' }}>
+            <path d="M44,176 C28,206 10,222 2,238 C24,228 44,212 58,186 Z" fill="#18181B" stroke="#E4E4E7" strokeWidth="1.8" />
+          </g>
+          {/* White Raven Guard Winged Crest on matte-black dorsum */}
           <g transform="translate(86, 138)">
-            <circle cx="0" cy="0" r="14" fill="none" stroke="#FB923C" strokeWidth="2.2" />
-            <line x1="-20" y1="0" x2="20" y2="0" stroke="#F43F5E" strokeWidth="1.8" />
-            <line x1="0" y1="-20" x2="0" y2="20" stroke="#F43F5E" strokeWidth="1.8" />
-            <circle cx="0" cy="0" r="4" fill="#FEF08A" />
+            <circle cx="0" cy="0" r="17" fill="#09090B" stroke="#CBD5E1" strokeWidth="2" />
+            <path
+              d="M-14,-4 L-5,-10 L0,-3 L5,-10 L14,-4 L9,4 L0,13 L-9,4 Z"
+              fill="#F8FAFC"
+              stroke="#38BDF8"
+              strokeWidth="1.2"
+            />
+            <polygon points="0,-10 3,-4 0,-1 -3,-4" fill="#09090B" />
           </g>
         </g>
       );
 
     case 'harmony':
+      // Roboute Guilliman (Ultramarines): Armour of Fate Blue-Gold + Left = Hand of Dominion Bolters, Right = Emperor's Sword Fire + Ultima Ω
       return (
         <g>
-          {/* Golden Harp Lyre Cuff & Resonant Strings */}
-          <path d="M16,98 C34,94 46,112 46,140 C46,168 34,186 16,182" fill="none" stroke="#FDE047" strokeWidth="3.5" />
-          <line x1="20" y1="112" x2="42" y2="112" stroke="#FBCFE8" strokeWidth="1.5" />
-          <line x1="20" y1="126" x2="44" y2="126" stroke="#FEF08A" strokeWidth="1.5" />
-          <line x1="20" y1="140" x2="45" y2="140" stroke="#5EEAD4" strokeWidth="1.5" />
-          <line x1="20" y1="154" x2="44" y2="154" stroke="#FEF08A" strokeWidth="1.5" />
-          <line x1="20" y1="168" x2="42" y2="168" stroke="#FBCFE8" strokeWidth="1.5" />
-          {/* Glowing Infinity (∞) Wave on dorsum */}
-          <path
-            d="M71,138 C71,128 82,128 86,138 C90,148 101,148 101,138 C101,128 90,128 86,138 C82,148 71,148 71,138 Z"
-            fill="none"
-            stroke="#FEF08A"
-            strokeWidth="3.2"
-          />
+          {/* Ornate Macragge Blue & Filigree Gold Vambrace */}
+          <path d="M12,100 L48,94 L54,186 L12,180 Z" fill="#1E3A8A" stroke="#FACC15" strokeWidth="2.6" />
+          {side === 'left' ? (
+            <>
+              {/* Hand of Dominion: Underslung Twin Bolter Muzzles & Power-Fist Conduits */}
+              <rect x="18" y="80" width="30" height="18" rx="3" fill="#334155" stroke="#FACC15" strokeWidth="2" />
+              <circle cx="46" cy="86" r="2.6" fill="#38BDF8" />
+              <circle cx="46" cy="93" r="2.6" fill="#38BDF8" />
+              <line x1="24" y1="116" x2="46" y2="116" stroke="#60A5FA" strokeWidth="2.5" />
+              <line x1="24" y1="164" x2="46" y2="164" stroke="#60A5FA" strokeWidth="2.5" />
+            </>
+          ) : (
+            <>
+              {/* Armour of Fate Right Hand: Blazing Solar Fire of the Emperor's Sword */}
+              <g className="deity-ornament-flutter" style={{ transformOrigin: '36px 140px' }}>
+                <path d="M22,100 C26,76 42,68 48,88 C38,88 36,96 34,102 Z" fill="#F97316" stroke="#FEF08A" strokeWidth="1.6" />
+                <path d="M22,180 C26,204 42,212 48,192 C38,192 36,184 34,178 Z" fill="#F97316" stroke="#FEF08A" strokeWidth="1.6" />
+              </g>
+            </>
+          )}
+          {/* Iconic Ultramarines White-Gold Ultima (Ω) Crest framed by Imperial Laurels */}
+          <g transform="translate(86, 138)">
+            <circle cx="0" cy="0" r="18" fill="#172554" stroke="#FACC15" strokeWidth="2.4" />
+            {/* Inverted Omega / Ultima */}
+            <path
+              d="M-10,-10 L-4,-10 L-4,-6 C-9,-3 -10,4 -6,9 C-2,13 2,13 6,9 C10,4 9,-3 4,-6 L4,-10 L10,-10"
+              fill="none"
+              stroke="#FFFFFF"
+              strokeWidth="3.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </g>
         </g>
       );
 
     case 'tribute':
+      // Malcador the Sigillite (Regent of Terra): Imperial Burgundy-Gold Robe Cuff + Tithe Wax Seals + Sigillite Seal
       return (
         <g>
-          {/* Imperial Crimson Silk Cuff + Golden Cloud Trim */}
-          <rect x="14" y="100" width="34" height="80" rx="8" fill="#B91C1C" stroke="#FEF08A" strokeWidth="2.8" />
-          <circle cx="31" cy="122" r="6" fill="none" stroke="#FACC15" strokeWidth="2" />
-          <circle cx="31" cy="140" r="6" fill="#FACC15" />
-          <circle cx="31" cy="158" r="6" fill="none" stroke="#FACC15" strokeWidth="2" />
-          {/* Golden Yuanbao Treasure Ingot on dorsum */}
+          {/* Regent of Terra Burgundy & Imperial Gold Embroidered Cuff */}
+          <rect x="12" y="100" width="36" height="80" rx="7" fill="#7F1D1D" stroke="#FACC15" strokeWidth="2.6" />
+          <line x1="20" y1="114" x2="40" y2="114" stroke="#FDE047" strokeWidth="1.8" />
+          <line x1="20" y1="166" x2="40" y2="166" stroke="#FDE047" strokeWidth="1.8" />
+          {/* Draped Imperial Tithe Scrolls & Crimson Wax Seal */}
+          <g className="deity-ornament-flutter" style={{ transformOrigin: '30px 140px' }}>
+            <path d="M24,144 L19,198 L30,192 L41,198 L36,144 Z" fill="#FEF3C7" stroke="#92400E" strokeWidth="1.5" />
+            <circle cx="30" cy="140" r="9.5" fill="#B91C1C" stroke="#FEF08A" strokeWidth="2" />
+            <circle cx="30" cy="140" r="4" fill="#FACC15" />
+          </g>
+          {/* Golden Seal of the Sigillite (Crowned Pillar 'I' with Winged Halo) on dorsum */}
           <g transform="translate(86, 138)">
-            <path
-              d="M-18,2 Q-12,16 0,16 Q12,16 18,2 L12,-4 Q0,2 -12,-4 Z"
-              fill="#FACC15"
-              stroke="#78350F"
-              strokeWidth="2"
-            />
-            <ellipse cx="0" cy="-4" rx="9" ry="6" fill="#FEF08A" stroke="#92400E" strokeWidth="1.6" />
+            <circle cx="0" cy="0" r="17" fill="#291408" stroke="#FACC15" strokeWidth="2.4" />
+            <line x1="0" y1="-12" x2="0" y2="12" stroke="#FEF08A" strokeWidth="3.4" strokeLinecap="round" />
+            <line x1="-8" y1="-10" x2="8" y2="-10" stroke="#FACC15" strokeWidth="2.4" strokeLinecap="round" />
+            <line x1="-8" y1="10" x2="8" y2="10" stroke="#FACC15" strokeWidth="2.4" strokeLinecap="round" />
+            <circle cx="0" cy="0" r="4.5" fill="#DC2626" stroke="#FEF08A" strokeWidth="1.5" />
           </g>
         </g>
       );
 
     case 'contraband':
+      // Inquisitor Eisenhorn (Ordo Xenos): Hexagrammic Ward Bracer + Purity Seal + Iconic Inquisitorial Rosette (I + Skull)
       return (
         <g>
-          {/* Writhing Bioluminescent Kraken Tentacles with Suction Cups! */}
-          <g className="deity-ornament-flutter" style={{ transformOrigin: '36px 104px' }}>
-            <path
-              d="M12,104 C20,76 48,66 64,84 C74,94 60,104 52,96"
-              fill="none"
-              stroke="#14B8A6"
-              strokeWidth="10"
-              strokeLinecap="round"
-            />
-            <circle cx="28" cy="84" r="3" fill="#FB923C" />
-            <circle cx="42" cy="78" r="3" fill="#FB923C" />
-            <circle cx="56" cy="84" r="2.8" fill="#FB923C" />
+          {/* Dark Inquisitorial Flak-Bronze Bracer with Glowing Hexagrammic Wards */}
+          <path d="M12,102 L48,96 L52,184 L12,178 Z" fill="#27272A" stroke="#F59E0B" strokeWidth="2.4" />
+          <path d="M20,114 L42,114 M20,166 L42,166" stroke="#34D399" strokeWidth="2" />
+          {/* Crimson Inquisitorial Wax Seal & Litany Strip */}
+          <g className="deity-ornament-flutter" style={{ transformOrigin: '30px 140px' }}>
+            <path d="M26,144 L22,194 L30,188 L38,194 L34,144 Z" fill="#E7E5E4" stroke="#57534E" strokeWidth="1.4" />
+            <circle cx="30" cy="140" r="8.5" fill="#991B1B" stroke="#F59E0B" strokeWidth="1.8" />
           </g>
-          <g className="deity-ornament-flutter" style={{ transformOrigin: '36px 176px', animationDelay: '-1.1s' }}>
-            <path
-              d="M12,176 C22,204 50,214 68,196 C78,186 64,176 56,184"
-              fill="none"
-              stroke="#0D9488"
-              strokeWidth="10"
-              strokeLinecap="round"
-            />
-            <circle cx="30" cy="196" r="3" fill="#FB923C" />
-            <circle cx="46" cy="200" r="3" fill="#FB923C" />
-          </g>
-          {/* Golden Corsair Anchor Emblem */}
+          {/* Iconic Inquisitorial Rosette ('I' with 3 Crossbars & Center Skull) on dorsum */}
           <g transform="translate(86, 138)">
-            <circle cx="0" cy="-12" r="4" fill="none" stroke="#FB923C" strokeWidth="2.4" />
-            <line x1="0" y1="-8" x2="0" y2="14" stroke="#FB923C" strokeWidth="2.8" />
-            <line x1="-10" y1="-2" x2="10" y2="-2" stroke="#FB923C" strokeWidth="2.4" />
-            <path d="M-13,6 Q0,20 13,6" fill="none" stroke="#34D399" strokeWidth="2.8" strokeLinecap="round" />
+            <circle cx="0" cy="0" r="18" fill="#09090B" stroke="#34D399" strokeWidth="2.2" />
+            <line x1="0" y1="-14" x2="0" y2="14" stroke="#FACC15" strokeWidth="3.6" strokeLinecap="round" />
+            <line x1="-9" y1="-11" x2="9" y2="-11" stroke="#FACC15" strokeWidth="2.4" strokeLinecap="round" />
+            <line x1="-11" y1="0" x2="11" y2="0" stroke="#FACC15" strokeWidth="2.4" strokeLinecap="round" />
+            <line x1="-9" y1="11" x2="9" y2="11" stroke="#FACC15" strokeWidth="2.4" strokeLinecap="round" />
+            <circle cx="0" cy="0" r="5" fill="#F8FAFC" stroke="#09090B" strokeWidth="1.4" />
+            <circle cx="-1.6" cy="-0.8" r="1.1" fill="#09090B" />
+            <circle cx="1.6" cy="-0.8" r="1.1" fill="#09090B" />
           </g>
         </g>
       );
 
     case 'blessed':
+      // Thánh Celestine (Adepta Sororitas): Pure White-Gold Feathered Angel Wings + Iron Halo + Blazing Golden Fleur-de-Lys
       return (
         <g>
-          {/* Layered Luminous Feathered Seraphim Wings fluttering gracefully from wrist! */}
+          {/* Radiant Pure White-Gold Feathered Living Saint Wings */}
           <g className="deity-ornament-flutter" style={{ transformOrigin: '42px 104px' }}>
             <path
               d="M44,106 C30,72 8,54 2,34 C22,44 42,60 56,88 Z"
-              fill="#FFF1F2"
-              stroke="#F472B6"
+              fill="#FFFFFF"
+              stroke="#F59E0B"
               strokeWidth="2"
             />
             <path
               d="M48,112 C28,88 12,78 4,62 C26,68 46,80 60,100 Z"
-              fill="#FBCFE8"
-              stroke="#FDE047"
+              fill="#FEF9C3"
+              stroke="#FACC15"
               strokeWidth="1.6"
             />
           </g>
           <g className="deity-ornament-flutter" style={{ transformOrigin: '42px 176px', animationDelay: '-0.9s' }}>
             <path
               d="M44,174 C30,208 8,226 2,246 C22,236 42,220 56,192 Z"
-              fill="#FFF1F2"
-              stroke="#F472B6"
+              fill="#FFFFFF"
+              stroke="#F59E0B"
               strokeWidth="2"
             />
             <path
               d="M48,168 C28,192 12,202 4,218 C26,212 46,200 60,180 Z"
-              fill="#FBCFE8"
-              stroke="#FDE047"
+              fill="#FEF9C3"
+              stroke="#FACC15"
               strokeWidth="1.6"
             />
           </g>
-          {/* Golden Halo Ring + Sacred 8-point Star on dorsum */}
+          {/* Iconic Adepta Sororitas Fleur-de-Lys inside Golden Iron Halo */}
           <g transform="translate(86, 138)">
-            <circle cx="0" cy="0" r="17" fill="none" stroke="#FDE047" strokeWidth="2.2" />
+            <circle cx="0" cy="0" r="18" fill="#7F1D1D" stroke="#FEF08A" strokeWidth="2.2" />
             <path
-              d="M0,-15 L4,-4 L15,0 L4,4 L0,15 L-4,4 L-15,0 L-4,-4 Z"
+              d="M0,-14 C3,-6 3,0 0,7 C-3,0 -3,-6 0,-14 Z M-11,-3 C-10,-9 -4,-7 -2,2 C-7,1 -10,0 -11,-3 Z M11,-3 C10,-9 4,-7 2,2 C7,1 10,0 11,-3 Z"
               fill="#FEF08A"
-              stroke="#DB2777"
-              strokeWidth="1.2"
+              stroke="#92400E"
+              strokeWidth="1.1"
             />
-            <circle cx="0" cy="0" r="4" fill="#FFFFFF" />
+            <line x1="-8" y1="5" x2="8" y2="5" stroke="#FFFFFF" strokeWidth="2.4" strokeLinecap="round" />
+            <path d="M0,5 L0,13" stroke="#FEF08A" strokeWidth="2.6" strokeLinecap="round" />
           </g>
         </g>
       );
 
     case 'doomsday_dice':
+      // Tzeentch (Architect of Fate): Iridescent Lord of Change Feathers + Floating Arcane Die + Authentic Mark of Tzeentch
       return (
         <g>
-          {/* Floating 3D Cosmic D6 Die & Eldritch Staring Eye */}
-          <g className="deity-ornament-flutter" style={{ transformOrigin: '34px 104px' }}>
+          {/* Iridescent Lord of Change Feathers & Hovering Warp Die */}
+          <g className="deity-ornament-flutter" style={{ transformOrigin: '36px 102px' }}>
+            <path d="M44,104 C28,74 10,58 2,42 C24,52 42,68 54,94 Z" fill="#2563EB" stroke="#FACC15" strokeWidth="1.8" />
+            <circle cx="24" cy="68" r="4" fill="#E879F9" stroke="#FACC15" strokeWidth="1.2" />
+          </g>
+          <g className="deity-ornament-flutter" style={{ transformOrigin: '34px 176px', animationDelay: '-0.8s' }}>
             <rect
               x="14"
-              y="84"
-              width="34"
-              height="34"
+              y="162"
+              width="28"
+              height="28"
               rx="6"
               fill="#1E1B4B"
-              stroke="#818CF8"
-              strokeWidth="2.4"
-              transform="rotate(-12 31 101)"
+              stroke="#38BDF8"
+              strokeWidth="2.2"
+              transform="rotate(14 28 176)"
             />
-            <circle cx="24" cy="94" r="2.6" fill="#F43F5E" />
-            <circle cx="38" cy="94" r="2.6" fill="#F43F5E" />
-            <circle cx="24" cy="102" r="2.6" fill="#C7D2FE" />
-            <circle cx="38" cy="102" r="2.6" fill="#C7D2FE" />
-            <circle cx="24" cy="110" r="2.6" fill="#F43F5E" />
-            <circle cx="38" cy="110" r="2.6" fill="#F43F5E" />
+            <circle cx="23" cy="171" r="2.2" fill="#FACC15" />
+            <circle cx="33" cy="171" r="2.2" fill="#E879F9" />
+            <circle cx="28" cy="176" r="2.4" fill="#38BDF8" />
+            <circle cx="23" cy="181" r="2.2" fill="#E879F9" />
+            <circle cx="33" cy="181" r="2.2" fill="#FACC15" />
           </g>
-          {/* Eldritch Crimson-Indigo Eye on back of hand */}
+          {/* Mark of Tzeentch (Twin Flame-Horns + Shifting Crescent + All-Seeing Eye) on dorsum */}
           <g transform="translate(86, 138)">
-            <path d="M-20,0 Q0,-17 20,0 Q0,17 -20,0 Z" fill="#0F0C29" stroke="#818CF8" strokeWidth="2.4" />
-            <circle cx="0" cy="0" r="8" fill="#F43F5E" />
-            <ellipse cx="0" cy="0" rx="2.5" ry="7" fill="#050312" />
-            <circle cx="-2.5" cy="-2.5" r="2" fill="#FFFFFF" />
+            <circle cx="0" cy="0" r="18" fill="#0F0C29" stroke="#38BDF8" strokeWidth="2.2" />
+            <path d="M-12,-4 A12,12 0 1 0 12,-4" fill="none" stroke="#FACC15" strokeWidth="2.6" strokeLinecap="round" />
+            <path d="M-10,-4 C-13,-12 -6,-15 -2,-10 M10,-4 C13,-12 6,-15 2,-10" fill="none" stroke="#E879F9" strokeWidth="2.4" strokeLinecap="round" />
+            <path d="M-10,1 Q0,-7 10,1 Q0,9 -10,1 Z" fill="#1E1B4B" stroke="#38BDF8" strokeWidth="1.8" />
+            <circle cx="0" cy="1" r="3.4" fill="#FACC15" />
+            <ellipse cx="0" cy="1" rx="1.2" ry="3" fill="#0F0C29" />
           </g>
         </g>
       );
 
     case 'exorcist':
+      // Kaldor Draigo (Grey Knights): Unpainted Silver Aegis Terminator Cuff + Psychic Wards + Sword-Piercing-Book Crest
       return (
         <g>
-          {/* Blazing Archangel Wings */}
-          <g className="deity-ornament-flutter" style={{ transformOrigin: '42px 106px' }}>
-            <path d="M46,108 C28,74 10,56 4,38 C28,48 48,66 60,92 Z" fill="#FEF9C3" stroke="#38BDF8" strokeWidth="2" />
-          </g>
-          <g className="deity-ornament-flutter" style={{ transformOrigin: '42px 174px', animationDelay: '-0.8s' }}>
-            <path d="M46,172 C28,206 10,224 4,242 C28,232 48,214 60,188 Z" fill="#FEF9C3" stroke="#38BDF8" strokeWidth="2" />
-          </g>
-          {/* Radiant Templar Purifying Cross */}
+          {/* Heavy Aegis Silver Terminator Vambrace with Glowing Cyan Psychic Wards & Red Purity Seal */}
+          <path d="M12,100 L48,94 L54,186 L12,180 Z" fill="#475569" stroke="#F8FAFC" strokeWidth="2.4" />
+          <line x1="20" y1="114" x2="44" y2="112" stroke="#38BDF8" strokeWidth="2.2" />
+          <line x1="20" y1="166" x2="44" y2="168" stroke="#38BDF8" strokeWidth="2.2" />
+          <circle cx="32" cy="140" r="7.5" fill="#991B1B" stroke="#FACC15" strokeWidth="1.8" />
+          {/* Iconic Grey Knights Emblem: Nemesis Sword Piercing the Liber Daemonica Book */}
           <g transform="translate(86, 138)">
-            <circle cx="0" cy="0" r="17" fill="#082F49" stroke="#FEF08A" strokeWidth="2.4" />
-            <path d="M-4,-14 L4,-14 L4,-4 L14,-4 L14,4 L4,4 L4,14 L-4,14 L-4,4 L-14,4 L-14,-4 L-4,-4 Z" fill="#FEF08A" />
-            <circle cx="0" cy="0" r="3.2" fill="#38BDF8" />
+            <circle cx="0" cy="0" r="18" fill="#0F172A" stroke="#FACC15" strokeWidth="2.2" />
+            {/* Open Book Pages */}
+            <path d="M-13,-7 L-1,-5 L-1,9 L-13,7 Z M13,-7 L1,-5 L1,9 L13,7 Z" fill="#F8FAFC" stroke="#64748B" strokeWidth="1.4" />
+            {/* Glowing Nemesis Sword vertically piercing the book */}
+            <polygon points="0,-16 3,-7 3,10 0,15 -3,10 -3,-7" fill="#38BDF8" stroke="#E0F2FE" strokeWidth="1.2" />
+            <line x1="-8" y1="-9" x2="8" y2="-9" stroke="#FACC15" strokeWidth="2.6" strokeLinecap="round" />
           </g>
         </g>
       );
 
     case 'archfiend':
+      // Horus Lupercal (Warmaster of Chaos): Left = Serpent's Scales & Luna Wolf Pelt; Right = Talon of Horus Bolters; Eye of Horus on both
       return (
         <g>
-          {/* Swept Demon-King Curved Obsidian Horns on wrist */}
-          <path d="M46,104 C28,78 14,68 4,48 C22,58 40,70 58,94 Z" fill="#1E050E" stroke="#FB7185" strokeWidth="2.2" />
-          <path d="M46,176 C28,202 14,212 4,232 C22,222 40,210 58,186 Z" fill="#1E050E" stroke="#FB7185" strokeWidth="2.2" />
-          {/* Blazing Hellfire Crown Pentagram */}
+          {/* Warmaster Serpent's Scales Vambrace + Luna Wolves Fur Mantle Trim */}
+          <path d="M10,100 L48,94 L54,186 L10,180 Z" fill="#1C1917" stroke="#FACC15" strokeWidth="2.6" />
+          {side === 'right' ? (
+            <>
+              {/* Talon of Horus Twin Storm-Bolter Housing */}
+              <rect x="16" y="76" width="32" height="22" rx="4" fill="#292524" stroke="#FACC15" strokeWidth="2.2" />
+              <circle cx="45" cy="83" r="3" fill="#EF4444" />
+              <circle cx="45" cy="91" r="3" fill="#EF4444" />
+            </>
+          ) : (
+            <>
+              {/* Luna Wolves Fur Pelt Tufts along Warmaster Vambrace */}
+              <path d="M12,98 L20,82 L28,96 L36,80 L44,96" fill="#E7E5E4" stroke="#44403C" strokeWidth="1.6" />
+              <path d="M12,182 L20,198 L28,184 L36,200 L44,184" fill="#E7E5E4" stroke="#44403C" strokeWidth="1.6" />
+            </>
+          )}
+          {/* Blazing Eye of Horus (Con Mắt Horus) on dorsum */}
           <g transform="translate(86, 138)">
-            <circle cx="0" cy="0" r="18" fill="#140208" stroke="#FBBF24" strokeWidth="2.2" />
-            <polygon
-              points="0,-14 9,12 -13,-4 13,-4 -9,12"
-              fill="none"
-              stroke="#FB7185"
-              strokeWidth="2.2"
-              strokeLinejoin="round"
-            />
-            <circle cx="0" cy="0" r="3.5" fill="#FDE047" />
+            <circle cx="0" cy="0" r="18" fill="#140204" stroke="#FACC15" strokeWidth="2.4" />
+            <path d="M-16,0 Q0,-13 16,0 Q0,13 -16,0 Z" fill="#EF4444" stroke="#FDE047" strokeWidth="2" />
+            <ellipse cx="0" cy="0" rx="2.8" ry="9" fill="#090404" />
+            <circle cx="-3" cy="-2" r="1.8" fill="#FEF08A" />
           </g>
         </g>
       );
 
     case 'sovereign':
+      // Hoàng Đế Nhân Loại (Emperor of Mankind): Imperial Crimson & Solar Sunburst Cuff + Two-Headed Imperial Aquila
       return (
         <g>
-          {/* Imperial 5-point Sovereign Crown cuff */}
+          {/* Radiant Solar Sunburst & Imperial Crimson Cuff */}
           <path
-            d="M16,100 L30,78 L36,98 L48,84 L52,104 L52,176 L48,196 L36,182 L30,202 L16,180 Z"
-            fill="#FBBF24"
-            stroke="#78350F"
-            strokeWidth="2.2"
+            d="M12,100 L28,80 L36,96 L48,84 L54,104 L54,176 L48,196 L36,184 L28,200 L12,180 Z"
+            fill="#991B1B"
+            stroke="#FEF08A"
+            strokeWidth="2.4"
           />
-          <circle cx="34" cy="140" r="7" fill="#22D3EE" stroke="#FEF08A" strokeWidth="2" />
-          {/* Glowing Omega (Ω) Crest on back of hand */}
+          <circle cx="34" cy="140" r="9" fill="#FEF08A" stroke="#B45309" strokeWidth="2" />
+          <circle cx="34" cy="140" r="4" fill="#FFFFFF" />
+          {/* Supreme Two-Headed Imperial Aquila (Đại Bàng Hai Đầu Đế Chế) on dorsum */}
           <g transform="translate(86, 138)">
-            <circle cx="0" cy="0" r="18" fill="#0F172A" stroke="#FBBF24" strokeWidth="2.6" />
-            <text
-              x="0"
-              y="6"
-              textAnchor="middle"
-              fill="#FEF08A"
-              fontSize="19"
-              fontWeight="900"
-              fontFamily="serif"
-            >
-              Ω
-            </text>
+            <circle cx="0" cy="0" r="19" fill="#451A03" stroke="#FEF08A" strokeWidth="2.4" />
+            {/* Twin Eagle Wings */}
+            <path
+              d="M-16,-7 L-4,-3 L-4,8 L-15,5 Z M16,-7 L4,-3 L4,8 L15,5 Z"
+              fill="#FACC15"
+              stroke="#FEFCE8"
+              strokeWidth="1.2"
+            />
+            {/* Twin Eagle Heads facing left & right */}
+            <path
+              d="M-5,-5 L-7,-12 L-11,-11 L-5,-8 L0,-5 L5,-8 L11,-11 L7,-12 L5,-5 L3,12 L-3,12 Z"
+              fill="#FEFCE8"
+            />
+            <circle cx="0" cy="2" r="2.8" fill="#DC2626" />
           </g>
         </g>
       );
 
     case 'aegis':
+      // Rogal Dorn (Imperial Fists): Crenellated Fortress-Wall Cuff + Iconic Black Clenched Fist inside Golden Laurel Circle
       return (
         <g>
-          {/* Winged Paladin Shield Cuff */}
+          {/* Fortress Battlement (Crenellated Wall) Black & Auric Gold Vambrace */}
           <path
-            d="M18,104 L46,92 L54,140 L46,188 L18,176 Z"
-            fill="#0E7490"
-            stroke="#67E8F9"
-            strokeWidth="2.2"
+            d="M12,100 L48,96 L54,184 L12,180 Z"
+            fill="#18181B"
+            stroke="#FACC15"
+            strokeWidth="2.6"
           />
+          {/* Fortress Battlement Notches along Cuff Edge */}
+          <path
+            d="M44,104 L51,104 L51,116 L44,116 L44,128 L51,128 L51,152 L44,152 L44,164 L51,164 L51,176 L44,176"
+            fill="none"
+            stroke="#FEF08A"
+            strokeWidth="2.6"
+          />
+          {/* Iconic Imperial Fists Black Clenched Fist inside Golden Circle on dorsum */}
           <g transform="translate(86, 138)">
-            <path
-              d="M0,-18 L15,-11 L13,6 L0,18 L-13,6 L-15,-11 Z"
-              fill="#082F49"
-              stroke="#67E8F9"
-              strokeWidth="2.4"
-            />
-            <path d="M0,-11 L0,11 M-8,-2 L8,-2" stroke="#FEF08A" strokeWidth="3" strokeLinecap="round" />
+            <circle cx="0" cy="0" r="18" fill="#FEF08A" stroke="#18181B" strokeWidth="2.8" />
+            <circle cx="0" cy="0" r="14" fill="none" stroke="#B45309" strokeWidth="1.5" strokeDasharray="3 2" />
+            {/* Clenched Black Fist Silhouette */}
+            <rect x="-8" y="-8" width="16" height="12" rx="3" fill="#18181B" />
+            <rect x="-6" y="4" width="12" height="6" rx="1.5" fill="#18181B" />
+            <line x1="-4" y1="-8" x2="-4" y2="-1" stroke="#FEF08A" strokeWidth="1.3" />
+            <line x1="0" y1="-8" x2="0" y2="-1" stroke="#FEF08A" strokeWidth="1.3" />
+            <line x1="4" y1="-8" x2="4" y2="-1" stroke="#FEF08A" strokeWidth="1.3" />
           </g>
         </g>
       );
 
     case 'bloodfury':
+      // Sanguinius (Blood Angels — The Great Angel): Pure White Angelic Wings + Crimson-Gold Artificer Cuff + Winged Blood Drop
       return (
         <g>
-          {/* Serrated Crimson Thorn Cuff */}
-          <path
-            d="M16,102 L34,82 L44,104 L54,90 L52,190 L44,176 L34,198 L16,178 Z"
-            fill="#881337"
-            stroke="#FDA4AF"
-            strokeWidth="2"
-          />
-          {/* Glowing Blood-Drop Heart Crest */}
+          {/* Noble Pure White Angelic Wings sweeping from crimson-gold vambrace */}
+          <g className="deity-ornament-flutter" style={{ transformOrigin: '42px 104px' }}>
+            <path d="M44,106 C28,70 8,52 2,32 C24,44 44,62 58,90 Z" fill="#FFFFFF" stroke="#DC2626" strokeWidth="1.8" />
+            <path d="M48,112 C30,88 14,76 6,62 C26,70 46,82 58,100 Z" fill="#F8FAFC" stroke="#FACC15" strokeWidth="1.4" />
+          </g>
+          <g className="deity-ornament-flutter" style={{ transformOrigin: '42px 176px', animationDelay: '-0.85s' }}>
+            <path d="M44,174 C28,210 8,228 2,248 C24,236 44,218 58,190 Z" fill="#FFFFFF" stroke="#DC2626" strokeWidth="1.8" />
+            <path d="M48,168 C30,192 14,204 6,218 C26,210 46,198 58,180 Z" fill="#F8FAFC" stroke="#FACC15" strokeWidth="1.4" />
+          </g>
+          {/* Iconic Blood Angels Winged Crimson Blood Drop on Golden Artificer Dorsum */}
           <g transform="translate(86, 138)">
-            <circle cx="0" cy="0" r="17" fill="#1F040A" stroke="#E11D48" strokeWidth="2.4" />
+            <circle cx="0" cy="0" r="18" fill="#450A0A" stroke="#FEF08A" strokeWidth="2.2" />
+            {/* Twin White-Gold Angel Wings flanking the Blood Drop */}
+            <path d="M-16,-6 L-6,-2 L-6,6 L-14,3 Z M16,-6 L6,-2 L6,6 L14,3 Z" fill="#FFFFFF" />
+            {/* Glowing Crimson Blood Drop */}
             <path
-              d="M0,-12 C6,-3 10,2 10,6 C10,11 5.5,14 0,14 C-5.5,14 -10,11 -10,6 C-10,2 -6,-3 0,-12 Z"
-              fill="#E11D48"
-              stroke="#FDA4AF"
-              strokeWidth="1.6"
+              d="M0,-12 C5,-4 8,1 8,5 C8,10 4.5,13 0,13 C-4.5,13 -8,10 -8,5 C-8,1 -5,-4 0,-12 Z"
+              fill="#EF4444"
+              stroke="#FEF08A"
+              strokeWidth="1.5"
             />
-            <circle cx="-2.5" cy="4" r="2.2" fill="#FFE4E6" />
+            <circle cx="-2" cy="4" r="1.8" fill="#FFE4E6" />
           </g>
         </g>
       );
 
     case 'four_horsemen':
+      // Jaghatai Khan (White Scars): Pearl-White & Crimson Chogorian Lamellar Cuff + Iconic White Scars Lightning Bolt
       return (
         <g>
-          {/* Steel-bone armored vambrace plates */}
+          {/* Chogorian Crimson-Red & Gold Lamellar Scale Vambrace */}
+          <path d="M12,100 L48,92 L54,188 L12,180 Z" fill="#991B1B" stroke="#F59E0B" strokeWidth="2.4" />
+          {/* White Scars Jagged Red-White Tribal Zigzags */}
           <path
-            d="M16,98 L48,88 L56,108 L56,172 L48,192 L16,182 Z"
-            fill="#1E293B"
-            stroke="#CBD5E1"
-            strokeWidth="2.2"
+            d="M18,112 L28,122 L18,132 L28,142 L18,152 L28,162 L18,172"
+            fill="none"
+            stroke="#FFFFFF"
+            strokeWidth="2.4"
+            strokeLinejoin="round"
           />
-          <path d="M24,112 L48,106 M24,168 L48,174" stroke="#DC2626" strokeWidth="2.6" strokeLinecap="round" />
-          {/* Glowing Apocalyptic L-Crest on dorsal gauntlet */}
+          <line x1="40" y1="104" x2="44" y2="176" stroke="#FACC15" strokeWidth="2.4" />
+          {/* Iconic White Scars Golden-Red Lightning Bolt on Crimson Sun */}
           <g transform="translate(86, 138)">
-            <rect
-              x="-16"
-              y="-16"
-              width="32"
-              height="32"
-              rx="6"
-              fill="#0B1120"
-              stroke="#CBD5E1"
-              strokeWidth="2.2"
-            />
-            <path
-              d="M-7,-10 L-7,9 L9,9"
-              fill="none"
-              stroke="#EF4444"
-              strokeWidth="4.2"
-              strokeLinecap="round"
+            <circle cx="0" cy="0" r="18" fill="#FFFFFF" stroke="#DC2626" strokeWidth="2.6" />
+            <circle cx="0" cy="0" r="12" fill="#DC2626" />
+            <polygon
+              points="4,-15 -8,1 0,1 -5,15 9,-1 1,-1"
+              fill="#FACC15"
+              stroke="#78350F"
+              strokeWidth="1.2"
               strokeLinejoin="round"
             />
-            <circle cx="-7" cy="-10" r="2.4" fill="#F8FAFC" />
-            <circle cx="-7" cy="9" r="2.4" fill="#F8FAFC" />
-            <circle cx="9" cy="9" r="2.4" fill="#F8FAFC" />
           </g>
         </g>
       );
 
     case 'beast_tamer':
+      // Vulkan (Salamanders — Lord of Drakes): Obsidian Firedrake Scales + Nocturne Forge Flames + Salamanders Anvil & Flame Crest
       return (
         <g>
-          {/* Primal Spirit Totem Crest + Glowing Paw Emblem */}
-          <g className="deity-ornament-flutter" style={{ transformOrigin: '42px 140px' }}>
-            <path
-              d="M16,112 C32,96 54,100 66,116"
-              fill="none"
-              stroke="#A3E635"
-              strokeWidth="4"
-              strokeLinecap="round"
-            />
-            <path
-              d="M16,168 C32,184 54,180 66,164"
-              fill="none"
-              stroke="#FACC15"
-              strokeWidth="4"
-              strokeLinecap="round"
-            />
+          {/* Nocturne Volcanic Obsidian & Firedrake Scale Vambrace */}
+          <path d="M12,100 L48,94 L54,186 L12,180 Z" fill="#1C1917" stroke="#F59E0B" strokeWidth="2.4" />
+          {/* Layered Firedrake Scales */}
+          <path d="M18,114 Q28,108 38,114 M18,132 Q28,126 38,132 M18,150 Q28,144 38,150 M18,168 Q28,162 38,168" fill="none" stroke="#22C55E" strokeWidth="2.4" strokeLinecap="round" />
+          {/* Rising Nocturne Forge Embers */}
+          <g className="deity-ornament-flutter" style={{ transformOrigin: '36px 140px' }}>
+            <path d="M22,98 C28,74 44,68 48,88 C38,88 36,94 34,100 Z" fill="#F97316" stroke="#FACC15" strokeWidth="1.4" />
+            <path d="M22,182 C28,206 44,212 48,192 C38,192 36,186 34,180 Z" fill="#F97316" stroke="#FACC15" strokeWidth="1.4" />
           </g>
-          <g transform="translate(86, 139)">
-            <circle cx="0" cy="4" r="9" fill="#1A2E05" stroke="#A3E635" strokeWidth="2.2" />
-            <circle cx="-9" cy="-9" r="3.4" fill="#A3E635" />
-            <circle cx="0" cy="-13" r="3.6" fill="#FACC15" />
-            <circle cx="9" cy="-9" r="3.4" fill="#A3E635" />
-            <circle cx="0" cy="4" r="4" fill="#ECFCCB" />
+          {/* Salamanders Forge Flame & Hammer-Anvil Crest on Emerald Dorsum */}
+          <g transform="translate(86, 138)">
+            <circle cx="0" cy="0" r="18" fill="#052E16" stroke="#F59E0B" strokeWidth="2.4" />
+            {/* Volcanic Forge Flame */}
+            <path
+              d="M0,-15 C7,-7 10,1 6,9 C3,13 -3,13 -6,9 C-10,1 -7,-7 0,-15 Z"
+              fill="#F97316"
+            />
+            <path
+              d="M0,-8 C4,-2 5,3 3,8 C1,10 -1,10 -3,8 C-5,3 -4,-2 0,-8 Z"
+              fill="#FEF08A"
+            />
+            {/* Blacksmith Anvil Silhouette */}
+            <path d="M-11,5 L11,5 L8,11 L-8,11 Z" fill="#1C1917" stroke="#FACC15" strokeWidth="1.2" />
           </g>
         </g>
       );
+
     case 'nurgle':
+      // Mortarion (Death Guard — Nurgle): Rusted Brass Censer Trim + Triple-Ring Mark of Nurgle + Plague Spores
       return (
         <g>
-          {/* Triple plague rings & oozing toxic miasma censer */}
+          <path d="M12,102 L48,96 L52,184 L12,178 Z" fill="#422006" stroke="#B45309" strokeWidth="2.4" />
           <g className="deity-ornament-spin" style={{ transformOrigin: '84px 140px' }}>
             <circle cx="84" cy="126" r="10" fill="#1A2E05" stroke="#84CC16" strokeWidth="2.6" />
             <circle cx="72" cy="147" r="10" fill="#1A2E05" stroke="#84CC16" strokeWidth="2.6" />
@@ -1131,19 +1293,28 @@ function renderDeitySignature(
             <circle cx="84" cy="140" r="4.5" fill="#BEF264" />
           </g>
           <g className="deity-ornament-flutter" style={{ transformOrigin: '42px 140px' }}>
-            <circle cx="42" cy="116" r="5" fill="#84CC16" opacity="0.7" />
-            <circle cx="52" cy="164" r="4" fill="#BEF264" opacity="0.65" />
-            <circle cx="28" cy="142" r="3.5" fill="#A16207" opacity="0.8" />
+            <circle cx="42" cy="116" r="5" fill="#84CC16" opacity="0.75" />
+            <circle cx="52" cy="164" r="4" fill="#BEF264" opacity="0.7" />
+            <circle cx="28" cy="142" r="4" fill="#84CC16" opacity="0.85" />
           </g>
         </g>
       );
+
     case 'slaanesh':
+      // Fulgrim (Emperor's Children — Slaanesh): Gilded Phoenician Wing Filigree + Sonic Wave Rings + Mark of Slaanesh
       return (
         <g>
-          {/* Rotating pink-violet sonic wave rings & golden crescent mark */}
+          {/* Gilded Phoenician Wing Filigree on Purple-Pink Cuff */}
+          <g className="deity-ornament-flutter" style={{ transformOrigin: '42px 104px' }}>
+            <path d="M44,104 C30,74 14,60 6,46 C26,56 44,70 56,94 Z" fill="#581C87" stroke="#FACC15" strokeWidth="1.8" />
+          </g>
+          <g className="deity-ornament-flutter" style={{ transformOrigin: '42px 176px', animationDelay: '-0.8s' }}>
+            <path d="M44,176 C30,206 14,220 6,234 C26,224 44,210 56,186 Z" fill="#581C87" stroke="#FACC15" strokeWidth="1.8" />
+          </g>
+          {/* Rotating pink-violet sonic wave rings & golden Mark of Slaanesh */}
           <g className="deity-ornament-spin-rev" style={{ transformOrigin: '84px 140px' }}>
             <circle cx="84" cy="140" r="18" fill="none" stroke="#EC4899" strokeWidth="2" strokeDasharray="5 3" opacity="0.85" />
-            <circle cx="84" cy="140" r="11" fill="#581C87" fillOpacity="0.6" stroke="#FACC15" strokeWidth="2.2" />
+            <circle cx="84" cy="140" r="11" fill="#581C87" fillOpacity="0.65" stroke="#FACC15" strokeWidth="2.2" />
             <path
               d="M78,131 A8,8 0 1 0 90,131"
               fill="none"
@@ -1159,6 +1330,7 @@ function renderDeitySignature(
           </g>
         </g>
       );
+
     case 'orks':
       if (side === 'right') {
         // Mork (Xảo Quyệt Nhưng Tàn Bạo): Mekboy cyber-hand with giant scrap-wrench & yellow-green WAAAGH! lightning
@@ -1229,6 +1401,7 @@ function renderDeitySignature(
           </g>
         </g>
       );
+
     case 'tyranids':
       return (
         <g>
@@ -1445,10 +1618,7 @@ export const DeityPixelHandSvg: React.FC<{
 }> = React.memo(({ traitId, side, className = 'w-40 h-52', animated = true }) => {
   const uid = useId().replace(/:/g, '');
   const deity = DEITIES[traitId];
-  const spec =
-    traitId === 'orks' && side === 'right'
-      ? ORKS_MORK_RIGHT_SPEC
-      : DEITY_HAND_SPECS[traitId];
+  const spec = getDeityHandSpec(traitId, side);
   const fingers = getFingerConfigs(spec.archetype);
   const isClaw = spec.archetype === 'demon_claw' || spec.archetype === 'abyssal_tentacle';
   const isArmored =

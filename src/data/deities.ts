@@ -39,7 +39,7 @@ export const DEITIES: Record<TraitId, DeityDef> = {
     title: 'Thống Soái Thập Tự Chinh Đế Chế',
     accentHex: '#4ADE80',
     secondaryHex: '#FACC15',
-    handMotion: 'float',
+    handMotion: 'grip',
     questTitle: 'Thập Tự Chinh Không Ngừng',
     questDescription:
       'Kích hoạt Astra Militarum mốc (4) trở lên và trúng tổng cộng 560 đội hình Quân Nhu (Đạn Bolter, Ấn Thanh Tẩy hoặc Bánh Răng Cơ Giáo).',
@@ -132,7 +132,7 @@ export const DEITIES: Record<TraitId, DeityDef> = {
     questUnit: 'chiến dịch nộp sớm',
     powerName: 'Cổ Tức Hiến Chương',
     powerSummary:
-      '+2 mốc Thương Đoàn Rogue. Mỗi lượt thắng thưởng thêm +3.5% cổ tức theo số Throne đang có (tối đa 6% Thuế), nới trần két giữ Throne thêm +10% và giảm thêm 15% phí Đổi Quân Nhu.',
+      '+2 mốc Thương Đoàn Rogue. Mỗi lượt thắng thưởng thêm +4.5% cổ tức theo số Throne đang có (tối đa 9% Thuế), nới trần két giữ Throne thêm +10% và giảm thêm 15% phí Đổi Quân Nhu.',
     animationStyle: 'plutus_dividend',
   },
   cursed: {
@@ -149,7 +149,7 @@ export const DEITIES: Record<TraitId, DeityDef> = {
     questUnit: 'lượt chịu thuế',
     powerName: 'Chém Nát Hàng Giữa',
     powerSummary:
-      '+2 mốc Khorne. Nhân ×1.24 tổng thưởng cuối, giảm thêm 20% sát thương SL, 25% biến Huyết Thuế thành ×1.15 thưởng, và cứ mỗi 8 lượt quay (hoặc khi kích Bão Huyết Chiến) chém nát toàn bộ Hàng 2 thành 5 ô ký hiệu giá trị cao nhất trên bảng (đè cả ô khóa của Trùm).',
+      '+2 mốc Khorne. Nhân ×1.24 tổng thưởng cuối, giảm thêm 15% sát thương SL, 25% biến Huyết Thuế thành ×1.15 thưởng, và cứ mỗi 8 lượt quay (hoặc khi kích Bão Huyết Chiến) chém nát toàn bộ Hàng 2 thành 5 ô ký hiệu giá trị cao nhất trên bảng (đè cả ô khóa của Trùm).',
     animationStyle: 'baal_bloodfire',
   },
   hex666: {
@@ -192,7 +192,7 @@ export const DEITIES: Record<TraitId, DeityDef> = {
     title: 'Đại Pháp Sư Sinh Học Sao Hỏa · Bậc Thầy Hạt Giống Gen',
     accentHex: '#A855F7',
     secondaryHex: '#E879F9',
-    handMotion: 'eldritch',
+    handMotion: 'clockwork',
     questTitle: 'Thánh Hạt Giống Gen',
     questDescription:
       'Kích hoạt Biologis Magos mốc (4) trở lên và sở hữu đồng thời ít nhất 9 Cổ Vật STC.',
@@ -226,7 +226,7 @@ export const DEITIES: Record<TraitId, DeityDef> = {
     title: 'Nguyên Thể Ultramarines · Nhiếp Chính Đế Chế',
     accentHex: '#2DD4BF',
     secondaryHex: '#FACC15',
-    handMotion: 'harmonic',
+    handMotion: 'grip',
     questTitle: 'Đại Hợp Quân Indomitus',
     questDescription:
       'Kích hoạt Ultramarines mốc (4) trở lên và thắng tổng cộng 260 lượt trong trạng thái bật đồng thời ít nhất 4 Binh Chủng.',
@@ -243,7 +243,7 @@ export const DEITIES: Record<TraitId, DeityDef> = {
     title: 'Thủ Tướng Tối Cao Terra · Người Giữ Ấn',
     accentHex: '#FACC15',
     secondaryHex: '#EF4444',
-    handMotion: 'grip',
+    handMotion: 'float',
     questTitle: 'Thuế Thập Phân Vĩnh Cửu',
     questDescription:
       'Kích hoạt Thuế Thập Phân mốc (4) trở lên và tích lũy tổng cộng 3.200 điểm Cống Phẩm (không mất tiến độ khi Mở Hòm).',
@@ -260,7 +260,7 @@ export const DEITIES: Record<TraitId, DeityDef> = {
     title: 'Đại Thẩm Phán Ordo Xenos',
     accentHex: '#34D399',
     secondaryHex: '#FB923C',
-    handMotion: 'eldritch',
+    handMotion: 'grip',
     questTitle: 'Thanh Trừng Trong Bóng Tối',
     questDescription:
       'Kích hoạt Tòa Dị Giáo Đen mốc (4) trở lên và chi tiêu tổng cộng 1.050 Lệnh Đen tại Kho Mật Tòa Dị Giáo.',
@@ -285,7 +285,7 @@ export const DEITIES: Record<TraitId, DeityDef> = {
     questUnit: 'đội hình Thánh Hóa',
     powerName: 'Thánh Quang Giáng Thế',
     powerSummary:
-      '+2 mốc Adepta Sororitas. Mỗi lượt biến 1 ô ngẫu nhiên thành Ký hiệu Thánh Hóa, cộng +3 giá trị gốc cho ký hiệu đó và nhân ×1.12 mọi đội hình của nó.',
+      '+2 mốc Adepta Sororitas. Mỗi lượt biến 1 ô ngẫu nhiên thành Ký hiệu Thánh Hóa, cộng +3 giá trị gốc cho ký hiệu đó và nhân ×1.20 mọi đội hình của nó.',
     animationStyle: 'seraphiel_beam',
   },
   doomsday_dice: {
@@ -328,7 +328,7 @@ export const DEITIES: Record<TraitId, DeityDef> = {
     title: 'Thiên Thần Vĩ Đại · Nguyên Thể Blood Angels',
     accentHex: '#E11D48',
     secondaryHex: '#FDA4AF',
-    handMotion: 'flame',
+    handMotion: 'harmonic',
     questTitle: 'Cánh Máu Tử Chiến',
     questDescription:
       'Kích hoạt Blood Angels mốc (4) trở lên và tiêu hao hoặc chịu sát thương tổng cộng 420 Sinh Lực trong chiến dịch.',
@@ -345,7 +345,7 @@ export const DEITIES: Record<TraitId, DeityDef> = {
     title: 'Đại Thủ Lĩnh Grey Knights · Kẻ Hành Quân Trong Warp',
     accentHex: '#FEF08A',
     secondaryHex: '#38BDF8',
-    handMotion: 'harmonic',
+    handMotion: 'grip',
     questTitle: 'Thanh Tẩy Quỷ Vương',
     questDescription:
       'Trang bị Grey Knights (Độc Nhất) và thanh tẩy hoặc chặn thành công 90 Ngôi Sao Hỗn Mang 666.',
@@ -396,7 +396,7 @@ export const DEITIES: Record<TraitId, DeityDef> = {
     title: 'Đại Hãn Chogoris · Nguyên Thể White Scars',
     accentHex: '#CBD5E1',
     secondaryHex: '#DC2626',
-    handMotion: 'eldritch',
+    handMotion: 'grip',
     traitBonus: 1,
     questTitle: 'Cơn Bão Tia Chớp',
     questDescription:
@@ -405,7 +405,7 @@ export const DEITIES: Record<TraitId, DeityDef> = {
     questUnit: 'đội hình Chữ L',
     powerName: 'Đột Kích Sấm Sét',
     powerSummary:
-      '+1 mốc White Scars. Mỗi lượt khắc 1 đội hình Chữ L-4 (4 ô) thành Lõi Plasma hoặc Đại Bàng Aquila trên bảng, và nhân ×1.05 thưởng mọi đội hình Chữ L.',
+      '+1 mốc White Scars. Mỗi lượt khắc 1 đội hình Chữ L-4 (4 ô) thành Lõi Plasma hoặc Đại Bàng Aquila trên bảng, và nhân ×1.35 thưởng mọi đội hình Chữ L.',
     animationStyle: 'horsemen_charge',
   },
   beast_tamer: {
