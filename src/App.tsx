@@ -2188,8 +2188,9 @@ export default function App() {
       }
 
       // First credit regular pattern + six bonus payout from this spin
+      const roundEarnedBeforeSpin = roundEarnedRef.current;
       let spinNetDelta = result.netPayout;
-      let updatedRoundEarned = roundEarnedRef.current + result.netPayout;
+      let updatedRoundEarned = roundEarnedBeforeSpin + result.netPayout;
       let sixSixSixCoinDelta: number | undefined;
 
       // Apply Deity / Beast / Spin Shield & Heal BEFORE evaluating 6-6-6 lethality
@@ -2587,9 +2588,17 @@ export default function App() {
       // Normalize 6-6-6 coin delta & fatal truncation onto the engine-emitted timeline
       // (match_hit + Act 4 already ran before 6-6-6 so six_coin / six_damage land directly on startCoinsBeforeSpin + netPayout + sixDelta)
       const sixDelta = sixSixSixCoinDelta ?? 0;
+      const preSixRoundTotal = roundEarnedBeforeSpin + result.netPayout;
       const postSixDebtCoins = Math.max(0, startCoinsBeforeSpin + result.netPayout + sixDelta);
       const finalTimeline: SpinTimelineStep[] = [];
       for (const rawStep of result.timeline) {
+        if (rawStep.kind === 'six_appear' || rawStep.kind === 'six_reverse') {
+          finalTimeline.push({
+            ...rawStep,
+            ledgerAfter: preSixRoundTotal,
+          });
+          continue;
+        }
         if (rawStep.kind === 'six_coin') {
           if (sixDelta === 0) continue;
           finalTimeline.push({
@@ -5642,6 +5651,10 @@ export default function App() {
         setEncyclopediaTab('deities');
       } else if (e.key === 'a' || e.key === 'A') {
         setShowAchievements(true);
+      } else if (e.key === '3') {
+        handleStartRound(3);
+      } else if (e.key === '7') {
+        handleStartRound(7);
       }
     };
 
@@ -5663,6 +5676,7 @@ export default function App() {
     roundInProgress,
     spinsLeft,
     isSpinBusy,
+    handleStartRound,
     handleSpin,
     handlePressRedButton,
     handleBuyXp,

@@ -2433,7 +2433,8 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
     !roundInProgress && roundsUsed < 3 && !canAfford3 && !canPayDebt;
   const canSpinNow = roundInProgress && !isSpinBusy && spinsLeft > 0;
   const is666Strike =
-    (isSixSequence || isScoringOrSettled) && Boolean(lastResult?.triggered666);
+    (isSixSequence || (!isSpinning && spinFxStage === 'settled')) &&
+    Boolean(lastResult?.triggered666);
   const isMortarion666 = (lastResult?.nurgleMortarion666Burst ?? 0) > 0;
   const isSafe666 = Boolean(lastResult?.reversed666 || isMortarion666);
   const unpaidPenalty = useMemo(
@@ -3279,7 +3280,11 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
     !isSpinBusy;
 
   const isDebtBarPenalty =
-    is666Strike &&
+    !isSpinning &&
+    (spinFxStage === 'six_coin' ||
+      spinFxStage === 'six_damage' ||
+      spinFxStage === 'settled') &&
+    Boolean(lastResult?.triggered666) &&
     !isSafe666 &&
     (lastResult?.sixSixSixCoinDelta ?? 0) < 0;
 

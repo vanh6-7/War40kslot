@@ -1393,7 +1393,7 @@ export const LeftRail: React.FC<LeftRailProps> = React.memo(({
                               className={`flex h-5 w-5 items-center justify-center rounded border transition-colors cursor-pointer ${
                                 isShopPinned
                                   ? 'border-cyan-300/85 bg-cyan-500/25 text-cyan-200'
-                                  : 'border-slate-700/70 bg-[#080E18] text-slate-500 hover:border-cyan-400/50 hover:text-cyan-300'
+                                  : 'border-stone-700/70 bg-[#180C08] text-stone-500 hover:border-cyan-400/50 hover:text-cyan-300'
                               }`}
                             >
                               <Target className="h-2.5 w-2.5" />
@@ -1417,7 +1417,7 @@ export const LeftRail: React.FC<LeftRailProps> = React.memo(({
                             className={`flex h-5 w-5 items-center justify-center rounded border transition-colors cursor-pointer ${
                               pinnedDeityId === item.trait.id
                                 ? 'border-amber-300/80 bg-amber-500/25 text-amber-200'
-                                : 'border-slate-700/70 bg-[#080E18] text-slate-500 hover:border-amber-400/50 hover:text-amber-300'
+                                : 'border-stone-700/70 bg-[#180C08] text-stone-500 hover:border-amber-400/50 hover:text-amber-300'
                             }`}
                           >
                             <Pin className="h-2.5 w-2.5" />

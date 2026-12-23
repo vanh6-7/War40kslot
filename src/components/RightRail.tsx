@@ -1131,7 +1131,9 @@ export const RightRail: React.FC<RightRailProps> = React.memo(({
                           : 'bg-[#1D1612] text-stone-500 cursor-not-allowed'
                       }`}
                     >
-                      {blockedByOwnedBeast ? (
+                      {alreadyOwned ? (
+                        'Đã có'
+                      ) : blockedByOwnedBeast ? (
                         'Đã có Hồn'
                       ) : cannotFit ? (
                         'Đầy ô'

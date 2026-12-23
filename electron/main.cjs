@@ -84,17 +84,6 @@ function safeJoin(baseDir, relPosix) {
   return resolved;
 }
 
-function sha256File(filePath) {
-  try {
-    if (!fs.existsSync(filePath) || !fs.statSync(filePath).isFile()) return null;
-    const hash = crypto.createHash('sha256');
-    hash.update(fs.readFileSync(filePath));
-    return hash.digest('hex');
-  } catch {
-    return null;
-  }
-}
-
 function removeEmptyDirs(dir, rootDir) {
   if (!fs.existsSync(dir)) return;
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {

@@ -2925,9 +2925,10 @@ export function computeStats(ctx: StatsContext): ComputedStats {
     luck += bfTraitStacks * 13.5;
     if (hpRatio <= 0.4) externalFinalMult *= 1.30;
   }
-  bloodfuryMissingHpBonusSym += bfCharmSymPer10 * bfTraitStacks;
-  bloodfuryMissingHpBonusPat += bfCharmPatPer10 * bfTraitStacks;
-  luck += bfAugLuckPer10 * bfTraitStacks;
+  const bfCharmStacks = Math.min(10, missingHpTens);
+  bloodfuryMissingHpBonusSym += bfCharmSymPer10 * bfCharmStacks;
+  bloodfuryMissingHpBonusPat += bfCharmPatPer10 * bfCharmStacks;
+  luck += bfAugLuckPer10 * bfCharmStacks;
 
   if (unlockedDeitySet.has('bloodfury')) {
     bloodfuryMissingHpBonusSym *= 1.15;
@@ -4119,7 +4120,7 @@ export function evaluateSpin(
       fxPayload: {
         cells: nurgleSpreadCells,
         count: nurgleSpreadCells.length,
-        suppressBanner: astraArtilleryCol !== undefined || khorneBrokenLockCells.length > 0,
+        suppressBanner: true,
       },
     });
   }

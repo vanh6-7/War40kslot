@@ -435,7 +435,11 @@ export const OrksFxOverlay: React.FC<OrksFxOverlayProps> = React.memo(
         } else if (fx.kind === 'misfire') {
           const cx = width * 0.5;
           const cy = height * 0.46;
-          if (!misfireBurstDone && elapsedMs >= 160) {
+          const boomAtMs = isTurboMode ? 45 : fastMode ? 105 : 160;
+          const flashEndMs = isTurboMode ? Math.min(totalDurationMs, 165) : fastMode ? 320 : 420;
+          const sparkEndMs = isTurboMode ? Math.min(totalDurationMs, 150) : fastMode ? 280 : 380;
+
+          if (!misfireBurstDone && elapsedMs >= boomAtMs) {
             misfireBurstDone = true;
             spawnMisfireBoom();
           }
@@ -449,8 +453,8 @@ export const OrksFxOverlay: React.FC<OrksFxOverlayProps> = React.memo(
           ctx.fillRect(0, 0, width, height);
 
           // Initial jam warning flicker -> backfire flash
-          if (elapsedMs >= 160 && elapsedMs <= 420) {
-            const p = (elapsedMs - 160) / 260;
+          if (elapsedMs >= boomAtMs && elapsedMs <= flashEndMs) {
+            const p = (elapsedMs - boomAtMs) / Math.max(1, flashEndMs - boomAtMs);
             const fg = ctx.createRadialGradient(cx, cy, 6, cx, cy, Math.min(width, height) * (0.42 + p * 0.4));
             fg.addColorStop(0, `rgba(255, 250, 220, ${(0.85 * (1 - p)).toFixed(3)})`);
             fg.addColorStop(0.4, `rgba(249, 115, 22, ${(0.72 * (1 - p)).toFixed(3)})`);
@@ -463,7 +467,7 @@ export const OrksFxOverlay: React.FC<OrksFxOverlayProps> = React.memo(
           }
 
           // Erratic orange spark arcs during jam rattle
-          if (elapsedMs < 380 && Math.random() < 0.55) {
+          if (elapsedMs < sparkEndMs && Math.random() < 0.55) {
             const a = Math.random() * Math.PI * 2;
             const dist = 55 + Math.random() * 85;
             drawLightning(
@@ -481,8 +485,8 @@ export const OrksFxOverlay: React.FC<OrksFxOverlayProps> = React.memo(
           }
 
           // Expanding smoky soot shockwave ring
-          if (elapsedMs >= 160) {
-            const rp = Math.min(1, (elapsedMs - 160) / Math.max(1, totalDurationMs - 180));
+          if (elapsedMs >= boomAtMs) {
+            const rp = Math.min(1, (elapsedMs - boomAtMs) / Math.max(1, totalDurationMs - boomAtMs));
             ctx.save();
             ctx.strokeStyle = `rgba(249, 115, 22, ${(0.82 * (1 - rp)).toFixed(3)})`;
             ctx.lineWidth = Math.max(1.2, 6 * (1 - rp));
