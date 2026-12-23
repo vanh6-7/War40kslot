@@ -18,6 +18,7 @@ import {
 import {
   ActiveTraitState,
   BeastState,
+  BiologisAugmentBonus,
   ChaosRunState,
   ComputedStats,
   CoreSymbolId,
@@ -38,6 +39,7 @@ interface LeftRailProps {
   coins: number;
   stats: ComputedStats;
   augmentIds: string[];
+  biologisUpgradedAugments?: BiologisAugmentBonus[];
   tributePoints: number;
   tributeStreak: number;
   tributeClaimedThisDeadline: boolean;
@@ -84,6 +86,7 @@ export const LeftRail: React.FC<LeftRailProps> = React.memo(({
   coins,
   stats,
   augmentIds,
+  biologisUpgradedAugments = [],
   tributePoints,
   tributeStreak,
   tributeClaimedThisDeadline,
@@ -353,9 +356,10 @@ export const LeftRail: React.FC<LeftRailProps> = React.memo(({
               </div>
             </div>
 
-            {!isMaxLevel && (
+            {!isMaxLevel ? (
               <button
                 type="button"
+                data-xp-buy-btn="true"
                 onClick={onBuyXp}
                 disabled={!canBuyXp}
                 className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-bold transition-all duration-150 whitespace-nowrap shrink-0 ${
@@ -367,6 +371,13 @@ export const LeftRail: React.FC<LeftRailProps> = React.memo(({
                 <ArrowUpCircle className="h-3.5 w-3.5" />
                 <span className="font-mono-num">+4 XP · {formatMoney(effectiveXpCost)} Φ</span>
               </button>
+            ) : (
+              <span
+                data-xp-buy-btn="true"
+                className="rounded-lg border border-amber-400/40 bg-amber-950/40 px-2.5 py-1 font-mono-num text-[11px] font-bold text-amber-200"
+              >
+                MAX
+              </span>
             )}
           </div>
 
@@ -1479,12 +1490,15 @@ export const LeftRail: React.FC<LeftRailProps> = React.memo(({
               const aug = AUGMENT_MAP[id];
               if (!aug) return null;
               const tierMeta = AUGMENT_TIER_META[aug.tier];
+              const bioUpgrade = biologisUpgradedAugments.find((b) => b.augmentId === id);
               const holoTone =
-                aug.tier === 'prismatic'
+                bioUpgrade
                   ? 'magenta'
-                  : aug.tier === 'gold'
-                    ? 'amber'
-                    : 'cyan';
+                  : aug.tier === 'prismatic'
+                    ? 'magenta'
+                    : aug.tier === 'gold'
+                      ? 'amber'
+                      : 'cyan';
 
               return (
                 <HologramAnchor
@@ -1514,16 +1528,30 @@ export const LeftRail: React.FC<LeftRailProps> = React.memo(({
                       <div className="rounded bg-black/40 px-2 py-1 text-[10px] font-mono-num text-amber-200 border border-white/10">
                         {aug.detail}
                       </div>
+                      {bioUpgrade && (
+                        <div className="rounded bg-purple-950/90 px-2 py-1 text-[10px] font-mono-num font-bold text-fuchsia-200 border border-fuchsia-400/60">
+                          🧬 STC Nâng Cấp: {bioUpgrade.label}
+                        </div>
+                      )}
                     </div>
                   }
                 >
                   <div
-                    className={`rounded-lg border ${tierMeta.borderClass} bg-[#1A1410] px-2.5 py-1.5 transition-colors hover:bg-[#241B14] cursor-help`}
+                    className={`rounded-lg border px-2.5 py-1.5 transition-colors hover:bg-[#241B14] cursor-help ${
+                      bioUpgrade
+                        ? 'border-fuchsia-400/70 bg-gradient-to-r from-[#24142B] to-[#1A1410]'
+                        : `${tierMeta.borderClass} bg-[#1A1410]`
+                    }`}
                   >
                     <div className="flex items-center justify-between gap-1.5 text-xs font-semibold">
                       <div className="flex items-center gap-2 min-w-0">
                         <AugmentCoreIcon tier={aug.tier} className="h-4 w-4 shrink-0" />
                         <span className="truncate text-stone-100">{aug.name}</span>
+                        {bioUpgrade && (
+                          <span className="shrink-0 rounded bg-fuchsia-600/35 border border-fuchsia-300/70 px-1 py-px font-mono text-[8.5px] font-black text-amber-200">
+                            ★NC
+                          </span>
+                        )}
                       </div>
                       <span
                         className="text-[9px] font-bold uppercase shrink-0"

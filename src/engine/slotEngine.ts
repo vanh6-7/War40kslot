@@ -42,6 +42,7 @@ import {
   TyranidsCloneLink,
   OrksDakkaShot,
   TzeentchFluxLink,
+  BiologisAugmentBonus,
 } from '../types/game';
 
 export interface ActiveRoundBuffs {
@@ -86,6 +87,35 @@ export interface StatsContext {
   beastState?: BeastState;
   ambushSuppressDiagToggle?: boolean;
   chaosState?: ChaosRunState;
+  biologisUpgradedAugments?: BiologisAugmentBonus[];
+}
+
+export function createBiologisAugmentBonus(augment: AugmentDef): BiologisAugmentBonus {
+  if (augment.tier === 'prismatic') {
+    return {
+      augmentId: augment.id,
+      symMult: 5.5,
+      patMult: 4.4,
+      luck: 32,
+      label: '+5.50× KH · +4.40× ĐH · +32 PĐ',
+    };
+  }
+  if (augment.tier === 'gold') {
+    return {
+      augmentId: augment.id,
+      symMult: 3.2,
+      patMult: 2.5,
+      luck: 20,
+      label: '+3.20× KH · +2.50× ĐH · +20 PĐ',
+    };
+  }
+  return {
+    augmentId: augment.id,
+    symMult: 1.6,
+    patMult: 1.25,
+    luck: 12,
+    label: '+1.60× KH · +1.25× ĐH · +12 PĐ',
+  };
 }
 
 export const INITIAL_MAX_HP = 100;
@@ -191,6 +221,8 @@ export function createEmptyChaosState(): ChaosRunState {
     tyranidsBiomass: 0,
     tyranidsLeviathanRoundBonus: 0,
     tyranidsNornExtraClones: 0,
+    astraSpinCounter: 0,
+    scholarSpinCounter: 0,
   };
 }
 
@@ -336,6 +368,7 @@ export function computeStats(ctx: StatsContext): ComputedStats {
     beastState,
     ambushSuppressDiagToggle = false,
     chaosState,
+    biologisUpgradedAugments = [],
   } = ctx;
 
   const unlockedDeitySet = new Set<TraitId>(unlockedDeities.slice(0, 1));
@@ -2657,6 +2690,18 @@ export function computeStats(ctx: StatsContext): ComputedStats {
     }
   }
 
+  // Biologis Magos (6+): Apply permanent stat stamps from Upgraded STCs
+  if (biologisUpgradedAugments.length > 0) {
+    for (let i = 0; i < biologisUpgradedAugments.length; i++) {
+      const b = biologisUpgradedAugments[i];
+      if (augmentIds.includes(b.augmentId)) {
+        symbolMult += b.symMult;
+        patternMult += b.patMult;
+        luck += b.luck;
+      }
+    }
+  }
+
   // Apply Ambush accumulated dry-spin Luck!
   if (drySpinStreak > 0 && ambushLuckPerDry > 0) {
     luck += drySpinStreak * ambushLuckPerDry;
@@ -3315,6 +3360,13 @@ export function computeStats(ctx: StatsContext): ComputedStats {
     tyranidsAdaptationLevel,
     tyranidsShadowWarpActive,
     tyranidsApexMult,
+    orchardTier: orchardTier + 1,
+    gildedTier: gildedTier + 1,
+    geometerTier: geometerTier + 1,
+    tycoonTier: tycoonTier + 1,
+    scholarTier: scholarTier + 1,
+    alchemistTier: alchemistTier + 1,
+    harmonyTier: harmonyTier + 1,
     unlockedDeities: Array.from(unlockedDeitySet),
     activeTraits,
     drySpinStreak,
@@ -3805,6 +3857,50 @@ export function evaluateSpin(
     }
   }
 
+  // --- ASTRA MILITARUM (4+ / ★15) ARTILLERY BARRAGE PRE-PHASE ---
+  // Every 3 spins at (4+), or EVERY spin at Capstone ★(15), bombard 1 random vertical column:
+  // shatters all Boss lockedCells in that column & doubles (x2) Quân Nhu values in that column this spin.
+  let astraArtilleryCol: number | undefined;
+  let astraLocksBroken = 0;
+  const astraBrokenLockCells: PatternCoord[] = [];
+  if (stats.orchardTier >= 2) {
+    nextChaosState.astraSpinCounter = (nextChaosState.astraSpinCounter ?? 0) + 1;
+    const triggerArtillery =
+      stats.orchardTier >= 7 || nextChaosState.astraSpinCounter % 3 === 0;
+    if (triggerArtillery) {
+      astraArtilleryCol = (Math.random() * 5) | 0;
+      if (activeLockedCells.length > 0) {
+        const remainingLocks: PatternCoord[] = [];
+        let rebuiltMask = 0;
+        for (let i = 0; i < activeLockedCells.length; i++) {
+          const lc = activeLockedCells[i];
+          if (lc.col === astraArtilleryCol) {
+            astraLocksBroken += 1;
+            astraBrokenLockCells.push({ row: lc.row, col: lc.col });
+          } else {
+            remainingLocks.push(lc);
+            rebuiltMask |= 1 << (lc.row * 5 + lc.col);
+          }
+        }
+        activeLockedCells = remainingLocks;
+        lockedMask = rebuiltMask;
+      }
+    }
+  }
+
+  // --- THƯ VIỆN ASTARTES (4+): Track 10-spin lightning XP counter ---
+  let scholarLightningXpTriggered = false;
+  if (stats.scholarTier >= 2) {
+    nextChaosState.scholarSpinCounter = (nextChaosState.scholarSpinCounter ?? 0) + 1;
+    if (nextChaosState.scholarSpinCounter % 10 === 0) {
+      scholarLightningXpTriggered = true;
+    }
+  }
+
+  // --- ULTRAMARINES (4+): Stamp Oath of Moment Ω Ring onto 1 horizontal row at spin start ---
+  const ultraOathRow: number | undefined =
+    stats.harmonyTier >= 2 ? ((Math.random() * 3) | 0) : undefined;
+
   _matchedMaskCounts.fill(0);
   syncScratchFromGrid();
 
@@ -3816,6 +3912,7 @@ export function evaluateSpin(
   if (grid[1][3] === 'six') sixCount += 1;
   const triggered666 = sixCount === 3;
   const reversed666 = triggered666 && stats.reverse666;
+  const scholarWarpStealXpTriggered = triggered666 && stats.scholarTier >= 3;
 
   // --- NURGLE BLIGHTED CELLS EVOLUTION PHASE (Grow + Seed + Spread) ---
   let nurgleSpreadNewCount = 0;
@@ -5402,6 +5499,151 @@ export function evaluateSpin(
     }
   }
   const chaosUndividedWildcardActive = wildcardMask !== 0;
+
+  // --- ULTRAMARINES (4+): OATH OF MOMENT (Ω ROW FREE RE-ROLL) ---
+  // Runs AFTER all board-transforming effects (Doomsday, Deities, Tzeentch, Tyranids, Orks, Beast).
+  // If NO winning pattern includes any cell in ultraOathRow, re-roll ONLY ultraOathRow once for free!
+  let ultraOathRerollTriggered = false;
+  let preOathRerollGrid: SymbolId[][] | undefined;
+  if (!triggered666 && ultraOathRow !== undefined) {
+    const rowBitMask = 0b11111 << (ultraOathRow * 5);
+    let oathRowHasPattern = false;
+
+    for (let pIdx = 0; pIdx < COMPILED_PATTERNS.length && !oathRowHasPattern; pIdx++) {
+      const entry = COMPILED_PATTERNS[pIdx];
+      const patternId = entry.patternId;
+      if (stats.fourHorsemenActive) {
+        if (!entry.isL && patternId !== 'jackpot') continue;
+      } else {
+        if (entry.isL) continue;
+      }
+      if (stats.ambushSuppressHorS && patternId === 'hor_s') continue;
+      if (ambushTierForSpin >= 1 && patternId === 'vert') continue;
+      if (stats.ambushSuppressDiag && patternId === 'diag') continue;
+      if (bossModType === 'disable_basic_patterns') {
+        if (patternId === 'hor_s' || patternId === 'vert') continue;
+        if (bossModPow >= 2 && (patternId === 'diag' || patternId === 'l_corner')) continue;
+      }
+      if (
+        bossModType === 'rotating_sovereign' &&
+        currentRound === 2 &&
+        (patternId === 'hor_s' || patternId === 'vert')
+      ) {
+        continue;
+      }
+
+      const instances = entry.instances;
+      for (let instIdx = 0; instIdx < instances.length; instIdx++) {
+        const inst = instances[instIdx];
+        if ((inst.mask & rowBitMask) === 0) continue;
+        const allowNurgleBypass =
+          stats.nurgleTier >= 3 &&
+          lockedMask !== 0 &&
+          popcount15(inst.mask & blightedMask) >= 3;
+
+        if (wildcardMask !== 0 && (inst.mask & wildcardMask) !== 0) {
+          if ((inst.mask & wildcardMask) === inst.mask) {
+            oathRowHasPattern = true;
+            break;
+          }
+          for (let cand = 0; cand < 7; cand++) {
+            const baseMask = allowNurgleBypass
+              ? symMaskWithNurgleBypass[cand]
+              : _symMaskScratch[cand];
+            if (((baseMask | wildcardMask) & inst.mask) === inst.mask) {
+              oathRowHasPattern = true;
+              break;
+            }
+          }
+          if (oathRowHasPattern) break;
+        } else {
+          const rawSym = grid[(inst.c0 / 5) | 0][inst.c0 % 5];
+          const sIdx = allowNurgleBypass
+            ? CORE_SYMBOL_INDEX[rawSym]
+            : _flatSymScratch[inst.c0];
+          if (sIdx <= 6) {
+            const baseMask = allowNurgleBypass
+              ? symMaskWithNurgleBypass[sIdx]
+              : _symMaskScratch[sIdx];
+            if ((baseMask & inst.mask) === inst.mask) {
+              oathRowHasPattern = true;
+              break;
+            }
+          }
+        }
+      }
+    }
+
+    if (!oathRowHasPattern) {
+      let frozenMask = 0;
+      for (let i = 0; i < frozenCells.length; i++) {
+        frozenMask |= 1 << (frozenCells[i].row * 5 + frozenCells[i].col);
+      }
+      const rerollableCols: number[] = [];
+      for (let c = 0; c < 5; c++) {
+        const bit = 1 << (ultraOathRow * 5 + c);
+        if (
+          (lockedMask & bit) === 0 &&
+          (eatenMask & bit) === 0 &&
+          (frozenMask & bit) === 0 &&
+          grid[ultraOathRow][c] !== 'six'
+        ) {
+          rerollableCols.push(c);
+        }
+      }
+
+      if (rerollableCols.length > 0) {
+        preOathRerollGrid = grid.map((row) => [...row]);
+        ultraOathRerollTriggered = true;
+
+        // Weighted core symbol roll with tactical Oath cohesion scaled by Luck
+        let totalWeight = 0;
+        const cumWeights: number[] = [];
+        for (let s = 0; s < CORE_SYMBOL_IDS.length; s++) {
+          totalWeight += Math.max(1, stats.symbolWeights[CORE_SYMBOL_IDS[s]]);
+          cumWeights.push(totalWeight);
+        }
+        const pickWeightedSym = (): CoreSymbolId => {
+          const r = Math.random() * totalWeight;
+          for (let s = 0; s < cumWeights.length; s++) {
+            if (r < cumWeights[s]) return CORE_SYMBOL_IDS[s];
+          }
+          return CORE_SYMBOL_IDS[CORE_SYMBOL_IDS.length - 1];
+        };
+
+        const anchorSym = pickWeightedSym();
+        const cohereChance = Math.min(0.45, 0.16 + Math.max(0, stats.luck) / 260);
+        for (let i = 0; i < rerollableCols.length; i++) {
+          const c = rerollableCols[i];
+          const chosen: CoreSymbolId =
+            i === 0
+              ? anchorSym
+              : Math.random() < cohereChance
+                ? anchorSym
+                : pickWeightedSym();
+          setCellSym(ultraOathRow, c, chosen);
+        }
+
+        // Refresh Nurgle bypass mask after Ω row re-roll
+        for (let s = 0; s < 7; s++) {
+          symMaskWithNurgleBypass[s] = _symMaskScratch[s];
+        }
+        if (stats.nurgleTier >= 3 && lockedMask !== 0 && blightedMask !== 0) {
+          for (let idx = 0; idx < 15; idx++) {
+            const bit = 1 << idx;
+            if ((lockedMask & bit) !== 0 && (blightedMask & bit) !== 0 && (eatenMask & bit) === 0) {
+              const sym = grid[(idx / 5) | 0][idx % 5];
+              const sIdx = CORE_SYMBOL_INDEX[sym];
+              if (sIdx <= 6) {
+                symMaskWithNurgleBypass[sIdx] |= bit;
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+
   let topCoreSymIdx = 6;
   let topCoreVal = -1;
   for (let s = 0; s < 7; s++) {
@@ -5413,6 +5655,7 @@ export function evaluateSpin(
   }
   let nurgleBlightedActivatedCount = 0;
   let nurgleMaxStackBlightHits = 0;
+  let astraBoostedMatchCount = 0;
 
   const cappedAmbushDryStreak = Math.min(8, drySpinStreak);
   const ambushBurstMultiplier =
@@ -5650,7 +5893,24 @@ export function evaluateSpin(
           }
         }
 
-        const rawPayout = symVal * patVal * multCommon * deityMatchMult;
+        // Astra Militarum (4+) Artillery Zone: every Quân Nhu (fruit) symbol standing in astraArtilleryCol has x2 value
+        let effectiveSymVal = symVal;
+        if (
+          astraArtilleryCol !== undefined &&
+          (firstSym === 'lemon' || firstSym === 'cherry' || firstSym === 'clover')
+        ) {
+          let cellsInArtillery = 0;
+          for (const c of inst.cells) {
+            if (c.col === astraArtilleryCol) cellsInArtillery += 1;
+          }
+          if (cellsInArtillery > 0) {
+            effectiveSymVal =
+              Math.round(symVal * ((inst.cells.length + cellsInArtillery) / inst.cells.length) * 100) / 100;
+            astraBoostedMatchCount += 1;
+          }
+        }
+
+        const rawPayout = effectiveSymVal * patVal * multCommon * deityMatchMult;
         const payout = rawPayout >= 1 ? Math.round(rawPayout) : 1;
 
         matches.push({
@@ -5659,7 +5919,7 @@ export function evaluateSpin(
           patternCode: entry.patternCode,
           symbolId: firstSym,
           cells: inst.cells,
-          symbolValue: symVal,
+          symbolValue: effectiveSymVal,
           symbolMult: stats.symbolMult,
           patternValue: patVal,
           patternMult: stats.patternMult,
@@ -6013,6 +6273,97 @@ export function evaluateSpin(
   }
 
   let netPayout = Math.max(0, grossPayout - taxDeducted);
+
+  // --- TRIỀU ĐẠI NECRON (4+): GAUSS LASER SWEEP ON PATTERNLESS ROWS & COLUMNS ---
+  // Evaluated after all primary pattern scoring; destroys symbols in any row/col containing NO pattern and grants their symbol coin value.
+  const necronEmptyRows: number[] = [];
+  const necronEmptyCols: number[] = [];
+  const necronDestroyedCells: PatternCoord[] = [];
+  let necronLaserPayout = 0;
+  if (!triggered666 && stats.geometerTier >= 2) {
+    let primaryCellMask = 0;
+    for (let i = 0; i < matches.length; i++) {
+      const m = matches[i];
+      if (m.isJackpotBonus || m.isSonicEncore) continue;
+      for (let j = 0; j < m.cells.length; j++) {
+        primaryCellMask |= 1 << (m.cells[j].row * 5 + m.cells[j].col);
+      }
+    }
+    for (let r = 0; r < 3; r++) {
+      const rMask = 0b11111 << (r * 5);
+      if ((primaryCellMask & rMask) === 0) {
+        necronEmptyRows.push(r);
+      }
+    }
+    for (let c = 0; c < 5; c++) {
+      const cMask = (1 << c) | (1 << (5 + c)) | (1 << (10 + c));
+      if ((primaryCellMask & cMask) === 0) {
+        necronEmptyCols.push(c);
+      }
+    }
+    if (necronEmptyRows.length > 0 || necronEmptyCols.length > 0) {
+      const seenCell = new Set<number>();
+      const addNecronCell = (r: number, c: number) => {
+        const idx = r * 5 + c;
+        if (seenCell.has(idx)) return;
+        seenCell.add(idx);
+        const bit = 1 << idx;
+        if ((lockedMask & bit) !== 0 || (eatenMask & bit) !== 0) return;
+        const sym = grid[r][c];
+        if (sym === 'six') return;
+        necronDestroyedCells.push({ row: r, col: c });
+        const symCoin = Math.max(
+          1,
+          Math.round(stats.symbolValues[sym] * stats.symbolMult * stats.finalPayoutMultiplier)
+        );
+        necronLaserPayout += symCoin;
+      };
+      for (let i = 0; i < necronEmptyRows.length; i++) {
+        const r = necronEmptyRows[i];
+        for (let c = 0; c < 5; c++) addNecronCell(r, c);
+      }
+      for (let i = 0; i < necronEmptyCols.length; i++) {
+        const c = necronEmptyCols[i];
+        for (let r = 0; r < 3; r++) addNecronCell(r, c);
+      }
+      if (necronLaserPayout > 0) {
+        grossPayout += necronLaserPayout;
+        netPayout += necronLaserPayout;
+      }
+    }
+  }
+
+  // --- ADEPTUS CUSTODES (4+): PURE RELIC RADIANCE ---
+  // If ALL winning primary patterns on this spin consist strictly of Relic (Thánh Vật) symbols, they radiate gold & grant bonus reward.
+  let custodesRadianceTriggered = false;
+  const custodesRadianceCells: PatternCoord[] = [];
+  let custodesRadianceBonus = 0;
+  let custodesRadianceRate = 0;
+  if (!triggered666 && stats.gildedTier >= 2) {
+    const primaryMatches = matches.filter((m) => !m.isJackpotBonus && !m.isSonicEncore);
+    const isRelicSym = (s: CoreSymbolId) =>
+      s === 'bell' || s === 'diamond' || s === 'chest' || s === 'seven';
+    if (primaryMatches.length > 0 && primaryMatches.every((m) => isRelicSym(m.symbolId))) {
+      custodesRadianceTriggered = true;
+      custodesRadianceRate = Math.round((0.35 + (stats.gildedTier - 2) * 0.10) * 100) / 100;
+      const seenCust = new Set<number>();
+      let primaryTotal = 0;
+      for (let i = 0; i < primaryMatches.length; i++) {
+        primaryTotal += primaryMatches[i].payout;
+        for (let j = 0; j < primaryMatches[i].cells.length; j++) {
+          const cell = primaryMatches[i].cells[j];
+          const idx = cell.row * 5 + cell.col;
+          if (!seenCust.has(idx)) {
+            seenCust.add(idx);
+            custodesRadianceCells.push(cell);
+          }
+        }
+      }
+      custodesRadianceBonus = Math.max(1, Math.round(primaryTotal * custodesRadianceRate));
+      grossPayout += custodesRadianceBonus;
+      netPayout += custodesRadianceBonus;
+    }
+  }
 
   let deityDividendCoins = 0;
   if (hasDeity('tycoon') && matches.length > 0 && currentCoins > 0) {
@@ -6413,6 +6764,23 @@ export function evaluateSpin(
     tyranidsBiomassGained: tyranidsBiomassGained > 0 ? tyranidsBiomassGained : undefined,
     tyranidsClonedCells: tyranidsClonedCells.length > 0 ? tyranidsClonedCells : undefined,
     tyranidsCloneLinks: tyranidsCloneLinks.length > 0 ? tyranidsCloneLinks : undefined,
+    astraArtilleryCol,
+    astraLocksBroken: astraLocksBroken > 0 ? astraLocksBroken : undefined,
+    astraBrokenLockCells: astraBrokenLockCells.length > 0 ? astraBrokenLockCells : undefined,
+    astraBoostedMatchCount: astraBoostedMatchCount > 0 ? astraBoostedMatchCount : undefined,
+    ultraOathRow,
+    ultraOathRerollTriggered: ultraOathRerollTriggered || undefined,
+    preOathRerollGrid,
+    necronEmptyRows: necronEmptyRows.length > 0 ? necronEmptyRows : undefined,
+    necronEmptyCols: necronEmptyCols.length > 0 ? necronEmptyCols : undefined,
+    necronDestroyedCells: necronDestroyedCells.length > 0 ? necronDestroyedCells : undefined,
+    necronLaserPayout: necronLaserPayout > 0 ? necronLaserPayout : undefined,
+    custodesRadianceTriggered: custodesRadianceTriggered || undefined,
+    custodesRadianceCells: custodesRadianceCells.length > 0 ? custodesRadianceCells : undefined,
+    custodesRadianceBonus: custodesRadianceBonus > 0 ? custodesRadianceBonus : undefined,
+    custodesRadianceRate: custodesRadianceRate > 0 ? custodesRadianceRate : undefined,
+    scholarLightningXpTriggered: scholarLightningXpTriggered || undefined,
+    scholarWarpStealXpTriggered: scholarWarpStealXpTriggered || undefined,
   };
 }
 

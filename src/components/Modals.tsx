@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { AUGMENT_MAP, AUGMENT_TIER_META } from '../data/augments';
 import { CHARM_MAP } from '../data/charms';
 import {
@@ -7,10 +7,12 @@ import {
   getAugmentTierForDeadline,
 } from '../data/deadlines';
 import { DEITIES } from '../data/deities';
+import { audioEngine } from '../engine/audio';
 import { INITIAL_MAX_HP, SIX_SIX_SIX_HP_DAMAGE, getSixSixSixHpDamage, formatMoney } from '../engine/slotEngine';
 import {
   ActiveTraitState,
   AugmentDef,
+  BiologisAugmentBonus,
   BossDef,
   DeadlineRunStat,
   GameOverDetails,
@@ -41,19 +43,40 @@ import { DeadlinePayoutChart } from './RunHistoryModal';
 interface AugmentModalProps {
   choices: AugmentDef[];
   rerolledIndices: boolean[];
+  rerollsLeft?: number[];
+  maxRerollsPerSlot?: number;
+  upgradedSlotIndex?: number | null;
+  upgradedSlotBonus?: BiologisAugmentBonus | null;
   deadlineCleared: number;
-  onSelect: (aug: AugmentDef) => void;
+  onSelect: (aug: AugmentDef, slotIndex: number) => void;
   onRerollSlot: (index: number) => void;
 }
 
 export const AugmentModal: React.FC<AugmentModalProps> = ({
   choices,
   rerolledIndices,
+  rerollsLeft,
+  maxRerollsPerSlot = 1,
+  upgradedSlotIndex = null,
+  upgradedSlotBonus = null,
   deadlineCleared,
   onSelect,
   onRerollSlot,
 }) => {
   const scheduledTierMeta = AUGMENT_TIER_META[getAugmentTierForDeadline(deadlineCleared)];
+  const upgradedAugId =
+    upgradedSlotIndex !== null && choices[upgradedSlotIndex]
+      ? choices[upgradedSlotIndex].id
+      : null;
+
+  useEffect(() => {
+    if (upgradedSlotIndex !== null && upgradedSlotBonus && upgradedAugId) {
+      const id = window.setTimeout(() => {
+        audioEngine.playBiologisStcUpgrade();
+      }, 140);
+      return () => window.clearTimeout(id);
+    }
+  }, [upgradedSlotIndex, upgradedAugId, upgradedSlotBonus]);
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#060504]/92 p-4">
@@ -74,23 +97,69 @@ export const AugmentModal: React.FC<AugmentModalProps> = ({
             Chọn 1 Cổ Vật STC
           </h2>
           <p className="mt-1.5 text-sm text-stone-400">
-            Bản vẽ STC cổ đại ban phúc vĩnh viễn suốt chiến dịch. Mỗi ô được phép Đổi Lại 1 lần miễn phí.
+            Bản vẽ STC cổ đại ban phúc vĩnh viễn suốt chiến dịch. Mỗi ô được phép Đổi Lại{' '}
+            <strong className="text-amber-200">{maxRerollsPerSlot} lần</strong> miễn phí.
           </p>
+          {(maxRerollsPerSlot >= 2 || upgradedSlotIndex !== null) && (
+            <div className="mt-2.5 flex flex-wrap items-center justify-center gap-2">
+              {maxRerollsPerSlot >= 2 && (
+                <span className="rounded border border-purple-400/70 bg-purple-950/75 px-2.5 py-0.5 font-mono text-[11px] font-bold text-purple-200 shadow-[0_0_12px_rgba(192,132,252,0.35)]">
+                  ✦ BIOLOGIS MAGOS (4+): +1 Đổi Lại / Ô ({maxRerollsPerSlot}/{maxRerollsPerSlot})
+                </span>
+              )}
+              {upgradedSlotIndex !== null && upgradedSlotBonus && (
+                <span className="rounded border border-fuchsia-300/80 bg-gradient-to-r from-purple-950/90 via-fuchsia-950/90 to-amber-950/90 px-2.5 py-0.5 font-mono text-[11px] font-bold text-amber-200 shadow-[0_0_16px_rgba(217,70,239,0.5)]">
+                  🧬 BIOLOGIS MAGOS (6+): 1 STC ĐƯỢC NÂNG CẤP CHỈ SỐ!
+                </span>
+              )}
+            </div>
+          )}
         </div>
 
         <div className="mt-6 grid grid-cols-1 md:grid-cols-3 gap-4">
           {choices.map((aug, idx) => {
             const tierMeta = AUGMENT_TIER_META[aug.tier];
-            const alreadyRerolled = rerolledIndices[idx];
+            const remainingRerolls =
+              rerollsLeft && rerollsLeft[idx] !== undefined
+                ? rerollsLeft[idx]
+                : rerolledIndices[idx]
+                  ? 0
+                  : 1;
+            const outOfRerolls = remainingRerolls <= 0;
+            const isUpgraded = upgradedSlotIndex === idx && Boolean(upgradedSlotBonus);
+
             return (
               <div
-                key={aug.id}
-                className={`flex flex-col justify-between rounded-xl border ${tierMeta.borderClass} bg-gradient-to-b ${tierMeta.bgGlow} bg-[#1C1612] p-5 transition-colors hover:brightness-105`}
+                key={`${aug.id}_${idx}`}
+                className={`relative overflow-hidden flex flex-col justify-between rounded-xl border p-5 transition-all hover:brightness-105 ${
+                  isUpgraded
+                    ? 'border-fuchsia-400/90 bg-gradient-to-b from-purple-950/85 via-[#22142B] to-[#1A1312] shadow-[0_0_28px_rgba(192,132,252,0.45),inset_0_0_18px_rgba(232,121,249,0.2)]'
+                    : `${tierMeta.borderClass} bg-gradient-to-b ${tierMeta.bgGlow} bg-[#1C1612]`
+                }`}
               >
-                <div>
+                {/* Animated Biologis Magos Genetic-Forge Sweep Beam */}
+                {isUpgraded && (
+                  <div
+                    key={`forge_${aug.id}`}
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-x-0 top-0 h-24 animate-biologis-forge-sweep z-10"
+                    style={{
+                      background:
+                        'linear-gradient(180deg, transparent 0%, rgba(192,132,252,0.45) 45%, rgba(253,224,71,0.65) 55%, transparent 100%)',
+                    }}
+                  />
+                )}
+
+                <div className="relative z-10">
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2.5">
-                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-amber-500/20 bg-[#0B0908]">
+                      <div
+                        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border bg-[#0B0908] ${
+                          isUpgraded
+                            ? 'border-fuchsia-400/80 shadow-[0_0_12px_rgba(217,70,239,0.6)]'
+                            : 'border-amber-500/20'
+                        }`}
+                      >
                         <AugmentCoreIcon tier={aug.tier} className="h-7 w-7" />
                       </div>
                       <span
@@ -100,6 +169,14 @@ export const AugmentModal: React.FC<AugmentModalProps> = ({
                         {tierMeta.label}
                       </span>
                     </div>
+                    {isUpgraded && (
+                      <span
+                        key={`stamp_top_${aug.id}`}
+                        className="animate-biologis-badge-slam rounded border border-amber-300/90 bg-gradient-to-r from-fuchsia-700 to-purple-800 px-2 py-0.5 font-mono text-[9.5px] font-black uppercase tracking-wider text-amber-100 shadow-[0_0_14px_rgba(217,70,239,0.75)]"
+                      >
+                        ★ NÂNG CẤP
+                      </span>
+                    )}
                   </div>
                   <h3 className="mt-3.5 font-display text-lg font-bold text-amber-50">
                     {aug.name}
@@ -110,28 +187,49 @@ export const AugmentModal: React.FC<AugmentModalProps> = ({
                   <div className="mt-3 rounded-lg border border-amber-500/20 bg-[#0B0908]/85 px-2.5 py-2 font-mono-num text-[11px] font-semibold text-amber-300">
                     {aug.detail}
                   </div>
+                  {isUpgraded && upgradedSlotBonus && (
+                    <div
+                      key={`stamp_stat_${aug.id}`}
+                      className="mt-2.5 animate-biologis-badge-slam rounded-lg border border-fuchsia-400/80 bg-gradient-to-r from-purple-950/95 via-fuchsia-950/90 to-amber-950/85 px-2.5 py-2 shadow-[0_0_16px_rgba(192,132,252,0.45)]"
+                    >
+                      <div className="font-mono text-[9.5px] font-black uppercase tracking-[0.14em] text-fuchsia-200">
+                        🧬 NHÃN CẢI TẠO BIOLOGIS MAGOS
+                      </div>
+                      <div className="mt-0.5 font-mono-num text-[11.5px] font-extrabold text-amber-200">
+                        {upgradedSlotBonus.label}
+                      </div>
+                    </div>
+                  )}
                 </div>
 
-                <div className="mt-5 flex flex-col gap-2">
+                <div className="relative z-10 mt-5 flex flex-col gap-2">
                   <button
                     type="button"
-                    onClick={() => onSelect(aug)}
-                    className="w-full rounded-lg bg-gradient-to-b from-amber-400 to-amber-600 py-2.5 text-xs font-bold text-[#140B03] transition-all hover:brightness-110 cursor-pointer"
+                    onClick={() => onSelect(aug, idx)}
+                    className={`w-full rounded-lg py-2.5 text-xs font-bold transition-all hover:brightness-110 cursor-pointer ${
+                      isUpgraded
+                        ? 'bg-gradient-to-r from-fuchsia-400 via-amber-300 to-amber-500 text-[#140717] shadow-[0_0_18px_rgba(232,121,249,0.45)]'
+                        : 'bg-gradient-to-b from-amber-400 to-amber-600 text-[#140B03]'
+                    }`}
                   >
-                    Cài Đặt STC Này
+                    {isUpgraded ? '★ Cài Đặt STC Nâng Cấp' : 'Cài Đặt STC Này'}
                   </button>
                   <button
                     type="button"
                     onClick={() => onRerollSlot(idx)}
-                    disabled={alreadyRerolled}
+                    disabled={outOfRerolls}
                     className={`inline-flex w-full items-center justify-center gap-1.5 rounded-lg border py-2 text-xs font-medium transition-colors ${
-                      alreadyRerolled
+                      outOfRerolls
                         ? 'border-stone-800 text-stone-600 cursor-not-allowed'
                         : 'border-amber-500/25 bg-[#0E0B09] text-stone-300 hover:border-amber-400 hover:text-amber-100 cursor-pointer'
                     }`}
                   >
                     <RefreshCw className="h-3.5 w-3.5" />
-                    <span>{alreadyRerolled ? 'Đã dùng lượt đổi' : 'Đổi Lại (1/1)'}</span>
+                    <span>
+                      {outOfRerolls
+                        ? 'Đã dùng hết lượt đổi'
+                        : `Đổi Lại (${remainingRerolls}/${maxRerollsPerSlot})`}
+                    </span>
                   </button>
                 </div>
               </div>

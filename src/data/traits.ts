@@ -15,7 +15,7 @@ export const TRAITS: Record<TraitId, TraitDef> = {
       {
         count: 4,
         summary:
-          '+2 Giá trị gốc Quân Nhu · +4 trọng số · +2.20× Ký hiệu · +1.80× Đội hình · +10 Phúc Đức',
+          '+2 Giá trị gốc Quân Nhu · +4 trọng số · +2.20× Ký hiệu · +1.80× Đội hình · +10 Phúc Đức · Oanh Tạc Pháo Binh: mỗi 3 lượt (mỗi lượt ở ★15) dội pháo 1 cột dọc, phá mọi Ô Xiềng Xích của Trùm & ×2 giá trị Quân Nhu trong cột',
       },
       {
         count: 6,
@@ -41,7 +41,7 @@ export const TRAITS: Record<TraitId, TraitDef> = {
         count: 15,
         capstone: true,
         summary:
-          'MỐC TỐI THƯỢNG (13 Thánh Tích khác tên + Thánh Macharius): +32 Giá trị gốc Quân Nhu · +22 trọng số · +88.0× Ký hiệu · +70.4× Đội hình · +95 Phúc Đức · +1200% thưởng cuối',
+          'MỐC TỐI THƯỢNG (13 Thánh Tích khác tên + Thánh Macharius): Oanh Tạc Pháo Binh kích hoạt MỖI LƯỢT QUAY · +32 Giá trị gốc Quân Nhu · +22 trọng số · +88.0× Ký hiệu · +70.4× Đội hình · +95 Phúc Đức · +1200% thưởng cuối',
       },
     ],
   },
@@ -59,7 +59,7 @@ export const TRAITS: Record<TraitId, TraitDef> = {
       {
         count: 4,
         summary:
-          '+5 Giá trị gốc nhóm Thánh Vật (+5 trọng số) · +3.75× Ký hiệu · +3.00× Đội hình · +15 Phúc Đức',
+          '+5 Giá trị gốc nhóm Thánh Vật (+5 trọng số) · +3.75× Ký hiệu · +3.00× Đội hình · +15 Phúc Đức · Hào Quang Thuần Khiết: nếu lượt quay chỉ nổ đội hình chứa Thánh Vật, chúng tỏa sáng vàng kim thưởng thêm +35%→+85% tiền đội hình',
       },
       {
         count: 6,
@@ -103,7 +103,7 @@ export const TRAITS: Record<TraitId, TraitDef> = {
       {
         count: 4,
         summary:
-          '+2.60× Ký hiệu · +4.00× Đội hình · +14 Phúc Đức · Cộng +2.5 giá trị cho mọi Đội hình từ 4 ô trở lên',
+          '+2.60× Ký hiệu · +4.00× Đội hình · +14 Phúc Đức · Cộng +2.5 giá trị Đội hình từ 4 ô · Tia Hủy Diệt Gauss: sau khi tính xong đội hình, mọi hàng ngang/cột dọc không chứa đội hình bị laser xanh quét hủy và trả tiền theo biểu tượng',
       },
       {
         count: 6,
@@ -230,7 +230,7 @@ export const TRAITS: Record<TraitId, TraitDef> = {
       {
         count: 4,
         summary:
-          'Lãi +4.5% Throne cuối Đợt (trần 3.2% Thuế) · Giảm 12% giá mua XP & Đổi Quân Nhu · +1 Lệnh Ấn khi nộp thuế sớm · Két giữ tối đa 26% Thuế kỳ sau · +3.50× Ký hiệu · +2.80× Đội hình · +12 Phúc Đức',
+          'Lãi +4.5% Throne cuối Đợt (trần 3.2% Thuế) · Giảm 12% giá mua XP & Đổi Quân Nhu · +1 Lệnh Ấn nộp sớm · Két giữ 26% Thuế kỳ sau · +3.50× KH · +2.80× ĐH · +12 PĐ · Tung Đồng Xu Thương Đoàn: sau khi cống nạp sang Chiến Dịch mới, tung xu 50/50 — Ngửa nhận ngay +20% tiền hiện có',
       },
       {
         count: 6,
@@ -342,12 +342,12 @@ export const TRAITS: Record<TraitId, TraitDef> = {
       {
         count: 4,
         summary:
-          'Giảm 24% giá mua XP · Nhận thêm +3 XP mỗi Chiến Dịch · +4.00× Ký hiệu (+0.45× mỗi Cấp) · +3.20× Đội hình (+0.36× mỗi Cấp) · +1.5 Phúc Đức mỗi Cấp',
+          'Giảm 24% giá mua XP · +3 XP mỗi Chiến Dịch · +4.00× KH (+0.45×/Cấp) · +3.20× ĐH (+0.36×/Cấp) · +1.5 PĐ/Cấp · Sấm Sét Tri Thức: mỗi 10 lượt quay giáng tia sét vào ô mua XP nhận ngay +1 XP',
       },
       {
         count: 6,
         summary:
-          'Giảm 38% giá mua XP · Nhận thêm +6 XP mỗi Chiến Dịch · +14.0× Ký hiệu (+1.15× mỗi Cấp) · +11.2× Đội hình (+0.92× mỗi Cấp) · +2.8 Phúc Đức mỗi Cấp · +220% thưởng cuối',
+          'Giảm 38% giá mua XP · +6 XP mỗi Chiến Dịch · +14.0× KH (+1.15×/Cấp) · +11.2× ĐH (+0.92×/Cấp) · +2.8 PĐ/Cấp · +220% thưởng cuối · Đọc Trộm Warp: mỗi khi rơi 6-6-6 hấp thu tri thức Warp nhận +1 XP',
       },
       {
         count: 8,
@@ -375,12 +375,12 @@ export const TRAITS: Record<TraitId, TraitDef> = {
       {
         count: 4,
         summary:
-          '+3.00× Ký hiệu (+0.75× mỗi STC), +2.40× Đội hình (+0.60× mỗi STC) và +6 Phúc Đức (+2 mỗi STC)',
+          '+3.00× Ký hiệu (+0.75× mỗi STC), +2.40× Đội hình (+0.60× mỗi STC), +6 Phúc Đức (+2 mỗi STC) · Tái Cấu Trúc STC: mỗi khi mở bảng chọn Cổ Vật STC nhận thêm +1 lượt Đổi Lại miễn phí cho mỗi ô (tổng 2/2)',
       },
       {
         count: 6,
         summary:
-          '+8.50× Ký hiệu (+1.35× mỗi STC), +6.80× Đội hình (+1.08× mỗi STC), +14 Phúc Đức (+3 mỗi STC) · +3 giá trị mọi Ký hiệu · +140% thưởng cuối',
+          '+8.50× KH (+1.35×/STC), +6.80× ĐH (+1.08×/STC), +14 PĐ (+3/STC) · +3 mọi Ký hiệu · +140% thưởng cuối · Cải Tạo STC Nâng Cấp: biến 1 trong 3 lựa chọn STC thành STC Nâng Cấp dán nhãn cộng thêm chỉ số vĩnh viễn',
       },
       {
         count: 8,
@@ -450,7 +450,7 @@ export const TRAITS: Record<TraitId, TraitDef> = {
       {
         count: 4,
         summary:
-          '+2.50× Ký hiệu, +2.00× Đội hình · Mỗi Binh Chủng kích hoạt (tối đa 7) cộng thêm +0.90× Ký hiệu, +0.72× Đội hình và +3 Phúc Đức',
+          '+2.50× KH, +2.00× ĐH · Mỗi Binh Chủng kích hoạt (tối đa 7) +0.90× KH, +0.72× ĐH, +3 PĐ · Vòng Lam Ω (Oath of Moment): đầu mỗi lượt đóng dấu Ω lên 1 hàng ngang; nếu sau mọi biến đổi hàng Ω vẫn không tạo được đội hình, tự động Tái Quay miễn phí riêng hàng Ω 1 lần',
       },
       {
         count: 6,

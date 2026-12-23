@@ -76,6 +76,17 @@ export interface ChaosRunState {
   tyranidsBiomass: number;
   tyranidsLeviathanRoundBonus: number;
   tyranidsNornExtraClones: number;
+  // Astra Militarum (4+) & Thư Viện Astartes (4+) spin counters
+  astraSpinCounter?: number;
+  scholarSpinCounter?: number;
+}
+
+export interface BiologisAugmentBonus {
+  augmentId: string;
+  symMult: number;
+  patMult: number;
+  luck: number;
+  label: string;
 }
 
 export type BeastId = 'beast_deer' | 'beast_cat' | 'beast_dragon';
@@ -439,6 +450,7 @@ export interface DeitySpinEffect {
 
 export type SpinFxStage =
   | 'idle'
+  | 'astra_artillery'
   | 'beast_eating'
   | 'beast_skill_charge'
   | 'beast_skill_resolve'
@@ -449,7 +461,10 @@ export type SpinFxStage =
   | 'orks_dakka'
   | 'orks_misfire'
   | 'chaos_fx'
+  | 'ultra_oath_reroll'
   | 'scoring'
+  | 'necron_gauss'
+  | 'custodes_radiance'
   | 'six_appear'
   | 'six_reverse'
   | 'six_coin'
@@ -643,6 +658,28 @@ export interface SpinResult {
   tyranidsBiomassGained?: number;
   tyranidsClonedCells?: PatternCoord[];
   tyranidsCloneLinks?: TyranidsCloneLink[];
+  /** Astra Militarum (4+) Artillery Barrage column */
+  astraArtilleryCol?: number;
+  astraLocksBroken?: number;
+  astraBrokenLockCells?: PatternCoord[];
+  astraBoostedMatchCount?: number;
+  /** Ultramarines (4+) Oath of Moment Ω row & free single reroll */
+  ultraOathRow?: number;
+  ultraOathRerollTriggered?: boolean;
+  preOathRerollGrid?: SymbolId[][];
+  /** Triều Đại Necron (4+) Gauss Laser Sweep on patternless rows/cols */
+  necronEmptyRows?: number[];
+  necronEmptyCols?: number[];
+  necronDestroyedCells?: PatternCoord[];
+  necronLaserPayout?: number;
+  /** Adeptus Custodes (4+) Pure Relic Radiance bonus */
+  custodesRadianceTriggered?: boolean;
+  custodesRadianceCells?: PatternCoord[];
+  custodesRadianceBonus?: number;
+  custodesRadianceRate?: number;
+  /** Thư Viện Astartes (4+ / 6+) XP triggers */
+  scholarLightningXpTriggered?: boolean;
+  scholarWarpStealXpTriggered?: boolean;
 }
 
 export interface ActiveTraitState {
@@ -850,6 +887,14 @@ export interface ComputedStats {
   tyranidsAdaptationLevel: number;
   tyranidsShadowWarpActive: boolean;
   tyranidsApexMult: number;
+  // Core 7 Faction active tiers (0 = inactive, 1 = (2), 2 = (4), 3 = (6), ..., 7 = capstone)
+  orchardTier: number;
+  gildedTier: number;
+  geometerTier: number;
+  tycoonTier: number;
+  scholarTier: number;
+  alchemistTier: number;
+  harmonyTier: number;
   unlockedDeities: TraitId[];
   activeTraits: ActiveTraitState[];
 }
@@ -960,6 +1005,10 @@ export interface SavedRunSnapshot {
   augmentIds: string[];
   augmentChoices: AugmentDef[];
   augmentRerolled: boolean[];
+  augmentRerollsLeft?: number[];
+  biologisUpgradedAugments?: BiologisAugmentBonus[];
+  pendingUpgradedAugmentSlot?: number | null;
+  pendingUpgradedAugmentBonus?: BiologisAugmentBonus | null;
   pendingNextDeadline: number | null;
   roundBuffs: ActiveRoundBuffs;
   redButtonUsedThisRound: boolean;

@@ -3397,6 +3397,148 @@ class VaultAudioEngine {
     });
     this.playNoiseBurst(0.22, 0.14, 0.25, 4200, 'highpass');
   }
+
+  /** Biologis Magos (6+): Genetic-forge STC upgrade surge + crystalline stamp */
+  playBiologisStcUpgrade() {
+    if (this.muted) return;
+    this.playFilteredTone(220, 0.42, 'sawtooth', 0.11, 0, {
+      midFreq: 440,
+      endFreq: 660,
+      filterType: 'bandpass',
+      filterFreq: 1200,
+      filterQ: 3.0,
+      attackSec: 0.04,
+    });
+    [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, idx) => {
+      this.playTone(f, 0.28, 'triangle', 0.095, 0.14 + idx * 0.045, f * 1.02);
+    });
+    this.playTone(130, 0.2, 'sine', 0.2, 0.34, 48);
+    this.playNoiseBurst(0.12, 0.11, 0.34, 2800, 'highpass');
+  }
+
+  /** Thư Viện Astartes (4+): 10-spin psychic lightning strike into XP bar */
+  playScholarLightning() {
+    if (this.muted) return;
+    this.playNoiseBurst(0.18, 0.24, 0, 3200, 'bandpass', 0.005, 1.4);
+    this.playTone(1480, 0.16, 'sawtooth', 0.14, 0, 260, 0.25);
+    this.playTone(95, 0.26, 'sine', 0.24, 0.03, 38, 0.22);
+    [659.25, 987.77, 1318.51].forEach((f, idx) => {
+      this.playTone(f, 0.3, 'sine', 0.1, 0.08 + idx * 0.05, f * 1.02);
+    });
+  }
+
+  /** Thư Viện Astartes (6+): Siphoning forbidden Warp knowledge on 6-6-6 (+1 XP) */
+  playScholarWarpSteal() {
+    if (this.muted) return;
+    this.playFilteredTone(293.66, 0.55, 'sawtooth', 0.11, 0, {
+      midFreq: 587.33,
+      endFreq: 880,
+      filterType: 'bandpass',
+      filterFreq: 950,
+      filterMidFreq: 2400,
+      filterQ: 4.0,
+      vibratoRate: 9,
+      vibratoDepth: 16,
+    });
+    [587.33, 739.99, 1174.66].forEach((f, idx) => {
+      this.playTone(f, 0.32, 'triangle', 0.085, 0.22 + idx * 0.055, f * 1.03);
+    });
+  }
+
+  /** Thương Đoàn Rogue (4+): Metallic golden coin launch & spin shimmer */
+  playRogueCoinFlip() {
+    if (this.muted) return;
+    this.playTone(2200, 0.18, 'sine', 0.13, 0, 2960);
+    this.playTone(3320, 0.16, 'triangle', 0.08, 0.02, 3520);
+    for (let i = 0; i < 6; i++) {
+      this.playTone(1650 + (i % 2) * 320, 0.055, 'sine', 0.06, 0.1 + i * 0.11, 1800);
+    }
+  }
+
+  /** Thương Đoàn Rogue (4+): Coin landing result (Heads = +20% gold fanfare, Tails = dull bronze thud) */
+  playRogueCoinResult(isHeads: boolean) {
+    if (this.muted) return;
+    if (isHeads) {
+      this.playTone(1760, 0.18, 'sine', 0.11, 0, 1790);
+      [523.25, 659.25, 783.99, 1046.5, 1318.51].forEach((f, idx) => {
+        this.playTone(f, 0.38, 'triangle', 0.11, 0.04 + idx * 0.045, f * 1.01);
+        this.playTone(f * 2, 0.22, 'sine', 0.045, 0.06 + idx * 0.045, f * 2);
+      });
+      this.playNoiseBurst(0.18, 0.12, 0.05, 4400, 'highpass');
+    } else {
+      this.playTone(180, 0.22, 'triangle', 0.16, 0, 72);
+      this.playTone(132, 0.24, 'sine', 0.14, 0.04, 58);
+      this.playNoiseBurst(0.08, 0.1, 0, 700, 'lowpass');
+    }
+  }
+
+  /** Triều Đại Necron (4+): Emerald Gauss laser sweep & atomic disintegration */
+  playNecronGaussLaser() {
+    if (this.muted) return;
+    this.playFilteredTone(110, 0.65, 'sawtooth', 0.16, 0, {
+      midFreq: 165,
+      endFreq: 78,
+      filterType: 'bandpass',
+      filterFreq: 680,
+      filterMidFreq: 2600,
+      filterEndFreq: 420,
+      filterQ: 5.5,
+      attackSec: 0.03,
+    });
+    [0.04, 0.18, 0.34, 0.48].forEach((t, idx) => {
+      this.playTone(1840 - idx * 210, 0.15, 'square', 0.085, t, 310, 0.25);
+      this.playNoiseBurst(0.08, 0.12, t, 3600 - idx * 350, 'bandpass', 0.008, 3.2);
+    });
+    // Disintegration coin shimmer
+    [880, 1174.66, 1479.98].forEach((f, idx) => {
+      this.playTone(f, 0.24, 'sine', 0.075, 0.36 + idx * 0.05, f * 1.02);
+    });
+  }
+
+  /** Adeptus Custodes (4+): Golden pure-relic cathedral radiance fanfare */
+  playCustodesRadiance() {
+    if (this.muted) return;
+    this.playTraitBell(587.33, 0, 0.85, 0.14, 2.002);
+    this.playTraitChoir([293.66, 440, 587.33, 880], 0.04, 0.82, 0.14, true);
+    [587.33, 880, 1174.66, 1479.98, 1760].forEach((f, idx) => {
+      this.playTone(f, 0.46, 'triangle', 0.105, 0.06 + idx * 0.05, f * 1.008);
+      this.playTone(f * 2, 0.24, 'sine', 0.045, 0.08 + idx * 0.05, f * 2);
+    });
+  }
+
+  /** Astra Militarum (4+ / ★15): Whistling Basilisk artillery barrage + thunderous explosions */
+  playAstraArtillery(brokeLocks = false) {
+    if (this.muted) return;
+    // Incoming shell whistle
+    this.playTone(1620, 0.26, 'sine', 0.11, 0, 390);
+    // Triple shell impacts down the column
+    [0.18, 0.30, 0.42].forEach((t, idx) => {
+      this.playTone(135 - idx * 12, 0.32, 'sine', 0.26, t, 32, 0.28);
+      this.playNoiseBurst(0.22, 0.24, t, 900 - idx * 120, 'lowpass', 0.008, 1.0);
+      this.playNoiseBurst(0.11, 0.15, t + 0.01, 2400, 'bandpass', 0.006, 1.6);
+    });
+    if (brokeLocks) {
+      this.playNoiseBurst(0.18, 0.18, 0.26, 3600, 'highpass');
+      this.playTone(960, 0.14, 'triangle', 0.08, 0.28, 420);
+    }
+  }
+
+  /** Ultramarines (4+): Disciplined Oath of Moment Ω stamp */
+  playUltramarinesOath() {
+    if (this.muted) return;
+    this.playTraitBrass([220, 329.63, 440], 0, 0.34, 0.13, 1400, 620);
+    this.playTone(880, 0.22, 'triangle', 0.08, 0.04, 885);
+  }
+
+  /** Ultramarines (4+): Tactical Ω row free re-roll mechanical sweep */
+  playUltramarinesReroll() {
+    if (this.muted) return;
+    for (let i = 0; i < 5; i++) {
+      this.playTone(460 + i * 95, 0.075, 'triangle', 0.095, i * 0.055, 520 + i * 95);
+      this.playNoiseBurst(0.035, 0.07, i * 0.055, 2200, 'bandpass');
+    }
+    this.playTraitBrass([293.66, 440, 587.33], 0.24, 0.42, 0.13, 1600, 740);
+  }
 }
 
 export const audioEngine = new VaultAudioEngine();

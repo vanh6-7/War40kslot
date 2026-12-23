@@ -55,6 +55,12 @@ import {
   RedButtonIgnitionOverlay,
 } from './ImperialVfxOverlays';
 import {
+  AstraArtilleryOverlay,
+  CustodesRadianceOverlay,
+  NecronGaussOverlay,
+  UltramarinesOathOverlay,
+} from './FactionMechanicsVfx';
+import {
   Zap,
   Lock,
   FastForward,
@@ -2059,11 +2065,20 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
       spinFxStage === 'six_reverse' ||
       spinFxStage === 'six_coin' ||
       spinFxStage === 'six_damage');
+  const isAstraArtillery = !isSpinning && spinFxStage === 'astra_artillery';
+  const isUltraOathReroll = !isSpinning && spinFxStage === 'ultra_oath_reroll';
+  const isNecronGauss = !isSpinning && spinFxStage === 'necron_gauss';
+  const isCustodesRadiance = !isSpinning && spinFxStage === 'custodes_radiance';
   const isScoringOrSettled =
-    !isSpinning && (spinFxStage === 'scoring' || spinFxStage === 'settled');
+    !isSpinning &&
+    (spinFxStage === 'scoring' ||
+      spinFxStage === 'necron_gauss' ||
+      spinFxStage === 'custodes_radiance' ||
+      spinFxStage === 'settled');
   const isWaitingScore =
     !isSpinning &&
-    (spinFxStage === 'beast_eating' ||
+    (spinFxStage === 'astra_artillery' ||
+      spinFxStage === 'beast_eating' ||
       spinFxStage === 'beast_skill_charge' ||
       spinFxStage === 'beast_skill_resolve' ||
       spinFxStage === 'pre_glow' ||
@@ -2073,7 +2088,10 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
       spinFxStage === 'orks_dakka' ||
       spinFxStage === 'orks_misfire' ||
       spinFxStage === 'chaos_fx' ||
+      spinFxStage === 'ultra_oath_reroll' ||
       spinFxStage === 'scoring' ||
+      spinFxStage === 'necron_gauss' ||
+      spinFxStage === 'custodes_radiance' ||
       isSixSequence);
   const isSpinBusy = isSpinning || isWaitingScore;
 
@@ -2603,6 +2621,26 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
       };
     }
 
+    if (isAstraArtillery && lastResult?.astraArtilleryCol !== undefined) {
+      return {
+        targetLedger: startingRoundCoinsRef.current,
+        displayLabel: 'OANH TẠC PHÁO BINH',
+        displaySubtext: `Cột ${lastResult.astraArtilleryCol + 1} · Quân Nhu ×2${
+          (lastResult.astraLocksBroken ?? 0) > 0
+            ? ` · Phá ${lastResult.astraLocksBroken} Xiềng`
+            : ''
+        }`,
+      };
+    }
+
+    if (isUltraOathReroll && lastResult?.ultraOathRow !== undefined) {
+      return {
+        targetLedger: startingRoundCoinsRef.current,
+        displayLabel: 'OATH OF MOMENT Ω',
+        displaySubtext: `Tái quay Hàng ${lastResult.ultraOathRow + 1} miễn phí!`,
+      };
+    }
+
     if (isBeastEating) {
       return {
         targetLedger: startingRoundCoinsRef.current,
@@ -2692,6 +2730,32 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
       };
     }
 
+    if (isNecronGauss && lastResult) {
+      let baseSum = 0;
+      for (let i = 0; i < lastResult.matches.length; i++) {
+        baseSum += lastResult.matches[i]?.payout ?? 0;
+      }
+      const necronCoins = lastResult.necronLaserPayout ?? 0;
+      return {
+        targetLedger: baseSum + necronCoins,
+        displayLabel: 'TIA GAUSS NECRON',
+        displaySubtext: `Quét ${lastResult.necronDestroyedCells?.length ?? 0} ô · +${formatMoney(necronCoins)} Φ`,
+      };
+    }
+
+    if (isCustodesRadiance && lastResult) {
+      let baseSum = 0;
+      for (let i = 0; i < lastResult.matches.length; i++) {
+        baseSum += lastResult.matches[i]?.payout ?? 0;
+      }
+      const extraCoins = (lastResult.necronLaserPayout ?? 0) + (lastResult.custodesRadianceBonus ?? 0);
+      return {
+        targetLedger: baseSum + extraCoins,
+        displayLabel: 'THÁNH VẬT THUẦN KHIẾT',
+        displaySubtext: `+${formatMoney(lastResult.custodesRadianceBonus ?? 0)} Φ Hoàng Kim!`,
+      };
+    }
+
     if (spinFxStage === 'six_appear') {
       return {
         targetLedger: startingRoundCoinsRef.current,
@@ -2746,6 +2810,10 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
     };
   }, [
     isSpinning,
+    isAstraArtillery,
+    isUltraOathReroll,
+    isNecronGauss,
+    isCustodesRadiance,
     isBeastEating,
     isBeastSkill,
     beastSkillFx,
@@ -4677,6 +4745,55 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
                   show={ambushAeldariFx.show}
                 />
 
+                {/* Astra Militarum (4+ / ★15) Artillery Barrage Column Overlay */}
+                {!isSpinning &&
+                  spinFxStage !== 'idle' &&
+                  lastResult?.astraArtilleryCol !== undefined && (
+                    <AstraArtilleryOverlay
+                      col={lastResult.astraArtilleryCol}
+                      activeStrike={isAstraArtillery}
+                      locksBroken={lastResult.astraLocksBroken}
+                      brokenLockCells={lastResult.astraBrokenLockCells}
+                      seq={scoringResetKeyRef.current}
+                    />
+                  )}
+
+                {/* Ultramarines (4+) Oath of Moment Ω Row Overlay */}
+                {!isSpinning &&
+                  spinFxStage !== 'idle' &&
+                  lastResult?.ultraOathRow !== undefined && (
+                    <UltramarinesOathOverlay
+                      row={lastResult.ultraOathRow}
+                      isRerolling={isUltraOathReroll}
+                      seq={scoringResetKeyRef.current}
+                    />
+                  )}
+
+                {/* Triều Đại Necron (4+) Post-Pattern Emerald Gauss Laser Sweep */}
+                {isNecronGauss &&
+                  lastResult &&
+                  (lastResult.necronLaserPayout ?? 0) > 0 && (
+                    <NecronGaussOverlay
+                      emptyRows={lastResult.necronEmptyRows ?? []}
+                      emptyCols={lastResult.necronEmptyCols ?? []}
+                      destroyedCells={lastResult.necronDestroyedCells ?? []}
+                      payout={lastResult.necronLaserPayout ?? 0}
+                      seq={scoringResetKeyRef.current}
+                    />
+                  )}
+
+                {/* Adeptus Custodes (4+) Post-Pattern Pure Relic Golden Radiance */}
+                {isCustodesRadiance &&
+                  lastResult?.custodesRadianceTriggered &&
+                  (lastResult.custodesRadianceBonus ?? 0) > 0 && (
+                    <CustodesRadianceOverlay
+                      cells={lastResult.custodesRadianceCells ?? []}
+                      bonus={lastResult.custodesRadianceBonus ?? 0}
+                      rate={lastResult.custodesRadianceRate ?? 0.35}
+                      seq={scoringResetKeyRef.current}
+                    />
+                  )}
+
                 {/* 15-Cell Orbital Exterminatus Beam */}
                 <ExterminatusBeamOverlay
                   active={exterminatusBeamFx.active}
@@ -4711,6 +4828,70 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
                 <span>Đang vận hành Thánh Cơ 3×5...</span>
                 <span className="font-mono-num text-amber-300 font-bold">
                   {settledCols}/5 trục đã dừng
+                </span>
+              </div>
+            ) : isAstraArtillery && lastResult?.astraArtilleryCol !== undefined ? (
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs animate-payout-punch">
+                <div className="flex items-center gap-2 min-w-0">
+                  <Sparkles className="h-4 w-4 shrink-0 text-amber-300" />
+                  <span className="font-display font-bold text-emerald-300 shrink-0">
+                    Astra Militarum · Oanh Tạc Pháo Binh
+                  </span>
+                  <span className="text-stone-200 truncate">
+                    Đạn pháo dội xuống Cột {lastResult.astraArtilleryCol + 1}:{' '}
+                    {(lastResult.astraLocksBroken ?? 0) > 0
+                      ? `phá nát ${lastResult.astraLocksBroken} Ô Xiềng Xích Trùm & `
+                      : ''}
+                    ×2 giá trị mọi Quân Nhu trong cột!
+                  </span>
+                </div>
+                <span className="font-pixel text-[10px] text-amber-300 shrink-0">
+                  PHÁO BINH ×2!
+                </span>
+              </div>
+            ) : isUltraOathReroll && lastResult?.ultraOathRow !== undefined ? (
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs animate-payout-punch">
+                <div className="flex items-center gap-2 min-w-0">
+                  <Sparkles className="h-4 w-4 shrink-0 text-sky-300" />
+                  <span className="font-display font-bold text-sky-300 shrink-0">
+                    Ultramarines · Vòng Lam Ω
+                  </span>
+                  <span className="text-stone-200 truncate">
+                    Hàng {lastResult.ultraOathRow + 1} chưa tạo được đội hình — tự động Tái Quay miễn phí 1 lần!
+                  </span>
+                </div>
+                <span className="font-pixel text-[10px] text-sky-300 shrink-0">
+                  OATH Ω RE-ROLL!
+                </span>
+              </div>
+            ) : isNecronGauss && lastResult ? (
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs animate-payout-punch">
+                <div className="flex items-center gap-2 min-w-0">
+                  <Sparkles className="h-4 w-4 shrink-0 text-emerald-300" />
+                  <span className="font-display font-bold text-emerald-300 shrink-0">
+                    Triều Đại Necron · Tia Gauss Hủy Diệt
+                  </span>
+                  <span className="text-stone-200 truncate">
+                    Quét sạch {lastResult.necronDestroyedCells?.length ?? 0} biểu tượng ở các hàng/cột trống đội hình!
+                  </span>
+                </div>
+                <span className="font-pixel text-xs text-emerald-300 shrink-0">
+                  +{formatMoney(lastResult.necronLaserPayout ?? 0)} Φ
+                </span>
+              </div>
+            ) : isCustodesRadiance && lastResult ? (
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs animate-payout-punch">
+                <div className="flex items-center gap-2 min-w-0">
+                  <Sparkles className="h-4 w-4 shrink-0 text-yellow-300" />
+                  <span className="font-display font-bold text-amber-200 shrink-0">
+                    Adeptus Custodes · Thánh Vật Thuần Khiết
+                  </span>
+                  <span className="text-stone-200 truncate">
+                    Toàn bộ đội hình đều là Thánh Vật — tỏa sáng hoàng kim (+{Math.round((lastResult.custodesRadianceRate ?? 0.35) * 100)}%)!
+                  </span>
+                </div>
+                <span className="font-pixel text-xs text-yellow-300 shrink-0">
+                  +{formatMoney(lastResult.custodesRadianceBonus ?? 0)} Φ
                 </span>
               </div>
             ) : isBeastEating && lastResult?.beastEvent ? (
@@ -5084,7 +5265,9 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
               </div>
             ) : isScoringOrSettled &&
               lastResult &&
-              (lastResult.matches.length > 0 || lastResult.sixBonusPayout > 0) ? (
+              (lastResult.matches.length > 0 ||
+                lastResult.sixBonusPayout > 0 ||
+                (lastResult.necronLaserPayout ?? 0) > 0) ? (
               <div className="flex flex-wrap items-center justify-between gap-2.5">
                 <div className="flex items-center gap-2.5 min-w-0">
                   {summaryPatternCells.length > 0 && (
@@ -5098,7 +5281,9 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
                     <span className="font-semibold text-amber-300">
                       {lastResult.matches.length > 0
                         ? `Trúng ${lastResult.matches.length} đội hình:`
-                        : 'Thưởng Ấn 666:'}
+                        : (lastResult.necronLaserPayout ?? 0) > 0
+                          ? 'Tia Gauss Necron:'
+                          : 'Thưởng Ấn 666:'}
                     </span>
                     <span className="text-stone-300 truncate">
                       {lastResult.matches
@@ -5110,6 +5295,10 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
                         : ''}
                       {lastResult.sixBonusPayout > 0 &&
                         ` · +${formatMoney(lastResult.sixBonusPayout)} Φ từ ${lastResult.sixCount} Ấn 666`}
+                      {(lastResult.necronLaserPayout ?? 0) > 0 &&
+                        ` · Gauss +${formatMoney(lastResult.necronLaserPayout!)} Φ`}
+                      {(lastResult.custodesRadianceBonus ?? 0) > 0 &&
+                        ` · Thánh Vật +${formatMoney(lastResult.custodesRadianceBonus!)} Φ`}
                     </span>
                   </div>
                 </div>
@@ -5137,6 +5326,16 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
                   {lastResult.ambushBurstMultiplier > 1 && (
                     <span className="text-xs font-bold text-blue-300">
                       Phục Kích ×{lastResult.ambushBurstMultiplier.toFixed(2)}
+                    </span>
+                  )}
+                  {(lastResult.necronLaserPayout ?? 0) > 0 && (
+                    <span className="text-xs font-bold text-emerald-300">
+                      Gauss +{formatMoney(lastResult.necronLaserPayout!)}
+                    </span>
+                  )}
+                  {(lastResult.custodesRadianceBonus ?? 0) > 0 && (
+                    <span className="text-xs font-bold text-yellow-300">
+                      Thuần Khiết +{formatMoney(lastResult.custodesRadianceBonus!)}
                     </span>
                   )}
                   {lastResult.tributePointsGained > 0 && (

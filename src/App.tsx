@@ -72,6 +72,12 @@ import {
   TicketFlightFxState,
   TicketFlightOverlay,
 } from './components/ImperialVfxOverlays';
+import {
+  RogueCoinFlipEvent,
+  RogueCoinFlipOverlay,
+  ScholarXpFxEvent,
+  ScholarXpFxOverlay,
+} from './components/FactionMechanicsVfx';
 import { BLACK_MARKET_ITEMS, CHARMS, CHARM_MAP } from './data/charms';
 import {
   FINAL_CAMPAIGN_DEADLINE,
@@ -104,6 +110,7 @@ import {
   calculateUnpaidDebtHpLoss,
   computeStats,
   createBeastStateForId,
+  createBiologisAugmentBonus,
   createEmptyBeastState,
   createEmptyBlackMarketBuffs,
   createEmptyChaosState,
@@ -132,6 +139,7 @@ import {
   BeastSkillKind,
   BeastState,
   BestRunRecord,
+  BiologisAugmentBonus,
   BlackMarketBuffs,
   ChaosRunState,
   ContrabandWeaponState,
@@ -283,6 +291,19 @@ export default function App() {
     false,
     false,
   ]);
+  const [augmentRerollsLeft, setAugmentRerollsLeft] = useState<number[]>([
+    1,
+    1,
+    1,
+  ]);
+  const [biologisUpgradedAugments, setBiologisUpgradedAugments] = useState<
+    BiologisAugmentBonus[]
+  >([]);
+  const [pendingUpgradedAugmentSlot, setPendingUpgradedAugmentSlot] = useState<
+    number | null
+  >(null);
+  const [pendingUpgradedAugmentBonus, setPendingUpgradedAugmentBonus] =
+    useState<BiologisAugmentBonus | null>(null);
   const [pendingNextDeadline, setPendingNextDeadline] = useState<number | null>(
     null
   );
@@ -386,12 +407,21 @@ export default function App() {
   } | null>(null);
   const lastUserActivityAtRef = useRef<number>(Date.now());
   const beastIdleCrySeqRef = useRef<number>(0);
+  const tycoonTierRef = useRef<number>(0);
+  const [rogueCoinFlipFx, setRogueCoinFlipFx] =
+    useState<RogueCoinFlipEvent | null>(null);
+  const rogueCoinFlipSeqRef = useRef<number>(0);
+  const rogueCoinTimersRef = useRef<number[]>([]);
+  const [scholarXpFx, setScholarXpFx] = useState<ScholarXpFxEvent | null>(null);
+  const scholarXpSeqRef = useRef<number>(0);
 
   const isWaitingToScore =
     !isSpinning &&
-    (spinFxStage === 'beast_eating' ||
+    (spinFxStage === 'astra_artillery' ||
+      spinFxStage === 'beast_eating' ||
       spinFxStage === 'beast_skill_charge' ||
       spinFxStage === 'beast_skill_resolve' ||
+      spinFxStage === 'ultra_oath_reroll' ||
       spinFxStage === 'pre_glow' ||
       spinFxStage === 'morphed' ||
       spinFxStage === 'tyranids_clone_charge' ||
@@ -403,7 +433,9 @@ export default function App() {
       spinFxStage === 'six_reverse' ||
       spinFxStage === 'six_coin' ||
       spinFxStage === 'six_damage' ||
-      spinFxStage === 'scoring');
+      spinFxStage === 'scoring' ||
+      spinFxStage === 'necron_gauss' ||
+      spinFxStage === 'custodes_radiance');
   const isSpinBusy =
     isSpinning || isWaitingToScore || isResolvingFatalDamage || pendingDragonEvolution;
 
@@ -526,6 +558,8 @@ export default function App() {
     return () => {
       clearAllTimers();
       clearTraitEffects();
+      rogueCoinTimersRef.current.forEach((id) => window.clearTimeout(id));
+      rogueCoinTimersRef.current = [];
       if (hpDamageTimerRef.current !== null) {
         window.clearTimeout(hpDamageTimerRef.current);
       }
@@ -938,6 +972,7 @@ export default function App() {
         beastState,
         ambushSuppressDiagToggle,
         chaosState,
+        biologisUpgradedAugments,
       }),
     [
       ownedCharms,
@@ -966,12 +1001,14 @@ export default function App() {
       beastState,
       ambushSuppressDiagToggle,
       chaosState,
+      biologisUpgradedAugments,
     ]
   );
 
   const maxHp = stats.maxHp;
   maxHpRef.current = stats.maxHp;
   maxShieldRef.current = stats.maxShield;
+  tycoonTierRef.current = stats.tycoonTier;
   khorneTierRef.current = stats.khorneTier;
   khorneForbidShieldRef.current = stats.khorneForbidShield;
   tyranidsTierRef.current = stats.tyranidsTier;
@@ -1145,6 +1182,69 @@ export default function App() {
     [level, xp, showToast]
   );
 
+  const triggerScholarXpFx = useCallback(
+    (kind: 'lightning_10' | 'warp_666') => {
+      addXpWithLevelUp(1);
+      if (kind === 'lightning_10') {
+        audioEngine.playScholarLightning();
+      } else {
+        audioEngine.playScholarWarpSteal();
+      }
+      const seq = (scholarXpSeqRef.current += 1);
+      setScholarXpFx({ seq, kind, xpGain: 1 });
+      window.setTimeout(() => {
+        setScholarXpFx((cur) => (cur && cur.seq === seq ? null : cur));
+      }, 1300);
+    },
+    [addXpWithLevelUp]
+  );
+
+  const triggerRogueCoinFlip = useCallback(
+    (nextDeadlineNum: number) => {
+      if (tycoonTierRef.current < 2) return;
+      rogueCoinTimersRef.current.forEach((id) => window.clearTimeout(id));
+      rogueCoinTimersRef.current = [];
+
+      const isHeads = Math.random() < 0.5;
+      const coinsBefore = coinsRef.current;
+      const bonusCoins =
+        isHeads && coinsBefore > 0 ? Math.max(1, Math.round(coinsBefore * 0.2)) : 0;
+      const seq = (rogueCoinFlipSeqRef.current += 1);
+
+      audioEngine.playRogueCoinFlip();
+      setRogueCoinFlipFx({
+        seq,
+        isHeads,
+        bonusCoins,
+        coinsBefore,
+        nextDeadline: nextDeadlineNum,
+      });
+
+      const revealTimer = window.setTimeout(() => {
+        audioEngine.playRogueCoinResult(isHeads);
+        if (isHeads && bonusCoins > 0) {
+          setCoins((c) => c + bonusCoins);
+          coinsRef.current += bonusCoins;
+          runCoinsEarnedRef.current += bonusCoins;
+          showToast(
+            `Thương Đoàn Rogue · Mặt NGỬA! Nhận ngay +20% ngân quỹ (+${formatMoney(bonusCoins)} Φ)!`
+          );
+        } else if (isHeads) {
+          showToast('Thương Đoàn Rogue · Mặt NGỬA (+20% nhưng kho hiện có 0 Φ).');
+        } else {
+          showToast('Thương Đoàn Rogue · Mặt XẤP — không nhận thêm Throne đầu chiến dịch.');
+        }
+      }, 920);
+
+      const hideTimer = window.setTimeout(() => {
+        setRogueCoinFlipFx((cur) => (cur && cur.seq === seq ? null : cur));
+      }, 2650);
+
+      rogueCoinTimersRef.current = [revealTimer, hideTimer];
+    },
+    [showToast]
+  );
+
   const resetRunStates = useCallback(() => {
     clearAllTimers();
     clearTraitEffects();
@@ -1191,6 +1291,14 @@ export default function App() {
     setAugmentIds([]);
     setAugmentChoices([]);
     setAugmentRerolled([false, false, false]);
+    setAugmentRerollsLeft([1, 1, 1]);
+    setBiologisUpgradedAugments([]);
+    setPendingUpgradedAugmentSlot(null);
+    setPendingUpgradedAugmentBonus(null);
+    rogueCoinTimersRef.current.forEach((id) => window.clearTimeout(id));
+    rogueCoinTimersRef.current = [];
+    setRogueCoinFlipFx(null);
+    setScholarXpFx(null);
     setPendingNextDeadline(null);
     setRoundBuffs(createEmptyRoundBuffs());
     setRedButtonUsedThisRound(false);
@@ -1318,6 +1426,15 @@ export default function App() {
     setAugmentIds(snap.augmentIds ?? []);
     setAugmentChoices(snap.augmentChoices ?? []);
     setAugmentRerolled(snap.augmentRerolled ?? [false, false, false]);
+    setAugmentRerollsLeft(
+      snap.augmentRerollsLeft ??
+        (snap.augmentRerolled ?? [false, false, false]).map((used) =>
+          used ? 0 : 1
+        )
+    );
+    setBiologisUpgradedAugments(snap.biologisUpgradedAugments ?? []);
+    setPendingUpgradedAugmentSlot(snap.pendingUpgradedAugmentSlot ?? null);
+    setPendingUpgradedAugmentBonus(snap.pendingUpgradedAugmentBonus ?? null);
     setPendingNextDeadline(snap.pendingNextDeadline ?? null);
     setRoundBuffs(snap.roundBuffs ?? createEmptyRoundBuffs());
     setRedButtonUsedThisRound(Boolean(snap.redButtonUsedThisRound));
@@ -1421,7 +1538,8 @@ export default function App() {
       currentOwned: OwnedCharm[],
       currentLv: number,
       deadlineShieldGrant = 0,
-      shieldCapOverride?: number
+      shieldCapOverride?: number,
+      triggerRogueCoinFlipOnEnter = false
     ) => {
       const nextCfg = getDeadlineConfig(nextDeadlineNum);
       setDeadline(nextDeadlineNum);
@@ -1505,8 +1623,12 @@ export default function App() {
       } else {
         setPhase('PLAYING');
       }
+
+      if (triggerRogueCoinFlipOnEnter && tycoonTierRef.current >= 2) {
+        triggerRogueCoinFlip(nextDeadlineNum);
+      }
     },
-    [gainShield, updateBestRun, recordCareerStats]
+    [gainShield, updateBestRun, recordCareerStats, triggerRogueCoinFlip]
   );
 
   // Start a Round (3 spins +2T, 7 spins +1T, or Emergency Credit: 5 spins +0T)
@@ -1808,6 +1930,15 @@ export default function App() {
         }
       }
       setIsSpinning(false);
+
+      // Thư Viện Astartes (4+): every 10th spin, strike Buy XP with lightning for +1 XP!
+      if (result.scholarLightningXpTriggered) {
+        triggerScholarXpFx('lightning_10');
+      }
+      // Ultramarines (4+): subtle Oath of Moment seal audio on the marked row
+      if (result.ultraOathRow !== undefined) {
+        audioEngine.playUltramarinesOath();
+      }
 
       // Update global 6 counters
       if (result.sixCount > 0) {
@@ -2504,6 +2635,9 @@ export default function App() {
                 setShakeMachine(true);
                 scheduleTimer(() => setShakeMachine(false), isTurboMode ? 110 : 320);
                 audioEngine.playSixSixSix();
+                if (result.scholarWarpStealXpTriggered) {
+                  triggerScholarXpFx('warp_666');
+                }
                 return;
               }
 
@@ -2640,22 +2774,73 @@ export default function App() {
           return;
         }
 
-        if (result.matches.length === 0) {
-          setSpinFxStage('settled');
-          if (result.sixBonusPayout > 0 || (beastEv?.coinsSpit ?? 0) > 0 || (beastEv?.tidalPoolReleased ?? 0) > 0) {
-            audioEngine.playCoinGain();
+        // Post-pattern faction scoring finishers (strictly AFTER all pattern highlight beats, while STILL in waiting-to-score phase before 'settled'):
+        //   1. Triều Đại Necron (4+): Emerald Gauss laser sweeps patternless rows & cols
+        //   2. Adeptus Custodes (4+): Golden Radiance bonus when ONLY Relic patterns win
+        const hasNecronGauss =
+          (result.necronLaserPayout ?? 0) > 0 &&
+          ((result.necronEmptyRows?.length ?? 0) > 0 ||
+            (result.necronEmptyCols?.length ?? 0) > 0);
+        const hasCustodesRadiance =
+          Boolean(result.custodesRadianceTriggered) &&
+          (result.custodesRadianceBonus ?? 0) > 0;
+
+        const runPostPatternFactionBonuses = (onDone: () => void) => {
+          const necronMs = isTurboMode ? 240 : fastMode ? 540 : 940;
+          const custodesMs = isTurboMode ? 240 : fastMode ? 540 : 940;
+
+          const runCustodesOrFinish = () => {
+            if (!hasCustodesRadiance) {
+              onDone();
+              return;
+            }
+            setHighlightedMatchIndex(-1);
+            setShakeMachine(false);
+            setSpinFxStage('custodes_radiance');
+            audioEngine.playCustodesRadiance();
+            scheduleTimer(onDone, custodesMs);
+          };
+
+          if (hasNecronGauss) {
+            setHighlightedMatchIndex(-1);
+            setShakeMachine(false);
+            setSpinFxStage('necron_gauss');
+            audioEngine.playNecronGaussLaser();
+            scheduleTimer(runCustodesOrFinish, necronMs);
           } else {
-            audioEngine.playDrySpin();
+            runCustodesOrFinish();
           }
-          const beastToast = buildBeastSummaryToast();
-          if (result.deityFreeSpinRefunded) {
-            showToast('Belisarius Cawl: Tái Khởi Cơ Giáo hoàn +1 lượt quay & +0.3× Đội Hình.');
-          } else if (result.ambushFreeSpinRefunded) {
-            showToast('Phụ trợ Raven Guard: Quay trượt nhưng được hoàn lại +1 lượt quay.');
-          } else if (beastToast) {
-            showToast(beastToast);
+        };
+
+        if (result.matches.length === 0) {
+          const finishZeroMatchSpin = () => {
+            setSpinFxStage('settled');
+            if (
+              hasNecronGauss ||
+              result.sixBonusPayout > 0 ||
+              (beastEv?.coinsSpit ?? 0) > 0 ||
+              (beastEv?.tidalPoolReleased ?? 0) > 0
+            ) {
+              audioEngine.playCoinGain();
+            } else {
+              audioEngine.playDrySpin();
+            }
+            const beastToast = buildBeastSummaryToast();
+            if (result.deityFreeSpinRefunded) {
+              showToast('Belisarius Cawl: Tái Khởi Cơ Giáo hoàn +1 lượt quay & +0.3× Đội Hình.');
+            } else if (result.ambushFreeSpinRefunded) {
+              showToast('Phụ trợ Raven Guard: Quay trượt nhưng được hoàn lại +1 lượt quay.');
+            } else if (beastToast) {
+              showToast(beastToast);
+            }
+            finalizeRoundEnd(false);
+          };
+
+          if (hasNecronGauss) {
+            runPostPatternFactionBonuses(finishZeroMatchSpin);
+          } else {
+            finishZeroMatchSpin();
           }
-          finalizeRoundEnd(false);
           return;
         }
 
@@ -2699,21 +2884,24 @@ export default function App() {
         }
 
         scheduleTimer(() => {
-          setHighlightedMatchIndex(-1);
-          setShakeMachine(false);
-          setSpinFxStage('settled');
-          if (result.netPayout > 0 && !result.jackpotTriggered) {
-            audioEngine.playCoinGain();
-          }
-          const beastToast = buildBeastSummaryToast();
-          if (beastToast && !roundEnded) {
-            showToast(beastToast);
-          }
-          finalizeRoundEnd(false);
+          runPostPatternFactionBonuses(() => {
+            setHighlightedMatchIndex(-1);
+            setShakeMachine(false);
+            setSpinFxStage('settled');
+            if (result.netPayout > 0 && !result.jackpotTriggered) {
+              audioEngine.playCoinGain();
+            }
+            const beastToast = buildBeastSummaryToast();
+            if (beastToast && !roundEnded) {
+              showToast(beastToast);
+            }
+            finalizeRoundEnd(false);
+          });
         }, maxSteps * stepMs + (isTurboMode ? 40 : 140));
       };
 
-      // Phase 1..N Choreography (strictly ordered):
+      // Phase -1..N Choreography (strictly ordered):
+      //  -1. Astra Militarum Artillery Barrage (breaks locks + marks 2x Quân Nhu col)
       //   0. Doomsday Dice (lead step)
       //   1. Post-Beast Deity transforms
       //   2. Tzeentch Warp Flux & Warp Rearrange (engine order before Tyranids Clone; no jump-back!)
@@ -2722,8 +2910,10 @@ export default function App() {
       //   5. Remaining Chaos FX (Nurgle / Khorne / Slaanesh / Chaos Undivided)
       //   6. Beast Eating (runs AFTER all other board-affecting effects)
       //   7. Beast Signature Skills (triggered IMMEDIATELY AFTER Beast absorbs symbols)
-      //   8. startScoringPhase() (6-6-6 or winning pattern highlights & payout)
-      const boardBeforeBeast = result.preBeastGrid ?? settledGrid;
+      //   8. Ultramarines Oath of Moment Ω Row Free Re-roll (if Ω row still has no pattern)
+      //   9. startScoringPhase() (6-6-6 or pattern highlights -> Necron Gauss -> Custodes Radiance -> settled)
+      const boardBeforeOathReroll = result.preOathRerollGrid ?? settledGrid;
+      const boardBeforeBeast = result.preBeastGrid ?? boardBeforeOathReroll;
 
       type BeastSkillStep = {
         kind: BeastSkillKind;
@@ -2768,7 +2958,8 @@ export default function App() {
               const next = cur.map((r) => [...r]);
               morphCells.forEach((cell, idx) => {
                 next[cell.row][cell.col] =
-                  beastEv.waterMorphSymbols?.[idx] ?? settledGrid[cell.row][cell.col];
+                  beastEv.waterMorphSymbols?.[idx] ??
+                  boardBeforeOathReroll[cell.row][cell.col];
               });
               return next;
             },
@@ -2837,12 +3028,33 @@ export default function App() {
         }
       }
 
-      // Phase 7: Beast Signature Skills (triggered IMMEDIATELY AFTER Beast absorbs symbols, right before scoring!)
+      // Phase 8: Ultramarines Oath of Moment Ω Row Free Re-roll (runs AFTER all board transforms & Beast skills, right before scoring!)
+      const runUltraOathRerollThenScoring = () => {
+        if (!result.ultraOathRerollTriggered || result.ultraOathRow === undefined) {
+          setGrid(settledGrid);
+          startScoringPhase();
+          return;
+        }
+        const swapMs = isTurboMode ? 75 : fastMode ? 220 : 360;
+        const totalMs = isTurboMode ? 175 : fastMode ? 480 : 800;
+        setGrid(boardBeforeOathReroll);
+        setSpinFxStage('ultra_oath_reroll');
+        audioEngine.playUltramarinesReroll();
+
+        scheduleTimer(() => {
+          setGrid(settledGrid);
+        }, swapMs);
+
+        scheduleTimer(() => {
+          startScoringPhase();
+        }, totalMs);
+      };
+
+      // Phase 7: Beast Signature Skills (triggered IMMEDIATELY AFTER Beast absorbs symbols, right before Ω reroll / scoring!)
       const runBeastSkillsThenScoring = () => {
         if (beastSkillQueue.length === 0 || !beastEv) {
           setBeastSkillFx(null);
-          setGrid(settledGrid);
-          startScoringPhase();
+          runUltraOathRerollThenScoring();
           return;
         }
 
@@ -2903,8 +3115,7 @@ export default function App() {
 
         scheduleTimer(() => {
           setBeastSkillFx(null);
-          setGrid(settledGrid);
-          startScoringPhase();
+          runUltraOathRerollThenScoring();
         }, beastSkillQueue.length * stepTotalMs);
       };
 
@@ -3301,30 +3512,45 @@ export default function App() {
         }
       };
 
-      // Phase 0: Doomsday Dice rolls & converts cells FIRST before all other effects
-      if (doomsdayLeadStep) {
-        const diceChargeMs = isTurboMode ? 90 : fastMode ? 400 : 680;
-        const diceBeatMs = isTurboMode ? 190 : fastMode ? 960 : 1780;
+      // Phase 0: Doomsday Dice rolls & converts cells before other board transforms
+      const runPhase0Doomsday = () => {
+        if (doomsdayLeadStep) {
+          const diceChargeMs = isTurboMode ? 90 : fastMode ? 400 : 680;
+          const diceBeatMs = isTurboMode ? 190 : fastMode ? 960 : 1780;
 
+          setGrid(preGrid);
+          setActivePreEffectIndex(doomsdayLeadStep.index);
+          setSpinFxStage('pre_glow');
+          audioEngine.playEffectCharge(doomsdayLeadStep.category, 0);
+
+          scheduleTimer(() => {
+            setGrid(postDoomsdayGrid);
+            setSpinFxStage('morphed');
+            if (doomsdayLeadStep.kind === 'deity') {
+              setDeitySurgeSeq((s) => s + 1);
+            }
+            audioEngine.playRhythmicEffect(doomsdayLeadStep.category, 0);
+          }, diceChargeMs);
+
+          scheduleTimer(() => {
+            runPostDoomsdaySequence(postDoomsdayGrid);
+          }, diceBeatMs);
+        } else {
+          runPostDoomsdaySequence(preGrid);
+        }
+      };
+
+      // Phase -1: Astra Militarum Artillery Barrage (every 3 spins or every spin at ★15)
+      if (result.astraArtilleryCol !== undefined) {
+        const astraDurationMs = isTurboMode ? 175 : fastMode ? 480 : 800;
         setGrid(preGrid);
-        setActivePreEffectIndex(doomsdayLeadStep.index);
-        setSpinFxStage('pre_glow');
-        audioEngine.playEffectCharge(doomsdayLeadStep.category, 0);
-
-        scheduleTimer(() => {
-          setGrid(postDoomsdayGrid);
-          setSpinFxStage('morphed');
-          if (doomsdayLeadStep.kind === 'deity') {
-            setDeitySurgeSeq((s) => s + 1);
-          }
-          audioEngine.playRhythmicEffect(doomsdayLeadStep.category, 0);
-        }, diceChargeMs);
-
-        scheduleTimer(() => {
-          runPostDoomsdaySequence(postDoomsdayGrid);
-        }, diceBeatMs);
+        setSpinFxStage('astra_artillery');
+        audioEngine.playAstraArtillery((result.astraLocksBroken ?? 0) > 0);
+        setShakeMachine(true);
+        scheduleTimer(() => setShakeMachine(false), isTurboMode ? 120 : 320);
+        scheduleTimer(runPhase0Doomsday, astraDurationMs);
       } else {
-        runPostDoomsdaySequence(preGrid);
+        runPhase0Doomsday();
       }
     }, settleTotalMs);
   }, [
@@ -3361,6 +3587,7 @@ export default function App() {
     pendingDragonEvolution,
     chaosState,
     ownedCharms,
+    triggerScholarXpFx,
   ]);
 
   // Press Red Button (R) — compute all effects synchronously BEFORE setState (React 18/19 StrictMode safe)
@@ -3825,6 +4052,7 @@ export default function App() {
     const sweptExcess = Math.max(0, remainingAfterDebt - keptCoins);
 
     setCoins(keptCoins);
+    coinsRef.current = keptCoins;
     setTickets((t) => t + ticketReward + bossTickets);
     setLastDeadlineWasEarly(wasEarly);
     setRoundInProgress(false);
@@ -4026,8 +4254,20 @@ export default function App() {
               }
             : s;
         });
+        const maxAugmentRerolls = stats.alchemistTier >= 2 ? 2 : 1;
         setAugmentChoices(choices);
-        setAugmentRerolled([false, false, false]);
+        setAugmentRerolled(choices.map(() => false));
+        setAugmentRerollsLeft(choices.map(() => maxAugmentRerolls));
+        if (stats.alchemistTier >= 3) {
+          const upgradedIdx = Math.floor(Math.random() * choices.length);
+          setPendingUpgradedAugmentSlot(upgradedIdx);
+          setPendingUpgradedAugmentBonus(
+            createBiologisAugmentBonus(choices[upgradedIdx])
+          );
+        } else {
+          setPendingUpgradedAugmentSlot(null);
+          setPendingUpgradedAugmentBonus(null);
+        }
         setPendingNextDeadline(nextDeadlineNum);
         showToast(
           `Hoàn Thành Chiến Dịch ${deadline} · +${ticketReward + bossTickets} Lệnh Ấn${healNote}${contrabandNote} · Chọn Cổ Vật STC.`
@@ -4052,10 +4292,24 @@ export default function App() {
     if (bossTransitionDelayMs > 0) {
       window.setTimeout(() => {
         isPayoffAnimatingRef.current = false;
-        enterDeadline(nextDeadlineNum, updatedCharms, projectedLevel, stats.shieldPerDeadline);
+        enterDeadline(
+          nextDeadlineNum,
+          updatedCharms,
+          projectedLevel,
+          stats.shieldPerDeadline,
+          undefined,
+          true
+        );
       }, bossTransitionDelayMs);
     } else {
-      enterDeadline(nextDeadlineNum, updatedCharms, projectedLevel, stats.shieldPerDeadline);
+      enterDeadline(
+        nextDeadlineNum,
+        updatedCharms,
+        projectedLevel,
+        stats.shieldPerDeadline,
+        undefined,
+        true
+      );
     }
   }, [
     isSpinBusy,
@@ -4074,6 +4328,7 @@ export default function App() {
     stats.healOnPayoff,
     stats.shieldPerDeadline,
     stats.beastTamerActive,
+    stats.alchemistTier,
     beastState.evolved,
     tributeClaimedThisDeadline,
     ownedCharms,
@@ -4090,8 +4345,19 @@ export default function App() {
 
   // Select Augment
   const handleSelectAugment = useCallback(
-    (aug: AugmentDef) => {
+    (aug: AugmentDef, slotIndex?: number) => {
       setAugmentIds((prev) => [...prev, aug.id]);
+      const pickedUpgradedBonus =
+        slotIndex !== undefined &&
+        slotIndex === pendingUpgradedAugmentSlot &&
+        pendingUpgradedAugmentBonus
+          ? { ...pendingUpgradedAugmentBonus, augmentId: aug.id }
+          : null;
+      if (pickedUpgradedBonus) {
+        setBiologisUpgradedAugments((prev) => [...prev, pickedUpgradedBonus]);
+      }
+      setPendingUpgradedAugmentSlot(null);
+      setPendingUpgradedAugmentBonus(null);
       recordCareerStats((s) => ({
         ...s,
         totalAugmentsPicked: s.totalAugmentsPicked + 1,
@@ -4120,8 +4386,10 @@ export default function App() {
         setTickets((t) => t + 3);
       } else if (aug.id === 'silver_merchant_ledger') {
         setCoins((c) => c + 200);
+        coinsRef.current += 200;
       } else if (aug.id === 'gold_compound_vault') {
         setCoins((c) => c + 300);
+        coinsRef.current += 300;
       } else if (aug.id === 'gold_overclocked_lever') {
         setTickets((t) => t + 2);
       } else if (aug.id === 'gold_ticket_mint') {
@@ -4216,20 +4484,27 @@ export default function App() {
 
       const nextLevel = bonusXp > 0 ? addXpWithLevelUp(bonusXp) : level;
       const nextD = pendingNextDeadline ?? deadline + 1;
-      showToast(`Đã kích hoạt Cổ Vật STC: ${aug.name}.`);
+      showToast(
+        pickedUpgradedBonus
+          ? `Đã kích hoạt STC Nâng Cấp: ${aug.name} (${pickedUpgradedBonus.label}).`
+          : `Đã kích hoạt Cổ Vật STC: ${aug.name}.`
+      );
       // Pass instantShield into enterDeadline so carried-over Shield decays 50% first, then new Shield + Augment Shield is granted cleanly
       enterDeadline(
         nextD,
         nextOwnedCharms,
         nextLevel,
         stats.shieldPerDeadline + extraDeadlineShield + instantShield,
-        nextMaxShieldCap
+        nextMaxShieldCap,
+        true
       );
     },
     [
       addXpWithLevelUp,
       level,
       pendingNextDeadline,
+      pendingUpgradedAugmentSlot,
+      pendingUpgradedAugmentBonus,
       deadline,
       showToast,
       enterDeadline,
@@ -4246,7 +4521,9 @@ export default function App() {
 
   const handleRerollAugmentSlot = useCallback(
     (index: number) => {
-      if (augmentRerolled[index]) return;
+      const remaining =
+        augmentRerollsLeft[index] ?? (augmentRerolled[index] ? 0 : 1);
+      if (remaining <= 0) return;
       const currentIds = augmentChoices.map((a) => a.id);
       const replacement = rollSingleReplacementAugment(
         deadline,
@@ -4265,12 +4542,32 @@ export default function App() {
       setAugmentChoices((prev) =>
         prev.map((item, idx) => (idx === index ? replacement : item))
       );
+      const nextLeft = remaining - 1;
+      setAugmentRerollsLeft((prev) => {
+        const base =
+          prev.length === augmentChoices.length
+            ? [...prev]
+            : augmentChoices.map((_, i) => (augmentRerolled[i] ? 0 : 1));
+        base[index] = nextLeft;
+        return base;
+      });
       setAugmentRerolled((prev) =>
-        prev.map((flag, idx) => (idx === index ? true : flag))
+        prev.map((flag, idx) => (idx === index ? nextLeft <= 0 : flag))
       );
+      if (index === pendingUpgradedAugmentSlot) {
+        setPendingUpgradedAugmentBonus(createBiologisAugmentBonus(replacement));
+      }
       audioEngine.playBuy();
     },
-    [augmentRerolled, augmentChoices, deadline, augmentIds, recordCareerStats]
+    [
+      augmentRerollsLeft,
+      augmentRerolled,
+      augmentChoices,
+      deadline,
+      augmentIds,
+      pendingUpgradedAugmentSlot,
+      recordCareerStats,
+    ]
   );
 
   // Shop Actions (5 slots)
@@ -5898,6 +6195,10 @@ export default function App() {
       augmentIds,
       augmentChoices,
       augmentRerolled,
+      augmentRerollsLeft,
+      biologisUpgradedAugments,
+      pendingUpgradedAugmentSlot,
+      pendingUpgradedAugmentBonus,
       pendingNextDeadline,
       roundBuffs,
       redButtonUsedThisRound,
@@ -5963,6 +6264,10 @@ export default function App() {
       augmentIds,
       augmentChoices,
       augmentRerolled,
+      augmentRerollsLeft,
+      biologisUpgradedAugments,
+      pendingUpgradedAugmentSlot,
+      pendingUpgradedAugmentBonus,
       pendingNextDeadline,
       roundBuffs,
       redButtonUsedThisRound,
@@ -6596,6 +6901,7 @@ export default function App() {
             coins={coins}
             stats={stats}
             augmentIds={augmentIds}
+            biologisUpgradedAugments={biologisUpgradedAugments}
             tributePoints={tributePoints}
             tributeStreak={tributeStreak}
             tributeClaimedThisDeadline={tributeClaimedThisDeadline}
@@ -6807,6 +7113,10 @@ export default function App() {
         <AugmentModal
           choices={augmentChoices}
           rerolledIndices={augmentRerolled}
+          rerollsLeft={augmentRerollsLeft}
+          maxRerollsPerSlot={stats.alchemistTier >= 2 ? 2 : 1}
+          upgradedSlotIndex={pendingUpgradedAugmentSlot}
+          upgradedSlotBonus={pendingUpgradedAugmentBonus}
           deadlineCleared={deadline}
           onSelect={handleSelectAugment}
           onRerollSlot={handleRerollAugmentSlot}
@@ -6865,6 +7175,15 @@ export default function App() {
 
       <TraitActivationFxOverlay events={traitFxEvents} banner={traitBanner} />
       <BeastFeedFlightOverlay flight={beastFlightFx} fastMode={fastMode} />
+      <ScholarXpFxOverlay event={scholarXpFx} />
+      <RogueCoinFlipOverlay
+        event={rogueCoinFlipFx}
+        onDismiss={() => {
+          rogueCoinTimersRef.current.forEach((id) => window.clearTimeout(id));
+          rogueCoinTimersRef.current = [];
+          setRogueCoinFlipFx(null);
+        }}
+      />
 
       {/* Unmistakable Crimson Damage / Cyan Shield Block Vignette & Callout Overlay */}
       {hpDamageFx && (() => {
