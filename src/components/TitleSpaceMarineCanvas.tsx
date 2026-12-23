@@ -1021,7 +1021,7 @@ export const TitleSpaceMarineCanvas: React.FC<TitleSpaceMarineCanvasProps> = Rea
       <canvas
         ref={canvasRef}
         aria-hidden="true"
-        className="pointer-events-none fixed inset-0 z-20 [image-rendering:pixelated]"
+        className="pointer-events-none fixed inset-0 z-[12] [image-rendering:pixelated]"
       />
     );
   }

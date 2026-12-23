@@ -98,7 +98,6 @@ import { SYMBOL_LIST, SYMBOLS } from './data/symbols';
 import { TRAITS } from './data/traits';
 import {
   audioEngine,
-  EffectMusicCategory,
   getBeastIdleCryMeta,
   getEffectMusicCategory,
 } from './engine/audio';
@@ -132,6 +131,7 @@ import {
 import {
   ActiveBeastSkillFx,
   ActiveChaosFx,
+  ActiveMultBurstFx,
   ActiveOrksFx,
   ActiveTyranidsCloneFx,
   AugmentDef,
@@ -150,15 +150,20 @@ import {
   FrozenCell,
   GameOverDetails,
   GamePhase,
+  OrksDakkaShot,
   OwnedCharm,
   PatternCoord,
   RunHistoryEntry,
   SavedRunSnapshot,
   ShopSlot,
+  SideHarvestChipFx,
   SpinFxStage,
   SpinResult,
+  SpinTimelineStep,
   SymbolId,
   TraitId,
+  TyranidsCloneLink,
+  TzeentchFluxLink,
 } from './types/game';
 import {
   Volume2,
@@ -387,19 +392,26 @@ export default function App() {
   const [chaosFx, setChaosFx] = useState<ActiveChaosFx | null>(null);
   const chaosFxSeqRef = useRef<number>(0);
   const [bossKillSealFx, setBossKillSealFx] = useState<BossKillSealFxState | null>(null);
+  const bossKillSealSeqRef = useRef<number>(0);
   const [ticketFlightFx, setTicketFlightFx] = useState<TicketFlightFxState | null>(null);
+  const ticketFlightSeqRef = useRef<number>(0);
   const [redButtonIgnitionFx, setRedButtonIgnitionFx] =
     useState<RedButtonIgnitionFxState | null>(null);
+  const redButtonIgnitionSeqRef = useRef<number>(0);
   const [brokenLockedFx, setBrokenLockedFx] = useState<{
     seq: number;
     cells: PatternCoord[];
   }>({ seq: 0, cells: [] });
+  const brokenLockedSeqRef = useRef<number>(0);
   const [shieldBreakFx, setShieldBreakFx] = useState<ShieldBreakFxState | null>(null);
+  const shieldBreakSeqRef = useRef<number>(0);
   const [shopRollHighlight, setShopRollHighlight] = useState<{
     seq: number;
     uids: string[];
   }>({ seq: 0, uids: [] });
   const isPayoffAnimatingRef = useRef<boolean>(false);
+  const [isPayoffAnimating, setIsPayoffAnimating] = useState(false);
+  const [isTributeOpening, setIsTributeOpening] = useState(false);
   const [beastIdleCryFx, setBeastIdleCryFx] = useState<{
     seq: number;
     text: string;
@@ -414,6 +426,19 @@ export default function App() {
   const rogueCoinTimersRef = useRef<number[]>([]);
   const [scholarXpFx, setScholarXpFx] = useState<ScholarXpFxEvent | null>(null);
   const scholarXpSeqRef = useRef<number>(0);
+  const [activeTimelineStep, setActiveTimelineStep] =
+    useState<SpinTimelineStep | null>(null);
+  const [multBurstFx, setMultBurstFx] = useState<ActiveMultBurstFx | null>(null);
+  const multBurstSeqRef = useRef<number>(0);
+  const [exterminatusBeamFx, setExterminatusBeamFx] = useState<{
+    active: boolean;
+    seq: number;
+    isOmega: boolean;
+  }>({ active: false, seq: 0, isOmega: false });
+  const exterminatusBeamSeqRef = useRef<number>(0);
+  const [sideHarvestChipFx, setSideHarvestChipFx] =
+    useState<SideHarvestChipFx | null>(null);
+  const sideHarvestChipSeqRef = useRef<number>(0);
 
   const isWaitingToScore =
     !isSpinning &&
@@ -435,14 +460,23 @@ export default function App() {
       spinFxStage === 'six_damage' ||
       spinFxStage === 'scoring' ||
       spinFxStage === 'necron_gauss' ||
-      spinFxStage === 'custodes_radiance');
+      spinFxStage === 'custodes_radiance' ||
+      spinFxStage === 'mult_burst');
   const isSpinBusy =
-    isSpinning || isWaitingToScore || isResolvingFatalDamage || pendingDragonEvolution;
+    isSpinning ||
+    isWaitingToScore ||
+    isResolvingFatalDamage ||
+    pendingDragonEvolution ||
+    isPayoffAnimating;
 
   // Refs for immediate accurate values during async spin resolution & pure state updates
   const roundEarnedRef = useRef(0);
   const sixReversalsThisRoundRef = useRef(0);
   const sixReversalCoinsThisRoundRef = useRef(0);
+  const levelRef = useRef(level);
+  levelRef.current = level;
+  const xpRef = useRef(xp);
+  xpRef.current = xp;
   const coinsRef = useRef(coins);
   coinsRef.current = coins;
   const hpRef = useRef(hp);
@@ -655,13 +689,14 @@ export default function App() {
 
   const triggerShieldBreakFx = useCallback((isKhorne: boolean, skullsGained?: number) => {
     audioEngine.playShieldShatter(isKhorne);
-    setShieldBreakFx((prev) => ({
-      seq: (prev?.seq ?? 0) + 1,
+    const nextSeq = (shieldBreakSeqRef.current += 1);
+    setShieldBreakFx({
+      seq: nextSeq,
       isKhorne,
       skullsGained,
-    }));
+    });
     window.setTimeout(() => {
-      setShieldBreakFx((cur) => (cur ? null : cur));
+      setShieldBreakFx((cur) => (cur && cur.seq === nextSeq ? null : cur));
     }, 760);
   }, []);
 
@@ -1146,9 +1181,10 @@ export default function App() {
 
   const addXpWithLevelUp = useCallback(
     (amount: number) => {
-      if (amount <= 0) return level;
-      let curLv = level;
-      let nextXp = xp + amount;
+      const startLv = levelRef.current;
+      if (amount <= 0 || startLv >= MAX_LEVEL) return startLv;
+      let curLv = startLv;
+      let nextXp = xpRef.current + amount;
       let leveledUp = false;
 
       while (curLv < MAX_LEVEL) {
@@ -1163,27 +1199,30 @@ export default function App() {
       }
       if (curLv >= MAX_LEVEL) nextXp = 0;
 
+      levelRef.current = curLv;
+      xpRef.current = nextXp;
       setLevel(curLv);
       setXp(nextXp);
       if (leveledUp) {
         audioEngine.playLevelUp();
         showToast(
-          level < 8 && curLv >= 8
+          startLv < 8 && curLv >= 8
             ? 'Đạt Quân Hàm 8 · Mở khóa Thánh Tích Hoàng Kim (1%).'
-            : level < 5 && curLv >= 5
+            : startLv < 5 && curLv >= 5
               ? 'Đạt Quân Hàm 5 · Mở khóa Thánh Tích Thánh Chế (2%).'
-              : level < 2 && curLv >= 2
+              : startLv < 2 && curLv >= 2
                 ? 'Đạt Quân Hàm 2 · Mở khóa Thánh Tích Cổ Vật (10%).'
                 : `Đạt Quân Hàm ${curLv}/${MAX_LEVEL} · Thêm ô Thánh Tích & tăng tỉ lệ Thánh Tích hiếm.`
         );
       }
       return curLv;
     },
-    [level, xp, showToast]
+    [showToast]
   );
 
   const triggerScholarXpFx = useCallback(
     (kind: 'lightning_10' | 'warp_666') => {
+      if (levelRef.current >= MAX_LEVEL) return;
       addXpWithLevelUp(1);
       if (kind === 'lightning_10') {
         audioEngine.playScholarLightning();
@@ -1262,9 +1301,20 @@ export default function App() {
     shieldRef.current = 0;
     setHpDamageFx(null);
     setIsResolvingFatalDamage(false);
+    isPayoffAnimatingRef.current = false;
+    setIsPayoffAnimating(false);
+    setIsTributeOpening(false);
+    setBossKillSealFx(null);
+    setTicketFlightFx(null);
+    setRedButtonIgnitionFx(null);
+    setBrokenLockedFx({ seq: 0, cells: [] });
+    setShieldBreakFx(null);
+    setShopRollHighlight({ seq: 0, uids: [] });
     setGameOverDetails(null);
     setBossesDefeatedCount(0);
     bossesDefeatedRef.current = 0;
+    levelRef.current = 1;
+    xpRef.current = 0;
     setLevel(1);
     setXp(0);
     setDeadline(1);
@@ -1345,6 +1395,10 @@ export default function App() {
     setTyranidsCloneFx(null);
     setOrksFx(null);
     setChaosFx(null);
+    setActiveTimelineStep(null);
+    setMultBurstFx(null);
+    setExterminatusBeamFx({ active: false, seq: 0, isOmega: false });
+    setSideHarvestChipFx(null);
     setEncyclopediaTab(null);
     setShowAchievements(false);
     setShowRunHistory(false);
@@ -1398,6 +1452,8 @@ export default function App() {
     hpRef.current = snap.hp;
     setShield(snap.shield);
     shieldRef.current = snap.shield;
+    levelRef.current = snap.level;
+    xpRef.current = snap.xp;
     setLevel(snap.level);
     setXp(snap.xp);
     setDeadline(snap.deadline);
@@ -1405,6 +1461,9 @@ export default function App() {
     bossesDefeatedRef.current = snap.bossesDefeatedCount;
     setGameOverDetails(null);
     setIsResolvingFatalDamage(false);
+    isPayoffAnimatingRef.current = false;
+    setIsPayoffAnimating(false);
+    setIsTributeOpening(false);
     setRoundsUsed(snap.roundsUsed);
     setRoundInProgress(snap.roundInProgress);
     setSpinsLeft(snap.spinsLeft);
@@ -1838,6 +1897,9 @@ export default function App() {
     setTyranidsCloneFx(null);
     setOrksFx(null);
     setChaosFx(null);
+    setActiveTimelineStep(null);
+    setMultBurstFx(null);
+    setExterminatusBeamFx((prev) => (prev.active ? { ...prev, active: false } : prev));
 
     const nextSpinsRemaining = spinsLeft - 1;
     setSpinsLeft(nextSpinsRemaining);
@@ -1907,37 +1969,14 @@ export default function App() {
       }, preSpinTime + col * colDelay);
     }
 
+    const startCoinsBeforeSpin = coinsRef.current;
     const settleTotalMs =
       preSpinTime + 4 * colDelay + (isTurboMode ? 45 : fastMode ? 205 : colDelay + 50);
     scheduleTimer(() => {
-      setLockedCells(result.lockedCells);
-      if (finalLocks.length > result.lockedCells.length) {
-        const remainingKeySet = new Set(
-          result.lockedCells.map((c) => `${c.row},${c.col}`)
-        );
-        const broken = finalLocks.filter(
-          (c) => !remainingKeySet.has(`${c.row},${c.col}`)
-        );
-        if (broken.length > 0) {
-          audioEngine.playChainLockShatter();
-          setBrokenLockedFx((prev) => ({
-            seq: prev.seq + 1,
-            cells: broken,
-          }));
-          window.setTimeout(() => {
-            setBrokenLockedFx((cur) => ({ ...cur, cells: [] }));
-          }, 560);
-        }
-      }
       setIsSpinning(false);
-
-      // Thư Viện Astartes (4+): every 10th spin, strike Buy XP with lightning for +1 XP!
-      if (result.scholarLightningXpTriggered) {
-        triggerScholarXpFx('lightning_10');
-      }
-      // Ultramarines (4+): subtle Oath of Moment seal audio on the marked row
-      if (result.ultraOathRow !== undefined) {
-        audioEngine.playUltramarinesOath();
+      // Initial Boss locks & lock-shatters are now driven sequentially in Act 1 of result.timeline!
+      if (!result.initialLockedCells || result.initialLockedCells.length === 0) {
+        setLockedCells(result.lockedCells);
       }
 
       // Update global 6 counters
@@ -2051,10 +2090,10 @@ export default function App() {
         setChaosState(result.nextChaosState);
       }
 
-      // Clear previous frozen cells when reels settle; new Ice Dragon frozen cells reveal on the ice_freeze resolve beat.
+      // Clear previous frozen cells when reels settle; eaten cells reveal on Act 2 beast_eat & Ice Stasis on Act 5!
       const beastEv = result.beastEvent;
       setFrozenCells([]);
-      setEatenCellsDisplay(beastEv?.eatenCells ?? []);
+      setEatenCellsDisplay([]);
       if (!(beastEv && beastEv.eatenCells.length > 0)) {
         if (result.nextBeastState) {
           setBeastState(result.nextBeastState);
@@ -2422,61 +2461,6 @@ export default function App() {
         ),
       }));
 
-      // Stage Rhythmic Pre-Scoring Effect Choreography:
-      // Doomsday Dice runs FIRST (before Beast eating & skills); all other Deities run AFTER Beast skills.
-      type PreStep =
-        | { kind: 'deity'; index: number; category: EffectMusicCategory; isDoomsday: boolean }
-        | { kind: 'doomsday'; index: number; category: 'doomsday'; isDoomsday: true };
-
-      const allDeityEffs = result.deityEffects ?? [];
-      const azathothDeityIdx = allDeityEffs.findIndex(
-        (e) => e.traitId === 'doomsday_dice'
-      );
-      const hasDoomsdayConv = Boolean(
-        result.doomsdayConvertedCells && result.doomsdayConvertedCells.length > 0
-      );
-      const doomsdayLeadStep: PreStep | null =
-        azathothDeityIdx >= 0
-          ? {
-              kind: 'deity',
-              index: azathothDeityIdx,
-              category: 'doomsday',
-              isDoomsday: true,
-            }
-          : hasDoomsdayConv
-            ? {
-                kind: 'doomsday',
-                index: allDeityEffs.length,
-                category: 'doomsday',
-                isDoomsday: true,
-              }
-            : null;
-
-      const postBeastDeitySteps: PreStep[] = [];
-      for (let idx = 0; idx < allDeityEffs.length; idx++) {
-        const eff = allDeityEffs[idx];
-        if (eff.traitId === 'doomsday_dice') continue;
-        postBeastDeitySteps.push({
-          kind: 'deity',
-          index: idx,
-          category: getEffectMusicCategory(eff.traitId),
-          isDoomsday: false,
-        });
-      }
-
-      const postDoomsdayGrid =
-        hasDoomsdayConv && result.doomsdayTargetSymbol
-          ? preGrid.map((rowArr, r) =>
-              rowArr.map((sym, c) =>
-                result.doomsdayConvertedCells?.some(
-                  (dc) => dc.row === r && dc.col === c
-                )
-                  ? result.doomsdayTargetSymbol!
-                  : sym
-              )
-            )
-          : preGrid;
-
       const buildBeastSummaryToast = (): string | null => {
         if (!beastEv) return null;
         if (beastEv.justEvolved && result.nextBeastState) {
@@ -2574,7 +2558,10 @@ export default function App() {
                 stats.shieldPerRound > 0 ? ` & +${stats.shieldPerRound} Giáp` : ''
               }${nurgleHealSuffix}.`
             );
-          } else if ((stats.shieldPerRound > 0 || stats.nurgleEndRoundHeal > 0) && !result.triggered666) {
+          } else if (
+            (stats.shieldPerRound > 0 || stats.nurgleEndRoundHeal > 0) &&
+            !result.triggered666
+          ) {
             showToast(
               `Hết Đợt ${currentRoundNumber}: ${
                 stats.shieldPerRound > 0 ? `Imperial Fists tạo +${stats.shieldPerRound} Giáp` : ''
@@ -2586,971 +2573,676 @@ export default function App() {
         }
       };
 
-      const startScoringPhase = () => {
-        setActivePreEffectIndex(-1);
-        if (result.triggered666) {
-          // Clear any lingering earlier HP banner (e.g. Fire Dragon self-burn) before 6-6-6 starts
-          if (hpDamageTimerRef.current !== null) {
-            window.clearTimeout(hpDamageTimerRef.current);
-            hpDamageTimerRef.current = null;
+      // =========================================================================
+      // 5-ACT TIMELINE STEP QUEUE PLAYER (Single sequential cursorMs scheduler)
+      // =========================================================================
+      const pickMs = (d: SpinTimelineStep['durationMs']) =>
+        isTurboMode ? d.turbo : fastMode ? d.fast : d.normal;
+
+      // Normalize 6-6-6 coin delta & fatal truncation onto the engine-emitted timeline
+      const sixDelta = sixSixSixCoinDelta ?? 0;
+      let passedSixCoin = false;
+      const finalTimeline: SpinTimelineStep[] = [];
+      for (const rawStep of result.timeline) {
+        if (rawStep.kind === 'six_coin') {
+          passedSixCoin = true;
+          if (sixDelta === 0) continue;
+          finalTimeline.push({
+            ...rawStep,
+            ledgerAfter: updatedRoundEarned,
+            debtCoinsAfter: Math.max(0, startCoinsBeforeSpin + sixDelta),
+            statusLabel:
+              sixDelta > 0
+                ? result.reversed666
+                  ? 'THƯỞNG THANH TẨY 6-6-6'
+                  : 'MORTARION DỊCH HẠCH'
+                : 'TỊCH THU ĐỢT 6-6-6',
+            statusSubtext:
+              sixDelta > 0
+                ? `+${formatMoney(sixDelta)} Φ`
+                : `-${formatMoney(Math.abs(sixDelta))} Φ từ đợt này`,
+          });
+          continue;
+        }
+        if (rawStep.kind === 'six_damage') {
+          finalTimeline.push({
+            ...rawStep,
+            ledgerAfter: updatedRoundEarned,
+            debtCoinsAfter: Math.max(0, startCoinsBeforeSpin + sixDelta),
+          });
+          if (willBeFatal666) {
+            break;
           }
-          setHpDamageFx(null);
-
-          const beatMs = isTurboMode ? 130 : fastMode ? 420 : 820;
-          const damageHoldMs = isTurboMode ? 180 : fastMode ? 560 : 1080;
-          const hasCoinBeat = (sixSixSixCoinDelta ?? 0) !== 0;
-          const hasDamageBeat = effective666Dmg > 0;
-
-          // Build strict sequential 6-6-6 timeline:
-          //   six_appear -> (six_reverse) -> (six_coin) -> (six_damage) -> settled
-          type SixStageStep = { stage: SpinFxStage; durationMs: number };
-          const sixSteps: SixStageStep[] = [{ stage: 'six_appear', durationMs: beatMs }];
-          if (result.reversed666) {
-            sixSteps.push({ stage: 'six_reverse', durationMs: beatMs });
-          }
-          if (hasCoinBeat) {
-            sixSteps.push({ stage: 'six_coin', durationMs: beatMs });
-          }
-          if (hasDamageBeat) {
-            sixSteps.push({ stage: 'six_damage', durationMs: damageHoldMs });
-          }
-
-          let cursorMs = 0;
-          let lastSixDmgRes: {
-            nextHp: number;
-            nextShield: number;
-            actualHpLoss: number;
-            shieldAbsorbed: number;
-            isLethal: boolean;
-          } | null = null;
-
-          sixSteps.forEach((step) => {
-            const runAt = cursorMs;
-            cursorMs += step.durationMs;
-
-            const execStep = () => {
-              setSpinFxStage(step.stage);
-
-              if (step.stage === 'six_appear') {
-                setShakeMachine(true);
-                scheduleTimer(() => setShakeMachine(false), isTurboMode ? 110 : 320);
-                audioEngine.playSixSixSix();
-                if (result.scholarWarpStealXpTriggered) {
-                  triggerScholarXpFx('warp_666');
-                }
-                return;
+          continue;
+        }
+        const patchedStep =
+          passedSixCoin && sixDelta !== 0 && rawStep.debtCoinsAfter !== undefined
+            ? {
+                ...rawStep,
+                debtCoinsAfter: Math.max(0, rawStep.debtCoinsAfter + sixDelta),
               }
-
-              if (step.stage === 'six_reverse') {
-                setShakeMachine(true);
-                scheduleTimer(() => setShakeMachine(false), isTurboMode ? 110 : 280);
-                audioEngine.playSixReversed();
-                return;
-              }
-
-              if (step.stage === 'six_coin') {
-                if ((sixSixSixCoinDelta ?? 0) > 0) {
-                  audioEngine.playCoinGain();
-                } else {
-                  audioEngine.playDrySpin();
-                }
-                return;
-              }
-
-              if (step.stage === 'six_damage') {
-                const dmgRes = triggerHpDamage(
-                  effective666Dmg,
-                  '666',
-                  result.reversed666
-                    ? `Thanh tẩy 6-6-6 (giảm 50%: -${effective666Dmg} sát thương)`
-                    : `Lời nguyền 6-6-6 (-${effective666Dmg} sát thương)`
-                );
-                lastSixDmgRes = dmgRes;
-                if (dmgRes.isLethal) {
-                  setRoundInProgress(false);
-                  setSpinsLeft(0);
-                  setGameOverDetails({
-                    reason: 'six_six_six',
-                    hpLoss: dmgRes.actualHpLoss,
-                  });
-                  showToast(
-                    result.reversed666
-                      ? `6-6-6 CHÍ MẠNG! Dù đã giảm 50% sát thương vẫn mất ${dmgRes.actualHpLoss} Sinh Lực — Sinh lực chạm 0/${maxHp}!`
-                      : `6-6-6 CHÍ MẠNG! Mất ${dmgRes.actualHpLoss} Sinh Lực — Sinh lực chạm 0/${maxHp}!`
-                  );
-                }
-              }
-            };
-
-            if (runAt === 0) {
-              execStep();
-            } else {
-              scheduleTimer(execStep, runAt);
-            }
-          });
-
-          // Final settled beat after ALL 6-6-6 beats finish displaying cleanly
-          scheduleTimer(() => {
-            if (willBeFatal666) {
-              audioEngine.playGameOver();
-              updateBestRun({
-                highestDeadline: deadline,
-                highestBossDefeated: bossesDefeatedRef.current,
-              });
-              recordCareerStats((s) => ({
-                ...s,
-                totalGameOvers: s.totalGameOvers + 1,
-                diedTo666: true,
-                diedAtDeadline52:
-                  s.diedAtDeadline52 || deadline === FINAL_CAMPAIGN_DEADLINE,
-              }));
-              setIsResolvingFatalDamage(false);
-              setSpinFxStage('settled');
-              setPhase('GAME_OVER');
-              finalizeRoundEnd(true);
-              return;
-            }
-
-            const finishSixSixSixToast = () => {
-              setHighlightedMatchIndex(-1);
-              setShakeMachine(false);
-              setSpinFxStage('settled');
-              const dmgText = !lastSixDmgRes
-                ? 'Miễn sát thương Sinh Lực'
-                : lastSixDmgRes.actualHpLoss === 0 && lastSixDmgRes.shieldAbsorbed > 0
-                  ? `Giáp đỡ trọn ${lastSixDmgRes.shieldAbsorbed} sát thương (còn ${lastSixDmgRes.nextShield} Giáp)`
-                  : lastSixDmgRes.shieldAbsorbed > 0
-                    ? `Giáp đỡ ${lastSixDmgRes.shieldAbsorbed}, mất ${lastSixDmgRes.actualHpLoss} Sinh Lực (còn ${lastSixDmgRes.nextHp}/${maxHp} SL)`
-                    : `Mất ${lastSixDmgRes.actualHpLoss} Sinh Lực (còn ${lastSixDmgRes.nextHp}/${maxHp} SL)`;
-
-              if (result.reversed666 || (result.nurgleMortarion666Burst ?? 0) > 0) {
-                if (sixSixSixToast) {
-                  showToast(
-                    `${sixSixSixToast} · ${dmgText}${interest > 0 ? ` · Lãi đợt +${formatMoney(interest)} Φ` : ''}`
-                  );
-                }
-              } else {
-                const wipeSuffix =
-                  sixSixSixWipeAmount > 0
-                    ? ` & mất ${formatMoney(sixSixSixWipeAmount)} Φ Throne đợt`
-                    : ' (lá chắn giữ toàn bộ Throne đợt)';
-                const interestSuffix =
-                  interest > 0 ? ` · Lãi hết đợt +${formatMoney(interest)} Φ` : '';
-                showToast(`6-6-6! ${dmgText}${wipeSuffix}${interestSuffix}.`);
-              }
-              finalizeRoundEnd(false);
-            };
-
-            if (result.matches.length > 0) {
-              setSpinFxStage('scoring');
-              const stepMs = isTurboMode ? 80 : fastMode ? 320 : 1000;
-              const maxSteps = Math.min(result.matches.length, 4);
-              setHighlightedMatchIndex(0);
-              const firstMatch = result.matches[0];
-              audioEngine.playPatternHit(
-                0,
-                firstMatch.cells.length >= 4 || Boolean(firstMatch.isJackpotBonus),
-                firstMatch.symbolId
-              );
-              for (let i = 1; i < maxSteps; i++) {
-                scheduleTimer(() => {
-                  setHighlightedMatchIndex(i);
-                  const m = result.matches[i];
-                  audioEngine.playPatternHit(
-                    i,
-                    m.cells.length >= 4 || Boolean(m.isJackpotBonus),
-                    m.symbolId
-                  );
-                }, i * stepMs);
-              }
-              scheduleTimer(
-                finishSixSixSixToast,
-                maxSteps * stepMs + (isTurboMode ? 40 : 140)
-              );
-            } else {
-              finishSixSixSixToast();
-            }
-          }, cursorMs);
-          return;
-        }
-
-        // Post-pattern faction scoring finishers (strictly AFTER all pattern highlight beats, while STILL in waiting-to-score phase before 'settled'):
-        //   1. Triều Đại Necron (4+): Emerald Gauss laser sweeps patternless rows & cols
-        //   2. Adeptus Custodes (4+): Golden Radiance bonus when ONLY Relic patterns win
-        const hasNecronGauss =
-          (result.necronLaserPayout ?? 0) > 0 &&
-          ((result.necronEmptyRows?.length ?? 0) > 0 ||
-            (result.necronEmptyCols?.length ?? 0) > 0);
-        const hasCustodesRadiance =
-          Boolean(result.custodesRadianceTriggered) &&
-          (result.custodesRadianceBonus ?? 0) > 0;
-
-        const runPostPatternFactionBonuses = (onDone: () => void) => {
-          const necronMs = isTurboMode ? 240 : fastMode ? 540 : 940;
-          const custodesMs = isTurboMode ? 240 : fastMode ? 540 : 940;
-
-          const runCustodesOrFinish = () => {
-            if (!hasCustodesRadiance) {
-              onDone();
-              return;
-            }
-            setHighlightedMatchIndex(-1);
-            setShakeMachine(false);
-            setSpinFxStage('custodes_radiance');
-            audioEngine.playCustodesRadiance();
-            scheduleTimer(onDone, custodesMs);
-          };
-
-          if (hasNecronGauss) {
-            setHighlightedMatchIndex(-1);
-            setShakeMachine(false);
-            setSpinFxStage('necron_gauss');
-            audioEngine.playNecronGaussLaser();
-            scheduleTimer(runCustodesOrFinish, necronMs);
-          } else {
-            runCustodesOrFinish();
-          }
-        };
-
-        if (result.matches.length === 0) {
-          const finishZeroMatchSpin = () => {
-            setSpinFxStage('settled');
-            if (
-              hasNecronGauss ||
-              result.sixBonusPayout > 0 ||
-              (beastEv?.coinsSpit ?? 0) > 0 ||
-              (beastEv?.tidalPoolReleased ?? 0) > 0
-            ) {
-              audioEngine.playCoinGain();
-            } else {
-              audioEngine.playDrySpin();
-            }
-            const beastToast = buildBeastSummaryToast();
-            if (result.deityFreeSpinRefunded) {
-              showToast('Belisarius Cawl: Tái Khởi Cơ Giáo hoàn +1 lượt quay & +0.3× Đội Hình.');
-            } else if (result.ambushFreeSpinRefunded) {
-              showToast('Phụ trợ Raven Guard: Quay trượt nhưng được hoàn lại +1 lượt quay.');
-            } else if (beastToast) {
-              showToast(beastToast);
-            }
-            finalizeRoundEnd(false);
-          };
-
-          if (hasNecronGauss) {
-            runPostPatternFactionBonuses(finishZeroMatchSpin);
-          } else {
-            finishZeroMatchSpin();
-          }
-          return;
-        }
-
-        setSpinFxStage('scoring');
-        if (result.jackpotTriggered) {
-          audioEngine.playJackpot();
-          setJackpotsHit((j) => j + 1);
-          setShakeMachine(true);
-        } else if (
-          result.matches.length >= 3 ||
-          result.ambushBurstMultiplier >= 2 ||
-          result.netPayout >= deadlineConfig.debt * 0.25
-        ) {
-          setShakeMachine(true);
-        }
-
-        // Strict 1-second rhythmic beat per pattern hit (4/4 bar max 4 showcase beats -> full highlight)
-        const stepMs = isTurboMode ? 80 : fastMode ? 320 : 1000;
-        const maxSteps = Math.min(result.matches.length, 4);
-        if (maxSteps > 0) {
-          setHighlightedMatchIndex(0);
-          if (!result.jackpotTriggered) {
-            const firstMatch = result.matches[0];
-            audioEngine.playPatternHit(
-              0,
-              firstMatch.cells.length >= 4 || Boolean(firstMatch.isJackpotBonus),
-              firstMatch.symbolId
-            );
-          }
-        }
-        for (let i = 1; i < maxSteps; i++) {
-          scheduleTimer(() => {
-            setHighlightedMatchIndex(i);
-            const m = result.matches[i];
-            audioEngine.playPatternHit(
-              i,
-              m.cells.length >= 4 || Boolean(m.isJackpotBonus),
-              m.symbolId
-            );
-          }, i * stepMs);
-        }
-
-        scheduleTimer(() => {
-          runPostPatternFactionBonuses(() => {
-            setHighlightedMatchIndex(-1);
-            setShakeMachine(false);
-            setSpinFxStage('settled');
-            if (result.netPayout > 0 && !result.jackpotTriggered) {
-              audioEngine.playCoinGain();
-            }
-            const beastToast = buildBeastSummaryToast();
-            if (beastToast && !roundEnded) {
-              showToast(beastToast);
-            }
-            finalizeRoundEnd(false);
-          });
-        }, maxSteps * stepMs + (isTurboMode ? 40 : 140));
-      };
-
-      // Phase -1..N Choreography (strictly ordered):
-      //  -1. Astra Militarum Artillery Barrage (breaks locks + marks 2x Quân Nhu col)
-      //   0. Doomsday Dice (lead step)
-      //   1. Post-Beast Deity transforms
-      //   2. Tzeentch Warp Flux & Warp Rearrange (engine order before Tyranids Clone; no jump-back!)
-      //   3. Tyranids Swarm Cloning
-      //   4. Orks DAKKA Barrage & Kẹt Nòng Misfire
-      //   5. Remaining Chaos FX (Nurgle / Khorne / Slaanesh / Chaos Undivided)
-      //   6. Beast Eating (runs AFTER all other board-affecting effects)
-      //   7. Beast Signature Skills (triggered IMMEDIATELY AFTER Beast absorbs symbols)
-      //   8. Ultramarines Oath of Moment Ω Row Free Re-roll (if Ω row still has no pattern)
-      //   9. startScoringPhase() (6-6-6 or pattern highlights -> Necron Gauss -> Custodes Radiance -> settled)
-      const boardBeforeOathReroll = result.preOathRerollGrid ?? settledGrid;
-      const boardBeforeBeast = result.preBeastGrid ?? boardBeforeOathReroll;
-
-      type BeastSkillStep = {
-        kind: BeastSkillKind;
-        headline: string;
-        subline: string;
-        accentHex: string;
-        targetCells: PatternCoord[];
-        applyMorphOnResolve?: (cur: SymbolId[][]) => SymbolId[][];
-        applyFrozenOnResolve?: boolean;
-      };
-
-      const beastSkillQueue: BeastSkillStep[] = [];
-      if (beastEv) {
-        if (beastEv.fireBlazingCells.length > 0) {
-          const fireCells = beastEv.fireBlazingCells;
-          beastSkillQueue.push({
-            kind: 'fire_scorch',
-            headline: 'HỎA NGỤC THIÊU ĐỐT',
-            subline: `Thiêu cháy ${fireCells.length} ô hóa Aquila (+32% giá trị/ô)${
-              beastEv.fireHpBurned > 0 ? ` · -${beastEv.fireHpBurned} SL` : ''
-            }`,
-            accentHex: '#FB7185',
-            targetCells: fireCells,
-            applyMorphOnResolve: (cur) => {
-              const next = cur.map((r) => [...r]);
-              for (const cell of fireCells) {
-                next[cell.row][cell.col] = 'seven';
-              }
-              return next;
-            },
-          });
-        }
-        if (beastEv.waterMorphCells.length > 0) {
-          const morphCells = beastEv.waterMorphCells;
-          beastSkillQueue.push({
-            kind: 'water_morph',
-            headline: 'XUNG PLASMA THANH TẨY',
-            subline: `Thanh tẩy ${morphCells.length} ô Ấn 666 thành biểu tượng kế bên`,
-            accentHex: '#38BDF8',
-            targetCells: morphCells,
-            applyMorphOnResolve: (cur) => {
-              const next = cur.map((r) => [...r]);
-              morphCells.forEach((cell, idx) => {
-                next[cell.row][cell.col] =
-                  beastEv.waterMorphSymbols?.[idx] ??
-                  boardBeforeOathReroll[cell.row][cell.col];
-              });
-              return next;
-            },
-          });
-        }
-        if (beastEv.iceFrozenCells.length > 0) {
-          beastSkillQueue.push({
-            kind: 'ice_freeze',
-            headline: 'TRƯỜNG STASIS PHONG ẤN',
-            subline: `Khóa Stasis ${beastEv.iceFrozenCells.length} ô ${
-              beastEv.iceTargetSymbol ? SYMBOLS[beastEv.iceTargetSymbol].shortName : ''
-            } sang lượt quay kế tiếp`,
-            accentHex: '#67E8F9',
-            targetCells: beastEv.iceFrozenCells.map((c) => ({ row: c.row, col: c.col })),
-            applyFrozenOnResolve: true,
-          });
-        }
-        if (
-          beastEv.deerHealedHp > 0 ||
-          beastEv.deerShieldGained > 0 ||
-          beastEv.deerCloverBonusGained > 0
-        ) {
-          const deerParts: string[] = [];
-          if (beastEv.deerHealedHp > 0) deerParts.push(`+${beastEv.deerHealedHp} SL`);
-          if (beastEv.deerShieldGained > 0) deerParts.push(`+${beastEv.deerShieldGained} Giáp`);
-          if (beastEv.deerCloverBonusGained > 0) {
-            deerParts.push(`+${beastEv.deerCloverBonusGained} Giá trị Cơ Giáo`);
-          }
-          beastSkillQueue.push({
-            kind: 'deer_blessing',
-            headline: 'THÁNH DỰC BAN PHƯỚC',
-            subline: deerParts.join(' · '),
-            accentHex: '#34D399',
-            targetCells: beastEv.eatenCells,
-          });
-        }
-        if (
-          beastEv.catTicketsGained > 0 ||
-          beastEv.catTributeGained > 0 ||
-          beastEv.catBlackCoinsGained > 0
-        ) {
-          const catParts: string[] = [];
-          if (beastEv.catTicketsGained > 0) catParts.push(`+${beastEv.catTicketsGained} Ấn`);
-          if (beastEv.catTributeGained > 0) catParts.push(`+${beastEv.catTributeGained} Cống Phẩm`);
-          if (beastEv.catBlackCoinsGained > 0) {
-            catParts.push(`+${beastEv.catBlackCoinsGained} LĐ`);
-          }
-          beastSkillQueue.push({
-            kind: 'cat_fortune',
-            headline: 'ARBITES TỊCH THU',
-            subline: catParts.join(' · '),
-            accentHex: '#FACC15',
-            targetCells: beastEv.eatenCells,
-          });
-        }
-        if (beastEv.tidalPoolReleased > 0) {
-          beastSkillQueue.push({
-            kind: 'water_tidal_release',
-            headline: 'XẢ LÒ TỤ PLASMA',
-            subline: `Nhân ×${beastEv.tidalReleaseMultiplier.toFixed(2)} → +${formatMoney(
-              beastEv.tidalPoolReleased
-            )} Φ`,
-            accentHex: '#38BDF8',
-            targetCells: [],
-          });
-        }
+            : rawStep;
+        finalTimeline.push(patchedStep);
       }
 
-      // Phase 8: Ultramarines Oath of Moment Ω Row Free Re-roll (runs AFTER all board transforms & Beast skills, right before scoring!)
-      const runUltraOathRerollThenScoring = () => {
-        if (!result.ultraOathRerollTriggered || result.ultraOathRow === undefined) {
-          setGrid(settledGrid);
-          startScoringPhase();
-          return;
-        }
-        const swapMs = isTurboMode ? 75 : fastMode ? 220 : 360;
-        const totalMs = isTurboMode ? 175 : fastMode ? 480 : 800;
-        setGrid(boardBeforeOathReroll);
-        setSpinFxStage('ultra_oath_reroll');
-        audioEngine.playUltramarinesReroll();
-
-        scheduleTimer(() => {
-          setGrid(settledGrid);
-        }, swapMs);
-
-        scheduleTimer(() => {
-          startScoringPhase();
-        }, totalMs);
-      };
-
-      // Phase 7: Beast Signature Skills (triggered IMMEDIATELY AFTER Beast absorbs symbols, right before Ω reroll / scoring!)
-      const runBeastSkillsThenScoring = () => {
-        if (beastSkillQueue.length === 0 || !beastEv) {
-          setBeastSkillFx(null);
-          runUltraOathRerollThenScoring();
-          return;
-        }
-
-        const chargeMs = isTurboMode ? 85 : fastMode ? 360 : 640;
-        const resolveMs = isTurboMode ? 115 : fastMode ? 480 : 920;
-        const stepTotalMs = chargeMs + resolveMs;
-        let workingGrid = boardBeforeBeast.map((rowArr) => [...rowArr]);
-
-        beastSkillQueue.forEach((step, idx) => {
-          const startAt = idx * stepTotalMs;
-          const runCharge = () => {
-            setSpinFxStage('beast_skill_charge');
-            setBeastSkillFx((prev) => ({
-              seq: (prev?.seq ?? 0) + 1,
-              kind: step.kind,
-              phase: 'charge',
-              beastName: beastEv.beastDisplayName,
-              headline: step.headline,
-              subline: step.subline,
-              accentHex: step.accentHex,
-              targetCells: step.targetCells,
-            }));
-            audioEngine.playBeastSkill(step.kind);
-          };
-
-          if (startAt === 0) {
-            runCharge();
-          } else {
-            scheduleTimer(runCharge, startAt);
-          }
-
-          if (step.applyMorphOnResolve) {
-            workingGrid = step.applyMorphOnResolve(workingGrid);
-          }
-          const resolvedGridSnapshot = workingGrid.map((rowArr) => [...rowArr]);
-
-          scheduleTimer(() => {
-            if (step.applyMorphOnResolve) {
-              setGrid(resolvedGridSnapshot);
-            }
-            if (step.kind === 'fire_scorch' && deferredFireBurnLoss > 0) {
-              playDeferredHpBurnFx(deferredFireBurnLoss, deferredFireBurnLabel);
-            }
-            if (step.applyFrozenOnResolve) {
-              setFrozenCells(beastEv.iceFrozenCells.slice(0, 2));
-            }
-            setSpinFxStage('beast_skill_resolve');
-            setBeastSkillFx((prev) =>
-              prev
-                ? {
-                    ...prev,
-                    phase: 'resolve',
-                  }
-                : null
-            );
-          }, startAt + chargeMs);
-        });
-
-        scheduleTimer(() => {
-          setBeastSkillFx(null);
-          runUltraOathRerollThenScoring();
-        }, beastSkillQueue.length * stepTotalMs);
-      };
-
-      // Phase 6: Beast Eating runs AFTER all other board-affecting effects,
-      // and IMMEDIATELY triggers Beast Signature Skills before startScoringPhase().
-      const runBeastEatingThenSkills = () => {
+      const clearCenterOverlays = (preserveParallelNurgle = false) => {
         setActivePreEffectIndex(-1);
-        if (beastEv && beastEv.eatenCells.length > 0) {
-          const beastWasEvolved = Boolean(beastState.evolved);
-          const flightItems = beastEv.eatenCells.map((cell, i) => ({
-            row: cell.row,
-            col: cell.col,
-            symbolId: beastEv.eatenSymbols?.[i] ?? boardBeforeBeast[cell.row][cell.col],
-            accentHex: beastEv.accentHex,
-          }));
-          const timings = isTurboMode
-            ? { biteDelayMs: 30, arrivalMs: 95, totalPhaseMs: 140 }
-            : getBeastEatTimings(flightItems.length, fastMode);
-
-          setGrid(boardBeforeBeast);
-          setSpinFxStage('beast_eating');
-          setBeastFeedingFlightActive(true);
-          setBeastFlightFx((prev) => ({
-            seq: (prev?.seq ?? 0) + 1,
-            items: flightItems,
-          }));
-
-          scheduleTimer(() => {
-            audioEngine.playBeastBite(
-              beastEv.beastId,
-              beastWasEvolved,
-              beastState.dragonForm
-            );
-          }, timings.biteDelayMs);
-
-          scheduleTimer(() => {
-            if (result.nextBeastState) {
-              setBeastState(result.nextBeastState);
-            }
-            setBeastChompFx((prev) => ({
-              seq: prev.seq + 1,
-              xp: beastEv.xpGained,
-              accentHex: beastEv.accentHex,
-            }));
-            audioEngine.playBeastChomp(
-              beastEv.beastId,
-              beastWasEvolved,
-              beastState.dragonForm
-            );
-            if (beastEv.justEvolved) {
-              audioEngine.playBeastEvolve();
-            }
-          }, timings.arrivalMs);
-
-          scheduleTimer(() => {
-            setBeastFeedingFlightActive(false);
-            setBeastFlightFx(null);
-            runBeastSkillsThenScoring();
-          }, timings.totalPhaseMs);
-        } else {
-          if (
-            beastEv &&
-            (beastEv.xpGained > 0 ||
-              beastEv.tidalStacksGained > 0 ||
-              beastEv.tidalPoolReleased > 0 ||
-              beastEv.waterMorphCells.length > 0 ||
-              beastEv.iceFrozenCells.length > 0 ||
-              beastEv.fireBlazingCells.length > 0)
-          ) {
-            if (result.nextBeastState) {
-              setBeastState(result.nextBeastState);
-            }
-            setBeastChompFx((prev) => ({
-              seq: prev.seq + 1,
-              xp: beastEv.xpGained,
-              accentHex: beastEv.accentHex,
-            }));
-            if (beastSkillQueue.length === 0) {
-              audioEngine.playBeastChomp(
-                beastEv.beastId,
-                Boolean(beastState.evolved),
-                beastState.dragonForm
-              );
-            }
-          }
-          runBeastSkillsThenScoring();
-        }
+        setHighlightedMatchIndex(-1);
+        setBeastSkillFx(null);
+        setTyranidsCloneFx(null);
+        setOrksFx((prev) => (prev?.kind === 'waaagh' ? prev : null));
+        setChaosFx((prev) =>
+          preserveParallelNurgle && prev?.kind === 'nurgle_spread' ? prev : null
+        );
+        setMultBurstFx(null);
+        setExterminatusBeamFx((prev) => (prev.active ? { ...prev, active: false } : prev));
       };
 
-      const runPostDoomsdaySequence = (startingGrid: SymbolId[][]) => {
-        const tyranidsLinks = result.tyranidsCloneLinks ?? [];
-        const preCloneBoard =
-          tyranidsLinks.length > 0
-            ? boardBeforeBeast.map((rowArr) => [...rowArr])
-            : boardBeforeBeast;
-        if (tyranidsLinks.length > 0) {
-          for (const link of tyranidsLinks) {
-            if (
-              preCloneBoard[link.toRow] &&
-              preCloneBoard[link.toRow][link.toCol] !== undefined
-            ) {
-              preCloneBoard[link.toRow][link.toCol] = link.prevSymbolId;
+      let lastSixDmgRes: {
+        nextHp: number;
+        nextShield: number;
+        actualHpLoss: number;
+        shieldAbsorbed: number;
+        isLethal: boolean;
+      } | null = null;
+      let beastCommitted = !(beastEv && beastEv.eatenCells.length > 0);
+      let firstMatchShakeDone = false;
+
+      const applyTimelineStep = (step: SpinTimelineStep) => {
+        const payload = step.fxPayload ?? {};
+
+        if (step.blocking) {
+          clearCenterOverlays();
+          setActiveTimelineStep(step);
+          setSpinFxStage(step.stage);
+        }
+
+        switch (step.kind) {
+          // --- ACT 1: Mở Màn & Phá Khóa Nền ---
+          case 'boss_lock_slam': {
+            if (step.gridAfter) setGrid(step.gridAfter);
+            setLockedCells(step.lockedCellsAfter ?? []);
+            audioEngine.playChainLockSlam();
+            break;
+          }
+          case 'khorne_lock_smash': {
+            if (step.gridAfter) setGrid(step.gridAfter);
+            setLockedCells(step.lockedCellsAfter ?? []);
+            const broken = (payload.brokenCells as PatternCoord[] | undefined) ?? [];
+            if (broken.length > 0) {
+              audioEngine.playChainLockShatter();
+              const nextSeq = (brokenLockedSeqRef.current += 1);
+              setBrokenLockedFx({ seq: nextSeq, cells: broken });
+              window.setTimeout(() => {
+                setBrokenLockedFx((cur) => (cur.seq === nextSeq ? { ...cur, cells: [] } : cur));
+              }, 520);
+              setShakeMachine(true);
+              scheduleTimer(() => setShakeMachine(false), isTurboMode ? 80 : 180);
             }
+            break;
           }
-        }
-
-        type ChaosQueueItem = Omit<ActiveChaosFx, 'seq'>;
-        const tzeentchQueue: ChaosQueueItem[] = [];
-        if (result.tzeentchWarpFluxLinks && result.tzeentchWarpFluxLinks.length > 0) {
-          tzeentchQueue.push({
-            kind: 'tzeentch_flux',
-            fluxLinks: result.tzeentchWarpFluxLinks,
-            count: result.tzeentchWarpFluxLinks.length,
-          });
-        }
-        if (result.tzeentchRearranged) {
-          tzeentchQueue.push({ kind: 'tzeentch_rearrange' });
-        }
-
-        const otherChaosQueue: ChaosQueueItem[] = [];
-        if (result.nurgleSpreadCells && result.nurgleSpreadCells.length > 0) {
-          otherChaosQueue.push({
-            kind: 'nurgle_spread',
-            cells: result.nurgleSpreadCells,
-            count: result.nurgleSpreadCells.length,
-          });
-        }
-        if ((result.nurgleSevenFoldMult ?? 1) > 1) {
-          otherChaosQueue.push({
-            kind: 'nurgle_sevenfold',
-            multiplier: result.nurgleSevenFoldMult,
-          });
-        }
-        if (result.khorneBloodlustTriggered) {
-          otherChaosQueue.push({
-            kind: 'khorne_bloodlust',
-            multiplier: result.khorneBloodlustMult,
-          });
-        }
-        if ((result.slaaneshEncoreCount ?? 0) > 0) {
-          otherChaosQueue.push({
-            kind: 'slaanesh_encore',
-            count: result.slaaneshEncoreCount,
-          });
-        }
-        if ((result.slaaneshPerfectionMult ?? 1) > 1) {
-          otherChaosQueue.push({
-            kind: 'slaanesh_perfection',
-            multiplier: result.slaaneshPerfectionMult,
-          });
-        }
-        if (result.chaosUndividedWildcardActive) {
-          otherChaosQueue.push({ kind: 'chaos_undivided' });
-        }
-
-        const playChaosBatch = (
-          queue: ChaosQueueItem[],
-          targetGridAfter: SymbolId[][],
-          onDone: () => void
-        ) => {
-          if (queue.length === 0) {
-            setChaosFx(null);
-            setGrid(targetGridAfter);
-            onDone();
-            return;
-          }
-
-          let cursorMs = 0;
-          queue.forEach((item) => {
-            const isMajor =
-              item.kind === 'khorne_bloodlust' ||
-              item.kind === 'nurgle_sevenfold' ||
-              item.kind === 'slaanesh_perfection' ||
-              item.kind === 'tzeentch_flux';
-            const stepMs = isTurboMode
-              ? isMajor
-                ? 145
-                : 110
-              : fastMode
-                ? isMajor
-                  ? 460
-                  : 360
-                : isMajor
-                  ? 840
-                  : 650;
-
-            const startItem = () => {
-              const seq = (chaosFxSeqRef.current += 1);
-              setSpinFxStage('chaos_fx');
-              setChaosFx({ seq, ...item });
-              audioEngine.playChaosFx(item.kind);
-
-              // Only show preFluxGrid when Warp Rearrange did NOT scramble cell coordinates
-              if (
-                item.kind === 'tzeentch_flux' &&
-                !result.tzeentchRearranged &&
-                item.fluxLinks &&
-                item.fluxLinks.length > 0
-              ) {
-                const preFluxGrid = targetGridAfter.map((r) => [...r]);
-                for (const l of item.fluxLinks) {
-                  if (preFluxGrid[l.row] && preFluxGrid[l.row][l.col] !== undefined) {
-                    preFluxGrid[l.row][l.col] = l.prevSymbolId;
-                  }
-                }
-                setGrid(preFluxGrid);
-                scheduleTimer(() => setGrid(targetGridAfter), Math.floor(stepMs * 0.45));
-              }
-
-              if (item.kind === 'khorne_bloodlust') {
-                setShakeMachine(true);
-                scheduleTimer(() => setShakeMachine(false), Math.min(420, stepMs));
-              }
-            };
-
-            if (cursorMs === 0) {
-              startItem();
-            } else {
-              scheduleTimer(startItem, cursorMs);
+          case 'astra_artillery': {
+            if (step.gridAfter) setGrid(step.gridAfter);
+            const locksBroken = Number(payload.locksBroken ?? 0);
+            audioEngine.playAstraArtillery(locksBroken > 0);
+            setShakeMachine(true);
+            scheduleTimer(() => setShakeMachine(false), isTurboMode ? 100 : 260);
+            const delay = step.resolveDelayMs ? pickMs(step.resolveDelayMs) : 0;
+            if (delay > 0) {
+              scheduleTimer(() => {
+                if (step.lockedCellsAfter) setLockedCells(step.lockedCellsAfter);
+              }, delay);
+            } else if (step.lockedCellsAfter) {
+              setLockedCells(step.lockedCellsAfter);
             }
-            cursorMs += stepMs;
-          });
-
-          scheduleTimer(() => {
-            setChaosFx(null);
-            setShakeMachine(false);
-            setGrid(targetGridAfter);
-            onDone();
-          }, cursorMs);
-        };
-
-        const runOtherChaosQueueNext = () => {
-          playChaosBatch(otherChaosQueue, boardBeforeBeast, runBeastEatingThenSkills);
-        };
-
-        const runOrksSequenceNext = () => {
-          const dakkaShots = result.orksDakkaShots ?? [];
-          const hasMisfire = Boolean(result.orksMisfireTriggered);
-          if (dakkaShots.length === 0 && !hasMisfire) {
-            runOtherChaosQueueNext();
-            return;
+            break;
+          }
+          case 'ultra_oath_stamp': {
+            audioEngine.playUltramarinesOath();
+            break;
+          }
+          case 'nurgle_spread': {
+            const cells = (payload.cells as PatternCoord[] | undefined) ?? [];
+            const suppressBanner = Boolean(payload.suppressBanner);
+            const seq = (chaosFxSeqRef.current += 1);
+            setChaosFx({
+              seq,
+              kind: 'nurgle_spread',
+              cells,
+              count: cells.length,
+              suppressBanner,
+            });
+            audioEngine.playChaosFx('nurgle_spread');
+            scheduleTimer(() => {
+              setChaosFx((cur) => (cur && cur.seq === seq ? null : cur));
+            }, Math.max(120, pickMs(step.durationMs)));
+            break;
           }
 
-          let cursorMs = 0;
-
-          if (dakkaShots.length > 0) {
-            const shotStepMs = isTurboMode
-              ? Math.max(14, Math.floor(85 / dakkaShots.length))
-              : fastMode
-                ? Math.max(42, Math.floor(340 / dakkaShots.length))
-                : Math.max(68, Math.floor(580 / dakkaShots.length));
-            const dakkaDurationMs =
-              dakkaShots.length * shotStepMs +
-              (isTurboMode ? 100 : fastMode ? 240 : 420);
-
+          // --- ACT 2: Cải Biến Ma Trận (Tuần tự theo đúng slotEngine.ts) ---
+          case 'doomsday_dice': {
+            if (step.gridBefore) setGrid(step.gridBefore);
+            const deityIdx = Number(payload.deityIndex ?? -1);
+            const isDeity = Boolean(payload.isDeity);
+            const preIdx = deityIdx >= 0 ? deityIdx : (result.deityEffects?.length ?? 0);
+            setActivePreEffectIndex(preIdx);
+            setSpinFxStage('pre_glow');
+            audioEngine.playEffectCharge('doomsday', 0);
+            const delay = step.resolveDelayMs ? pickMs(step.resolveDelayMs) : 0;
+            scheduleTimer(() => {
+              if (step.gridAfter) setGrid(step.gridAfter);
+              setSpinFxStage('morphed');
+              if (isDeity) setDeitySurgeSeq((s) => s + 1);
+              audioEngine.playRhythmicEffect('doomsday', 0);
+            }, delay);
+            break;
+          }
+          case 'deity_transform': {
+            if (step.gridBefore) setGrid(step.gridBefore);
+            const deityIdx = Number(payload.deityIndex ?? 0);
+            const traitId = payload.traitId as TraitId;
+            const category = getEffectMusicCategory(traitId);
+            setActivePreEffectIndex(deityIdx);
+            setSpinFxStage('pre_glow');
+            audioEngine.playEffectCharge(category, deityIdx);
+            const delay = step.resolveDelayMs ? pickMs(step.resolveDelayMs) : 0;
+            scheduleTimer(() => {
+              if (step.gridAfter) setGrid(step.gridAfter);
+              if (step.lockedCellsAfter) setLockedCells(step.lockedCellsAfter);
+              setSpinFxStage('morphed');
+              setDeitySurgeSeq((s) => s + 1);
+              audioEngine.playRhythmicEffect(category, deityIdx);
+            }, delay);
+            break;
+          }
+          case 'tzeentch_flux': {
+            if (step.gridBefore) setGrid(step.gridBefore);
+            const fluxLinks = (payload.fluxLinks as TzeentchFluxLink[] | undefined) ?? [];
+            const seq = (chaosFxSeqRef.current += 1);
+            setChaosFx({
+              seq,
+              kind: 'tzeentch_flux',
+              fluxLinks,
+              count: fluxLinks.length,
+            });
+            audioEngine.playChaosFx('tzeentch_flux');
+            const delay = step.resolveDelayMs ? pickMs(step.resolveDelayMs) : 0;
+            scheduleTimer(() => {
+              if (step.gridAfter) setGrid(step.gridAfter);
+            }, delay);
+            break;
+          }
+          case 'tzeentch_rearrange': {
+            if (step.gridBefore) setGrid(step.gridBefore);
+            const seq = (chaosFxSeqRef.current += 1);
+            setChaosFx({ seq, kind: 'tzeentch_rearrange' });
+            audioEngine.playChaosFx('tzeentch_rearrange');
+            const delay = step.resolveDelayMs ? pickMs(step.resolveDelayMs) : 0;
+            scheduleTimer(() => {
+              if (step.gridAfter) setGrid(step.gridAfter);
+            }, delay);
+            break;
+          }
+          case 'tyranids_clone': {
+            if (step.gridBefore) setGrid(step.gridBefore);
+            const links = (payload.links as TyranidsCloneLink[] | undefined) ?? [];
+            const targetSymbol = (payload.targetSymbol as CoreSymbolId | undefined) ?? 'seven';
+            setTyranidsCloneFx((prev) => ({
+              seq: (prev?.seq ?? 0) + 1,
+              phase: 'charge',
+              links,
+              targetSymbol,
+            }));
+            audioEngine.playTyranidsClone('charge', links.length);
+            const delay = step.resolveDelayMs ? pickMs(step.resolveDelayMs) : 0;
+            scheduleTimer(() => {
+              if (step.gridAfter) setGrid(step.gridAfter);
+              setSpinFxStage('tyranids_clone_resolve');
+              setTyranidsCloneFx((prev) => (prev ? { ...prev, phase: 'resolve' } : null));
+              audioEngine.playTyranidsClone('resolve', links.length);
+            }, delay);
+            break;
+          }
+          case 'orks_dakka': {
+            if (step.gridAfter) setGrid(step.gridAfter);
+            const shots = (payload.shots as OrksDakkaShot[] | undefined) ?? [];
+            const locksBroken = Number(payload.locksBroken ?? 0);
+            const isWaaaghActive = Boolean(payload.isWaaaghActive);
+            const stepDur = payload.shotStepMs as SpinTimelineStep['durationMs'] | undefined;
+            const shotStepMs = stepDur ? pickMs(stepDur) : isTurboMode ? 18 : fastMode ? 45 : 70;
             const seq = (orksFxSeqRef.current += 1);
-            setSpinFxStage('orks_dakka');
             setOrksFx({
               seq,
               kind: 'dakka',
-              shots: dakkaShots,
-              locksBroken: result.orksLocksBroken ?? 0,
-              isWaaaghActive: Boolean(result.orksWaaaghActive),
+              shots,
+              locksBroken,
+              isWaaaghActive,
             });
-
-            // Sync rapid-fire Ork Shoota audio to tracer impacts (cap audio ticks to stay crisp)
-            const maxAudioTicks = Math.min(dakkaShots.length, isTurboMode ? 3 : 10);
+            const maxAudioTicks = Math.min(shots.length, isTurboMode ? 3 : 10);
             for (let i = 0; i < maxAudioTicks; i++) {
-              const shotIdx = Math.floor((i * dakkaShots.length) / maxAudioTicks);
-              const shot = dakkaShots[shotIdx];
+              const shotIdx = Math.floor((i * shots.length) / maxAudioTicks);
+              const shot = shots[shotIdx];
               scheduleTimer(() => {
                 audioEngine.playOrksDakkaShot(shot.isWaaagh, shot.brokeLock);
                 if (shot.brokeLock) {
                   setShakeMachine(true);
-                  scheduleTimer(() => setShakeMachine(false), 160);
+                  scheduleTimer(() => setShakeMachine(false), 150);
                 }
-              }, shotIdx * shotStepMs + 35);
+              }, shotIdx * shotStepMs + 30);
             }
-
-            cursorMs += dakkaDurationMs;
-          }
-
-          if (hasMisfire) {
-            const misfireDurationMs = isTurboMode ? 180 : fastMode ? 560 : 940;
-            const startMisfire = () => {
-              const seq = (orksFxSeqRef.current += 1);
-              setSpinFxStage('orks_misfire');
-              setOrksFx({ seq, kind: 'misfire' });
-              setShakeMachine(true);
-              audioEngine.playOrksMisfire();
-              scheduleTimer(() => setShakeMachine(false), 420);
-            };
-            if (cursorMs === 0) {
-              startMisfire();
-            } else {
-              scheduleTimer(startMisfire, cursorMs);
+            if (step.lockedCellsAfter) {
+              scheduleTimer(() => {
+                setLockedCells(step.lockedCellsAfter!);
+              }, Math.min(220, Math.floor(pickMs(step.durationMs) * 0.45)));
             }
-            cursorMs += misfireDurationMs;
+            break;
           }
+          case 'beast_eat': {
+            if (step.gridBefore) setGrid(step.gridBefore);
+            const eatenCells = (payload.eatenCells as PatternCoord[] | undefined) ?? [];
+            const eatenSymbols = (payload.eatenSymbols as SymbolId[] | undefined) ?? [];
+            const accentHex = String(payload.accentHex ?? '#A3E635');
+            const xpGained = Number(payload.xpGained ?? 0);
+            const beastId = (payload.beastId as BeastId | undefined) ?? beastState.beastId ?? 'beast_dragon';
+            const justEvolved = Boolean(payload.justEvolved);
+            const beastWasEvolved = Boolean(beastState.evolved);
+            const srcGrid = step.gridBefore ?? settledGrid;
+            const flightItems = eatenCells.map((cell, i) => ({
+              row: cell.row,
+              col: cell.col,
+              symbolId: eatenSymbols[i] ?? srcGrid[cell.row][cell.col],
+              accentHex,
+            }));
+            const timings = isTurboMode
+              ? { biteDelayMs: 30, arrivalMs: 95, totalPhaseMs: 140 }
+              : getBeastEatTimings(flightItems.length, fastMode);
 
-          scheduleTimer(() => {
-            setOrksFx(null);
-            setShakeMachine(false);
-            runOtherChaosQueueNext();
-          }, cursorMs);
-        };
-
-        const runTyranidsCloneNext = () => {
-          if (tyranidsLinks.length === 0) {
-            setGrid(boardBeforeBeast);
-            runOrksSequenceNext();
-            return;
-          }
-
-          const chargeMs = isTurboMode ? 85 : fastMode ? 360 : 660;
-          const resolveMs = isTurboMode ? 110 : fastMode ? 440 : 780;
-
-          // Keep original pre-clone symbols visible while tendrils grow & chrysalis cocoons wrap targets
-          setGrid(preCloneBoard);
-          setSpinFxStage('tyranids_clone_charge');
-          setTyranidsCloneFx((prev) => ({
-            seq: (prev?.seq ?? 0) + 1,
-            phase: 'charge',
-            links: tyranidsLinks,
-            targetSymbol: tyranidsLinks[0].symbolId,
-          }));
-          audioEngine.playTyranidsClone('charge', tyranidsLinks.length);
-
-          // Hatch cocoons & metamorphose cells into cloned dominant symbol
-          scheduleTimer(() => {
-            setGrid(boardBeforeBeast);
-            setSpinFxStage('tyranids_clone_resolve');
-            setTyranidsCloneFx((prev) =>
-              prev
-                ? {
-                    ...prev,
-                    phase: 'resolve',
-                  }
-                : null
-            );
-            audioEngine.playTyranidsClone('resolve', tyranidsLinks.length);
-          }, chargeMs);
-
-          // Proceed to Orks DAKKA/Misfire, remaining Chaos FX, Beast Eating -> Beast Skills, then scoring
-          scheduleTimer(() => {
-            setTyranidsCloneFx(null);
-            setGrid(boardBeforeBeast);
-            runOrksSequenceNext();
-          }, chargeMs + resolveMs);
-        };
-
-        const runTzeentchThenTyranids = () => {
-          playChaosBatch(tzeentchQueue, preCloneBoard, runTyranidsCloneNext);
-        };
-
-        if (postBeastDeitySteps.length > 0) {
-          setGrid(startingGrid);
-
-          let cursorMs = 0;
-          postBeastDeitySteps.forEach((step, k) => {
-            const stepStartMs = cursorMs;
-            const stepChargeMs = isTurboMode ? 30 : fastMode ? 95 : 180;
-            const stepBeatMs = isTurboMode ? 95 : fastMode ? 420 : 1000;
-            cursorMs += stepBeatMs;
-
-            const runPreGlow = () => {
-              setActivePreEffectIndex(step.index);
-              setSpinFxStage('pre_glow');
-              audioEngine.playEffectCharge(step.category, k);
-            };
-
-            if (stepStartMs === 0) {
-              runPreGlow();
-            } else {
-              scheduleTimer(runPreGlow, stepStartMs);
-            }
+            setEatenCellsDisplay(eatenCells);
+            setBeastFeedingFlightActive(true);
+            setBeastFlightFx((prev) => ({
+              seq: (prev?.seq ?? 0) + 1,
+              items: flightItems,
+            }));
 
             scheduleTimer(() => {
-              setGrid(preCloneBoard);
-              setSpinFxStage('morphed');
-              if (step.kind === 'deity') {
-                setDeitySurgeSeq((s) => s + 1);
+              audioEngine.playBeastBite(beastId, beastWasEvolved, beastState.dragonForm);
+            }, timings.biteDelayMs);
+
+            scheduleTimer(() => {
+              beastCommitted = true;
+              if (result.nextBeastState) setBeastState(result.nextBeastState);
+              setBeastChompFx((prev) => ({
+                seq: prev.seq + 1,
+                xp: xpGained,
+                accentHex,
+              }));
+              audioEngine.playBeastChomp(beastId, beastWasEvolved, beastState.dragonForm);
+              if (justEvolved) audioEngine.playBeastEvolve();
+            }, timings.arrivalMs);
+
+            scheduleTimer(() => {
+              setBeastFeedingFlightActive(false);
+              setBeastFlightFx(null);
+            }, Math.min(timings.totalPhaseMs, pickMs(step.durationMs)));
+            break;
+          }
+          case 'beast_skill': {
+            if (step.gridBefore) setGrid(step.gridBefore);
+            const skillKind = payload.skillKind as BeastSkillKind;
+            const beastName = String(payload.beastName ?? '');
+            const headline = String(payload.headline ?? '');
+            const subline = String(payload.subline ?? '');
+            const accentHex = String(payload.accentHex ?? '#38BDF8');
+            const targetCells = (payload.targetCells as PatternCoord[] | undefined) ?? [];
+
+            setBeastSkillFx((prev) => ({
+              seq: (prev?.seq ?? 0) + 1,
+              kind: skillKind,
+              phase: 'charge',
+              beastName,
+              headline,
+              subline,
+              accentHex,
+              targetCells,
+            }));
+            audioEngine.playBeastSkill(skillKind);
+            const delay = step.resolveDelayMs ? pickMs(step.resolveDelayMs) : 0;
+            scheduleTimer(() => {
+              if (step.gridAfter) setGrid(step.gridAfter);
+              if (skillKind === 'fire_scorch' && deferredFireBurnLoss > 0) {
+                playDeferredHpBurnFx(deferredFireBurnLoss, deferredFireBurnLabel);
               }
-              audioEngine.playRhythmicEffect(step.category, k);
-            }, stepStartMs + stepChargeMs);
-          });
+              setSpinFxStage('beast_skill_resolve');
+              setBeastSkillFx((prev) => (prev ? { ...prev, phase: 'resolve' } : null));
+            }, delay);
+            break;
+          }
+          case 'chaos_undivided': {
+            if (step.gridAfter) setGrid(step.gridAfter);
+            const seq = (chaosFxSeqRef.current += 1);
+            setChaosFx({ seq, kind: 'chaos_undivided' });
+            audioEngine.playChaosFx('chaos_undivided');
+            break;
+          }
+          case 'ultra_oath_reroll': {
+            if (step.gridBefore) setGrid(step.gridBefore);
+            audioEngine.playUltramarinesReroll();
+            const delay = step.resolveDelayMs ? pickMs(step.resolveDelayMs) : 0;
+            scheduleTimer(() => {
+              if (step.gridAfter) setGrid(step.gridAfter);
+            }, delay);
+            break;
+          }
 
-          scheduleTimer(() => {
-            setActivePreEffectIndex(-1);
-            runTzeentchThenTyranids();
-          }, cursorMs);
-        } else {
-          runTzeentchThenTyranids();
-        }
-      };
-
-      // Phase 0: Doomsday Dice rolls & converts cells before other board transforms
-      const runPhase0Doomsday = () => {
-        if (doomsdayLeadStep) {
-          const diceChargeMs = isTurboMode ? 90 : fastMode ? 400 : 680;
-          const diceBeatMs = isTurboMode ? 190 : fastMode ? 960 : 1780;
-
-          setGrid(preGrid);
-          setActivePreEffectIndex(doomsdayLeadStep.index);
-          setSpinFxStage('pre_glow');
-          audioEngine.playEffectCharge(doomsdayLeadStep.category, 0);
-
-          scheduleTimer(() => {
-            setGrid(postDoomsdayGrid);
-            setSpinFxStage('morphed');
-            if (doomsdayLeadStep.kind === 'deity') {
-              setDeitySurgeSeq((s) => s + 1);
+          // --- ACT 3: Chấm Điểm & Hậu Chấm Điểm (Bảng đã đóng băng 100%) ---
+          case 'six_appear': {
+            if (hpDamageTimerRef.current !== null) {
+              window.clearTimeout(hpDamageTimerRef.current);
+              hpDamageTimerRef.current = null;
             }
-            audioEngine.playRhythmicEffect(doomsdayLeadStep.category, 0);
-          }, diceChargeMs);
+            setHpDamageFx(null);
+            setGrid(settledGrid);
+            setLockedCells(result.lockedCells);
+            setShakeMachine(true);
+            scheduleTimer(() => setShakeMachine(false), isTurboMode ? 110 : 320);
+            audioEngine.playSixSixSix();
+            break;
+          }
+          case 'six_reverse': {
+            setShakeMachine(true);
+            scheduleTimer(() => setShakeMachine(false), isTurboMode ? 110 : 280);
+            audioEngine.playSixReversed();
+            break;
+          }
+          case 'six_coin': {
+            if (sixDelta > 0) audioEngine.playCoinGain();
+            else audioEngine.playDrySpin();
+            break;
+          }
+          case 'six_damage': {
+            const dmgRes = triggerHpDamage(
+              effective666Dmg,
+              '666',
+              result.reversed666
+                ? `Thanh tẩy 6-6-6 (giảm 50%: -${effective666Dmg} sát thương)`
+                : `Lời nguyền 6-6-6 (-${effective666Dmg} sát thương)`
+            );
+            lastSixDmgRes = dmgRes;
+            if (dmgRes.isLethal) {
+              setRoundInProgress(false);
+              setSpinsLeft(0);
+              setGameOverDetails({
+                reason: 'six_six_six',
+                hpLoss: dmgRes.actualHpLoss,
+              });
+              showToast(
+                result.reversed666
+                  ? `6-6-6 CHÍ MẠNG! Dù đã giảm 50% sát thương vẫn mất ${dmgRes.actualHpLoss} Sinh Lực — Sinh lực chạm 0/${maxHp}!`
+                  : `6-6-6 CHÍ MẠNG! Mất ${dmgRes.actualHpLoss} Sinh Lực — Sinh lực chạm 0/${maxHp}!`
+              );
+            }
+            break;
+          }
+          case 'match_hit': {
+            setGrid(settledGrid);
+            setLockedCells(result.lockedCells);
+            const matchIdx = Number(payload.matchIndex ?? 0);
+            const isExterminatus = Boolean(payload.triggerExterminatus);
+            const isOmega = Boolean(payload.isOmegaExterminatus);
+            const isSonicEncore = Boolean(payload.isSonicEncore);
+            const isBig = Boolean(payload.isBig);
+            const symId = payload.symbolId as CoreSymbolId | undefined;
+            setHighlightedMatchIndex(matchIdx);
 
-          scheduleTimer(() => {
-            runPostDoomsdaySequence(postDoomsdayGrid);
-          }, diceBeatMs);
-        } else {
-          runPostDoomsdaySequence(preGrid);
+            if (isExterminatus) {
+              const nextSeq = (exterminatusBeamSeqRef.current += 1);
+              setExterminatusBeamFx({ active: true, seq: nextSeq, isOmega });
+              audioEngine.playExterminatusBeam(isOmega);
+              audioEngine.playJackpot();
+              setJackpotsHit((j) => j + 1);
+              setShakeMachine(true);
+            } else if (isSonicEncore) {
+              const seq = (chaosFxSeqRef.current += 1);
+              setChaosFx({
+                seq,
+                kind: 'slaanesh_encore',
+                count: result.slaaneshEncoreCount ?? 1,
+              });
+              audioEngine.playChaosFx('slaanesh_encore');
+            } else {
+              audioEngine.playPatternHit(matchIdx, isBig, symId);
+              if (
+                !firstMatchShakeDone &&
+                (result.matches.length >= 3 ||
+                  result.ambushBurstMultiplier >= 2 ||
+                  result.netPayout >= deadlineConfig.debt * 0.25)
+              ) {
+                firstMatchShakeDone = true;
+                setShakeMachine(true);
+                scheduleTimer(() => setShakeMachine(false), isTurboMode ? 120 : 320);
+              }
+            }
+            break;
+          }
+          case 'necron_gauss': {
+            setShakeMachine(false);
+            audioEngine.playNecronGaussLaser();
+            break;
+          }
+          case 'custodes_radiance': {
+            setShakeMachine(false);
+            audioEngine.playCustodesRadiance();
+            break;
+          }
+          case 'tidal_release': {
+            const beastName = String(payload.beastName ?? '');
+            const headline = String(payload.headline ?? 'XẢ LÒ TỤ PLASMA');
+            const subline = String(payload.subline ?? '');
+            const accentHex = String(payload.accentHex ?? '#38BDF8');
+            setBeastSkillFx((prev) => ({
+              seq: (prev?.seq ?? 0) + 1,
+              kind: 'water_tidal_release',
+              phase: 'resolve',
+              beastName,
+              headline,
+              subline,
+              accentHex,
+              targetCells: [],
+            }));
+            audioEngine.playBeastSkill('water_tidal_release');
+            setShakeMachine(true);
+            scheduleTimer(() => setShakeMachine(false), isTurboMode ? 120 : 320);
+            break;
+          }
+
+          // --- ACT 4: Bùng Nổ Hệ Số Tổng (Nối đuôi siêu nhanh 160–240ms/nhát) ---
+          case 'mult_ambush': {
+            const mult = Number(payload.multiplier ?? 1);
+            const seq = (multBurstSeqRef.current += 1);
+            setMultBurstFx({ seq, kind: 'ambush', ambushMult: mult });
+            audioEngine.playAmbushSlash();
+            setShakeMachine(true);
+            scheduleTimer(() => setShakeMachine(false), isTurboMode ? 90 : 190);
+            break;
+          }
+          case 'mult_aeldari': {
+            const mult = Number(payload.multiplier ?? 1);
+            const isCrit = Boolean(payload.isCrit);
+            const seq = (multBurstSeqRef.current += 1);
+            setMultBurstFx({ seq, kind: 'aeldari', ambushMult: 1, fortuneMult: mult });
+            audioEngine.playAeldariFortune(isCrit);
+            break;
+          }
+          case 'mult_khorne':
+          case 'mult_nurgle':
+          case 'mult_slaanesh': {
+            const chaosKind = payload.chaosKind as ActiveChaosFx['kind'];
+            const multiplier = Number(payload.multiplier ?? 1);
+            const seq = (chaosFxSeqRef.current += 1);
+            setChaosFx({ seq, kind: chaosKind, multiplier });
+            audioEngine.playChaosFx(chaosKind);
+            if (step.kind === 'mult_khorne') {
+              setShakeMachine(true);
+              scheduleTimer(() => setShakeMachine(false), isTurboMode ? 90 : 190);
+            }
+            break;
+          }
+          case 'mult_orks_misfire': {
+            const seq = (orksFxSeqRef.current += 1);
+            setOrksFx({ seq, kind: 'misfire' });
+            audioEngine.playOrksMisfire();
+            setShakeMachine(true);
+            scheduleTimer(() => setShakeMachine(false), isTurboMode ? 100 : 210);
+            break;
+          }
+
+          // --- ACT 5: Thu Hoạch Phụ & Kết Lượt (Song song / Non-Blocking!) ---
+          case 'scholar_xp': {
+            const reason =
+              payload.reason === 'warp_666' ? 'warp_666' : 'lightning_10';
+            triggerScholarXpFx(reason);
+            break;
+          }
+          case 'side_harvest_vfx': {
+            const hpH = Number(payload.hpHealed ?? 0);
+            const shG = Number(payload.shieldGained ?? 0);
+            const txD = Number(payload.taxDeducted ?? 0);
+            if (hpH > 0 || shG > 0 || txD > 0) {
+              const seq = (sideHarvestChipSeqRef.current += 1);
+              setSideHarvestChipFx({
+                seq,
+                hpHealed: hpH > 0 ? hpH : undefined,
+                shieldGained: shG > 0 ? shG : undefined,
+                taxDeducted: txD > 0 ? txD : undefined,
+              });
+              window.setTimeout(() => {
+                setSideHarvestChipFx((cur) => (cur && cur.seq === seq ? null : cur));
+              }, 1450);
+            }
+            break;
+          }
+          case 'ice_stasis_lock': {
+            const fc = (payload.frozenCells as FrozenCell[] | undefined) ?? [];
+            if (fc.length > 0 && !roundEnded) {
+              setFrozenCells(fc.slice(0, 2));
+              audioEngine.playBeastSkill('ice_freeze');
+            }
+            break;
+          }
         }
       };
 
-      // Phase -1: Astra Militarum Artillery Barrage (every 3 spins or every spin at ★15)
-      if (result.astraArtilleryCol !== undefined) {
-        const astraDurationMs = isTurboMode ? 175 : fastMode ? 480 : 800;
-        setGrid(preGrid);
-        setSpinFxStage('astra_artillery');
-        audioEngine.playAstraArtillery((result.astraLocksBroken ?? 0) > 0);
-        setShakeMachine(true);
-        scheduleTimer(() => setShakeMachine(false), isTurboMode ? 120 : 320);
-        scheduleTimer(runPhase0Doomsday, astraDurationMs);
+      const finishSpinSettled = () => {
+        clearCenterOverlays(true);
+        setBeastFeedingFlightActive(false);
+        setBeastFlightFx(null);
+        setShakeMachine(false);
+        setActiveTimelineStep(null);
+        setGrid(settledGrid);
+        setLockedCells(result.lockedCells);
+        if (!beastCommitted && result.nextBeastState) {
+          setBeastState(result.nextBeastState);
+        }
+
+        if (willBeFatal666) {
+          audioEngine.playGameOver();
+          updateBestRun({
+            highestDeadline: deadline,
+            highestBossDefeated: bossesDefeatedRef.current,
+          });
+          recordCareerStats((s) => ({
+            ...s,
+            totalGameOvers: s.totalGameOvers + 1,
+            diedTo666: true,
+            diedAtDeadline52:
+              s.diedAtDeadline52 || deadline === FINAL_CAMPAIGN_DEADLINE,
+          }));
+          setIsResolvingFatalDamage(false);
+          setSpinFxStage('settled');
+          setPhase('GAME_OVER');
+          finalizeRoundEnd(true);
+          return;
+        }
+
+        setSpinFxStage('settled');
+
+        if (result.triggered666) {
+          const dmgText = !lastSixDmgRes
+            ? 'Miễn sát thương Sinh Lực'
+            : lastSixDmgRes.actualHpLoss === 0 && lastSixDmgRes.shieldAbsorbed > 0
+              ? `Giáp đỡ trọn ${lastSixDmgRes.shieldAbsorbed} sát thương (còn ${lastSixDmgRes.nextShield} Giáp)`
+              : lastSixDmgRes.shieldAbsorbed > 0
+                ? `Giáp đỡ ${lastSixDmgRes.shieldAbsorbed}, mất ${lastSixDmgRes.actualHpLoss} Sinh Lực (còn ${lastSixDmgRes.nextHp}/${maxHp} SL)`
+                : `Mất ${lastSixDmgRes.actualHpLoss} Sinh Lực (còn ${lastSixDmgRes.nextHp}/${maxHp} SL)`;
+
+          if (result.reversed666 || (result.nurgleMortarion666Burst ?? 0) > 0) {
+            if (sixSixSixToast) {
+              showToast(
+                `${sixSixSixToast} · ${dmgText}${interest > 0 ? ` · Lãi đợt +${formatMoney(interest)} Φ` : ''}`
+              );
+            }
+          } else {
+            const wipeSuffix =
+              sixSixSixWipeAmount > 0
+                ? ` & mất ${formatMoney(sixSixSixWipeAmount)} Φ Throne đợt`
+                : ' (lá chắn giữ toàn bộ Throne đợt)';
+            const interestSuffix =
+              interest > 0 ? ` · Lãi hết đợt +${formatMoney(interest)} Φ` : '';
+            showToast(`6-6-6! ${dmgText}${wipeSuffix}${interestSuffix}.`);
+          }
+          finalizeRoundEnd(false);
+          return;
+        }
+
+        if (result.matches.length === 0) {
+          if (
+            (result.necronLaserPayout ?? 0) > 0 ||
+            result.sixBonusPayout > 0 ||
+            (beastEv?.coinsSpit ?? 0) > 0 ||
+            (beastEv?.tidalPoolReleased ?? 0) > 0
+          ) {
+            audioEngine.playCoinGain();
+          } else {
+            audioEngine.playDrySpin();
+          }
+          const beastToast = buildBeastSummaryToast();
+          if (result.deityFreeSpinRefunded) {
+            showToast('Belisarius Cawl: Tái Khởi Cơ Giáo hoàn +1 lượt quay & +0.3× Đội Hình.');
+          } else if (result.ambushFreeSpinRefunded) {
+            showToast('Phụ trợ Raven Guard: Quay trượt nhưng được hoàn lại +1 lượt quay.');
+          } else if (beastToast) {
+            showToast(beastToast);
+          }
+        } else {
+          if (result.netPayout > 0 && !result.jackpotTriggered) {
+            audioEngine.playCoinGain();
+          }
+          const beastToast = buildBeastSummaryToast();
+          if (beastToast && !roundEnded) {
+            showToast(beastToast);
+          }
+        }
+
+        finalizeRoundEnd(false);
+      };
+
+      // Single Timeline Player Loop: advance cursorMs ONLY on blocking steps; Act 5 fires non-blocking right at settled!
+      let cursorMs = 0;
+      for (const step of finalTimeline) {
+        const runAt = cursorMs;
+        if (runAt === 0) {
+          applyTimelineStep(step);
+        } else {
+          scheduleTimer(() => applyTimelineStep(step), runAt);
+        }
+        if (step.blocking) {
+          cursorMs += pickMs(step.durationMs);
+        }
+      }
+      if (cursorMs === 0) {
+        finishSpinSettled();
       } else {
-        runPhase0Doomsday();
+        scheduleTimer(finishSpinSettled, cursorMs);
       }
     }, settleTotalMs);
   }, [
@@ -3898,16 +3590,17 @@ export default function App() {
     audioEngine.playRedButton();
     const hasMechanicusRedBonus =
       stats.clockworkRedButtonBonus > 0 || stats.clockworkActiveRedButtonMult > 1.001;
-    setRedButtonIgnitionFx((prev) => ({
-      seq: (prev?.seq ?? 0) + 1,
+    const nextRedSeq = (redButtonIgnitionSeqRef.current += 1);
+    setRedButtonIgnitionFx({
+      seq: nextRedSeq,
       isMechanicus: hasMechanicusRedBonus,
       mechanicusMult:
         stats.clockworkActiveRedButtonMult > 1.001
           ? stats.clockworkActiveRedButtonMult
           : 1 + stats.clockworkRedButtonBonus,
-    }));
+    });
     window.setTimeout(() => {
-      setRedButtonIgnitionFx(null);
+      setRedButtonIgnitionFx((cur) => (cur && cur.seq === nextRedSeq ? null : cur));
     }, 560);
     const clockworkNote =
       stats.clockworkRedButtonBonus > 0
@@ -3993,6 +3686,9 @@ export default function App() {
     setTyranidsCloneFx(null);
     setOrksFx(null);
     setChaosFx(null);
+    setActiveTimelineStep(null);
+    setMultBurstFx(null);
+    setExterminatusBeamFx((prev) => (prev.active ? { ...prev, active: false } : prev));
     const wasEarly = roundsUsed < 3;
     const ticketReward = getEarlyPayoffTicketReward(
       roundsUsed,
@@ -4002,12 +3698,13 @@ export default function App() {
     // 1B. Ticket Flight Overlay for early payoff (Round 1 / Round 2)
     if (ticketReward > 0) {
       audioEngine.playTicketFlight(ticketReward + 1);
-      setTicketFlightFx((prev) => ({
-        seq: (prev?.seq ?? 0) + 1,
+      const nextTicketSeq = (ticketFlightSeqRef.current += 1);
+      setTicketFlightFx({
+        seq: nextTicketSeq,
         ticketCount: ticketReward,
-      }));
+      });
       window.setTimeout(() => {
-        setTicketFlightFx(null);
+        setTicketFlightFx((cur) => (cur && cur.seq === nextTicketSeq ? null : cur));
       }, 880);
     }
 
@@ -4020,14 +3717,16 @@ export default function App() {
       : 0;
     if (defeatedBossDef) {
       isPayoffAnimatingRef.current = true;
+      setIsPayoffAnimating(true);
       audioEngine.playInquisitorialSeal();
-      setBossKillSealFx((prev) => ({
-        seq: (prev?.seq ?? 0) + 1,
+      const nextSealSeq = (bossKillSealSeqRef.current += 1);
+      setBossKillSealFx({
+        seq: nextSealSeq,
         boss: defeatedBossDef,
         isFinalBoss: deadline === FINAL_CAMPAIGN_DEADLINE,
-      }));
+      });
       window.setTimeout(() => {
-        setBossKillSealFx(null);
+        setBossKillSealFx((cur) => (cur && cur.seq === nextSealSeq ? null : cur));
       }, 620);
     }
 
@@ -4202,8 +3901,9 @@ export default function App() {
         wonRunAtExact50Hp: s.wonRunAtExact50Hp || hpRef.current === 50,
       }));
       if (bossTransitionDelayMs > 0) {
-        window.setTimeout(() => {
+        scheduleTimer(() => {
           isPayoffAnimatingRef.current = false;
+          setIsPayoffAnimating(false);
           setPhase('VICTORY');
         }, bossTransitionDelayMs);
       } else {
@@ -4273,8 +3973,9 @@ export default function App() {
           `Hoàn Thành Chiến Dịch ${deadline} · +${ticketReward + bossTickets} Lệnh Ấn${healNote}${contrabandNote} · Chọn Cổ Vật STC.`
         );
         if (bossTransitionDelayMs > 0) {
-          window.setTimeout(() => {
+          scheduleTimer(() => {
             isPayoffAnimatingRef.current = false;
+            setIsPayoffAnimating(false);
             setPhase('AUGMENT_PICK');
           }, bossTransitionDelayMs);
         } else {
@@ -4290,8 +3991,9 @@ export default function App() {
       } · +${xpGain} XP${healNote}${contrabandNote}${vaultNote}.`
     );
     if (bossTransitionDelayMs > 0) {
-      window.setTimeout(() => {
+      scheduleTimer(() => {
         isPayoffAnimatingRef.current = false;
+        setIsPayoffAnimating(false);
         enterDeadline(
           nextDeadlineNum,
           updatedCharms,
@@ -4317,6 +4019,7 @@ export default function App() {
     coins,
     deadlineConfig,
     clearAllTimers,
+    scheduleTimer,
     stats.activeTraits,
     stats.extraEarlyPayoffTickets,
     stats.vaultCarryoverRatio,
@@ -4932,6 +4635,9 @@ export default function App() {
 
       if (clicksDone === 0) return;
 
+      coinsRef.current = remCoins;
+      levelRef.current = curLv;
+      xpRef.current = curXp;
       setCoins(remCoins);
       setLevel(curLv);
       setXp(curXp);
@@ -5294,6 +5000,9 @@ export default function App() {
     setTyranidsCloneFx(null);
     setOrksFx(null);
     setChaosFx(null);
+    setActiveTimelineStep(null);
+    setMultBurstFx(null);
+    setExterminatusBeamFx((prev) => (prev.active ? { ...prev, active: false } : prev));
 
     const penalty = calculateUnpaidDebtHpLoss(
       coins,
@@ -5875,8 +5584,13 @@ export default function App() {
           setShowAchievements(false);
           return;
         }
+        if (rogueCoinFlipFx !== null) {
+          return;
+        }
         if (showTributeModal) {
-          setShowTributeModal(false);
+          if (!isTributeOpening) {
+            setShowTributeModal(false);
+          }
           return;
         }
         if (showBlackMarket) {
@@ -5888,6 +5602,7 @@ export default function App() {
       }
 
       if (
+        rogueCoinFlipFx !== null ||
         encyclopediaTab !== null ||
         showAchievements ||
         showTrueVictory ||
@@ -5926,6 +5641,8 @@ export default function App() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [
     phase,
+    rogueCoinFlipFx,
+    isTributeOpening,
     encyclopediaTab,
     showAchievements,
     showTrueVictory,
@@ -6330,6 +6047,13 @@ export default function App() {
     }
     clearAllTimers();
     clearTraitEffects();
+    isPayoffAnimatingRef.current = false;
+    setIsPayoffAnimating(false);
+    setIsTributeOpening(false);
+    rogueCoinTimersRef.current.forEach((id) => window.clearTimeout(id));
+    rogueCoinTimersRef.current = [];
+    setRogueCoinFlipFx(null);
+    setScholarXpFx(null);
     setEncyclopediaTab(null);
     setShowAchievements(false);
     setShowRunHistory(false);
@@ -7001,6 +6725,10 @@ export default function App() {
             redButtonIgnitionFx={redButtonIgnitionFx}
             brokenLockedCells={brokenLockedFx.cells}
             brokenLockedSeq={brokenLockedFx.seq}
+            activeTimelineStep={activeTimelineStep}
+            multBurstFx={multBurstFx}
+            exterminatusBeamFx={exterminatusBeamFx}
+            sideHarvestChipFx={sideHarvestChipFx}
           />
         </div>
 
@@ -7058,7 +6786,10 @@ export default function App() {
           claimedThisDeadline={tributeClaimedThisDeadline}
           disabled={isSpinBusy}
           onCashoutAllIn={handleCashoutTribute}
-          onClose={() => setShowTributeModal(false)}
+          onOpeningChange={setIsTributeOpening}
+          onClose={() => {
+            if (!isTributeOpening) setShowTributeModal(false);
+          }}
         />
       )}
 

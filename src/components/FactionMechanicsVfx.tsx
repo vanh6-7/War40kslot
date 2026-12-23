@@ -169,8 +169,10 @@ export const ScholarXpFxOverlay: React.FC<{
     const xpRect = xpEl?.getBoundingClientRect();
     const gridRect = gridEl?.getBoundingClientRect();
 
-    const tx = xpRect ? xpRect.left + xpRect.width * 0.5 : 130;
-    const ty = xpRect ? xpRect.top + xpRect.height * 0.5 : 140;
+    const rawTx = xpRect ? xpRect.left + xpRect.width * 0.5 : 130;
+    const rawTy = xpRect ? xpRect.top + xpRect.height * 0.5 : 140;
+    const tx = Math.max(72, Math.min(window.innerWidth - 72, rawTx));
+    const ty = Math.max(36, Math.min(window.innerHeight - 48, rawTy));
     const sx = gridRect ? gridRect.left + gridRect.width * 0.5 : window.innerWidth * 0.5;
     const sy = gridRect ? gridRect.top + gridRect.height * 0.5 : window.innerHeight * 0.45;
     setCoords({ tx, ty, sx, sy });

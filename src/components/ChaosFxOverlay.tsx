@@ -648,21 +648,23 @@ export const ChaosFxOverlay: React.FC<ChaosFxOverlayProps> = React.memo(
         }`}
       >
         <canvas ref={canvasRef} className="absolute inset-0 h-full w-full" />
-        <div className="absolute inset-x-0 top-1.5 flex justify-center px-2">
-          <div
-            key={`chaos-fx-banner-${fx.seq}-${fx.kind}`}
-            className={`animate-orks-banner inline-flex items-center gap-2 rounded-lg border px-3 py-1 backdrop-blur-xs ${meta.borderClass} ${meta.bgClass}`}
-            style={{ boxShadow: `0 6px 22px rgba(0,0,0,0.86), ${meta.glow}` }}
-          >
-            <span className={`font-display text-xs font-black tracking-wide uppercase ${meta.titleClass}`}>
-              {meta.title}
-            </span>
-            <span className="h-3 w-px bg-white/25" />
-            <span className={`font-pixel text-[10px] font-bold ${meta.subClass}`}>
-              {getSubline(fx)}
-            </span>
+        {!fx.suppressBanner && (
+          <div className="absolute inset-x-0 top-1.5 flex justify-center px-2">
+            <div
+              key={`chaos-fx-banner-${fx.seq}-${fx.kind}`}
+              className={`animate-orks-banner inline-flex items-center gap-2 rounded-lg border px-3 py-1 backdrop-blur-xs ${meta.borderClass} ${meta.bgClass}`}
+              style={{ boxShadow: `0 6px 22px rgba(0,0,0,0.86), ${meta.glow}` }}
+            >
+              <span className={`font-display text-xs font-black tracking-wide uppercase ${meta.titleClass}`}>
+                {meta.title}
+              </span>
+              <span className="h-3 w-px bg-white/25" />
+              <span className={`font-pixel text-[10px] font-bold ${meta.subClass}`}>
+                {getSubline(fx)}
+              </span>
+            </div>
           </div>
-        </div>
+        )}
       </div>
     );
   },

@@ -28,6 +28,7 @@ import {
   Rarity,
   ShopSlot,
   SpinResult,
+  SpinTimelineStep,
   SymbolId,
   TraitId,
   BeastState,
@@ -3782,14 +3783,50 @@ export function evaluateSpin(
       }
     : baseChaos;
 
-  const preTransformGrid: SymbolId[][] = grid.map((row) => [...row]);
+  const cloneGrid = (g: SymbolId[][]): SymbolId[][] => g.map((row) => [...row]);
+  const cloneLocks = (l: PatternCoord[]): PatternCoord[] =>
+    l.map((c) => ({ row: c.row, col: c.col }));
+  const timeline: SpinTimelineStep[] = [];
+  let timelineSeq = 0;
+  const nextStepId = (tag: string) => `${tag}_${++timelineSeq}`;
+
+  const preTransformGrid: SymbolId[][] = cloneGrid(grid);
   for (let i = 0; i < purifiedSixCells.length; i++) {
     const cell = purifiedSixCells[i];
     if (preTransformGrid[cell.row] && preTransformGrid[cell.row][cell.col] !== undefined) {
       preTransformGrid[cell.row][cell.col] = 'six';
     }
   }
+  let lastBoardSnapshot: SymbolId[][] = cloneGrid(preTransformGrid);
 
+  const pushDeityBoardEffect = (
+    eff: DeitySpinEffect,
+    locksAfter?: PatternCoord[]
+  ) => {
+    const deityIdx = deityEffects.length;
+    deityEffects.push(eff);
+    const nextSnap = cloneGrid(grid);
+    timeline.push({
+      id: nextStepId(`deity_${eff.traitId}`),
+      act: 2,
+      kind: 'deity_transform',
+      stage: 'pre_glow',
+      gridBefore: lastBoardSnapshot,
+      gridAfter: nextSnap,
+      lockedCellsAfter: locksAfter,
+      debtCoinsAfter: currentCoins,
+      durationMs: { normal: 840, fast: 400, turbo: 95 },
+      resolveDelayMs: { normal: 170, fast: 90, turbo: 30 },
+      blocking: true,
+      bannerPriority: 4,
+      statusLabel: eff.powerName,
+      statusSubtext: eff.summary,
+      fxPayload: { deityIndex: deityIdx, traitId: eff.traitId },
+    });
+    lastBoardSnapshot = nextSnap;
+  };
+
+  const initialLockedCells = cloneLocks(lockedCells);
   let activeLockedCells = lockedCells;
   let lockedMask = 0;
   for (let i = 0; i < activeLockedCells.length; i++) {
@@ -3840,6 +3877,7 @@ export function evaluateSpin(
   let khorneHpBurned = 0;
   let khorneSkullsGained = 0;
   let khorneSmashedLockedCount = 0;
+  let khorneBrokenLockCells: PatternCoord[] = [];
 
   if (stats.khorneTier > 0) {
     nextChaosState.khorneSpinCounter += 1;
@@ -3849,6 +3887,7 @@ export function evaluateSpin(
       khorneBloodlustMult = stats.khorneBloodlustMult;
       if (activeLockedCells.length > 0) {
         khorneSmashedLockedCount = activeLockedCells.length;
+        khorneBrokenLockCells = cloneLocks(activeLockedCells);
         activeLockedCells = [];
         lockedMask = 0;
       }
@@ -3856,6 +3895,7 @@ export function evaluateSpin(
       khorneHpBurned = stats.chaosUndividedActive ? Math.max(1, Math.floor(baseBurn / 2)) : baseBurn;
     }
   }
+  const postKhorneLocks = cloneLocks(activeLockedCells);
 
   // --- ASTRA MILITARUM (4+ / ★15) ARTILLERY BARRAGE PRE-PHASE ---
   // Every 3 spins at (4+), or EVERY spin at Capstone ★(15), bombard 1 random vertical column:
@@ -3887,6 +3927,7 @@ export function evaluateSpin(
       }
     }
   }
+  const postAstraLocks = cloneLocks(activeLockedCells);
 
   // --- THƯ VIỆN ASTARTES (4+): Track 10-spin lightning XP counter ---
   let scholarLightningXpTriggered = false;
@@ -3996,6 +4037,91 @@ export function evaluateSpin(
       }
     }
     nextChaosState.blightedCells = rebuilt;
+  }
+
+  // --- ACT 1 TIMELINE: Mở Màn & Phá Khóa Nền (150–450ms fast opening!) ---
+  if (initialLockedCells.length > 0) {
+    timeline.push({
+      id: nextStepId('boss_lock_slam'),
+      act: 1,
+      kind: 'boss_lock_slam',
+      stage: 'idle',
+      gridAfter: cloneGrid(preTransformGrid),
+      lockedCellsAfter: initialLockedCells,
+      debtCoinsAfter: currentCoins,
+      durationMs: { normal: 150, fast: 90, turbo: 40 },
+      blocking: khorneBrokenLockCells.length > 0 || astraLocksBroken > 0,
+      fxPayload: { lockedCells: initialLockedCells },
+    });
+  }
+  if (khorneBrokenLockCells.length > 0) {
+    timeline.push({
+      id: nextStepId('khorne_lock_smash'),
+      act: 1,
+      kind: 'khorne_lock_smash',
+      stage: 'idle',
+      gridAfter: cloneGrid(preTransformGrid),
+      lockedCellsAfter: postKhorneLocks,
+      debtCoinsAfter: currentCoins,
+      durationMs: { normal: 260, fast: 160, turbo: 75 },
+      blocking: true,
+      bannerPriority: 3,
+      statusLabel: 'KHORNE PHÁ XIỀNG',
+      statusSubtext: `Bão Huyết Chiến đập nát ${khorneBrokenLockCells.length} Ô Xiềng Xích Trùm!`,
+      fxPayload: { brokenCells: khorneBrokenLockCells },
+    });
+  }
+  if (astraArtilleryCol !== undefined) {
+    timeline.push({
+      id: nextStepId('astra_artillery'),
+      act: 1,
+      kind: 'astra_artillery',
+      stage: 'astra_artillery',
+      gridAfter: cloneGrid(preTransformGrid),
+      lockedCellsAfter: postAstraLocks,
+      debtCoinsAfter: currentCoins,
+      durationMs: { normal: 450, fast: 300, turbo: 150 },
+      resolveDelayMs: { normal: 180, fast: 110, turbo: 55 },
+      blocking: true,
+      bannerPriority: 3,
+      statusLabel: 'OANH TẠC PHÁO BINH',
+      statusSubtext: `Cột ${astraArtilleryCol + 1} · Quân Nhu ×2${
+        astraLocksBroken > 0 ? ` · Phá ${astraLocksBroken} Xiềng` : ''
+      }`,
+      fxPayload: {
+        col: astraArtilleryCol,
+        locksBroken: astraLocksBroken,
+        brokenLockCells: astraBrokenLockCells,
+      },
+    });
+  }
+  if (ultraOathRow !== undefined) {
+    timeline.push({
+      id: nextStepId('ultra_oath_stamp'),
+      act: 1,
+      kind: 'ultra_oath_stamp',
+      stage: 'idle',
+      debtCoinsAfter: currentCoins,
+      durationMs: { normal: 220, fast: 140, turbo: 60 },
+      blocking: false,
+      fxPayload: { row: ultraOathRow },
+    });
+  }
+  if (nurgleSpreadCells.length > 0) {
+    timeline.push({
+      id: nextStepId('nurgle_spread'),
+      act: 1,
+      kind: 'nurgle_spread',
+      stage: 'idle',
+      debtCoinsAfter: currentCoins,
+      durationMs: { normal: 340, fast: 200, turbo: 90 },
+      blocking: false,
+      fxPayload: {
+        cells: nurgleSpreadCells,
+        count: nurgleSpreadCells.length,
+        suppressBanner: astraArtilleryCol !== undefined || khorneBrokenLockCells.length > 0,
+      },
+    });
   }
 
   // Mortarion (Nurgle Deity): on non-reversed 6-6-6, convert center 3 cells into stack-7 Blighted Cells & Plague Burst!
@@ -4122,8 +4248,10 @@ export function evaluateSpin(
     doomsdayTargetSymbol = targetSym;
     doomsdayConvertedCells = converted;
 
+    let azathothIdx = -1;
     if (hasDeity('doomsday_dice')) {
       const d = DEITIES.doomsday_dice;
+      azathothIdx = deityEffects.length;
       deityEffects.push({
         traitId: 'doomsday_dice',
         deityName: d.name,
@@ -4133,6 +4261,32 @@ export function evaluateSpin(
         summary: `Tung ${rolls.length}d6 [${rolls.join('+')}] → đổi ${converted.length} ô ${SYMBOLS[targetSym].shortName}!`,
         affectedCells: converted,
       });
+    }
+    if (converted.length > 0 || azathothIdx >= 0) {
+      const postDoomSnap = cloneGrid(grid);
+      timeline.push({
+        id: nextStepId('doomsday_dice'),
+        act: 2,
+        kind: 'doomsday_dice',
+        stage: 'pre_glow',
+        gridBefore: lastBoardSnapshot,
+        gridAfter: postDoomSnap,
+        debtCoinsAfter: currentCoins,
+        durationMs: { normal: 1380, fast: 760, turbo: 185 },
+        resolveDelayMs: { normal: 540, fast: 310, turbo: 85 },
+        blocking: true,
+        bannerPriority: azathothIdx >= 0 ? 4 : 3,
+        statusLabel: 'XÚC XẮC BIẾN ẢO',
+        statusSubtext: `Tung [${rolls.join('+')}] → đổi ${converted.length} ô thành ${SYMBOLS[targetSym].shortName}`,
+        fxPayload: {
+          deityIndex: azathothIdx,
+          isDeity: azathothIdx >= 0,
+          rolls,
+          targetSymbol: targetSym,
+          convertedCount: converted.length,
+        },
+      });
+      lastBoardSnapshot = postDoomSnap;
     }
   }
 
@@ -4177,7 +4331,7 @@ export function evaluateSpin(
     }
     if (sprouted.length > 0 || sylvanisFruitBoostTriggered) {
       const d = DEITIES.orchard;
-      deityEffects.push({
+      pushDeityBoardEffect({
         traitId: 'orchard',
         deityName: d.name,
         powerName: d.powerName,
@@ -4201,7 +4355,7 @@ export function evaluateSpin(
     }
     if (gildedCells.length > 0) {
       const d = DEITIES.gilded;
-      deityEffects.push({
+      pushDeityBoardEffect({
         traitId: 'gilded',
         deityName: d.name,
         powerName: d.powerName,
@@ -4227,7 +4381,7 @@ export function evaluateSpin(
     }
     if (mirroredCells.length > 0) {
       const d = DEITIES.geometer;
-      deityEffects.push({
+      pushDeityBoardEffect({
         traitId: 'geometer',
         deityName: d.name,
         powerName: d.powerName,
@@ -4259,7 +4413,7 @@ export function evaluateSpin(
     }
     if (cells.length > 0) {
       const d = DEITIES.scholar;
-      deityEffects.push({
+      pushDeityBoardEffect({
         traitId: 'scholar',
         deityName: d.name,
         powerName: d.powerName,
@@ -4313,7 +4467,7 @@ export function evaluateSpin(
       }
       if (changed.length > 0) {
         const d = DEITIES.alchemist;
-        deityEffects.push({
+        pushDeityBoardEffect({
           traitId: 'alchemist',
           deityName: d.name,
           powerName: d.powerName,
@@ -4337,7 +4491,7 @@ export function evaluateSpin(
     }
     if (slashed.length > 0) {
       const d = DEITIES.ambush;
-      deityEffects.push({
+      pushDeityBoardEffect({
         traitId: 'ambush',
         deityName: d.name,
         powerName: d.powerName,
@@ -4368,7 +4522,7 @@ export function evaluateSpin(
     }
     if (blasted.length > 0) {
       const d = DEITIES.contraband;
-      deityEffects.push({
+      pushDeityBoardEffect({
         traitId: 'contraband',
         deityName: d.name,
         powerName: d.powerName,
@@ -4402,7 +4556,7 @@ export function evaluateSpin(
     }
     if (beamed.length > 0) {
       const d = DEITIES.blessed;
-      deityEffects.push({
+      pushDeityBoardEffect({
         traitId: 'blessed',
         deityName: d.name,
         powerName: d.powerName,
@@ -4430,7 +4584,7 @@ export function evaluateSpin(
       const t = targets[0];
       setCellSym(t.row, t.col, topTreasureSym);
       const d = DEITIES.aegis;
-      deityEffects.push({
+      pushDeityBoardEffect({
         traitId: 'aegis',
         deityName: d.name,
         powerName: d.powerName,
@@ -4465,7 +4619,7 @@ export function evaluateSpin(
     }
     setCellSym(1, 2, bestSym);
     const d = DEITIES.sovereign;
-    deityEffects.push({
+    pushDeityBoardEffect({
       traitId: 'sovereign',
       deityName: d.name,
       powerName: d.powerName,
@@ -4482,7 +4636,7 @@ export function evaluateSpin(
       purifiedSixCells.length > 0
         ? purifiedSixCells
         : [{ row: 1, col: 1 }, { row: 1, col: 2 }, { row: 1, col: 3 }];
-    deityEffects.push({
+    pushDeityBoardEffect({
       traitId: 'exorcist',
       deityName: d.name,
       powerName: d.powerName,
@@ -4513,7 +4667,7 @@ export function evaluateSpin(
         setCellSym(cell.row, cell.col, topTreasureSym);
       }
       const d = DEITIES.four_horsemen;
-      deityEffects.push({
+      pushDeityBoardEffect({
         traitId: 'four_horsemen',
         deityName: d.name,
         powerName: d.powerName,
@@ -4557,16 +4711,19 @@ export function evaluateSpin(
     if (cleaved.length > 0) {
       syncScratchFromGrid();
       const d = DEITIES.cursed;
-      deityEffects.push({
-        traitId: 'cursed',
-        deityName: d.name,
-        powerName: d.powerName,
-        accentHex: d.accentHex,
-        animationStyle: d.animationStyle,
-        summary: `Angron chém nát Hàng 2 thành 5 ô ${SYMBOLS[bestGridSym].shortName}!`,
-        affectedCells: cleaved,
-        affectedRow: 1,
-      });
+      pushDeityBoardEffect(
+        {
+          traitId: 'cursed',
+          deityName: d.name,
+          powerName: d.powerName,
+          accentHex: d.accentHex,
+          animationStyle: d.animationStyle,
+          summary: `Angron chém nát Hàng 2 thành 5 ô ${SYMBOLS[bestGridSym].shortName}!`,
+          affectedCells: cleaved,
+          affectedRow: 1,
+        },
+        cloneLocks(activeLockedCells)
+      );
     }
   }
 
@@ -4635,7 +4792,7 @@ export function evaluateSpin(
       setCellSym(rb, cb, symA);
       syncScratchFromGrid();
       const d = DEITIES.doomsday_dice;
-      deityEffects.push({
+      pushDeityBoardEffect({
         traitId: 'doomsday_dice',
         deityName: d.name,
         powerName: 'Mê Cung Hoán Vị',
@@ -4685,6 +4842,30 @@ export function evaluateSpin(
       }
       if (picks.length > 0) syncScratchFromGrid();
     }
+    if (tzeentchWarpFluxLinks.length > 0) {
+      const postFluxSnap = cloneGrid(grid);
+      timeline.push({
+        id: nextStepId('tzeentch_flux'),
+        act: 2,
+        kind: 'tzeentch_flux',
+        stage: 'chaos_fx',
+        gridBefore: lastBoardSnapshot,
+        gridAfter: postFluxSnap,
+        debtCoinsAfter: currentCoins,
+        durationMs: { normal: 780, fast: 420, turbo: 140 },
+        resolveDelayMs: { normal: 340, fast: 190, turbo: 65 },
+        blocking: true,
+        bannerPriority: 3,
+        statusLabel: 'BIẾN ĐỘNG WARP',
+        statusSubtext: `Nâng cấp +1 bậc cho ${tzeentchWarpFluxLinks.length} ô`,
+        fxPayload: {
+          chaosKind: 'tzeentch_flux',
+          fluxLinks: tzeentchWarpFluxLinks,
+          count: tzeentchWarpFluxLinks.length,
+        },
+      });
+      lastBoardSnapshot = postFluxSnap;
+    }
   }
 
   // --- TZEENTCH WARP REARRANGE (1/Round tactical button: sort mutable cells to maximize patterns) ---
@@ -4721,6 +4902,24 @@ export function evaluateSpin(
       grid[row][col] = mutableSyms[i];
     }
     syncScratchFromGrid();
+    const postRearrangeSnap = cloneGrid(grid);
+    timeline.push({
+      id: nextStepId('tzeentch_rearrange'),
+      act: 2,
+      kind: 'tzeentch_rearrange',
+      stage: 'chaos_fx',
+      gridBefore: lastBoardSnapshot,
+      gridAfter: postRearrangeSnap,
+      debtCoinsAfter: currentCoins,
+      durationMs: { normal: 640, fast: 350, turbo: 110 },
+      resolveDelayMs: { normal: 240, fast: 130, turbo: 45 },
+      blocking: true,
+      bannerPriority: 3,
+      statusLabel: 'HOÁN ĐỔI WARP',
+      statusSubtext: 'Ma trận tái sắp xếp tối ưu đội hình!',
+      fxPayload: { chaosKind: 'tzeentch_rearrange' },
+    });
+    lastBoardSnapshot = postRearrangeSnap;
   }
 
   // --- FULGRIM (SLAANESH DEITY): 35% chance to upgrade a 3-cell horizontal pattern to 4 cells before scoring ---
@@ -4739,7 +4938,7 @@ export function evaluateSpin(
             setCellSym(r, nc, s0);
             upgraded = true;
             const d = DEITIES.slaanesh;
-            deityEffects.push({
+            pushDeityBoardEffect({
               traitId: 'slaanesh',
               deityName: d.name,
               powerName: d.powerName,
@@ -4788,7 +4987,10 @@ export function evaluateSpin(
     for (const cell of candidates.slice(0, 2)) {
       setCellSym(cell.row, cell.col, bestSym);
     }
-    if (candidates.length > 0) syncScratchFromGrid();
+    if (candidates.length > 0) {
+      syncScratchFromGrid();
+      lastBoardSnapshot = cloneGrid(grid);
+    }
   }
 
   // --- SWARMLORD (TYRANIDS DEITY): Devour 1 weakest cell -> highest-value symbol on board + 15 base Biomass ---
@@ -4823,7 +5025,7 @@ export function evaluateSpin(
       syncScratchFromGrid();
     }
     const d = DEITIES.tyranids;
-    deityEffects.push({
+    pushDeityBoardEffect({
       traitId: 'tyranids',
       deityName: d.name,
       powerName: d.powerName,
@@ -4925,7 +5127,30 @@ export function evaluateSpin(
           prevSymbolId,
         });
       }
-      if (combined.length > 0) syncScratchFromGrid();
+      if (combined.length > 0) {
+        syncScratchFromGrid();
+        const postCloneSnap = cloneGrid(grid);
+        timeline.push({
+          id: nextStepId('tyranids_clone'),
+          act: 2,
+          kind: 'tyranids_clone',
+          stage: 'tyranids_clone_charge',
+          gridBefore: lastBoardSnapshot,
+          gridAfter: postCloneSnap,
+          debtCoinsAfter: currentCoins,
+          durationMs: { normal: 1320, fast: 760, turbo: 190 },
+          resolveDelayMs: { normal: 600, fast: 340, turbo: 85 },
+          blocking: true,
+          bannerPriority: 3,
+          statusLabel: 'NHÂN BẢN BẦY ĐÀN',
+          statusSubtext: `${tyranidsCloneLinks.length} ô → ${SYMBOLS[dominantSym].shortName}`,
+          fxPayload: {
+            links: tyranidsCloneLinks,
+            targetSymbol: dominantSym,
+          },
+        });
+        lastBoardSnapshot = postCloneSnap;
+      }
     }
   }
 
@@ -4978,16 +5203,19 @@ export function evaluateSpin(
     if (smashed.length > 0) {
       syncScratchFromGrid();
       const d = DEITIES.orks;
-      deityEffects.push({
-        traitId: 'orks',
-        deityName: 'Gork & Mork',
-        powerName: 'Cú Đấm Gork',
-        accentHex: d.accentHex,
-        animationStyle: d.animationStyle,
-        summary: `Gork đập bẹp Cột ${col + 1} thành ${SYMBOLS[colBestSym].shortName} + gắn DAKK!`,
-        affectedCells: smashed,
-        affectedCol: col,
-      });
+      pushDeityBoardEffect(
+        {
+          traitId: 'orks',
+          deityName: 'Gork & Mork',
+          powerName: 'Cú Đấm Gork',
+          accentHex: d.accentHex,
+          animationStyle: d.animationStyle,
+          summary: `Gork đập bẹp Cột ${col + 1} thành ${SYMBOLS[colBestSym].shortName} + gắn DAKK!`,
+          affectedCells: smashed,
+          affectedCol: col,
+        },
+        cloneLocks(activeLockedCells)
+      );
     }
   }
 
@@ -5042,6 +5270,36 @@ export function evaluateSpin(
     }
     if (lockedBrokenByDakka) {
       syncScratchFromGrid();
+    }
+    if (orksDakkaShots.length > 0) {
+      const nShots = orksDakkaShots.length;
+      const stepNormal = Math.max(68, Math.floor(580 / nShots));
+      const stepFast = Math.max(42, Math.floor(340 / nShots));
+      const stepTurbo = Math.max(14, Math.floor(85 / nShots));
+      timeline.push({
+        id: nextStepId('orks_dakka'),
+        act: 2,
+        kind: 'orks_dakka',
+        stage: 'orks_dakka',
+        gridAfter: cloneGrid(grid),
+        lockedCellsAfter: cloneLocks(activeLockedCells),
+        debtCoinsAfter: currentCoins,
+        durationMs: {
+          normal: nShots * stepNormal + 400,
+          fast: nShots * stepFast + 220,
+          turbo: nShots * stepTurbo + 95,
+        },
+        blocking: true,
+        bannerPriority: 3,
+        statusLabel: orksWaaaghActive ? 'WAAAGH! ×2 DAKKA' : 'XẢ ĐẠN DAKKA',
+        statusSubtext: `Nã ${nShots} phát đạn${orksLocksBroken > 0 ? ` · Phá ${orksLocksBroken} Khóa` : ' gắn dấu DAKK'}`,
+        fxPayload: {
+          shots: orksDakkaShots,
+          locksBroken: orksLocksBroken,
+          isWaaaghActive: orksWaaaghActive,
+          shotStepMs: { normal: stepNormal, fast: stepFast, turbo: stepTurbo },
+        },
+      });
     }
   }
 
@@ -5448,6 +5706,176 @@ export function evaluateSpin(
         fireHpBurned,
       };
     }
+
+    // --- ACT 2.6 TIMELINE: Salamanders Chiến Hồn Hấp Thụ → Kỹ Năng Chiến Hồn (trên bảng) ---
+    if (finalBeastEv) {
+      if (finalBeastEv.eatenCells.length > 0) {
+        const itemCount = finalBeastEv.eatenCells.length;
+        const normalStagger = Math.min(62, Math.max(24, Math.floor(220 / Math.max(1, itemCount))));
+        const fastStagger = Math.min(34, Math.max(14, Math.floor(110 / Math.max(1, itemCount))));
+        const normalTotal = (itemCount - 1) * normalStagger + 720 + 260;
+        const fastTotal = (itemCount - 1) * fastStagger + 390 + 140;
+        timeline.push({
+          id: nextStepId('beast_eat'),
+          act: 2,
+          kind: 'beast_eat',
+          stage: 'beast_eating',
+          gridBefore: boardBeforeBeastSnapshot,
+          gridAfter: boardBeforeBeastSnapshot,
+          debtCoinsAfter: currentCoins,
+          durationMs: { normal: normalTotal, fast: fastTotal, turbo: 140 },
+          blocking: true,
+          bannerPriority: 3,
+          statusLabel: 'CHIẾN HỒN HẤP THỤ',
+          statusSubtext: `${finalBeastEv.beastDisplayName} hấp thụ ${finalBeastEv.eatenCount} ô lẻ (+${finalBeastEv.xpGained} XP)`,
+          fxPayload: {
+            eatenCells: finalBeastEv.eatenCells,
+            eatenSymbols: finalBeastEv.eatenSymbols,
+            accentHex: finalBeastEv.accentHex,
+            xpGained: finalBeastEv.xpGained,
+            beastId: finalBeastEv.beastId,
+            beastDisplayName: finalBeastEv.beastDisplayName,
+            justEvolved: finalBeastEv.justEvolved,
+          },
+        });
+      }
+
+      // Progressive board snapshots for board-modifying Beast Skills (Hỏa Ngục / Plasma Thanh Tẩy / Bạch Lộc / Arbites)
+      let beastWorkGrid = cloneGrid(boardBeforeBeastSnapshot);
+      if (finalBeastEv.fireBlazingCells.length > 0) {
+        const prevG = cloneGrid(beastWorkGrid);
+        for (const fc of finalBeastEv.fireBlazingCells) {
+          beastWorkGrid[fc.row][fc.col] = 'seven';
+        }
+        const nextG = cloneGrid(beastWorkGrid);
+        const sub = `Thiêu cháy ${finalBeastEv.fireBlazingCells.length} ô hóa Aquila (+32%/ô)${
+          finalBeastEv.fireHpBurned > 0 ? ` · -${finalBeastEv.fireHpBurned} SL` : ''
+        }`;
+        timeline.push({
+          id: nextStepId('beast_fire'),
+          act: 2,
+          kind: 'beast_skill',
+          stage: 'beast_skill_charge',
+          gridBefore: prevG,
+          gridAfter: nextG,
+          debtCoinsAfter: currentCoins,
+          durationMs: { normal: 1280, fast: 720, turbo: 185 },
+          resolveDelayMs: { normal: 540, fast: 300, turbo: 80 },
+          blocking: true,
+          bannerPriority: 3,
+          statusLabel: 'HỎA NGỤC THIÊU ĐỐT',
+          statusSubtext: sub,
+          fxPayload: {
+            skillKind: 'fire_scorch',
+            beastName: finalBeastEv.beastDisplayName,
+            headline: 'HỎA NGỤC THIÊU ĐỐT',
+            subline: sub,
+            accentHex: '#FB7185',
+            targetCells: finalBeastEv.fireBlazingCells,
+          },
+        });
+      }
+      if (finalBeastEv.waterMorphCells.length > 0) {
+        const prevG = cloneGrid(beastWorkGrid);
+        finalBeastEv.waterMorphCells.forEach((cell, idx) => {
+          beastWorkGrid[cell.row][cell.col] =
+            finalBeastEv!.waterMorphSymbols?.[idx] ?? grid[cell.row][cell.col];
+        });
+        const nextG = cloneGrid(beastWorkGrid);
+        const sub = `Thanh tẩy ${finalBeastEv.waterMorphCells.length} ô Ấn 666 thành biểu tượng kế bên`;
+        timeline.push({
+          id: nextStepId('beast_water_morph'),
+          act: 2,
+          kind: 'beast_skill',
+          stage: 'beast_skill_charge',
+          gridBefore: prevG,
+          gridAfter: nextG,
+          debtCoinsAfter: currentCoins,
+          durationMs: { normal: 1240, fast: 680, turbo: 180 },
+          resolveDelayMs: { normal: 520, fast: 290, turbo: 75 },
+          blocking: true,
+          bannerPriority: 3,
+          statusLabel: 'XUNG PLASMA THANH TẨY',
+          statusSubtext: sub,
+          fxPayload: {
+            skillKind: 'water_morph',
+            beastName: finalBeastEv.beastDisplayName,
+            headline: 'XUNG PLASMA THANH TẨY',
+            subline: sub,
+            accentHex: '#38BDF8',
+            targetCells: finalBeastEv.waterMorphCells,
+          },
+        });
+      }
+      if (
+        finalBeastEv.deerHealedHp > 0 ||
+        finalBeastEv.deerShieldGained > 0 ||
+        finalBeastEv.deerCloverBonusGained > 0
+      ) {
+        const parts: string[] = [];
+        if (finalBeastEv.deerHealedHp > 0) parts.push(`+${finalBeastEv.deerHealedHp} SL`);
+        if (finalBeastEv.deerShieldGained > 0) parts.push(`+${finalBeastEv.deerShieldGained} Giáp`);
+        if (finalBeastEv.deerCloverBonusGained > 0)
+          parts.push(`+${finalBeastEv.deerCloverBonusGained} Giá trị Cơ Giáo`);
+        const sub = parts.join(' · ');
+        timeline.push({
+          id: nextStepId('beast_deer'),
+          act: 2,
+          kind: 'beast_skill',
+          stage: 'beast_skill_charge',
+          gridAfter: cloneGrid(beastWorkGrid),
+          debtCoinsAfter: currentCoins,
+          durationMs: { normal: 960, fast: 540, turbo: 155 },
+          resolveDelayMs: { normal: 400, fast: 220, turbo: 65 },
+          blocking: true,
+          bannerPriority: 3,
+          statusLabel: 'THÁNH DỰC BAN PHƯỚC',
+          statusSubtext: sub,
+          fxPayload: {
+            skillKind: 'deer_blessing',
+            beastName: finalBeastEv.beastDisplayName,
+            headline: 'THÁNH DỰC BAN PHƯỚC',
+            subline: sub,
+            accentHex: '#34D399',
+            targetCells: finalBeastEv.eatenCells,
+          },
+        });
+      }
+      if (
+        finalBeastEv.catTicketsGained > 0 ||
+        finalBeastEv.catTributeGained > 0 ||
+        finalBeastEv.catBlackCoinsGained > 0
+      ) {
+        const parts: string[] = [];
+        if (finalBeastEv.catTicketsGained > 0) parts.push(`+${finalBeastEv.catTicketsGained} Ấn`);
+        if (finalBeastEv.catTributeGained > 0) parts.push(`+${finalBeastEv.catTributeGained} Cống Phẩm`);
+        if (finalBeastEv.catBlackCoinsGained > 0) parts.push(`+${finalBeastEv.catBlackCoinsGained} LĐ`);
+        const sub = parts.join(' · ');
+        timeline.push({
+          id: nextStepId('beast_cat'),
+          act: 2,
+          kind: 'beast_skill',
+          stage: 'beast_skill_charge',
+          gridAfter: cloneGrid(beastWorkGrid),
+          debtCoinsAfter: currentCoins,
+          durationMs: { normal: 960, fast: 540, turbo: 155 },
+          resolveDelayMs: { normal: 400, fast: 220, turbo: 65 },
+          blocking: true,
+          bannerPriority: 3,
+          statusLabel: 'ARBITES TỊCH THU',
+          statusSubtext: sub,
+          fxPayload: {
+            skillKind: 'cat_fortune',
+            beastName: finalBeastEv.beastDisplayName,
+            headline: 'ARBITES TỊCH THU',
+            subline: sub,
+            accentHex: '#FACC15',
+            targetCells: finalBeastEv.eatenCells,
+          },
+        });
+      }
+      lastBoardSnapshot = cloneGrid(grid);
+    }
   }
 
   // Build Nurgle blight lookup & Chaos Undivided 666 Wildcard mask right before scoring
@@ -5499,6 +5927,22 @@ export function evaluateSpin(
     }
   }
   const chaosUndividedWildcardActive = wildcardMask !== 0;
+  if (chaosUndividedWildcardActive) {
+    timeline.push({
+      id: nextStepId('chaos_undivided'),
+      act: 2,
+      kind: 'chaos_undivided',
+      stage: 'chaos_fx',
+      gridAfter: cloneGrid(grid),
+      debtCoinsAfter: currentCoins,
+      durationMs: { normal: 540, fast: 300, turbo: 100 },
+      blocking: true,
+      bannerPriority: 3,
+      statusLabel: 'ẤN HỖN MANG VẠN NĂNG',
+      statusSubtext: '3 Ấn 6-6-6 giữa hóa biểu tượng vạn năng!',
+      fxPayload: { chaosKind: 'chaos_undivided' },
+    });
+  }
 
   // --- ULTRAMARINES (4+): OATH OF MOMENT (Ω ROW FREE RE-ROLL) ---
   // Runs AFTER all board-transforming effects (Doomsday, Deities, Tzeentch, Tyranids, Orks, Beast).
@@ -5586,7 +6030,8 @@ export function evaluateSpin(
           (lockedMask & bit) === 0 &&
           (eatenMask & bit) === 0 &&
           (frozenMask & bit) === 0 &&
-          grid[ultraOathRow][c] !== 'six'
+          grid[ultraOathRow][c] !== 'six' &&
+          !blazingSevenCells.some((bc) => bc.row === ultraOathRow && bc.col === c)
         ) {
           rerollableCols.push(c);
         }
@@ -5640,6 +6085,25 @@ export function evaluateSpin(
             }
           }
         }
+
+        const postOathSnap = cloneGrid(grid);
+        timeline.push({
+          id: nextStepId('ultra_oath_reroll'),
+          act: 2,
+          kind: 'ultra_oath_reroll',
+          stage: 'ultra_oath_reroll',
+          gridBefore: preOathRerollGrid,
+          gridAfter: postOathSnap,
+          debtCoinsAfter: currentCoins,
+          durationMs: { normal: 780, fast: 460, turbo: 170 },
+          resolveDelayMs: { normal: 350, fast: 210, turbo: 75 },
+          blocking: true,
+          bannerPriority: 3,
+          statusLabel: 'OATH OF MOMENT Ω',
+          statusSubtext: `Hàng ${ultraOathRow + 1} chưa có đội hình → Tái quay miễn phí!`,
+          fxPayload: { row: ultraOathRow },
+        });
+        lastBoardSnapshot = postOathSnap;
       }
     }
   }
@@ -6100,13 +6564,19 @@ export function evaluateSpin(
         }
         for (const m of targets) {
           const encorePayout = Math.max(1, Math.round(m.payout * stats.slaaneshEncoreRatio));
-          matches.push({
+          const encoreMatch: MatchedPattern = {
             ...m,
             patternName: `${m.patternName} [SÓNG ÂM]`,
             patternCode: 'ENCORE',
             payout: encorePayout,
             isSonicEncore: true,
-          });
+          };
+          const parentIdx = matches.indexOf(m);
+          if (parentIdx >= 0) {
+            matches.splice(parentIdx + 1, 0, encoreMatch);
+          } else {
+            matches.push(encoreMatch);
+          }
           slaaneshEncoreCount += 1;
         }
       }
@@ -6583,7 +7053,7 @@ export function evaluateSpin(
           const b = 1 << (fc.row * 5 + fc.col);
           return (lockedMask & b) === 0 && (eatenMask & b) === 0 && grid[fc.row][fc.col] === fc.symbolId;
         })
-        .slice(0, 5);
+        .slice(0, 2);
       if (finalBeastEv.iceFrozenCells.length === 0) {
         finalBeastEv.iceTargetSymbol = undefined;
       }
@@ -6686,6 +7156,405 @@ export function evaluateSpin(
     shieldGained += finalBeastEv.deerShieldGained;
   }
 
+  const computedSixHpDamage = triggered666
+    ? !reversed666 && nurgleMortarion666Burst === 0
+      ? stats.sixSixSixHpDamage
+      : stats.full666DamageImmunity || nurgleMortarion666Burst > 0
+        ? 0
+        : Math.max(1, Math.round(stats.sixSixSixHpDamage * 0.5))
+    : 0;
+
+  // --- ACT 3 TIMELINE: Chấm Điểm & Hậu Chấm Điểm (Bảng 3×5 đóng băng 100%) ---
+  const finalFrozenGrid = cloneGrid(grid);
+  const finalLocksSnap = cloneLocks(activeLockedCells);
+
+  // Pre-collect Act 4 multiplier burst items so Act 3 shows base pattern sum & Act 4 visibly multiplies it!
+  type Act4Item = {
+    kind:
+      | 'mult_ambush'
+      | 'mult_aeldari'
+      | 'mult_khorne'
+      | 'mult_nurgle'
+      | 'mult_slaanesh'
+      | 'mult_orks_misfire';
+    factor: number;
+    label: string;
+    subtext: string;
+    durationMs: { normal: number; fast: number; turbo: number };
+    fxPayload: Record<string, unknown>;
+  };
+  const act4Items: Act4Item[] = [];
+  if (!triggered666 || matches.length > 0) {
+    if (matches.length > 0 && ambushBurstMultiplier > 1.001) {
+      act4Items.push({
+        kind: 'mult_ambush',
+        factor: ambushBurstMultiplier,
+        label: `PHỤC KÍCH ×${ambushBurstMultiplier.toFixed(2).replace(/\.00$/, '')}`,
+        subtext: `Raven Guard tung đòn phục kích nhân ×${ambushBurstMultiplier.toFixed(2)}!`,
+        durationMs: { normal: 240, fast: 180, turbo: 105 },
+        fxPayload: { multiplier: ambushBurstMultiplier },
+      });
+    }
+    if (matches.length > 0 && fortuneRoll !== undefined && Math.abs(fortuneRoll - 1) > 0.001) {
+      const isCrit = fortuneRoll > 1;
+      act4Items.push({
+        kind: 'mult_aeldari',
+        factor: fortuneRoll,
+        label: isCrit
+          ? `TIÊN TRI CRIT ×${fortuneRoll.toFixed(2).replace(/\.00$/, '')}`
+          : `QUẺ TRƯỢT ×${fortuneRoll.toFixed(2)}`,
+        subtext: isCrit
+          ? `Aeldari bói trúng đại cát ×${fortuneRoll.toFixed(2)}!`
+          : `Quẻ Tiên Tri trượt ×${fortuneRoll.toFixed(2)}!`,
+        durationMs: { normal: 240, fast: 180, turbo: 105 },
+        fxPayload: { multiplier: fortuneRoll, isCrit },
+      });
+    }
+    if (khorneBloodlustTriggered && khorneBloodlustMult > 1.001 && grossPayout > 0) {
+      act4Items.push({
+        kind: 'mult_khorne',
+        factor: khorneBloodlustMult,
+        label: `BÃO HUYẾT CHIẾN ×${khorneBloodlustMult.toFixed(2)}`,
+        subtext: `8 Đầu Lâu Khorne nhân ×${khorneBloodlustMult.toFixed(2)} thưởng máu!`,
+        durationMs: { normal: 240, fast: 180, turbo: 105 },
+        fxPayload: { chaosKind: 'khorne_bloodlust', multiplier: khorneBloodlustMult },
+      });
+    }
+    if (nurgleSevenFoldMult > 1.001 && grossPayout > 0) {
+      act4Items.push({
+        kind: 'mult_nurgle',
+        factor: nurgleSevenFoldMult,
+        label: `THẤT TRÙNG ×${nurgleSevenFoldMult.toFixed(2)}`,
+        subtext: `Nurgle ≥7 ô dịch hạch nhân ×${nurgleSevenFoldMult.toFixed(2)}!`,
+        durationMs: { normal: 240, fast: 180, turbo: 105 },
+        fxPayload: { chaosKind: 'nurgle_sevenfold', multiplier: nurgleSevenFoldMult },
+      });
+    }
+    if (slaaneshPerfectionMult > 1.001 && grossPayout > 0) {
+      act4Items.push({
+        kind: 'mult_slaanesh',
+        factor: slaaneshPerfectionMult,
+        label: `HOÀN MỸ ×${slaaneshPerfectionMult.toFixed(2)}`,
+        subtext: `Slaanesh đạt đỉnh Hưng Phấn nhân ×${slaaneshPerfectionMult.toFixed(2)}!`,
+        durationMs: { normal: 240, fast: 180, turbo: 105 },
+        fxPayload: { chaosKind: 'slaanesh_perfection', multiplier: slaaneshPerfectionMult },
+      });
+    }
+  }
+  if (orksMisfireTriggered) {
+    act4Items.push({
+      kind: 'mult_orks_misfire',
+      factor: grossPayout > 0 ? 0.75 : 1,
+      label: 'ORKS KẸT NÒNG!',
+      subtext:
+        grossPayout > 0
+          ? 'Súng nổ ngược -25% thưởng vừa tính · đổi +3 WAAAGH!'
+          : 'Súng kẹt nòng bốc khói · tích +3 WAAAGH!',
+      durationMs: { normal: 260, fast: 195, turbo: 115 },
+      fxPayload: { multiplier: 0.75, hasPayout: grossPayout > 0 },
+    });
+  }
+
+  // 3.1: 6-6-6 Strike Sequence (if triggered)
+  if (triggered666) {
+    timeline.push({
+      id: nextStepId('six_appear'),
+      act: 3,
+      kind: 'six_appear',
+      stage: 'six_appear',
+      gridAfter: finalFrozenGrid,
+      lockedCellsAfter: finalLocksSnap,
+      debtCoinsAfter: currentCoins,
+      durationMs: { normal: 800, fast: 410, turbo: 130 },
+      blocking: true,
+      bannerPriority: 5,
+      statusLabel: 'BÁO ĐỘNG 6-6-6',
+      statusSubtext: 'Ba Ấn 666 thẳng hàng ở trung tâm ma trận!',
+    });
+    if (reversed666 || nurgleMortarion666Burst > 0) {
+      timeline.push({
+        id: nextStepId('six_reverse'),
+        act: 3,
+        kind: 'six_reverse',
+        stage: 'six_reverse',
+        debtCoinsAfter: currentCoins,
+        durationMs: { normal: 800, fast: 410, turbo: 130 },
+        blocking: true,
+        bannerPriority: 5,
+        statusLabel: reversed666 ? 'THANH TẨY 6-6-6' : 'MORTARION MIỄN 6-6-6',
+        statusSubtext: reversed666
+          ? `Thanh tẩy ấn dị giáo 6-6-6${sixBonusTickets > 0 ? ` · +${sixBonusTickets} Lệnh Ấn` : ''}`
+          : 'Mortarion chuyển 6-6-6 thành 3 Ô Dịch Hạch Tầng 7!',
+        fxPayload: { isMortarion: !reversed666 && nurgleMortarion666Burst > 0 },
+      });
+    }
+    timeline.push({
+      id: nextStepId('six_coin'),
+      act: 3,
+      kind: 'six_coin',
+      stage: 'six_coin',
+      debtCoinsAfter: currentCoins,
+      durationMs: { normal: 780, fast: 390, turbo: 125 },
+      blocking: true,
+      bannerPriority: 5,
+      statusLabel: 'BIẾN ĐỘNG 6-6-6',
+      statusSubtext: 'Đang tổng kết Throne 6-6-6...',
+    });
+    if (computedSixHpDamage > 0) {
+      timeline.push({
+        id: nextStepId('six_damage'),
+        act: 3,
+        kind: 'six_damage',
+        stage: 'six_damage',
+        durationMs: { normal: 1020, fast: 540, turbo: 175 },
+        blocking: true,
+        bannerPriority: 5,
+        statusLabel: reversed666 ? 'SÁT THƯƠNG GIẢM' : 'TRỪNG PHẠT 6-6-6',
+        statusSubtext: `-${computedSixHpDamage} ST lên Giáp/Sinh Lực`,
+        fxPayload: { damage: computedSixHpDamage },
+      });
+    }
+  }
+
+  // 3.2: Pattern Hit Beats (match[0]..match[N], with Slaanesh Sonic Encore immediately after parent & Exterminatus on 15-cell beat)
+  const postScoringAddons =
+    necronLaserPayout +
+    custodesRadianceBonus +
+    (finalBeastEv?.tidalPoolReleased ?? 0) +
+    deityDividendCoins;
+  const patternNetFinal = Math.max(0, netPayout - postScoringAddons);
+  const totalAct4Factor = act4Items.reduce((acc, it) => acc * it.factor, 1);
+  const preAct4PatternBase =
+    act4Items.length > 0 && totalAct4Factor > 0
+      ? Math.round(patternNetFinal / totalAct4Factor)
+      : patternNetFinal;
+
+  let runningPattern = 0;
+  let runningAddons = 0;
+
+  if (matches.length > 0) {
+    // Showcase up to 4 primary patterns + any immediate Slaanesh Encore / Jackpot bonus attached (cap 6 beats)
+    const showcaseIndices: number[] = [];
+    let primaryShown = 0;
+    for (let i = 0; i < matches.length && showcaseIndices.length < 6; i++) {
+      const m = matches[i];
+      if (m.isSonicEncore || m.isJackpotBonus) {
+        showcaseIndices.push(i);
+      } else if (primaryShown < 4) {
+        showcaseIndices.push(i);
+        primaryShown += 1;
+      }
+    }
+    const totalRawMatchSum = matches.reduce((s, m) => s + m.payout, 0);
+    let cumRaw = 0;
+    for (let sIdx = 0; sIdx < showcaseIndices.length; sIdx++) {
+      const mIdx = showcaseIndices[sIdx];
+      const m = matches[mIdx];
+      const isLastBeat = sIdx === showcaseIndices.length - 1;
+      if (isLastBeat) {
+        cumRaw = totalRawMatchSum;
+        runningPattern = preAct4PatternBase;
+      } else {
+        cumRaw += m.payout;
+        runningPattern =
+          totalRawMatchSum > 0
+            ? Math.round(preAct4PatternBase * (cumRaw / totalRawMatchSum))
+            : 0;
+      }
+      const isExterminatusBeat = m.patternId === 'jackpot' && !m.isJackpotBonus;
+      const isEncoreBeat = Boolean(m.isSonicEncore);
+      timeline.push({
+        id: nextStepId(`match_${mIdx}`),
+        act: 3,
+        kind: 'match_hit',
+        stage: 'scoring',
+        gridAfter: finalFrozenGrid,
+        lockedCellsAfter: finalLocksSnap,
+        ledgerAfter: runningPattern,
+        debtCoinsAfter: Math.max(0, currentCoins + runningPattern),
+        durationMs: isExterminatusBeat
+          ? { normal: 980, fast: 420, turbo: 160 }
+          : isEncoreBeat
+            ? { normal: 660, fast: 280, turbo: 85 }
+            : { normal: 920, fast: 320, turbo: 85 },
+        blocking: true,
+        bannerPriority: isExterminatusBeat ? 5 : 3,
+        statusLabel: isExterminatusBeat
+          ? 'EXTERMINATUS 15 Ô!'
+          : isEncoreBeat
+            ? 'SLAANESH SÓNG ÂM'
+            : 'CHIẾN LỢI PHẨM',
+        statusSubtext: `${m.patternName} · +${formatMoney(runningPattern)} Φ`,
+        fxPayload: {
+          matchIndex: mIdx,
+          isSonicEncore: isEncoreBeat,
+          triggerExterminatus: isExterminatusBeat,
+          isOmegaExterminatus: m.symbolId === 'seven',
+          isBig: m.cells.length >= 4 || Boolean(m.isJackpotBonus),
+          symbolId: m.symbolId,
+        },
+      });
+    }
+  } else {
+    // Dry spin base (e.g. Orks scrap coins / Beast spit / sixBonusPayout)
+    runningPattern = preAct4PatternBase;
+  }
+
+  // 3.3: Post-Scoring Additions (Necron Gauss -> Custodes Radiance -> Plasma Drake Tidal Release)
+  if (
+    !triggered666 &&
+    necronLaserPayout > 0 &&
+    (necronEmptyRows.length > 0 || necronEmptyCols.length > 0)
+  ) {
+    runningAddons += necronLaserPayout;
+    const ledgerNow = runningPattern + runningAddons;
+    timeline.push({
+      id: nextStepId('necron_gauss'),
+      act: 3,
+      kind: 'necron_gauss',
+      stage: 'necron_gauss',
+      gridAfter: finalFrozenGrid,
+      lockedCellsAfter: finalLocksSnap,
+      ledgerAfter: ledgerNow,
+      debtCoinsAfter: Math.max(0, currentCoins + ledgerNow),
+      durationMs: { normal: 880, fast: 480, turbo: 220 },
+      blocking: true,
+      bannerPriority: 3,
+      statusLabel: 'TIA GAUSS NECRON',
+      statusSubtext: `Quét ${necronDestroyedCells.length} ô hàng/cột trống · +${formatMoney(necronLaserPayout)} Φ`,
+    });
+  }
+  if (!triggered666 && custodesRadianceTriggered && custodesRadianceBonus > 0) {
+    runningAddons += custodesRadianceBonus;
+    const ledgerNow = runningPattern + runningAddons;
+    timeline.push({
+      id: nextStepId('custodes_radiance'),
+      act: 3,
+      kind: 'custodes_radiance',
+      stage: 'custodes_radiance',
+      gridAfter: finalFrozenGrid,
+      lockedCellsAfter: finalLocksSnap,
+      ledgerAfter: ledgerNow,
+      debtCoinsAfter: Math.max(0, currentCoins + ledgerNow),
+      durationMs: { normal: 880, fast: 480, turbo: 220 },
+      blocking: true,
+      bannerPriority: 3,
+      statusLabel: 'THÁNH VẬT THUẦN KHIẾT',
+      statusSubtext: `Toàn bộ đội hình Thánh Vật (+${Math.round(custodesRadianceRate * 100)}%) · +${formatMoney(custodesRadianceBonus)} Φ`,
+    });
+  }
+  if (finalBeastEv && finalBeastEv.tidalPoolReleased > 0) {
+    runningAddons += finalBeastEv.tidalPoolReleased;
+    const ledgerNow = runningPattern + runningAddons;
+    const sub = `Nhân ×${finalBeastEv.tidalReleaseMultiplier.toFixed(2)} → +${formatMoney(
+      finalBeastEv.tidalPoolReleased
+    )} Φ`;
+    timeline.push({
+      id: nextStepId('tidal_release'),
+      act: 3,
+      kind: 'tidal_release',
+      stage: 'beast_skill_resolve',
+      gridAfter: finalFrozenGrid,
+      lockedCellsAfter: finalLocksSnap,
+      ledgerAfter: ledgerNow,
+      debtCoinsAfter: Math.max(0, currentCoins + ledgerNow),
+      durationMs: { normal: 920, fast: 520, turbo: 220 },
+      blocking: true,
+      bannerPriority: 3,
+      statusLabel: 'XẢ LÒ TỤ PLASMA',
+      statusSubtext: sub,
+      fxPayload: {
+        skillKind: 'water_tidal_release',
+        beastName: finalBeastEv.beastDisplayName,
+        headline: 'XẢ LÒ TỤ PLASMA',
+        subline: sub,
+        accentHex: '#38BDF8',
+        released: finalBeastEv.tidalPoolReleased,
+      },
+    });
+  }
+
+  // --- ACT 4 TIMELINE: Bùng Nổ Hệ Số Tổng (160–240ms/nhát nối đuôi siêu nhanh!) ---
+  if (act4Items.length > 0) {
+    for (let idx = 0; idx < act4Items.length; idx++) {
+      const it = act4Items[idx];
+      const isLastAct4 = idx === act4Items.length - 1;
+      runningPattern = isLastAct4
+        ? patternNetFinal
+        : Math.round(runningPattern * it.factor);
+      const ledgerNow = isLastAct4 ? netPayout : runningPattern + runningAddons;
+      timeline.push({
+        id: nextStepId(it.kind),
+        act: 4,
+        kind: it.kind,
+        stage: it.kind === 'mult_orks_misfire' ? 'orks_misfire' : 'mult_burst',
+        gridAfter: finalFrozenGrid,
+        lockedCellsAfter: finalLocksSnap,
+        ledgerAfter: ledgerNow,
+        debtCoinsAfter: Math.max(0, currentCoins + ledgerNow),
+        durationMs: it.durationMs,
+        blocking: true,
+        bannerPriority: 2,
+        statusLabel: it.label,
+        statusSubtext: `${it.subtext} → +${formatMoney(ledgerNow)} Φ`,
+        fxPayload: it.fxPayload,
+      });
+    }
+  }
+
+  // --- ACT 5 TIMELINE: Thu Hoạch Phụ & Kết Lượt (SONG SONG / Non-Blocking!) ---
+  if (scholarLightningXpTriggered) {
+    timeline.push({
+      id: nextStepId('scholar_xp_10'),
+      act: 5,
+      kind: 'scholar_xp',
+      stage: 'settled',
+      durationMs: { normal: 0, fast: 0, turbo: 0 },
+      blocking: false,
+      bannerPriority: 1,
+      fxPayload: { reason: 'lightning_10' },
+    });
+  }
+  if (scholarWarpStealXpTriggered) {
+    timeline.push({
+      id: nextStepId('scholar_xp_666'),
+      act: 5,
+      kind: 'scholar_xp',
+      stage: 'settled',
+      durationMs: { normal: 0, fast: 0, turbo: 0 },
+      blocking: false,
+      bannerPriority: 1,
+      fxPayload: { reason: 'warp_666' },
+    });
+  }
+  if (hpHealed > 0 || shieldGained > 0 || taxDeducted > 0) {
+    timeline.push({
+      id: nextStepId('side_harvest_vfx'),
+      act: 5,
+      kind: 'side_harvest_vfx',
+      stage: 'settled',
+      durationMs: { normal: 0, fast: 0, turbo: 0 },
+      blocking: false,
+      bannerPriority: 1,
+      fxPayload: { hpHealed, shieldGained, taxDeducted },
+    });
+  }
+  if (!isFinalSpinOfRoundGlobal && finalBeastEv && finalBeastEv.iceFrozenCells.length > 0) {
+    timeline.push({
+      id: nextStepId('ice_stasis_lock'),
+      act: 5,
+      kind: 'ice_stasis_lock',
+      stage: 'settled',
+      durationMs: { normal: 0, fast: 0, turbo: 0 },
+      blocking: false,
+      bannerPriority: 1,
+      fxPayload: {
+        frozenCells: finalBeastEv.iceFrozenCells.slice(0, 2),
+        targetSymbol: finalBeastEv.iceTargetSymbol,
+      },
+    });
+  }
+
   return {
     grid,
     preTransformGrid,
@@ -6696,6 +7565,7 @@ export function evaluateSpin(
         : undefined,
     purifiedSixCells: purifiedSixCells.length > 0 ? purifiedSixCells : undefined,
     lockedCells: activeLockedCells,
+    initialLockedCells: initialLockedCells.length > 0 ? initialLockedCells : undefined,
     matches,
     grossPayout,
     taxDeducted,
@@ -6707,13 +7577,7 @@ export function evaluateSpin(
     triggered666,
     reversed666,
     sixLossPercent: triggered666 && nurgleMortarion666Burst === 0 ? stats.sixWipeLossRate : 0,
-    sixHpDamage: triggered666
-      ? !reversed666 && nurgleMortarion666Burst === 0
-        ? stats.sixSixSixHpDamage
-        : stats.full666DamageImmunity || nurgleMortarion666Burst > 0
-          ? 0
-          : Math.max(1, Math.round(stats.sixSixSixHpDamage * 0.5))
-      : 0,
+    sixHpDamage: computedSixHpDamage,
     sixBonusPayout,
     sixBonusTickets,
     ambushBurstMultiplier: matches.length > 0 ? ambushBurstMultiplier : 1,
@@ -6781,6 +7645,7 @@ export function evaluateSpin(
     custodesRadianceRate: custodesRadianceRate > 0 ? custodesRadianceRate : undefined,
     scholarLightningXpTriggered: scholarLightningXpTriggered || undefined,
     scholarWarpStealXpTriggered: scholarWarpStealXpTriggered || undefined,
+    timeline,
   };
 }
 

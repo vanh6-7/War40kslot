@@ -577,7 +577,7 @@ export const RightRail: React.FC<RightRailProps> = React.memo(({
                         disabled={disabled}
                         aria-label={`Thanh lý ${def.name}`}
                         title={`Thanh lý ${def.name} (${refund.tickets > 0 ? `+${refund.tickets} Ấn · ` : ''}+${formatMoney(refund.coins)} Φ)`}
-                        className="absolute top-0.5 right-0.5 flex h-5 w-5 items-center justify-center rounded border border-rose-500/60 bg-[#100C09]/95 text-rose-300 opacity-0 transition-opacity group-hover:opacity-100 focus:opacity-100 hover:bg-rose-950 hover:text-rose-100 disabled:opacity-0 cursor-pointer"
+                        className="absolute top-0.5 right-0.5 flex h-5 w-5 items-center justify-center rounded border border-rose-500/60 bg-[#100C09]/95 text-rose-300 opacity-65 sm:opacity-0 transition-opacity sm:group-hover:opacity-100 focus:opacity-100 hover:bg-rose-950 hover:text-rose-100 disabled:opacity-0 cursor-pointer"
                       >
                         <Trash2 className="h-2.5 w-2.5" />
                       </button>

@@ -17,6 +17,7 @@ import {
 import {
   ActiveBeastSkillFx,
   ActiveChaosFx,
+  ActiveMultBurstFx,
   ActiveOrksFx,
   ActiveTyranidsCloneFx,
   BeastState,
@@ -27,8 +28,10 @@ import {
   FrozenCell,
   MatchedPattern,
   PatternCoord,
+  SideHarvestChipFx,
   SpinFxStage,
   SpinResult,
+  SpinTimelineStep,
   SymbolId,
   TraitId,
 } from '../types/game';
@@ -46,7 +49,6 @@ import {
 import { TyranidsCloneOverlay } from './TyranidsCloneOverlay';
 import { OrksFxOverlay } from './OrksFxOverlay';
 import { ChaosFxOverlay } from './ChaosFxOverlay';
-import { audioEngine } from '../engine/audio';
 import {
   AmbushAeldariOverlay,
   BossChaosDieBadge,
@@ -161,6 +163,10 @@ interface SlotMachineProps {
   redButtonIgnitionFx?: RedButtonIgnitionFxState | null;
   brokenLockedCells?: PatternCoord[];
   brokenLockedSeq?: number;
+  activeTimelineStep?: SpinTimelineStep | null;
+  multBurstFx?: ActiveMultBurstFx | null;
+  exterminatusBeamFx?: { active: boolean; seq: number; isOmega: boolean };
+  sideHarvestChipFx?: SideHarvestChipFx | null;
 }
 
 /** 60fps imperative DOM counter — prevents re-rendering the entire 3x5 slot grid on every RAF frame */
@@ -1946,6 +1952,10 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
   redButtonIgnitionFx = null,
   brokenLockedCells = [],
   brokenLockedSeq = 0,
+  activeTimelineStep = null,
+  multBurstFx = null,
+  exterminatusBeamFx = { active: false, seq: 0, isOmega: false },
+  sideHarvestChipFx = null,
 }) => {
   const featuredDeityDef = featuredDeity ? DEITIES[featuredDeity] : null;
   const nextBoss = BOSS_BY_DEADLINE[deadlineConfig.deadline + 1] ?? null;
@@ -1957,90 +1967,6 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
     () => new Set(brokenLockedCells.map((c) => coordKey(c.row, c.col))),
     [brokenLockedCells],
   );
-
-  // Trigger Exterminatus Orbital Beam + Raven Guard Claw Slash + Aeldari Fortune Overlay once per spin result
-  const [exterminatusBeamFx, setExterminatusBeamFx] = useState<{
-    active: boolean;
-    seq: number;
-    isOmega: boolean;
-  }>({ active: false, seq: 0, isOmega: false });
-  const [ambushAeldariFx, setAmbushAeldariFx] = useState<{
-    show: boolean;
-    seq: number;
-    ambushMult: number;
-    fortuneMult?: number;
-  }>({ show: false, seq: 0, ambushMult: 1 });
-  const lastExterminatusResultRef = useRef<SpinResult | null>(null);
-  const lastAmbushAeldariResultRef = useRef<SpinResult | null>(null);
-  const lastChainSlamResultRef = useRef<SpinResult | null>(null);
-
-  useEffect(() => {
-    if (!lastResult || isSpinning) return;
-    if (
-      lockedCells.length > 0 &&
-      lastChainSlamResultRef.current !== lastResult
-    ) {
-      lastChainSlamResultRef.current = lastResult;
-      audioEngine.playChainLockSlam();
-    }
-  }, [lastResult, isSpinning, lockedCells.length]);
-
-  useEffect(() => {
-    if (!lastResult) return;
-    if (spinFxStage !== 'scoring' && spinFxStage !== 'settled') return;
-
-    // 2. Orbital Exterminatus Beam for 15-cell Jackpot
-    if (
-      lastResult.jackpotTriggered &&
-      lastExterminatusResultRef.current !== lastResult
-    ) {
-      lastExterminatusResultRef.current = lastResult;
-      const isOmega =
-        lastResult.grid[0]?.[0] === 'seven' ||
-        lastResult.matches.some((m) => m.symbolId === 'seven' && m.patternId === 'jackpot');
-      audioEngine.playExterminatusBeam(isOmega);
-      setExterminatusBeamFx((prev) => ({
-        active: true,
-        seq: prev.seq + 1,
-        isOmega,
-      }));
-      const id = window.setTimeout(() => {
-        setExterminatusBeamFx((prev) => ({ ...prev, active: false }));
-      }, 950);
-      return () => window.clearTimeout(id);
-    }
-  }, [lastResult, spinFxStage]);
-
-  useEffect(() => {
-    if (!lastResult) return;
-    if (spinFxStage !== 'scoring' && spinFxStage !== 'settled') return;
-    if (lastAmbushAeldariResultRef.current === lastResult) return;
-
-    const hasAmbush = lastResult.ambushBurstMultiplier > 1.001;
-    const hasFortune =
-      lastResult.fortuneMultiplier !== undefined &&
-      Math.abs(lastResult.fortuneMultiplier - 1) > 0.001;
-
-    if (!hasAmbush && !hasFortune) return;
-    lastAmbushAeldariResultRef.current = lastResult;
-
-    if (hasAmbush) {
-      audioEngine.playAmbushSlash();
-    }
-    if (hasFortune) {
-      audioEngine.playAeldariFortune((lastResult.fortuneMultiplier ?? 1) > 1);
-    }
-    setAmbushAeldariFx((prev) => ({
-      show: true,
-      seq: prev.seq + 1,
-      ambushMult: lastResult.ambushBurstMultiplier,
-      fortuneMult: lastResult.fortuneMultiplier,
-    }));
-    const id = window.setTimeout(() => {
-      setAmbushAeldariFx((prev) => ({ ...prev, show: false }));
-    }, 800);
-    return () => window.clearTimeout(id);
-  }, [lastResult, spinFxStage]);
 
   const isBeastEating = !isSpinning && spinFxStage === 'beast_eating';
   const isBeastSkill =
@@ -2058,7 +1984,8 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
   const isOrksOverlayActive =
     Boolean(orksFx) &&
     (orksFx?.kind === 'waaagh' || isOrksSpinFx);
-  const isChaosFxActive = !isSpinning && spinFxStage === 'chaos_fx' && Boolean(chaosFx);
+  const isChaosFxActive = !isSpinning && Boolean(chaosFx);
+  const isMultBurst = !isSpinning && spinFxStage === 'mult_burst';
   const isSixSequence =
     !isSpinning &&
     (spinFxStage === 'six_appear' ||
@@ -2074,6 +2001,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
     (spinFxStage === 'scoring' ||
       spinFxStage === 'necron_gauss' ||
       spinFxStage === 'custodes_radiance' ||
+      spinFxStage === 'mult_burst' ||
       spinFxStage === 'settled');
   const isWaitingScore =
     !isSpinning &&
@@ -2092,6 +2020,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
       spinFxStage === 'scoring' ||
       spinFxStage === 'necron_gauss' ||
       spinFxStage === 'custodes_radiance' ||
+      spinFxStage === 'mult_burst' ||
       isSixSequence);
   const isSpinBusy = isSpinning || isWaitingScore;
 
@@ -2103,22 +2032,46 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
     startingRoundCoinsRef.current = roundEarnedCoins;
   }
 
-  // Track unique scoring session ID so Center LED resets cleanly to 0 before rolling UP on each new spin
+  // Track unique scoring session ID & unique spin result ID for overlays
   const scoringResetKeyRef = useRef(0);
+  const spinResultSeqRef = useRef(0);
+  const prevLastResultRef = useRef<SpinResult | null>(null);
+  if (lastResult && lastResult !== prevLastResultRef.current) {
+    spinResultSeqRef.current += 1;
+    prevLastResultRef.current = lastResult;
+  }
   const scoringStepSeqRef = useRef(0);
   const prevFxStageRef = useRef<SpinFxStage>(spinFxStage);
-  if (spinFxStage === 'scoring' && prevFxStageRef.current !== 'scoring') {
+  const didResetLedgerForSpinRef = useRef(0);
+  if (
+    !isSpinning &&
+    activeTimelineStep &&
+    activeTimelineStep.act >= 3 &&
+    activeTimelineStep.ledgerAfter !== undefined &&
+    activeTimelineStep.kind !== 'six_coin' &&
+    didResetLedgerForSpinRef.current !== spinResultSeqRef.current
+  ) {
+    didResetLedgerForSpinRef.current = spinResultSeqRef.current;
     scoringResetKeyRef.current += 1;
+  } else if (spinFxStage === 'scoring' && prevFxStageRef.current !== 'scoring') {
+    if (didResetLedgerForSpinRef.current !== spinResultSeqRef.current) {
+      didResetLedgerForSpinRef.current = spinResultSeqRef.current;
+      scoringResetKeyRef.current += 1;
+    }
   }
   const enteredSettledFromScoring =
     spinFxStage === 'settled' &&
-    prevFxStageRef.current === 'scoring' &&
+    (prevFxStageRef.current === 'scoring' ||
+      prevFxStageRef.current === 'mult_burst' ||
+      prevFxStageRef.current === 'necron_gauss' ||
+      prevFxStageRef.current === 'custodes_radiance') &&
     Boolean(lastResult && lastResult.matches.length > 0);
   prevFxStageRef.current = spinFxStage;
 
   // Track step pulse counter for Top Debt Bar AND guaranteed cell pop-restart sequence on every beat
   const debtPulseSeqRef = useRef(0);
   const prevHighlightKeyRef = useRef<string>('idle');
+  const prevDebtStepKeyRef = useRef<string>('idle');
   const currentHighlightKey =
     spinFxStage === 'scoring' && highlightedMatchIndex >= 0
       ? `s-${scoringResetKeyRef.current}-${highlightedMatchIndex}`
@@ -2130,11 +2083,23 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
     currentHighlightKey !== prevHighlightKeyRef.current
   ) {
     scoringStepSeqRef.current += 1;
-    if (spinFxStage === 'scoring') {
-      debtPulseSeqRef.current += 1;
-    }
   }
   prevHighlightKeyRef.current = currentHighlightKey;
+
+  const currentDebtStepKey =
+    !isSpinning &&
+    activeTimelineStep &&
+    activeTimelineStep.act >= 3 &&
+    activeTimelineStep.debtCoinsAfter !== undefined
+      ? `${spinResultSeqRef.current}-${activeTimelineStep.id}`
+      : 'idle';
+  if (
+    currentDebtStepKey !== 'idle' &&
+    currentDebtStepKey !== prevDebtStepKeyRef.current
+  ) {
+    debtPulseSeqRef.current += 1;
+  }
+  prevDebtStepKeyRef.current = currentDebtStepKey;
   const scoringStepSeq = scoringStepSeqRef.current;
 
   // ── Zero-delay Settled Total Merge Flash (triggers on the EXACT frame all winning cells light up & "Chờ tính điểm..." ends) ──
@@ -2295,8 +2260,15 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
     const revealDakka =
       spinFxStage === 'orks_dakka' ||
       spinFxStage === 'orks_misfire' ||
+      spinFxStage === 'beast_eating' ||
+      spinFxStage === 'beast_skill_charge' ||
+      spinFxStage === 'beast_skill_resolve' ||
+      spinFxStage === 'ultra_oath_reroll' ||
       spinFxStage === 'chaos_fx' ||
       spinFxStage === 'scoring' ||
+      spinFxStage === 'necron_gauss' ||
+      spinFxStage === 'custodes_radiance' ||
+      spinFxStage === 'mult_burst' ||
       spinFxStage === 'settled' ||
       isSixSequence;
     if (!isSpinning && revealDakka) {
@@ -2318,8 +2290,15 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
       spinFxStage === 'tyranids_clone_resolve' ||
       spinFxStage === 'orks_dakka' ||
       spinFxStage === 'orks_misfire' ||
+      spinFxStage === 'beast_eating' ||
+      spinFxStage === 'beast_skill_charge' ||
+      spinFxStage === 'beast_skill_resolve' ||
+      spinFxStage === 'ultra_oath_reroll' ||
       spinFxStage === 'chaos_fx' ||
       spinFxStage === 'scoring' ||
+      spinFxStage === 'necron_gauss' ||
+      spinFxStage === 'custodes_radiance' ||
+      spinFxStage === 'mult_burst' ||
       spinFxStage === 'settled' ||
       isSixSequence;
     if (!isSpinning && revealStage && lastResult?.tyranidsClonedCells) {
@@ -2350,14 +2329,10 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
     return set;
   }, [isTyranidsCloning, tyranidsCloneFx]);
 
+  // Eaten cells stay intact during Act 1 & early Act 2 and reveal right on Act 2 beast_eat!
   const activeEatenCells = useMemo(
-    () =>
-      !isSpinning && lastResult?.beastEvent?.eatenCells
-        ? lastResult.beastEvent.eatenCells
-        : !isSpinning && !lastResult
-          ? eatenCells
-          : [],
-    [isSpinning, lastResult, eatenCells],
+    () => (!isSpinning ? eatenCells : []),
+    [isSpinning, eatenCells],
   );
   const beastEatenSet = useMemo(
     () => new Set(activeEatenCells.map((c) => coordKey(c.row, c.col))),
@@ -2486,50 +2461,20 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
   const earlyVaultBonus = roundsUsed === 1 ? 0.06 : roundsUsed === 2 ? 0.03 : 0;
   const effectiveVaultRatio = stats.vaultCarryoverRatio + earlyVaultBonus;
 
-  // ── Visual Global Coins for Top Debt Progress Bar (100% locked step-by-step with scoring beats!) ──
+  // ── Visual Global Coins for Top Debt Progress Bar (100% driven by Timeline Step Queue — never jumps backward!) ──
   const visualTotalCoins = useMemo(() => {
-    if (
-      isSpinning ||
-      isBeastEating ||
-      isBeastSkill ||
-      isTransforming ||
-      spinFxStage === 'six_appear' ||
-      spinFxStage === 'six_reverse'
-    ) {
+    if (isSpinning) {
       return startingCoinsRef.current;
     }
-
-    if (spinFxStage === 'scoring' && lastResult && lastResult.matches.length > 0) {
-      if (highlightedMatchIndex < 0) {
-        return startingCoinsRef.current;
-      }
-      const upto = Math.min(
-        highlightedMatchIndex,
-        lastResult.matches.length - 1,
-      );
-      let rawStepSum = 0;
-      let totalRawMatches = 0;
-      for (let i = 0; i < lastResult.matches.length; i++) {
-        const p = lastResult.matches[i].payout;
-        totalRawMatches += p;
-        if (i <= upto) {
-          rawStepSum += p;
-        }
-      }
-
-      // Exact +6, +6, +6 when no post-match tax/modifier alters netPayout;
-      // monotonically scaled when tax or boss mult applies so bar NEVER overshoots & snaps backward!
-      const effectiveStepGain =
-        totalRawMatches > 0 && lastResult.netPayout !== totalRawMatches
-          ? Math.round(rawStepSum * (lastResult.netPayout / totalRawMatches))
-          : rawStepSum;
-
-      return Math.max(0, startingCoinsRef.current + effectiveStepGain);
+    if (activeTimelineStep?.debtCoinsAfter !== undefined) {
+      return activeTimelineStep.debtCoinsAfter;
     }
-
-    // Settled, six_coin, six_damage, or idle/shop/payoff -> show exact truth coins
+    if (isWaitingScore) {
+      return startingCoinsRef.current;
+    }
+    // Settled or idle/shop/payoff -> show exact truth coins
     return coins;
-  }, [isSpinning, isBeastEating, isBeastSkill, isTransforming, spinFxStage, highlightedMatchIndex, lastResult, coins]);
+  }, [isSpinning, isWaitingScore, activeTimelineStep, coins]);
 
   // ── 3D Mechanical Lever State (click OR drag down) ──
   const [leverPull, setLeverPull] = useState(0); // 0 = upright, 1 = fully pulled down
@@ -2611,7 +2556,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
     }
   };
 
-  // ── Target Center LED Payout Ticker (merges directly into roundEarnedCoins at the exact 'settled' beat!) ──
+  // ── Target Center LED Payout Ticker (100% synchronized with activeTimelineStep -> merges cleanly at 'settled') ──
   const { targetLedger, displayLabel, displaySubtext } = useMemo(() => {
     if (isSpinning) {
       return {
@@ -2621,177 +2566,16 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
       };
     }
 
-    if (isAstraArtillery && lastResult?.astraArtilleryCol !== undefined) {
+    if (activeTimelineStep) {
       return {
-        targetLedger: startingRoundCoinsRef.current,
-        displayLabel: 'OANH TẠC PHÁO BINH',
-        displaySubtext: `Cột ${lastResult.astraArtilleryCol + 1} · Quân Nhu ×2${
-          (lastResult.astraLocksBroken ?? 0) > 0
-            ? ` · Phá ${lastResult.astraLocksBroken} Xiềng`
-            : ''
-        }`,
-      };
-    }
-
-    if (isUltraOathReroll && lastResult?.ultraOathRow !== undefined) {
-      return {
-        targetLedger: startingRoundCoinsRef.current,
-        displayLabel: 'OATH OF MOMENT Ω',
-        displaySubtext: `Tái quay Hàng ${lastResult.ultraOathRow + 1} miễn phí!`,
-      };
-    }
-
-    if (isBeastEating) {
-      return {
-        targetLedger: startingRoundCoinsRef.current,
-        displayLabel: 'CHIẾN HỒN HẤP THỤ',
-        displaySubtext: `Đợt: +${formatMoney(startingRoundCoinsRef.current)} Φ`,
-      };
-    }
-
-    if (isBeastSkill) {
-      return {
-        targetLedger: startingRoundCoinsRef.current,
-        displayLabel: 'KỸ NĂNG CHIẾN HỒN',
-        displaySubtext: beastSkillFx?.headline ?? 'Đang kích hoạt kỹ năng...',
-      };
-    }
-
-    if (isChaosFxActive && chaosFx) {
-      const labelMap: Record<ActiveChaosFx['kind'], string> = {
-        tzeentch_rearrange: 'HOÁN ĐỔI WARP',
-        tzeentch_flux: 'BIẾN ĐỘNG WARP',
-        nurgle_spread: 'BÀO TỬ LÂY LAN',
-        nurgle_sevenfold: 'THẤT TRÙNG DỊCH',
-        khorne_bloodlust: 'BÃO HUYẾT CHIẾN',
-        slaanesh_encore: 'DƯ ÂM SÓNG ÂM',
-        slaanesh_perfection: 'HOÀN MỸ',
-        chaos_undivided: 'ẤN VẠN NĂNG',
-      };
-      return {
-        targetLedger: startingRoundCoinsRef.current,
-        displayLabel: labelMap[chaosFx.kind],
-        displaySubtext: 'Đang kích hoạt sức mạnh Hỗn Mang...',
-      };
-    }
-
-    if (isOrksSpinFx && orksFx) {
-      if (orksFx.kind === 'misfire') {
-        return {
-          targetLedger: startingRoundCoinsRef.current,
-          displayLabel: 'KẸT NÒNG!',
-          displaySubtext: 'Súng nổ ngược (-25% · +3 WAAAGH!)',
-        };
-      }
-      return {
-        targetLedger: startingRoundCoinsRef.current,
-        displayLabel: orksFx.isWaaaghActive ? 'WAAAGH! ×2 DAKKA' : 'XẢ ĐẠN DAKKA',
-        displaySubtext: `${orksFx.shots?.length ?? 0} phát${
-          (orksFx.locksBroken ?? 0) > 0 ? ` · Phá ${orksFx.locksBroken} Khóa` : ''
-        }`,
-      };
-    }
-
-    if (isTyranidsCloning && tyranidsCloneFx) {
-      const targetName =
-        SYMBOLS[tyranidsCloneFx.targetSymbol]?.shortName ??
-        tyranidsCloneFx.targetSymbol;
-      return {
-        targetLedger: startingRoundCoinsRef.current,
-        displayLabel: 'NHÂN BẢN BẦY ĐÀN',
+        targetLedger:
+          activeTimelineStep.ledgerAfter !== undefined
+            ? activeTimelineStep.ledgerAfter
+            : startingRoundCoinsRef.current,
+        displayLabel: activeTimelineStep.statusLabel ?? 'XỬ LÝ...',
         displaySubtext:
-          tyranidsCloneFx.phase === 'charge'
-            ? `Đang truyền gen sang ${tyranidsCloneFx.links.length} ô...`
-            : `${tyranidsCloneFx.links.length} ô → ${targetName}`,
-      };
-    }
-
-    if (isTransforming && lastResult) {
-      return {
-        targetLedger: startingRoundCoinsRef.current,
-        displayLabel: 'BIẾN ĐỔI',
-        displaySubtext: 'Đang cải biến ma trận...',
-      };
-    }
-
-    if (spinFxStage === 'scoring' && activeMatch && lastResult) {
-      let sum = 0;
-      const upto = Math.min(
-        Math.max(0, highlightedMatchIndex),
-        lastResult.matches.length - 1,
-      );
-      for (let i = 0; i <= upto; i++) {
-        sum += lastResult.matches[i]?.payout ?? 0;
-      }
-      return {
-        targetLedger: sum,
-        displayLabel: 'CHIẾN LỢI PHẨM',
-        displaySubtext: `+${formatMoney(sum)} Φ`,
-      };
-    }
-
-    if (isNecronGauss && lastResult) {
-      let baseSum = 0;
-      for (let i = 0; i < lastResult.matches.length; i++) {
-        baseSum += lastResult.matches[i]?.payout ?? 0;
-      }
-      const necronCoins = lastResult.necronLaserPayout ?? 0;
-      return {
-        targetLedger: baseSum + necronCoins,
-        displayLabel: 'TIA GAUSS NECRON',
-        displaySubtext: `Quét ${lastResult.necronDestroyedCells?.length ?? 0} ô · +${formatMoney(necronCoins)} Φ`,
-      };
-    }
-
-    if (isCustodesRadiance && lastResult) {
-      let baseSum = 0;
-      for (let i = 0; i < lastResult.matches.length; i++) {
-        baseSum += lastResult.matches[i]?.payout ?? 0;
-      }
-      const extraCoins = (lastResult.necronLaserPayout ?? 0) + (lastResult.custodesRadianceBonus ?? 0);
-      return {
-        targetLedger: baseSum + extraCoins,
-        displayLabel: 'THÁNH VẬT THUẦN KHIẾT',
-        displaySubtext: `+${formatMoney(lastResult.custodesRadianceBonus ?? 0)} Φ Hoàng Kim!`,
-      };
-    }
-
-    if (spinFxStage === 'six_appear') {
-      return {
-        targetLedger: startingRoundCoinsRef.current,
-        displayLabel: 'BÁO ĐỘNG 6-6-6',
-        displaySubtext: 'Ấn Hỗn Mang 6-6-6 xuất hiện!',
-      };
-    }
-
-    if (spinFxStage === 'six_reverse') {
-      return {
-        targetLedger: startingRoundCoinsRef.current,
-        displayLabel: 'THANH TẨY 6-6-6',
-        displaySubtext:
-          lastResult && lastResult.sixBonusTickets > 0
-            ? `Thanh tẩy! +${lastResult.sixBonusTickets} Lệnh Ấn`
-            : 'Thanh tẩy ấn dị giáo!',
-      };
-    }
-
-    if (spinFxStage === 'six_coin') {
-      const coinDelta = lastResult?.sixSixSixCoinDelta ?? 0;
-      return {
-        targetLedger: roundEarnedCoins,
-        displayLabel: coinDelta >= 0 ? 'THƯỞNG THANH TẨY' : 'TỊCH THU ĐỢT',
-        displaySubtext:
-          coinDelta >= 0
-            ? `+${formatMoney(coinDelta)} Φ`
-            : `-${formatMoney(Math.abs(coinDelta))} Φ`,
-      };
-    }
-
-    if (spinFxStage === 'six_damage') {
-      return {
-        targetLedger: roundEarnedCoins,
-        displayLabel: isSafe666 ? 'SÁT THƯƠNG GIẢM' : 'TRỪNG PHẠT 6-6-6',
-        displaySubtext: `-${lastResult?.sixHpDamage ?? 0} ST lên Giáp/Sinh Lực`,
+          activeTimelineStep.statusSubtext ??
+          `Đợt: +${formatMoney(startingRoundCoinsRef.current)} Φ`,
       };
     }
 
@@ -2810,24 +2594,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
     };
   }, [
     isSpinning,
-    isAstraArtillery,
-    isUltraOathReroll,
-    isNecronGauss,
-    isCustodesRadiance,
-    isBeastEating,
-    isBeastSkill,
-    beastSkillFx,
-    isTransforming,
-    isChaosFxActive,
-    chaosFx,
-    isOrksSpinFx,
-    orksFx,
-    isTyranidsCloning,
-    tyranidsCloneFx,
-    spinFxStage,
-    activeMatch,
-    highlightedMatchIndex,
-    lastResult,
+    activeTimelineStep,
     roundEarnedCoins,
     roundInProgress,
     is666Strike,
@@ -2843,25 +2610,6 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
   const lastMatchBurstKeyRef = useRef<string>('');
   const lastFiredResultRef = useRef<SpinResult | null>(null);
   const lastSettledFxResultRef = useRef<SpinResult | null>(null);
-
-  const [taxChipFx, setTaxChipFx] = useState<{ seq: number; amount: number } | null>(null);
-  const taxChipSeqRef = useRef(0);
-  const lastTaxResultRef = useRef<SpinResult | null>(null);
-
-  useEffect(() => {
-    if (isSpinning || !lastResult || spinFxStage !== 'settled') return;
-    if (lastTaxResultRef.current === lastResult) return;
-    lastTaxResultRef.current = lastResult;
-    if (lastResult.taxDeducted > 0) {
-      taxChipSeqRef.current += 1;
-      const nextSeq = taxChipSeqRef.current;
-      setTaxChipFx({ seq: nextSeq, amount: lastResult.taxDeducted });
-      const t = window.setTimeout(() => {
-        setTaxChipFx((prev) => (prev && prev.seq === nextSeq ? null : prev));
-      }, 1350);
-      return () => window.clearTimeout(t);
-    }
-  }, [isSpinning, lastResult, spinFxStage]);
 
   useEffect(() => {
     if (isSpinning || !lastResult) return;
@@ -4130,14 +3878,28 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
                 />
                 <CoinPhiIcon className="h-5 w-5 sm:h-6 sm:w-6 shrink-0 text-amber-300 drop-shadow-[0_0_8px_rgba(251,191,36,0.6)]" />
 
-                {/* Floating Tax Deduction / Shield Block Feedback Chips beside LED Box */}
-                {taxChipFx && (
-                  <span
-                    key={`led-tax-${taxChipFx.seq}`}
-                    className="pointer-events-none absolute -top-3.5 right-0 z-30 inline-flex items-center gap-0.5 rounded-md border border-rose-400/60 bg-[#2A0B14]/95 px-1.5 py-0.5 font-mono-num text-[10px] font-bold text-rose-200 shadow-[0_0_12px_rgba(244,63,94,0.5)] whitespace-nowrap animate-led-float-chip"
+                {/* Act 5 Non-Blocking Floating Mini-Chips beside LED Box (-thuế, +SL, +Giáp, Giáp Đỡ) */}
+                {sideHarvestChipFx && (
+                  <div
+                    key={`led-side-${sideHarvestChipFx.seq}`}
+                    className="pointer-events-none absolute -top-3.5 right-0 z-30 flex items-center gap-1 whitespace-nowrap animate-led-float-chip"
                   >
-                    -{formatMoney(taxChipFx.amount)} thuế
-                  </span>
+                    {(sideHarvestChipFx.hpHealed ?? 0) > 0 && (
+                      <span className="inline-flex items-center gap-0.5 rounded-md border border-emerald-400/70 bg-emerald-950/95 px-1.5 py-0.5 font-mono-num text-[10px] font-bold text-emerald-200 shadow-[0_0_12px_rgba(16,185,129,0.55)]">
+                        +{sideHarvestChipFx.hpHealed} SL
+                      </span>
+                    )}
+                    {(sideHarvestChipFx.shieldGained ?? 0) > 0 && (
+                      <span className="inline-flex items-center gap-0.5 rounded-md border border-sky-300/75 bg-[#0A2030]/95 px-1.5 py-0.5 font-mono-num text-[10px] font-bold text-sky-200 shadow-[0_0_12px_rgba(56,189,248,0.55)]">
+                        +{sideHarvestChipFx.shieldGained} Giáp
+                      </span>
+                    )}
+                    {(sideHarvestChipFx.taxDeducted ?? 0) > 0 && (
+                      <span className="inline-flex items-center gap-0.5 rounded-md border border-rose-400/60 bg-[#2A0B14]/95 px-1.5 py-0.5 font-mono-num text-[10px] font-bold text-rose-200 shadow-[0_0_12px_rgba(244,63,94,0.5)]">
+                        -{formatMoney(sideHarvestChipFx.taxDeducted!)} thuế
+                      </span>
+                    )}
+                  </div>
                 )}
                 {hpDamageFx && (hpDamageFx.shieldAbsorbed ?? 0) > 0 && (
                   <span
@@ -4737,12 +4499,12 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
                   bossChaosRoll={lastResult?.bossChaosMultiplier}
                 />
 
-                {/* Raven Guard Lightning Claw Ambush & Aeldari Divination CRIT / Crack */}
+                {/* Act 4: Raven Guard Lightning Claw Ambush & Aeldari Divination CRIT / Crack (1 at a time!) */}
                 <AmbushAeldariOverlay
-                  ambushMult={ambushAeldariFx.ambushMult}
-                  fortuneMult={ambushAeldariFx.fortuneMult}
-                  seq={ambushAeldariFx.seq}
-                  show={ambushAeldariFx.show}
+                  ambushMult={multBurstFx?.kind === 'ambush' ? multBurstFx.ambushMult : 1}
+                  fortuneMult={multBurstFx?.kind === 'aeldari' ? multBurstFx.fortuneMult : undefined}
+                  seq={multBurstFx?.seq ?? 0}
+                  show={Boolean(multBurstFx) && isMultBurst}
                 />
 
                 {/* Astra Militarum (4+ / ★15) Artillery Barrage Column Overlay */}
@@ -4754,18 +4516,18 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
                       activeStrike={isAstraArtillery}
                       locksBroken={lastResult.astraLocksBroken}
                       brokenLockCells={lastResult.astraBrokenLockCells}
-                      seq={scoringResetKeyRef.current}
+                      seq={spinResultSeqRef.current}
                     />
                   )}
 
                 {/* Ultramarines (4+) Oath of Moment Ω Row Overlay */}
                 {!isSpinning &&
-                  spinFxStage !== 'idle' &&
+                  (spinFxStage !== 'idle' || Boolean(activeTimelineStep)) &&
                   lastResult?.ultraOathRow !== undefined && (
                     <UltramarinesOathOverlay
                       row={lastResult.ultraOathRow}
                       isRerolling={isUltraOathReroll}
-                      seq={scoringResetKeyRef.current}
+                      seq={spinResultSeqRef.current}
                     />
                   )}
 
@@ -4778,7 +4540,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
                       emptyCols={lastResult.necronEmptyCols ?? []}
                       destroyedCells={lastResult.necronDestroyedCells ?? []}
                       payout={lastResult.necronLaserPayout ?? 0}
-                      seq={scoringResetKeyRef.current}
+                      seq={spinResultSeqRef.current}
                     />
                   )}
 
@@ -4790,7 +4552,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
                       cells={lastResult.custodesRadianceCells ?? []}
                       bonus={lastResult.custodesRadianceBonus ?? 0}
                       rate={lastResult.custodesRadianceRate ?? 0.35}
-                      seq={scoringResetKeyRef.current}
+                      seq={spinResultSeqRef.current}
                     />
                   )}
 
@@ -4828,6 +4590,42 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
                 <span>Đang vận hành Thánh Cơ 3×5...</span>
                 <span className="font-mono-num text-amber-300 font-bold">
                   {settledCols}/5 trục đã dừng
+                </span>
+              </div>
+            ) : isMultBurst && activeTimelineStep ? (
+              <div
+                key={`act4-${activeTimelineStep.id}`}
+                className="flex flex-wrap items-center justify-between gap-2 text-xs animate-payout-punch"
+              >
+                <div className="flex items-center gap-2 min-w-0">
+                  <Zap className="h-4 w-4 shrink-0 text-amber-300" />
+                  <span className="font-display font-bold text-amber-200 shrink-0">
+                    {activeTimelineStep.statusLabel}
+                  </span>
+                  <span className="text-stone-100 truncate">
+                    {activeTimelineStep.statusSubtext}
+                  </span>
+                </div>
+                <span className="font-pixel text-[11px] text-amber-300 shrink-0">
+                  +{formatMoney(activeTimelineStep.ledgerAfter ?? 0)} Φ
+                </span>
+              </div>
+            ) : activeTimelineStep?.kind === 'khorne_lock_smash' ? (
+              <div
+                key={`act1-${activeTimelineStep.id}`}
+                className="flex flex-wrap items-center justify-between gap-2 text-xs animate-payout-punch"
+              >
+                <div className="flex items-center gap-2 min-w-0">
+                  <Flame className="h-4 w-4 shrink-0 text-rose-400" />
+                  <span className="font-display font-bold text-rose-300 shrink-0">
+                    {activeTimelineStep.statusLabel}
+                  </span>
+                  <span className="text-stone-200 truncate">
+                    {activeTimelineStep.statusSubtext}
+                  </span>
+                </div>
+                <span className="font-pixel text-[10px] text-rose-300 shrink-0">
+                  PHÁ XIỀNG!
                 </span>
               </div>
             ) : isAstraArtillery && lastResult?.astraArtilleryCol !== undefined ? (

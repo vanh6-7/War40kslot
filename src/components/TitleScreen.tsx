@@ -247,9 +247,9 @@ export const TitleScreen: React.FC<TitleScreenProps> = React.memo(({
       <TitleSpaceMarineCanvas targetRef={corrupted40kRef} active={chaosCorrupted} />
 
       {/* Balanced Full-Height 3-Band Layout */}
-      <div className="relative z-10 mx-auto flex h-full w-full max-w-[1360px] flex-col justify-between px-6 py-6 sm:px-10 sm:py-8">
+      <div className="relative mx-auto flex h-full w-full max-w-[1360px] flex-col justify-between px-6 py-6 sm:px-10 sm:py-8">
         {/* Top Bar: Quiet Imperial Header */}
-        <header className="flex flex-wrap items-center justify-between gap-3 text-xs text-stone-400">
+        <header className="relative z-20 flex flex-wrap items-center justify-between gap-3 text-xs text-stone-400">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <span className="font-semibold text-amber-300 tracking-wide">
               Warhammer 40,000 · Thánh Cơ 3×5
@@ -385,7 +385,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = React.memo(({
         </header>
 
         {/* Center Hero Focal Stage */}
-        <main className="my-auto flex flex-col items-center justify-center text-center px-2">
+        <main className="relative z-10 my-auto flex flex-col items-center justify-center text-center px-2">
           {/* Imperial Aquila & Cogitator Crest above Title */}
           <div className="mb-3 flex items-center justify-center gap-3 sm:gap-4">
             <div className="flex items-center gap-1.5">
@@ -757,13 +757,13 @@ export const TitleScreen: React.FC<TitleScreenProps> = React.memo(({
                         aria-hidden="true"
                         viewBox="0 0 220 96"
                         preserveAspectRatio="none"
-                        className="w40k-rift-tear-open pointer-events-none absolute -inset-x-3 -inset-y-1.5 z-20 h-[calc(100%+12px)] w-[calc(100%+24px)] overflow-visible"
+                        className="w40k-rift-tear-open pointer-events-none absolute inset-0 z-20 h-full w-full overflow-visible"
                         fill="none"
                       >
                         <defs>
                           {/* Soft volumetric plasma bloom */}
                           <filter id="w40kWarpBloom" x="-30%" y="-40%" width="160%" height="180%">
-                            <feGaussianBlur stdDeviation="3.4" result="blur" />
+                            <feGaussianBlur stdDeviation="3.2" result="blur" />
                             <feMerge>
                               <feMergeNode in="blur" />
                               <feMergeNode in="SourceGraphic" />
@@ -799,17 +799,17 @@ export const TitleScreen: React.FC<TitleScreenProps> = React.memo(({
                             <stop offset="100%" stopColor="#DC2626" stopOpacity="0.3" />
                           </linearGradient>
 
-                          {/* Tapered organic dimensional tear opening (razor-thin tips -> gaping Warp slit in center) */}
+                          {/* Tapered organic dimensional tear aligned 1:1 with the 0%..100% clipPath split */}
                           <clipPath id="w40kWarpTearClip">
-                            <path d="M4 88 C30 76, 52 63, 76 52 C98 42, 122 33, 152 25 C176 19, 198 14, 217 8 C196 20, 174 30, 150 40 C124 51, 102 60, 76 68 C50 76, 28 82, 4 88 Z" />
+                            <path d="M0 86 C26 76, 48 67, 74 56 C98 46, 128 38, 160 32 C182 26, 200 20, 220 14 C202 24, 184 32, 166 40 C138 48, 114 54, 84 64 C56 73, 28 83, 0 90 Z" />
                           </clipPath>
                         </defs>
 
                         {/* 1. Outer Crimson-Violet Reality-Tear Glow Halo */}
                         <path
-                          d="M4 88 C30 76, 52 63, 76 52 C98 42, 122 33, 152 25 C176 19, 198 14, 217 8 C196 20, 174 30, 150 40 C124 51, 102 60, 76 68 C50 76, 28 82, 4 88 Z"
+                          d="M0 86 C26 76, 48 67, 74 56 C98 46, 128 38, 160 32 C182 26, 200 20, 220 14 C202 24, 184 32, 166 40 C138 48, 114 54, 84 64 C56 73, 28 83, 0 90 Z"
                           fill="#D946EF"
-                          fillOpacity="0.48"
+                          fillOpacity="0.45"
                           filter="url(#w40kWarpBloom)"
                         />
 
@@ -818,33 +818,53 @@ export const TitleScreen: React.FC<TitleScreenProps> = React.memo(({
                           <rect x="0" y="0" width="220" height="96" fill="url(#w40kRiftAbyss)" />
                           {/* Swirling Warp Nebula Currents inside the Abyss */}
                           <g className="w40k-rift-nebula-drift">
-                            <ellipse cx="96" cy="52" rx="58" ry="18" transform="rotate(-21 96 52)" fill="url(#w40kNebulaCoreA)" />
-                            <ellipse cx="134" cy="40" rx="46" ry="13" transform="rotate(-19 134 40)" fill="url(#w40kNebulaCoreB)" />
+                            <ellipse cx="98" cy="52" rx="58" ry="18" transform="rotate(-19 98 52)" fill="url(#w40kNebulaCoreA)" />
+                            <ellipse cx="136" cy="40" rx="46" ry="13" transform="rotate(-18 136 40)" fill="url(#w40kNebulaCoreB)" />
                           </g>
                           {/* Distant Warp Stars & Immaterium Energy Motes shimmering inside the void */}
-                          <circle cx="66" cy="63" r="1.1" fill="#FDF4FF" opacity="0.95" />
-                          <circle cx="88" cy="55" r="0.8" fill="#F0ABFC" opacity="0.85" />
-                          <circle cx="106" cy="48" r="1.4" fill="#FFFFFF" opacity="0.98" />
-                          <circle cx="122" cy="45" r="0.9" fill="#FDA4AF" opacity="0.9" />
-                          <circle cx="142" cy="34" r="1.1" fill="#E9D5FF" opacity="0.9" />
-                          <circle cx="164" cy="27" r="0.85" fill="#FFFFFF" opacity="0.85" />
+                          <circle cx="64" cy="64" r="1.1" fill="#FDF4FF" opacity="0.95" />
+                          <circle cx="88" cy="56" r="0.8" fill="#F0ABFC" opacity="0.85" />
+                          <circle cx="108" cy="49" r="1.35" fill="#FFFFFF" opacity="0.98" />
+                          <circle cx="126" cy="44" r="0.9" fill="#FDA4AF" opacity="0.9" />
+                          <circle cx="146" cy="36" r="1.1" fill="#E9D5FF" opacity="0.9" />
+                          <circle cx="168" cy="29" r="0.85" fill="#FFFFFF" opacity="0.85" />
                           <circle cx="79" cy="60" r="0.7" fill="#F472B6" opacity="0.8" />
                         </g>
 
-                        {/* 3. Razor-Sharp Tapered Capillary Reality Splinters (filled needle wedges, zero blunt strokes) */}
-                        <polygon points="84,50 92,47 74,26" fill="#090112" stroke="#E879F9" strokeWidth="0.65" strokeOpacity="0.85" />
-                        <polygon points="136,44 143,41 160,65" fill="#090112" stroke="#FB7185" strokeWidth="0.65" strokeOpacity="0.85" />
-                        <polygon points="56,64 62,61 42,48" fill="#090112" stroke="#C084FC" strokeWidth="0.55" strokeOpacity="0.75" />
-
-                        {/* 4. Incandescent Plasma Edge Highlight Hugging the Torn Reality Rim */}
+                        {/* 3. Subtle Plasma Reality Fractures radiating from the Warp Rift */}
                         <path
-                          d="M4 88 C30 76, 52 63, 76 52 C98 42, 122 33, 152 25 C176 19, 198 14, 217 8 C196 20, 174 30, 150 40 C124 51, 102 60, 76 68 C50 76, 28 82, 4 88 Z"
-                          stroke="url(#w40kRiftRimGrad)"
-                          strokeWidth="1.25"
+                          d="M84 52 L77 39 L71 33"
+                          stroke="#E879F9"
+                          strokeWidth="1.0"
+                          strokeLinecap="round"
+                          strokeOpacity="0.78"
                           filter="url(#w40kWarpBloom)"
                         />
                         <path
-                          d="M28 78 C54 66, 86 52, 118 40 C148 29, 174 21, 196 14"
+                          d="M140 43 L149 54 L156 60"
+                          stroke="#FB7185"
+                          strokeWidth="1.0"
+                          strokeLinecap="round"
+                          strokeOpacity="0.78"
+                          filter="url(#w40kWarpBloom)"
+                        />
+                        <path
+                          d="M54 66 L46 57 L40 53"
+                          stroke="#C084FC"
+                          strokeWidth="0.85"
+                          strokeLinecap="round"
+                          strokeOpacity="0.68"
+                        />
+
+                        {/* 4. Incandescent Plasma Edge Highlight Hugging the Torn Reality Rim */}
+                        <path
+                          d="M0 86 C26 76, 48 67, 74 56 C98 46, 128 38, 160 32 C182 26, 200 20, 220 14 C202 24, 184 32, 166 40 C138 48, 114 54, 84 64 C56 73, 28 83, 0 90 Z"
+                          stroke="url(#w40kRiftRimGrad)"
+                          strokeWidth="1.2"
+                          filter="url(#w40kWarpBloom)"
+                        />
+                        <path
+                          d="M22 79 C52 67, 86 54, 120 42 C152 32, 180 24, 204 18"
                           stroke="#FFFFFF"
                           strokeWidth="0.65"
                           strokeOpacity="0.85"
@@ -975,7 +995,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = React.memo(({
         </main>
 
         {/* Bottom Control Hint Bar */}
-        <footer className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 border-t border-amber-500/20 pt-3.5 text-xs text-stone-400">
+        <footer className="relative z-10 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 border-t border-amber-500/20 pt-3.5 text-xs text-stone-400">
           <span>Space / Gạt cần: Khai hỏa</span>
           <span aria-hidden="true" className="text-stone-600">·</span>
           <span>R: Nút Khai Hỏa</span>

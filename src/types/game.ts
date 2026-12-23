@@ -465,6 +465,7 @@ export type SpinFxStage =
   | 'scoring'
   | 'necron_gauss'
   | 'custodes_radiance'
+  | 'mult_burst'
   | 'six_appear'
   | 'six_reverse'
   | 'six_coin'
@@ -531,6 +532,93 @@ export interface ActiveChaosFx {
   fluxLinks?: TzeentchFluxLink[];
   multiplier?: number;
   count?: number;
+  /** When true (e.g. Act 1 parallel Nurgle spore spread), render board particles without a competing center banner */
+  suppressBanner?: boolean;
+}
+
+export interface SpinTimelineDuration {
+  normal: number;
+  fast: number;
+  turbo: number;
+}
+
+export type SpinTimelineStepKind =
+  | 'boss_lock_slam'
+  | 'khorne_lock_smash'
+  | 'astra_artillery'
+  | 'ultra_oath_stamp'
+  | 'nurgle_spread'
+  | 'doomsday_dice'
+  | 'deity_transform'
+  | 'tzeentch_flux'
+  | 'tzeentch_rearrange'
+  | 'tyranids_clone'
+  | 'orks_dakka'
+  | 'chaos_undivided'
+  | 'beast_eat'
+  | 'beast_skill'
+  | 'ultra_oath_reroll'
+  | 'six_appear'
+  | 'six_reverse'
+  | 'six_coin'
+  | 'six_damage'
+  | 'match_hit'
+  | 'necron_gauss'
+  | 'custodes_radiance'
+  | 'tidal_release'
+  | 'mult_ambush'
+  | 'mult_aeldari'
+  | 'mult_khorne'
+  | 'mult_nurgle'
+  | 'mult_slaanesh'
+  | 'mult_orks_misfire'
+  | 'scholar_xp'
+  | 'side_harvest_vfx'
+  | 'ice_stasis_lock';
+
+export interface SpinTimelineStep {
+  id: string;
+  act: 1 | 2 | 3 | 4 | 5;
+  kind: SpinTimelineStepKind;
+  stage: SpinFxStage;
+  /** Snapshot bảng 3x5 đúng tại bước này (đảm bảo KHÔNG BAO GIỜ nhảy ngược ô!) */
+  gridAfter?: SymbolId[][];
+  /** Snapshot bảng 3x5 trước pha resolve đối với bước 2 nhịp (charge -> resolve) */
+  gridBefore?: SymbolId[][];
+  /** Snapshot các ô Xiềng Xích còn lại sau bước này */
+  lockedCellsAfter?: PatternCoord[];
+  /** Tổng Throne hiển thị trên Thanh Cống Nạp tại bước này (luôn đồng bộ mượt 1 chiều!) */
+  debtCoinsAfter?: number;
+  /** Số tiền hiển thị trên đồng hồ LED tại bước này */
+  ledgerAfter?: number;
+  /** Thời lượng chuẩn (ms) theo 3 tốc độ Thường / Nhanh / Siêu Tốc */
+  durationMs: SpinTimelineDuration;
+  /** Độ trễ nội bộ chuyển nhịp charge -> resolve (nếu bước có 2 pha) */
+  resolveDelayMs?: SpinTimelineDuration;
+  /** true = chờ xong mới sang bước sau; false = bắn song song không chặn */
+  blocking: boolean;
+  /** Thứ bậc ưu tiên banner: 5=Exterminatus/666, 4=Nguyên Thể, 3=Hồi 2, 2=Hồi 4, 1=Toast nhỏ */
+  bannerPriority?: 1 | 2 | 3 | 4 | 5;
+  /** Nhãn ngắn hiển thị trên LED & thanh trạng thái dưới lưới */
+  statusLabel?: string;
+  /** Mô tả chi tiết bước hiện tại trên thanh trạng thái dưới lưới */
+  statusSubtext?: string;
+  /** Dữ liệu trigger overlay (dakka, clone, chaos, matchIdx, beast, mult...) */
+  fxPayload?: Record<string, unknown>;
+}
+
+export interface ActiveMultBurstFx {
+  seq: number;
+  kind: 'ambush' | 'aeldari';
+  ambushMult: number;
+  fortuneMult?: number;
+}
+
+export interface SideHarvestChipFx {
+  seq: number;
+  hpHealed?: number;
+  shieldGained?: number;
+  taxDeducted?: number;
 }
 
 export type BeastSkillKind =
@@ -680,6 +768,10 @@ export interface SpinResult {
   /** Thư Viện Astartes (4+ / 6+) XP triggers */
   scholarLightningXpTriggered?: boolean;
   scholarWarpStealXpTriggered?: boolean;
+  /** Initial Boss locked cells immediately on reel stop before Act 1/2 lock-shatters */
+  initialLockedCells?: PatternCoord[];
+  /** Structured 5-Act Cause-and-Effect Timeline emitted directly by slotEngine.ts */
+  timeline: SpinTimelineStep[];
 }
 
 export interface ActiveTraitState {

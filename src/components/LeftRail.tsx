@@ -121,6 +121,7 @@ export const LeftRail: React.FC<LeftRailProps> = React.memo(({
 
   // Rank-up rarity-unlock celebration popup + gold XP bar flash
   const prevLevelRef = useRef<number>(level);
+  const rankUnlockSeqRef = useRef<number>(0);
   const [rankUnlockFx, setRankUnlockFx] = useState<{
     seq: number;
     label: string;
@@ -133,7 +134,7 @@ export const LeftRail: React.FC<LeftRailProps> = React.memo(({
 
     let unlockedLabel: string | null = null;
     if (prev < 17 && level >= 17) {
-      unlockedLabel = '★ MỞ KHÓA QUÂN HÀM TỐI ĐẠI!';
+      unlockedLabel = '★ MỞ KHÓA QUÂN HÀM TỐI ĐA!';
     } else if (prev < 8 && level >= 8) {
       unlockedLabel = '★ MỞ KHÓA HOÀNG KIM!';
     } else if (prev < 5 && level >= 5) {
@@ -144,12 +145,13 @@ export const LeftRail: React.FC<LeftRailProps> = React.memo(({
 
     if (unlockedLabel) {
       audioEngine.playRankUnlockFanfare();
-      setRankUnlockFx((cur) => ({
-        seq: (cur?.seq ?? 0) + 1,
-        label: unlockedLabel!,
-      }));
+      const nextSeq = (rankUnlockSeqRef.current += 1);
+      setRankUnlockFx({
+        seq: nextSeq,
+        label: unlockedLabel,
+      });
       const id = window.setTimeout(() => {
-        setRankUnlockFx(null);
+        setRankUnlockFx((cur) => (cur && cur.seq === nextSeq ? null : cur));
       }, 2250);
       return () => window.clearTimeout(id);
     }

@@ -118,6 +118,7 @@ interface TributeModalProps {
   claimedThisDeadline: boolean;
   disabled: boolean;
   onCashoutAllIn: () => void;
+  onOpeningChange?: (opening: boolean) => void;
   onClose: () => void;
 }
 
@@ -136,17 +137,23 @@ export const TributeModal: React.FC<TributeModalProps> = ({
   claimedThisDeadline,
   disabled,
   onCashoutAllIn,
+  onOpeningChange,
   onClose,
 }) => {
   const [openingStage, setOpeningStage] = useState<'idle' | 'rattle' | 'burst'>('idle');
   const openTimersRef = useRef<number[]>([]);
 
   useEffect(() => {
+    onOpeningChange?.(openingStage !== 'idle');
+  }, [openingStage, onOpeningChange]);
+
+  useEffect(() => {
     return () => {
+      onOpeningChange?.(false);
       openTimersRef.current.forEach((id) => window.clearTimeout(id));
       openTimersRef.current = [];
     };
-  }, []);
+  }, [onOpeningChange]);
 
   const tierLocked = tributeTier < 1;
   const highestIdx = getHighestUnlockedTributeIndex(tributePoints);
@@ -270,8 +277,11 @@ export const TributeModal: React.FC<TributeModalProps> = ({
           </div>
           <button
             type="button"
-            onClick={onClose}
-            className="rounded-lg border border-stone-700 p-2 text-stone-300 hover:bg-white/5 hover:text-white cursor-pointer"
+            onClick={() => {
+              if (openingStage === 'idle') onClose();
+            }}
+            disabled={openingStage !== 'idle'}
+            className="rounded-lg border border-stone-700 p-2 text-stone-300 hover:bg-white/5 hover:text-white disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
             aria-label="Đóng Hòm Thập Phân"
           >
             <X className="h-4 w-4" />
