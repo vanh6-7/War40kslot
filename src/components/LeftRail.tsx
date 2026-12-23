@@ -1156,6 +1156,43 @@ export const LeftRail: React.FC<LeftRailProps> = React.memo(({
                     })}
                   </div>
 
+                  {item.trait.signatureSkills && item.trait.signatureSkills.length > 0 && (
+                    <div className="space-y-1.5 pt-1">
+                      {item.trait.signatureSkills.map((skill) => {
+                        const unlocked = item.activeBreakpoint >= skill.unlockCount;
+                        return (
+                          <div
+                            key={`${item.trait.id}-${skill.unlockCount}-${skill.name}`}
+                            className={`rounded border px-2 py-1.5 text-[11px] leading-snug ${
+                              unlocked
+                                ? 'border-amber-400/55 bg-amber-950/35 text-amber-50'
+                                : 'border-white/10 bg-black/25 text-slate-400'
+                            }`}
+                          >
+                            <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 mb-0.5">
+                              <span
+                                className={`font-mono-num text-[10px] font-bold uppercase ${
+                                  unlocked ? 'text-amber-300' : 'text-slate-500'
+                                }`}
+                              >
+                                {unlocked
+                                  ? `Đã mở · Mốc (${skill.unlockCount})+`
+                                  : `Mở khóa từ mốc (${skill.unlockCount})+`}
+                              </span>
+                              <span className="text-slate-600">·</span>
+                              <span className={`font-bold ${unlocked ? 'text-amber-100' : 'text-slate-300'}`}>
+                                {skill.name}
+                              </span>
+                            </div>
+                            <div className={unlocked ? 'text-stone-200' : 'text-slate-400'}>
+                              {skill.description}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+
                   {/* Representative Deity & Ultra-Hard Quest Progress */}
                   <div
                     className={`rounded-lg border p-2 space-y-1 ${

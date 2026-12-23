@@ -2680,9 +2680,9 @@ export default function App() {
               setBrokenLockedFx({ seq: nextSeq, cells: broken });
               window.setTimeout(() => {
                 setBrokenLockedFx((cur) => (cur.seq === nextSeq ? { ...cur, cells: [] } : cur));
-              }, 520);
+              }, isTurboMode ? 320 : fastMode ? 520 : 1080);
               setShakeMachine(true);
-              scheduleTimer(() => setShakeMachine(false), isTurboMode ? 80 : 180);
+              scheduleTimer(() => setShakeMachine(false), isTurboMode ? 80 : fastMode ? 180 : 380);
             }
             break;
           }
@@ -3086,7 +3086,7 @@ export default function App() {
             audioEngine.playChaosFx(chaosKind);
             if (step.kind === 'mult_khorne') {
               setShakeMachine(true);
-              scheduleTimer(() => setShakeMachine(false), isTurboMode ? 90 : 190);
+              scheduleTimer(() => setShakeMachine(false), isTurboMode ? 90 : fastMode ? 190 : 560);
             }
             break;
           }

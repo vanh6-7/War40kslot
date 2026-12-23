@@ -1145,7 +1145,7 @@ const SlotReelCells: React.FC<SlotReelCellsProps> = React.memo(({
                 isBeastEaten
                   ? 'Ô đã bị Chiến Hồn hấp thụ để tích lũy XP.'
                   : symId === 'six'
-                    ? 'Ngôi Sao Hỗn Mang (Ấn 666) — 3 Ấn 666 ở 3 ô giữa kích hoạt Lời Nguyền 6-6-6.'
+                    ? 'Ngôi Sao Hỗn Mang — rơi đủ 3 Ngôi Sao ở 3 ô giữa kích hoạt lời nguyền Hỗn Mang.'
                     : `${SYMBOLS[symId].name} · Giá trị: ${symbolValues[symId]} Φ${
                         deityCellFx ? ` (Nguyên Thể ${deityCellFx.deityName} tác động)` : ''
                       }${isDoomsdayConverted ? ' (Đã chuyển hóa bởi Xúc Xắc Biến Ảo)' : ''}`
@@ -4113,7 +4113,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
                       ? 'bg-red-600/45 text-amber-100 border-amber-300/80 animate-pulse'
                       : 'bg-red-950/70 text-red-200 border-red-500/50'
                   }`}
-                  title={`Khorne Ngai Sọ: ${chaosState?.khorneSkulls ?? 0}/8 Đầu Lâu${chaosState?.khorneBloodlustReady ? ' — BÃO HUYẾT CHIẾN SẴN SÀNG LƯỢT TỚI!' : ''} (Cấm Giáp: mọi Giáp hóa thành Đầu Lâu)`}
+                  title={`Khorne Ngai Sọ: ${chaosState?.khorneSkulls ?? 0}/8 Đầu Lâu${chaosState?.khorneBloodlustReady ? ' — BÃO HUYẾT CHIẾN SẴN SÀNG LƯỢT TỚI!' : ''} (+1 mỗi Đội hình trúng · +1 mỗi Ô Khóa phá · +1 mỗi 10 SL mất · Cấm Giáp: +1 mỗi 2 Giáp vỡ)`}
                 >
                   ☠ {chaosState?.khorneSkulls ?? 0}/8{chaosState?.khorneBloodlustReady ? ' BÃO!' : ''}
                 </span>

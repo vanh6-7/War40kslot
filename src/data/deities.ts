@@ -161,12 +161,12 @@ export const DEITIES: Record<TraitId, DeityDef> = {
     handMotion: 'flame',
     questTitle: 'Hắc Thập Tự Chinh XIII',
     questDescription:
-      'Kích hoạt Hỗn Mang 666 mốc (4) trở lên và chứng kiến tổng cộng 125 Ngôi Sao Hỗn Mang 666 xuất hiện trên trục quay.',
+      'Kích hoạt Ngôi Sao Hỗn Mang mốc (4) trở lên và chứng kiến tổng cộng 125 Ngôi Sao Hỗn Mang xuất hiện trên trục quay.',
     questTarget: 125,
-    questUnit: 'Ấn 666',
+    questUnit: 'Ngôi Sao Hỗn Mang',
     powerName: 'Móng Vuốt Horus',
     powerSummary:
-      '+2 mốc Hỗn Mang 666. Tự động đảo ngược 100% cú 6-6-6 thành chiến lợi phẩm, cộng +2% tỉ lệ Ấn 666 từ Chiến Dịch 10 và mỗi Ấn 666 trên bảng nhân thẳng ×1.07 tổng thưởng lượt đó.',
+      '+2 mốc Ngôi Sao Hỗn Mang. Tự động đảo ngược 100% lời nguyền 3 Ngôi Sao Hỗn Mang thành chiến lợi phẩm, cộng +2% tỉ lệ Ngôi Sao Hỗn Mang từ Chiến Dịch 10 và mỗi Ngôi Sao trên bảng nhân thẳng ×1.07 tổng thưởng lượt đó.',
     animationStyle: 'abaddon_hex',
   },
   scholar: {
@@ -348,12 +348,12 @@ export const DEITIES: Record<TraitId, DeityDef> = {
     handMotion: 'grip',
     questTitle: 'Thanh Tẩy Quỷ Vương',
     questDescription:
-      'Trang bị Grey Knights (Độc Nhất) và thanh tẩy hoặc chặn thành công 90 Ngôi Sao Hỗn Mang 666.',
+      'Trang bị Grey Knights (Độc Nhất) và thanh tẩy hoặc chặn thành công 90 Ngôi Sao Hỗn Mang.',
     questTarget: 90,
-    questUnit: 'Ấn 666 bị chặn',
+    questUnit: 'Ngôi Sao bị chặn',
     powerName: 'Thánh Hỏa Nemesis',
     powerSummary:
-      '+2 mốc Grey Knights. Tăng thêm 40% khả năng chặn Ấn 666 (tổng 70% mỗi ô khi đủ Mốc Tối Thượng), biến mỗi Ấn 666 bị chặn thành Đại Bàng Aquila, tích +0.08× Ký hiệu mỗi ô (tối đa 60) và nhân ×1.15 tổng thưởng cuối.',
+      '+2 mốc Grey Knights. Tăng thêm 40% khả năng chặn Ngôi Sao Hỗn Mang (tổng 70% mỗi ô khi đủ Mốc Tối Thượng), biến mỗi Ngôi Sao bị chặn thành Đại Bàng Aquila, tích +0.08× Ký hiệu mỗi ô (tối đa 60) và nhân ×1.15 tổng thưởng cuối.',
     animationStyle: 'michaelis_purge',
   },
   archfiend: {
@@ -365,12 +365,12 @@ export const DEITIES: Record<TraitId, DeityDef> = {
     handMotion: 'flame',
     questTitle: 'Dị Giáo Horus',
     questDescription:
-      'Trang bị Hắc Quân Đoàn (Độc Nhất) và đảo ngược 6-6-6 thành công 9 lần trong chiến dịch.',
+      'Trang bị Hắc Quân Đoàn (Độc Nhất) và đảo ngược lời nguyền 3 Ngôi Sao Hỗn Mang thành công 9 lần trong chiến dịch.',
     questTarget: 9,
-    questUnit: 'lần đảo 6-6-6',
+    questUnit: 'lần đảo ngược',
     powerName: 'Con Mắt Horus',
     powerSummary:
-      '+2 mốc Hắc Quân Đoàn. Cộng +3% tỉ lệ Ấn 666, mỗi lần đảo ngược 6-6-6 thưởng +115% thưởng đợt (trần 16% Thuế, giảm dần nếu lặp trong Đợt) kèm +1 Lệnh Ấn, và nhân ×1.16 thưởng mọi lượt có Ấn 666.',
+      '+2 mốc Hắc Quân Đoàn. Cộng +3% tỉ lệ Ngôi Sao Hỗn Mang, mỗi lần đảo ngược 3 Ngôi Sao Hỗn Mang thưởng +115% thưởng đợt (trần 16% Thuế, giảm dần nếu lặp trong Đợt) kèm +1 Lệnh Ấn, và nhân ×1.16 thưởng mọi lượt có Ngôi Sao Hỗn Mang.',
     animationStyle: 'lucifer_inferno',
   },
   sovereign: {
@@ -440,7 +440,7 @@ export const DEITIES: Record<TraitId, DeityDef> = {
     questUnit: 'ô Dịch Hạch kích hoạt',
     powerName: 'Chúc Phúc Bất Hoại',
     powerSummary:
-      '+2 mốc Nurgle. Đầu mỗi Đợt gieo sẵn 3 ô Dịch Hạch Tầng 3 ở hàng giữa; mỗi khi dính 6-6-6, thay vì bị trừ hết tiền Đợt sẽ chuyển hóa 3 ô 6-6-6 thành 3 ô Dịch Hạch Tầng 7 phát nổ thưởng lớn!',
+      '+2 mốc Nurgle. Đầu mỗi Đợt gieo sẵn 3 ô Dịch Hạch Tầng 3 ở hàng giữa; mỗi khi rơi 3 Ngôi Sao Hỗn Mang, thay vì bị trừ hết tiền Đợt sẽ chuyển hóa cả 3 ô đó thành 3 ô Dịch Hạch Tầng 7 phát nổ thưởng lớn!',
     animationStyle: 'nurgle_blight',
   },
   slaanesh: {

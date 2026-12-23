@@ -245,6 +245,12 @@ export interface TraitBreakpoint {
   capstone?: boolean;
 }
 
+export interface TraitSignatureSkill {
+  unlockCount: number;
+  name: string;
+  description: string;
+}
+
 export interface TraitDef {
   id: TraitId;
   name: string;
@@ -252,6 +258,7 @@ export interface TraitDef {
   accentHex: string;
   unique?: boolean;
   breakpoints: TraitBreakpoint[];
+  signatureSkills?: TraitSignatureSkill[];
 }
 
 export interface CharmDef {

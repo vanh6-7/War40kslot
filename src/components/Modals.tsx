@@ -719,7 +719,7 @@ export const SixUnlockNoticeModal: React.FC<SixUnlockNoticeModalProps> = ({ onCl
           </h2>
 
           <p className="mt-2 text-xs sm:text-sm text-red-200/90 leading-relaxed font-sans">
-            Từ <strong>Chiến Dịch 10</strong>, <strong>Ngôi Sao Hỗn Mang (Ấn 666)</strong> bắt đầu xâm thực 3 ô trung tâm của Thánh Cơ.
+            Từ <strong>Chiến Dịch 10</strong>, <strong>Ngôi Sao Hỗn Mang</strong> bắt đầu xâm thực 3 ô trung tâm của Thánh Cơ.
           </p>
 
           {/* Details list */}

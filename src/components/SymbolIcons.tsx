@@ -287,7 +287,7 @@ export const SymbolSvg: React.FC<SymbolIconProps> = React.memo(({
           viewBox="0 0 16 16"
           className={className}
           shapeRendering="crispEdges"
-          aria-label="Ngôi Sao Hỗn Mang 666"
+          aria-label="Ngôi Sao Hỗn Mang"
         >
           {/* Obsidian Warp tablet */}
           <rect x="2" y="1" width="12" height="14" fill="#18040C" />

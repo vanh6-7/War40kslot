@@ -2217,12 +2217,85 @@
   animation: orksWaaaghBannerPop 380ms cubic-bezier(0.18, 0.92, 0.25, 1.2) both;
 }
 
+@keyframes khorneBloodShake {
+  0% { transform: translate3d(0, 0, 0) rotate(0deg); }
+  6% { transform: translate3d(-7px, -4px, 0) rotate(-0.8deg); }
+  12% { transform: translate3d(8px, 3px, 0) rotate(0.9deg); }
+  18% { transform: translate3d(-5px, 5px, 0) rotate(-0.5deg); }
+  25% { transform: translate3d(4px, -2px, 0) rotate(0.3deg); }
+  36% { transform: translate3d(-8px, 3px, 0) rotate(-0.9deg); }
+  42% { transform: translate3d(9px, -4px, 0) rotate(0.8deg); }
+  49% { transform: translate3d(-4px, 2px, 0) rotate(-0.3deg); }
+  62% { transform: translate3d(0, 6px, 0) rotate(0.4deg); }
+  68% { transform: translate3d(0, -5px, 0) rotate(-0.3deg); }
+  78% { transform: translate3d(-3px, 2px, 0) rotate(0deg); }
+  100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+}
+
+@keyframes khorneVignettePulse {
+  0% { opacity: 0; }
+  14% { opacity: 1; }
+  38% { opacity: 0.72; }
+  56% { opacity: 0.98; }
+  84% { opacity: 0.58; }
+  100% { opacity: 0; }
+}
+
+@keyframes khorneBannerSlam {
+  0% {
+    opacity: 0;
+    transform: scale(1.65) translateY(-10px);
+    filter: brightness(2.1);
+  }
+  16% {
+    opacity: 1;
+    transform: scale(0.94) translateY(2px);
+    filter: brightness(1.35);
+  }
+  26% {
+    transform: scale(1.06) translateY(0);
+    filter: brightness(1.18);
+  }
+  42% {
+    transform: scale(1) translateY(0);
+    filter: brightness(1.06);
+  }
+  60% {
+    transform: scale(1.03) translateY(0);
+    filter: brightness(1.22);
+  }
+  88% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+    filter: brightness(1);
+  }
+  100% {
+    opacity: 0.92;
+    transform: scale(0.98) translateY(-2px);
+  }
+}
+
+.animate-khorne-blood-shake {
+  animation: khorneBloodShake 980ms cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+.animate-khorne-vignette {
+  animation: khorneVignettePulse 1680ms ease-out both;
+}
+
+.animate-khorne-banner {
+  animation: khorneBannerSlam 1680ms cubic-bezier(0.18, 0.92, 0.25, 1.1) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-orks-misfire-shake,
   .animate-orks-waaagh-shake,
   .animate-orks-banner,
   .animate-orks-misfire-banner,
   .animate-orks-waaagh-banner,
+  .animate-khorne-blood-shake,
+  .animate-khorne-vignette,
+  .animate-khorne-banner,
   .forge-ember {
     animation: none;
   }

@@ -447,7 +447,7 @@ export const RightRail: React.FC<RightRailProps> = React.memo(({
                           )}
                           {owned.charmId === 'beast_dragon' && beastState.dragonForm === 'water' && (
                             <span>
-                              Khi nuốt Ấn 666 sẽ biến ô đó thành ký hiệu giống ô bên cạnh; khi nuốt Aquila sẽ tích thêm 1 tầng Plasma. Mỗi lượt thường cất 30% thưởng vào Lò Tụ Plasma (miễn thuế và không mất khi dính 6-6-6), rồi phóng thích toàn bộ ở lượt cuối Đợt (0/1/2/3 tầng: ×0.75/×1.00/×1.18/×1.35, +0.07×/tầng thêm, tối đa ×1.70).
+                              Khi nuốt Ngôi Sao Hỗn Mang sẽ biến ô đó thành ký hiệu giống ô bên cạnh; khi nuốt Aquila sẽ tích thêm 1 tầng Plasma. Mỗi lượt thường cất 30% thưởng vào Lò Tụ Plasma (miễn thuế và không mất khi rơi 3 Ngôi Sao Hỗn Mang), rồi phóng thích toàn bộ ở lượt cuối Đợt (0/1/2/3 tầng: ×0.75/×1.00/×1.18/×1.35, +0.07×/tầng thêm, tối đa ×1.70).
                             </span>
                           )}
                           {owned.charmId === 'beast_dragon' && beastState.dragonForm === 'ice' && (

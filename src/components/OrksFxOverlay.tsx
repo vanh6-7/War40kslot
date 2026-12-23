@@ -133,18 +133,22 @@ export const OrksFxOverlay: React.FC<OrksFxOverlayProps> = React.memo(
           : 0;
       const totalDurationMs =
         fx.kind === 'dakka'
-          ? shotCount * shotStepMs + (isTurboMode ? 100 : fastMode ? 240 : 420)
+          ? isTurboMode
+            ? shotCount * shotStepMs + 100
+            : fastMode
+              ? shotCount * shotStepMs + 240
+              : Math.max(1660, shotCount * shotStepMs + 420)
           : fx.kind === 'misfire'
             ? isTurboMode
               ? 180
               : fastMode
                 ? 560
-                : 940
+                : 1660
             : isTurboMode
               ? 260
               : fastMode
                 ? 760
-                : 1180;
+                : 1660;
 
       const particles: FxParticle[] = [];
       const holes: BulletHole[] = [];
@@ -435,9 +439,9 @@ export const OrksFxOverlay: React.FC<OrksFxOverlayProps> = React.memo(
         } else if (fx.kind === 'misfire') {
           const cx = width * 0.5;
           const cy = height * 0.46;
-          const boomAtMs = isTurboMode ? 45 : fastMode ? 105 : 160;
-          const flashEndMs = isTurboMode ? Math.min(totalDurationMs, 165) : fastMode ? 320 : 420;
-          const sparkEndMs = isTurboMode ? Math.min(totalDurationMs, 150) : fastMode ? 280 : 380;
+          const boomAtMs = isTurboMode ? 45 : fastMode ? 105 : 220;
+          const flashEndMs = isTurboMode ? Math.min(totalDurationMs, 165) : fastMode ? 320 : 860;
+          const sparkEndMs = isTurboMode ? Math.min(totalDurationMs, 150) : fastMode ? 280 : 760;
 
           if (!misfireBurstDone && elapsedMs >= boomAtMs) {
             misfireBurstDone = true;

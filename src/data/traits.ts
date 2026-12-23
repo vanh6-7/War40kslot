@@ -15,7 +15,7 @@ export const TRAITS: Record<TraitId, TraitDef> = {
       {
         count: 4,
         summary:
-          '+2 Giá trị gốc Quân Nhu · +4 trọng số · +2.20× Ký hiệu · +1.80× Đội hình · +10 Phúc Đức · Oanh Tạc Pháo Binh: mỗi 3 lượt (mỗi lượt ở ★15) dội pháo 1 cột dọc, phá mọi Ô Xiềng Xích của Trùm & ×2 giá trị Quân Nhu trong cột',
+          '+2 Giá trị gốc Quân Nhu · +4 trọng số · +2.20× Ký hiệu · +1.80× Đội hình · +10 Phúc Đức',
       },
       {
         count: 6,
@@ -44,6 +44,14 @@ export const TRAITS: Record<TraitId, TraitDef> = {
           'MỐC TỐI THƯỢNG (13 Thánh Tích khác tên + Thánh Macharius): Oanh Tạc Pháo Binh kích hoạt MỖI LƯỢT QUAY · +32 Giá trị gốc Quân Nhu · +22 trọng số · +88.0× Ký hiệu · +70.4× Đội hình · +95 Phúc Đức · +1200% thưởng cuối',
       },
     ],
+    signatureSkills: [
+      {
+        unlockCount: 4,
+        name: 'Oanh Tạc Pháo Binh',
+        description:
+          'Cứ mỗi 3 lượt quay, pháo binh dội xuống 1 cột dọc ngẫu nhiên: phá hủy mọi Ô Xiềng Xích của Trùm trong cột đó và nhân ×2 giá trị mọi ký hiệu Quân Nhu đứng trong cột trong lượt này. Ở mốc tối thượng ★(15), pháo binh dội mỗi lượt quay.',
+      },
+    ],
   },
   gilded: {
     id: 'gilded',
@@ -59,7 +67,7 @@ export const TRAITS: Record<TraitId, TraitDef> = {
       {
         count: 4,
         summary:
-          '+5 Giá trị gốc nhóm Thánh Vật (+5 trọng số) · +3.75× Ký hiệu · +3.00× Đội hình · +15 Phúc Đức · Hào Quang Thuần Khiết: nếu lượt quay chỉ nổ đội hình chứa Thánh Vật, chúng tỏa sáng vàng kim thưởng thêm +35%→+85% tiền đội hình',
+          '+5 Giá trị gốc nhóm Thánh Vật (+5 trọng số) · +3.75× Ký hiệu · +3.00× Đội hình · +15 Phúc Đức',
       },
       {
         count: 6,
@@ -88,6 +96,14 @@ export const TRAITS: Record<TraitId, TraitDef> = {
           'MỐC TỐI THƯỢNG (12 Thánh Tích khác tên + Constantin Valdor): +38 Giá trị gốc nhóm Thánh Vật (+18 đến +28 trọng số) · +92.0× Ký hiệu · +73.6× Đội hình · +100 Phúc Đức · +1350% thưởng cuối',
       },
     ],
+    signatureSkills: [
+      {
+        unlockCount: 4,
+        name: 'Hào Quang Thuần Khiết',
+        description:
+          'Sau khi tính xong đội hình trong 1 lượt quay: nếu tất cả đội hình nổ trên bảng đều có chứa Thánh Vật (Sọ Cơ Giới, Lõi Plasma, Hòm Thánh Tích hoặc Đại Bàng Aquila), chúng tỏa sáng vàng kim và thưởng thêm +35% đến +85% tiền đội hình (tăng dần theo mốc).',
+      },
+    ],
   },
   geometer: {
     id: 'geometer',
@@ -103,7 +119,7 @@ export const TRAITS: Record<TraitId, TraitDef> = {
       {
         count: 4,
         summary:
-          '+2.60× Ký hiệu · +4.00× Đội hình · +14 Phúc Đức · Cộng +2.5 giá trị Đội hình từ 4 ô · Tia Hủy Diệt Gauss: sau khi tính xong đội hình, mọi hàng ngang/cột dọc không chứa đội hình bị laser xanh quét hủy và trả tiền theo biểu tượng',
+          '+2.60× Ký hiệu · +4.00× Đội hình · +14 Phúc Đức · Cộng +2.5 giá trị Đội hình từ 4 ô',
       },
       {
         count: 6,
@@ -130,6 +146,14 @@ export const TRAITS: Record<TraitId, TraitDef> = {
         capstone: true,
         summary:
           'MỐC TỐI THƯỢNG (12 Thánh Tích khác tên + Szarekh Vô Ngôn): +48.0× Ký hiệu · +60.0× Đội hình · +84 Phúc Đức · Cộng +34.0 giá trị mọi Đội hình từ 4 ô & EXTERMINATUS · +780% thưởng cuối',
+      },
+    ],
+    signatureSkills: [
+      {
+        unlockCount: 4,
+        name: 'Tia Hủy Diệt Gauss',
+        description:
+          'Sau khi tính xong mọi đội hình trong lượt quay, xét toàn bộ 3 hàng ngang và 5 cột dọc. Bất kỳ hàng hoặc cột nào không chứa đội hình trúng nào sẽ bị tia laser xanh quét qua, hủy các ô đó và trả tiền trực tiếp theo giá trị biểu tượng.',
       },
     ],
   },
@@ -230,7 +254,7 @@ export const TRAITS: Record<TraitId, TraitDef> = {
       {
         count: 4,
         summary:
-          'Lãi +4.5% Throne cuối Đợt (trần 3.2% Thuế) · Giảm 12% giá mua XP & Đổi Quân Nhu · +1 Lệnh Ấn nộp sớm · Két giữ 26% Thuế kỳ sau · +3.50× KH · +2.80× ĐH · +12 PĐ · Tung Đồng Xu Thương Đoàn: sau khi cống nạp sang Chiến Dịch mới, tung xu 50/50 — Ngửa nhận ngay +20% tiền hiện có',
+          'Lãi +4.5% Throne cuối Đợt (trần 3.2% Thuế) · Giảm 12% giá mua XP & Đổi Quân Nhu · +1 Lệnh Ấn nộp sớm · Két giữ 26% Thuế kỳ sau · +3.50× KH · +2.80× ĐH · +12 PĐ',
       },
       {
         count: 6,
@@ -254,16 +278,24 @@ export const TRAITS: Record<TraitId, TraitDef> = {
           'MỐC TỐI THƯỢNG (10 Thánh Tích khác tên + Von Valancius): Lãi +16% Throne cuối Đợt (trần 9% Thuế) · Giảm 35% giá XP & Đổi Quân Nhu · +4 Lệnh Ấn nộp sớm · Két giữ tối đa 50% Thuế kỳ sau · +8 mọi Ký hiệu · +78.0× Ký hiệu · +62.4× Đội hình · +80 Phúc Đức · +900% thưởng cuối',
       },
     ],
+    signatureSkills: [
+      {
+        unlockCount: 4,
+        name: 'Tung Đồng Xu Thương Đoàn',
+        description:
+          'Mỗi khi hoàn tất cống nạp và sang Chiến Dịch mới, hệ thống tung 1 đồng xu 50/50 giữa màn hình: ra Xấp không nhận thêm gì, ra Ngửa được cộng ngay +20% số Throne hiện có.',
+      },
+    ],
   },
   cursed: {
     id: 'cursed',
     name: 'Huyết Thệ Cuồng Chiến',
-    tagline: 'Khorne — Con số thiêng 8 · Cấm Giáp (đập vỡ mọi Giáp thành +1 Đầu Lâu / 2 Giáp). Chạm 8 Đầu Lâu kích Bão Huyết Chiến đập nát Ô Xiềng Xích Trùm, miễn Huyết Thuế & nhân thưởng cực mạnh (đốt 2–4 SL). Khắc Tzeentch (-10% nếu thiếu Ấn Đại Hỗn Mang)',
+    tagline: 'Khorne — Con số thiêng 8 · Cấm Giáp. Tích Đầu Lâu khi trúng Đội hình (+1/đội hình), phá Ô Khóa Trùm (+1/ô), mất Sinh Lực (+1/10 SL) và vỡ Giáp (+1/2 Giáp). Chạm 8/8 kích Bão Huyết Chiến ở lượt kế. Khắc Tzeentch (-10% nếu thiếu Ấn Đại Hỗn Mang)',
     accentHex: '#EF4444',
     breakpoints: [
       {
         count: 2,
-        summary: '+1.40× Ký hiệu, +1.12× Đội hình · Cấm Giáp (+1 Đầu Lâu / 2 Giáp) · 8 Đầu Lâu nổ Bão Huyết Chiến (×1.40, đập nát Ô Khóa Trùm, 0% thuế, đốt 2 SL) · Chịu thêm 8% Huyết Thuế mỗi lượt',
+        summary: '+1.40× Ký hiệu, +1.12× Đội hình · Cấm Giáp · Bão Huyết Chiến ×1.40 (đốt 2 SL) · Chịu thêm 8% Huyết Thuế mỗi lượt',
       },
       {
         count: 4,
@@ -288,43 +320,59 @@ export const TRAITS: Record<TraitId, TraitDef> = {
           'MỐC TỐI THƯỢNG (13 Thánh Tích khác tên + Angron Huyết Thần): +95.0× Ký hiệu, +76.0× Đội hình · +116 Phúc Đức · +1250% thưởng cuối · Bão Huyết Chiến ×2.10 (đốt 4 SL) · Giảm 30% sát thương Sinh Lực · Chịu thêm 32% Huyết Thuế',
       },
     ],
+    signatureSkills: [
+      {
+        unlockCount: 2,
+        name: 'Ngai Sọ & Bão Huyết Chiến (8 Đầu Lâu)',
+        description:
+          'Cấm Giáp: mọi Giáp hiện có hoặc nhận thêm đều lập tức vỡ thành +1 Đầu Lâu / 2 Giáp (tối thiểu +1). Nhận thêm Đầu Lâu từ: +1 mỗi Đội hình (mẫu hình) chính trúng, +1 mỗi Ô Xiềng Xích Trùm bị đập nát, và +1 mỗi 10 Sinh Lực mất đi. Đủ 8 Đầu Lâu sẽ kích Bão Huyết Chiến ở lượt quay tiếp theo: đập nát Ô Khóa Trùm, miễn Huyết Thuế trong lượt, nhân mạnh thưởng máu và đốt 2–4 SL (giữ tối thiểu 1 SL).',
+      },
+    ],
   },
   hex666: {
     id: 'hex666',
-    name: 'Hỗn Mang 666',
-    tagline: 'Khai thác Ngôi Sao Hỗn Mang 666 (xuất hiện từ Chiến Dịch 10, trần 24%) để khuếch đại sức mạnh và đảo ngược lời nguyền Warp',
+    name: 'Ngôi Sao Hỗn Mang',
+    tagline: 'Khai thác biểu tượng Ngôi Sao Hỗn Mang (xuất hiện ở 3 ô giữa từ Chiến Dịch 10, trần 24%) để khuếch đại sức mạnh và đảo ngược lời nguyền khi rơi 3 Ngôi Sao',
     accentHex: '#F43F5E',
     breakpoints: [
       {
         count: 2,
         summary:
-          '+2.20× Ký hiệu (+0.08× mỗi Ấn 666 đã thấy, tối đa 80) · +1.76× Đội hình · +12 Phúc Đức · Giảm 55% Throne mất khi dính 6-6-6 · Mỗi Ấn 666 tự trả thêm Throne',
+          '+2.20× Ký hiệu (+0.08× mỗi Ngôi Sao Hỗn Mang đã thấy, tối đa 80) · +1.76× Đội hình · +12 Phúc Đức · Giảm 55% Throne mất khi rơi 3 Ngôi Sao Hỗn Mang · Mỗi Ngôi Sao tự trả thêm Throne',
       },
       {
         count: 4,
         summary:
-          '+2.0% tỉ lệ ra Ấn 666 (từ Chiến Dịch 10) · +7.50× Ký hiệu (+0.18× mỗi Ấn 666) · +6.00× Đội hình (+0.14× mỗi Ấn 666) · +26 Phúc Đức · +100% thưởng cuối · Giảm 85% Throne mất khi dính 6-6-6',
+          '+2.0% tỉ lệ ra Ngôi Sao Hỗn Mang (từ Chiến Dịch 10) · +7.50× Ký hiệu (+0.18× mỗi Ngôi Sao) · +6.00× Đội hình (+0.14× mỗi Ngôi Sao) · +26 Phúc Đức · +100% thưởng cuối · Giảm 85% Throne mất khi rơi 3 Ngôi Sao Hỗn Mang',
       },
       {
         count: 6,
         summary:
-          '+3.0% tỉ lệ ra Ấn 666 (từ Chiến Dịch 10) · +18.0× Ký hiệu (+0.26× mỗi Ấn 666) · +14.4× Đội hình (+0.21× mỗi Ấn 666) · +42 Phúc Đức · +200% thưởng cuối · ĐẢO NGƯỢC 6-6-6 (+65% thưởng đợt, tối đa 12% Thuế, giảm 50%/25% nếu lặp trong Đợt)',
+          '+3.0% tỉ lệ ra Ngôi Sao Hỗn Mang (từ Chiến Dịch 10) · +18.0× Ký hiệu (+0.26× mỗi Ngôi Sao) · +14.4× Đội hình (+0.21× mỗi Ngôi Sao) · +42 Phúc Đức · +200% thưởng cuối',
       },
       {
         count: 8,
         summary:
-          '+4.2% tỉ lệ ra Ấn 666 (từ Chiến Dịch 10) · +34.0× Ký hiệu (+0.36× mỗi Ấn 666) · +27.2× Đội hình (+0.29× mỗi Ấn 666) · +60 Phúc Đức · +380% thưởng cuối · ĐẢO NGƯỢC 6-6-6',
+          '+4.2% tỉ lệ ra Ngôi Sao Hỗn Mang (từ Chiến Dịch 10) · +34.0× Ký hiệu (+0.36× mỗi Ngôi Sao) · +27.2× Đội hình (+0.29× mỗi Ngôi Sao) · +60 Phúc Đức · +380% thưởng cuối',
       },
       {
         count: 10,
         summary:
-          '+5.5% tỉ lệ ra Ấn 666 (từ Chiến Dịch 10) · +44.0× Ký hiệu (+0.38× mỗi Ấn 666) · +35.2× Đội hình (+0.30× mỗi Ấn 666) · +68 Phúc Đức · +480% thưởng cuối · ĐẢO NGƯỢC 6-6-6',
+          '+5.5% tỉ lệ ra Ngôi Sao Hỗn Mang (từ Chiến Dịch 10) · +44.0× Ký hiệu (+0.38× mỗi Ngôi Sao) · +35.2× Đội hình (+0.30× mỗi Ngôi Sao) · +68 Phúc Đức · +480% thưởng cuối',
       },
       {
         count: 12,
         capstone: true,
         summary:
-          'MỐC TỐI THƯỢNG (10 Thánh Tích khác tên + Abaddon Hủy Diệt): +7.0% tỉ lệ Ấn 666 · +62.0× Ký hiệu (+0.45× mỗi Ấn 666, tối đa 80) · +49.6× Đội hình (+0.36× mỗi Ấn 666) · +84 Phúc Đức · +780% thưởng cuối · ĐẢO NGƯỢC 6-6-6',
+          'MỐC TỐI THƯỢNG (10 Thánh Tích khác tên + Abaddon Hủy Diệt): +7.0% tỉ lệ Ngôi Sao Hỗn Mang · +62.0× Ký hiệu (+0.45× mỗi Ngôi Sao, tối đa 80) · +49.6× Đội hình (+0.36× mỗi Ngôi Sao) · +84 Phúc Đức · +780% thưởng cuối',
+      },
+    ],
+    signatureSkills: [
+      {
+        unlockCount: 6,
+        name: 'Đảo Ngược Lời Nguyền',
+        description:
+          'Khi rơi 3 Ngôi Sao Hỗn Mang ở 3 ô giữa, thay vì bị trừ Throne trong đợt, lời nguyền đảo ngược thành thưởng ngay +65% thưởng đợt (tối đa 12% Thuế; giảm còn 50% / 25% nếu lặp lại trong cùng Đợt).',
       },
     ],
   },
@@ -342,12 +390,12 @@ export const TRAITS: Record<TraitId, TraitDef> = {
       {
         count: 4,
         summary:
-          'Giảm 24% giá mua XP · +3 XP mỗi Chiến Dịch · +4.00× KH (+0.45×/Cấp) · +3.20× ĐH (+0.36×/Cấp) · +1.5 PĐ/Cấp · Sấm Sét Tri Thức: mỗi 10 lượt quay giáng tia sét vào ô mua XP nhận ngay +1 XP',
+          'Giảm 24% giá mua XP · +3 XP mỗi Chiến Dịch · +4.00× KH (+0.45×/Cấp) · +3.20× ĐH (+0.36×/Cấp) · +1.5 PĐ/Cấp',
       },
       {
         count: 6,
         summary:
-          'Giảm 38% giá mua XP · +6 XP mỗi Chiến Dịch · +14.0× KH (+1.15×/Cấp) · +11.2× ĐH (+0.92×/Cấp) · +2.8 PĐ/Cấp · +220% thưởng cuối · Đọc Trộm Warp: mỗi khi rơi 6-6-6 hấp thu tri thức Warp nhận +1 XP',
+          'Giảm 38% giá mua XP · +6 XP mỗi Chiến Dịch · +14.0× KH (+1.15×/Cấp) · +11.2× ĐH (+0.92×/Cấp) · +2.8 PĐ/Cấp · +220% thưởng cuối',
       },
       {
         count: 8,
@@ -359,6 +407,20 @@ export const TRAITS: Record<TraitId, TraitDef> = {
         capstone: true,
         summary:
           'MỐC TỐI THƯỢNG (10 Thánh Tích khác tên + Tigurius): Giảm 60% giá mua XP · +14 XP mỗi Chiến Dịch · +48.0× Ký hiệu (+2.80× mỗi Cấp) · +38.4× Đội hình (+2.24× mỗi Cấp) · +5.6 Phúc Đức mỗi Cấp · +1050% thưởng cuối',
+      },
+    ],
+    signatureSkills: [
+      {
+        unlockCount: 4,
+        name: 'Sấm Sét Tri Thức',
+        description:
+          'Cứ mỗi 10 lượt quay, 1 tia sét đánh vào ô mua XP và tự động cộng miễn phí +1 XP.',
+      },
+      {
+        unlockCount: 6,
+        name: 'Đọc Trộm Warp',
+        description:
+          'Mỗi khi rơi 3 Ngôi Sao Hỗn Mang ở 3 ô giữa, Thư Viện hấp thu tri thức từ khe nứt Warp và cộng ngay +1 XP.',
       },
     ],
   },
@@ -375,12 +437,12 @@ export const TRAITS: Record<TraitId, TraitDef> = {
       {
         count: 4,
         summary:
-          '+3.00× Ký hiệu (+0.75× mỗi STC), +2.40× Đội hình (+0.60× mỗi STC), +6 Phúc Đức (+2 mỗi STC) · Tái Cấu Trúc STC: mỗi khi mở bảng chọn Cổ Vật STC nhận thêm +1 lượt Đổi Lại miễn phí cho mỗi ô (tổng 2/2)',
+          '+3.00× Ký hiệu (+0.75× mỗi STC), +2.40× Đội hình (+0.60× mỗi STC), +6 Phúc Đức (+2 mỗi STC)',
       },
       {
         count: 6,
         summary:
-          '+8.50× KH (+1.35×/STC), +6.80× ĐH (+1.08×/STC), +14 PĐ (+3/STC) · +3 mọi Ký hiệu · +140% thưởng cuối · Cải Tạo STC Nâng Cấp: biến 1 trong 3 lựa chọn STC thành STC Nâng Cấp dán nhãn cộng thêm chỉ số vĩnh viễn',
+          '+8.50× KH (+1.35×/STC), +6.80× ĐH (+1.08×/STC), +14 PĐ (+3/STC) · +3 mọi Ký hiệu · +140% thưởng cuối',
       },
       {
         count: 8,
@@ -397,6 +459,20 @@ export const TRAITS: Record<TraitId, TraitDef> = {
         capstone: true,
         summary:
           'MỐC TỐI THƯỢNG (11 Thánh Tích khác tên + Archmagos Biologis): +36.0× Ký hiệu (+3.70× mỗi STC), +28.8× Đội hình (+2.96× mỗi STC), +44 Phúc Đức (+4.2 mỗi STC) · +15 mọi Ký hiệu · +840% thưởng cuối',
+      },
+    ],
+    signatureSkills: [
+      {
+        unlockCount: 4,
+        name: 'Tái Cấu Trúc STC',
+        description:
+          'Mỗi khi mở bảng chọn Cổ Vật STC (sau CD 2, 5, 8, 12...), bạn nhận thêm +1 lượt Đổi Lại miễn phí cho mỗi ô lựa chọn (tổng 2/2 lượt đổi mỗi ô).',
+      },
+      {
+        unlockCount: 6,
+        name: 'STC Nâng Cấp',
+        description:
+          'Khi mở bảng chọn Cổ Vật STC, 1 trong 3 ô lựa chọn được cải tạo thành STC Nâng Cấp: giữ nguyên hiệu ứng gốc và gắn thêm nhãn cộng chỉ số vĩnh viễn.',
       },
     ],
   },
@@ -450,7 +526,7 @@ export const TRAITS: Record<TraitId, TraitDef> = {
       {
         count: 4,
         summary:
-          '+2.50× KH, +2.00× ĐH · Mỗi Binh Chủng kích hoạt (tối đa 7) +0.90× KH, +0.72× ĐH, +3 PĐ · Vòng Lam Ω (Oath of Moment): đầu mỗi lượt đóng dấu Ω lên 1 hàng ngang; nếu sau mọi biến đổi hàng Ω vẫn không tạo được đội hình, tự động Tái Quay miễn phí riêng hàng Ω 1 lần',
+          '+2.50× KH, +2.00× ĐH · Mỗi Binh Chủng kích hoạt (tối đa 7) +0.90× KH, +0.72× ĐH, +3 PĐ',
       },
       {
         count: 6,
@@ -472,6 +548,14 @@ export const TRAITS: Record<TraitId, TraitDef> = {
         capstone: true,
         summary:
           'MỐC TỐI THƯỢNG (12 Thánh Tích khác tên + Roboute Guilliman): +45.0× Ký hiệu, +36.0× Đội hình · Mỗi Binh Chủng kích hoạt (tối đa 7) cộng +7.00× Ký hiệu, +5.60× Đội hình, +8 Phúc Đức · +920% (+65% mỗi binh chủng) thưởng cuối',
+      },
+    ],
+    signatureSkills: [
+      {
+        unlockCount: 4,
+        name: 'Vòng Lam Ω (Oath of Moment)',
+        description:
+          'Đầu mỗi lượt quay, Ultramarines đóng dấu Vòng Lam Ω lên 1 hàng ngang ngẫu nhiên. Sau khi hoàn tất mọi hiệu ứng biến đổi, nếu các ô trong hàng Ω vẫn không tạo được đội hình, hệ thống tự động Tái Quay miễn phí riêng hàng Ω đó 1 lần.',
       },
     ],
   },
@@ -697,7 +781,7 @@ export const TRAITS: Record<TraitId, TraitDef> = {
   aegis: {
     id: 'aegis',
     name: 'Imperial Fists',
-    tagline: 'Dựng Giáp Năng Lượng Aegis (trần 40% Sinh Lực tối đa, hao 50% qua Chiến Dịch) đỡ sát thương 6-6-6/thiếu thuế, cộng sức mạnh theo Sinh Lực hiện có (khi Sinh Lực ≤ 50%, chỉ số cộng theo Sinh Lực giảm 50% để chống cộng dồn 2 đầu với Blood Angels)',
+    tagline: 'Dựng Giáp Năng Lượng Aegis (trần 40% Sinh Lực tối đa, hao 50% qua Chiến Dịch) đỡ sát thương khi rơi 3 Ngôi Sao Hỗn Mang/thiếu thuế, cộng sức mạnh theo Sinh Lực hiện có (khi Sinh Lực ≤ 50%, chỉ số cộng theo Sinh Lực giảm 50% để chống cộng dồn 2 đầu với Blood Angels)',
     accentHex: '#06B6D4',
     breakpoints: [
       {
@@ -808,40 +892,40 @@ export const TRAITS: Record<TraitId, TraitDef> = {
   exorcist: {
     id: 'exorcist',
     name: 'Grey Knights',
-    tagline: 'Binh Chủng Độc Nhất — Diệt Quỷ Ordo Malleus, khắc tinh tuyệt đối của Ấn 666 và Hỗn Mang',
+    tagline: 'Binh Chủng Độc Nhất — Diệt Quỷ Ordo Malleus, khắc tinh tuyệt đối của Ngôi Sao Hỗn Mang',
     accentHex: '#FEF08A',
     unique: true,
     breakpoints: [
       {
         count: 1,
         summary:
-          '25% cơ hội thanh tẩy mọi Ngôi Sao Hỗn Mang 666 thành ký hiệu Đế Chế. Mỗi Ấn 666 bị thanh tẩy (tối đa 60) cộng vĩnh viễn +0.04× Hệ số Ký hiệu.',
+          '25% cơ hội thanh tẩy mọi Ngôi Sao Hỗn Mang thành ký hiệu Đế Chế. Mỗi Ngôi Sao bị thanh tẩy (tối đa 60) cộng vĩnh viễn +0.04× Hệ số Ký hiệu.',
       },
       {
         count: 3,
         capstone: true,
         summary:
-          'MỐC TỐI THƯỢNG (1 Thánh Tích + Kaldor Draigo): Thanh tẩy 50% mỗi Ấn 666 (tổng 70% khi cộng dồn với Kaldor Draigo) · Mỗi Ấn 666 bị xóa (tối đa 60) cộng +0.14× Ký hiệu và +0.11× Đội hình · +36.0× Ký hiệu, +28.8× Đội hình, +38 Phúc Đức · +460% thưởng cuối',
+          'MỐC TỐI THƯỢNG (1 Thánh Tích + Kaldor Draigo): Thanh tẩy 50% mỗi Ngôi Sao Hỗn Mang (tổng 70% khi cộng dồn với Kaldor Draigo) · Mỗi Ngôi Sao bị xóa (tối đa 60) cộng +0.14× Ký hiệu và +0.11× Đội hình · +36.0× Ký hiệu, +28.8× Đội hình, +38 Phúc Đức · +460% thưởng cuối',
       },
     ],
   },
   archfiend: {
     id: 'archfiend',
     name: 'Hắc Quân Đoàn',
-    tagline: 'Binh Chủng Độc Nhất — đảo ngược hoàn toàn cơn thịnh nộ Hỗn Mang 6-6-6 thành chiến lợi phẩm khổng lồ',
+    tagline: 'Binh Chủng Độc Nhất — đảo ngược hoàn toàn lời nguyền khi rơi 3 Ngôi Sao Hỗn Mang thành chiến lợi phẩm khổng lồ',
     accentHex: '#FB7185',
     unique: true,
     breakpoints: [
       {
         count: 1,
         summary:
-          'Giảm 50% sát thương Sinh Lực và không mất Throne khi dính 6-6-6 (không miễn nhiễm sát thương). Ngược lại, thưởng ngay +80% tổng Throne trong Đợt (tối đa 12% Thuế, giảm 50%/25% nếu lặp trong Đợt) và +1 Lệnh Ấn.',
+          'Giảm 50% sát thương Sinh Lực và không mất Throne khi rơi 3 Ngôi Sao Hỗn Mang (không miễn nhiễm sát thương). Ngược lại, thưởng ngay +80% tổng Throne trong Đợt (tối đa 12% Thuế, giảm 50%/25% nếu lặp trong Đợt) và +1 Lệnh Ấn.',
       },
       {
         count: 3,
         capstone: true,
         summary:
-          'MỐC TỐI THƯỢNG (1 Thánh Tích + Horus Lupercal): ĐẢO NGƯỢC 6-6-6 tối thượng (+115%, trần 16% Thuế) · +5.0% tỉ lệ Ấn 666 (từ Chiến Dịch 10) · +54.0× Ký hiệu, +43.2× Đội hình, +56 Phúc Đức · +680% thưởng cuối',
+          'MỐC TỐI THƯỢNG (1 Thánh Tích + Horus Lupercal): Đảo ngược lời nguyền 3 Ngôi Sao Hỗn Mang tối thượng (+115%, trần 16% Thuế) · +5.0% tỉ lệ Ngôi Sao Hỗn Mang (từ Chiến Dịch 10) · +54.0× Ký hiệu, +43.2× Đội hình, +56 Phúc Đức · +680% thưởng cuối',
       },
     ],
   },

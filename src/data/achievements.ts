@@ -1647,7 +1647,7 @@ const NON_META_ACHIEVEMENTS: AchievementDef[] = [
       },
       {
         traitId: 'hex666',
-        title: 'Bộ Ấn Hỗn Mang 666',
+        title: 'Bộ Ngôi Sao Hỗn Mang',
         quote: 'Sở hữu đủ toàn bộ thánh tích Hỗn Mang mà vẫn giữ vững lý trí.',
       },
       {

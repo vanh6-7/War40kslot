@@ -250,14 +250,14 @@ const BEAST_EVOLUTION_CODEX: Record<BeastId, BeastEvolutionCodexEntry[]> = {
       iconKey: 'beast_dragon_water',
       name: 'Cơ Long Plasma',
       badge: 'LÒ PLASMA · BỂ TÍCH NĂNG',
-      subtitle: 'Tích Lò Miễn Thuế & Ấn 666 · Thanh Tẩy Ấn 666',
+      subtitle: 'Tích Lò Miễn Thuế & Ngôi Sao Hỗn Mang · Thanh Tẩy Hỗn Mang',
       accentHex: '#38BDF8',
       borderClass: 'border-sky-400/70',
       bgClass: 'from-sky-950/80 via-[#0E1922] to-[#0A1016]',
       bullets: [
-        'Hấp thụ Ấn 666: biến ô Ấn 666 thành biểu tượng giống hệt ô bên trái hoặc bên phải nó trước khi tính thưởng.',
+        'Hấp thụ Ngôi Sao Hỗn Mang: biến ô đó thành biểu tượng giống hệt ô bên trái hoặc bên phải trước khi tính thưởng.',
         'Hấp thụ Đại Bàng Aquila: tích +1 tầng Plasma cho Đợt hiện tại.',
-        'Lượt thường giải phóng 70% Throne, cất 30% vào Lò Tụ Plasma (miễn nhiễm 100% mất Throne từ 6-6-6 và thuế).',
+        'Lượt thường giải phóng 70% Throne, cất 30% vào Lò Tụ Plasma (miễn nhiễm 100% mất Throne từ 3 Ngôi Sao Hỗn Mang và thuế).',
         'Lượt quay cuối của Đợt: xả toàn bộ Lò Tụ kèm hệ số nhân (0 tầng ×0.75 · 1 tầng ×1.00 · 2 tầng ×1.18 · 3 tầng ×1.35 · +0.07× mỗi tầng thêm, tối đa ×1.70).',
       ],
     },
@@ -271,8 +271,8 @@ const BEAST_EVOLUTION_CODEX: Record<BeastId, BeastEvolutionCodexEntry[]> = {
       borderClass: 'border-cyan-300/70',
       bgClass: 'from-cyan-950/80 via-[#0E1A1E] to-[#0A1113]',
       bullets: [
-        'Sau khi hấp thụ Aquila hoặc Ấn 666 ở lượt này, Cơ Long Hư Không khóa Stasis tối đa 1 ô mới của biểu tượng có trọng số cao nhất trên bảng (trần tối đa 2 ô cùng lúc, duy trì đến hết Đợt).',
-        'Các ô bị khóa Stasis đứng yên nguyên vị trí sang lượt quay kế tiếp, không bị cuộn quay hay 6-6-6 ghi đè, đồng thời cộng +15% giá trị Đội hình cho mỗi ô góp mặt.',
+        'Sau khi hấp thụ Aquila hoặc Ngôi Sao Hỗn Mang ở lượt này, Cơ Long Hư Không khóa Stasis tối đa 1 ô mới của biểu tượng có trọng số cao nhất trên bảng (trần tối đa 2 ô cùng lúc, duy trì đến hết Đợt).',
+        'Các ô bị khóa Stasis đứng yên nguyên vị trí sang lượt quay kế tiếp, không bị cuộn quay hay Ngôi Sao Hỗn Mang ghi đè, đồng thời cộng +15% giá trị Đội hình cho mỗi ô góp mặt.',
         'Phối hợp cực mạnh với Adepta Sororitas, Astra Militarum hoặc Adeptus Custodes để dễ ghép Đại Trận & EXTERMINATUS.',
       ],
     },
@@ -286,7 +286,7 @@ const BEAST_EVOLUTION_CODEX: Record<BeastId, BeastEvolutionCodexEntry[]> = {
       borderClass: 'border-red-500/75',
       bgClass: 'from-red-950/80 via-[#250C0C] to-[#130808]',
       bullets: [
-        'Hấp thụ Ấn 666: nung chảy ô Ấn 666 thành Aquila Rực Lửa ngay trước khi tính thưởng và đốt 2 Sinh Lực.',
+        'Hấp thụ Ngôi Sao Hỗn Mang: nung chảy ô đó thành Aquila Rực Lửa ngay trước khi tính thưởng và đốt 2 Sinh Lực.',
         'Hấp thụ Aquila: thiêu cháy 1 ô giá trị thấp nhất trên bảng thành Aquila Rực Lửa.',
         'Aquila Rực Lửa ghép Đội hình chung với Đại Bàng Aquila thường và cộng thêm +32% giá trị Đội hình cho mỗi ô Aquila Rực Lửa góp mặt.',
       ],
@@ -569,6 +569,33 @@ const TraitCard = memo(
               </div>
             ))}
           </div>
+
+          {trait.signatureSkills && trait.signatureSkills.length > 0 && (
+            <div className="mt-3 space-y-1.5">
+              {trait.signatureSkills.map((skill) => (
+                <div
+                  key={`${trait.id}-${skill.unlockCount}-${skill.name}`}
+                  className="rounded-lg border px-3 py-2 text-xs leading-relaxed"
+                  style={{
+                    borderColor: `${trait.accentHex}55`,
+                    backgroundColor: `${trait.accentHex}12`,
+                  }}
+                >
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mb-0.5">
+                    <span
+                      className="font-mono-num text-[11px] font-bold uppercase tracking-wide"
+                      style={{ color: trait.accentHex }}
+                    >
+                      Mở khóa từ mốc ({skill.unlockCount})+
+                    </span>
+                    <span className="text-stone-600">·</span>
+                    <span className="font-bold text-[#FEF3C7]">{skill.name}</span>
+                  </div>
+                  <p className="text-stone-200/95">{skill.description}</p>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
 
         <div className="mt-3 border-t border-stone-800 pt-2 text-[11px] text-stone-400">
@@ -843,7 +870,7 @@ const BossCard = memo(
             </div>
             <div className="text-right font-mono-num text-[11px] shrink-0">
               <div className="font-bold text-stone-500">Cống: ?</div>
-              <div className="text-stone-600">Ấn 666: ?</div>
+              <div className="text-stone-600">Ngôi Sao Hỗn Mang: ?</div>
             </div>
           </div>
 
@@ -891,7 +918,7 @@ const BossCard = memo(
           </div>
           <div className="text-right font-mono-num text-[11px] shrink-0">
             <div className="font-bold text-amber-300">Cống: {formatMoney(cfg.debt)} Φ</div>
-            <div className="text-red-400">Ấn 666 gốc: {cfg.baseSixChance}%</div>
+            <div className="text-red-400">Ngôi Sao Hỗn Mang gốc: {cfg.baseSixChance}%</div>
           </div>
         </div>
 
@@ -1196,28 +1223,27 @@ export const EncyclopediaModal: React.FC<EncyclopediaModalProps> = ({
                         <span>Xuất Hiện Từ Chiến Dịch 10</span>
                       </div>
                       <h3 className="mt-1 font-display text-lg font-bold text-red-100">
-                        Ngôi Sao Hỗn Mang (Ấn 666) &amp; Ô Uế 6-6-6
+                        Ngôi Sao Hỗn Mang &amp; Lời Nguyền 3 Ngôi Sao
                       </h3>
                       <ul className="mt-2 space-y-1.5 text-xs leading-relaxed text-[#E4CDD2]">
                         <li>
-                          · <strong>Vị trí xâm thực:</strong> Chỉ rơi tại{' '}
+                          · <strong>Vị trí xuất hiện:</strong> Biểu tượng Ngôi Sao Hỗn Mang chỉ rơi tại{' '}
                           <strong>3 ô giữa</strong> (Hàng 2 · Cột 2, 3, 4), không xuất hiện ở 12 ô
                           viền ngoài.
                         </li>
                         <li>
                           · <strong>Tỉ lệ theo chiến dịch:</strong> Chiến Dịch 1–9 là{' '}
                           <strong className="font-mono-num">0%</strong>. Từ Chiến Dịch 10 bắt đầu ở{' '}
-                          <strong className="font-mono-num text-red-400">2.0%</strong> và tăng{' '}
+                          <strong className="font-mono-num text-red-400">2.0%</strong> mỗi ô giữa và tăng{' '}
                           <strong className="font-mono-num">+0.45%</strong> mỗi chiến dịch (tối đa{' '}
                           <strong className="font-mono-num">14.0%</strong> gốc).
                         </li>
                         <li>
-                          · <strong>Khi rơi 6-6-6:</strong> Mất{' '}
+                          · <strong>Khi rơi 3 Ngôi Sao Hỗn Mang:</strong> Khi cả 3 ô giữa cùng hiện Ngôi Sao Hỗn Mang, bạn mất{' '}
                           <strong className="text-red-400">13 + ⌊Chiến Dịch / 2⌋ Sinh Lực</strong>{' '}
-                          <span className="text-stone-400">(18 ở CD 10 → 39 ở CD 52)</span> và{' '}
-                          <strong>số Throne vừa thu được trong đợt hiện tại</strong> (giữ nguyên Throne đã có
-                          từ trước đợt). Nếu Sinh Lực còn &gt; 0, tiếp tục các lượt quay còn lại trong
-                          đợt.
+                          <span className="text-stone-400">(18 ở CD 10 → 39 ở CD 52)</span> và mất{' '}
+                          <strong>số Throne vừa kiếm được trong đợt hiện tại</strong> (giữ nguyên số Throne đã tích
+                          từ trước đợt). Nếu Sinh Lực còn &gt; 0, bạn tiếp tục các lượt quay còn lại trong đợt.
                         </li>
                       </ul>
                     </div>
@@ -1345,13 +1371,13 @@ export const EncyclopediaModal: React.FC<EncyclopediaModalProps> = ({
                   </div>
 
                   <div className="rounded-lg border border-stone-800 bg-[#120D0B] p-3.5 space-y-1">
-                    <div className="font-bold text-red-300">2. Sát Thương 6-6-6</div>
+                    <div className="font-bold text-red-300">2. Sát Thương 3 Ngôi Sao Hỗn Mang</div>
                     <p className="text-[11px] text-stone-300">
-                      Mỗi lần 3 ô giữa rơi đúng <strong className="text-red-300">6-6-6</strong>,
+                      Mỗi lần 3 ô giữa rơi đúng <strong className="text-red-300">3 Ngôi Sao Hỗn Mang</strong>,
                       bạn mất <strong className="font-mono-num text-red-200">13 + ⌊Chiến Dịch / 2⌋ Sinh Lực</strong>{' '}
                       <span className="text-stone-400">(18 ở CD 10 → 39 ở CD 52)</span> và
                       mất số Throne vừa thu được trong đợt hiện tại. Hiệu ứng{' '}
-                      <strong className="text-emerald-300">Đảo Ngược 6-6-6</strong> miễn trừ sát
+                      <strong className="text-emerald-300">Đảo Ngược Lời Nguyền</strong> miễn trừ sát
                       thương Sinh Lực này.
                     </p>
                   </div>
@@ -1362,7 +1388,7 @@ export const EncyclopediaModal: React.FC<EncyclopediaModalProps> = ({
                       <strong className="text-amber-200">Giáp</strong> (trần{' '}
                       <strong className="font-mono-num text-amber-200">40% Sinh Lực tối đa</strong>,
                       giảm <strong className="font-mono-num text-amber-200">50%</strong> khi sang
-                      Chiến Dịch mới) hấp thụ sát thương từ <strong>6-6-6</strong> và{' '}
+                      Chiến Dịch mới) hấp thụ sát thương từ <strong>3 Ngôi Sao Hỗn Mang</strong> và{' '}
                       <strong>Phạt Thiếu Cống</strong> trước khi trừ vào Sinh Lực. Thánh Tích mua bằng{' '}
                       <strong>Sinh Lực</strong> bỏ qua Giáp và luôn giữ tối thiểu{' '}
                       <strong className="font-mono-num">1 SL</strong>.
@@ -1509,7 +1535,7 @@ export const EncyclopediaModal: React.FC<EncyclopediaModalProps> = ({
                     <p className="text-[11px] text-stone-400">
                       <strong>Trọng số</strong> quyết định biểu tượng nào xuất hiện;{' '}
                       <strong>Phúc Đức</strong> quyết định xác suất và hạng cụm Đội Hình;{' '}
-                      <strong>Ấn 666</strong> tính theo tỉ lệ % riêng tại 3 ô giữa (mọi biểu tượng luôn
+                      <strong>Ngôi Sao Hỗn Mang</strong> tính theo tỉ lệ % riêng tại 3 ô giữa (mọi biểu tượng luôn
                       giữ trọng số ≥ 1).
                     </p>
                   </div>
@@ -1683,7 +1709,7 @@ export const EncyclopediaModal: React.FC<EncyclopediaModalProps> = ({
                     type="text"
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
-                    placeholder="Tìm tên Thánh Tích, công dụng, Ấn 666, Nút Khai Hỏa..."
+                    placeholder="Tìm tên Thánh Tích, công dụng, Ngôi Sao Hỗn Mang, Nút Khai Hỏa..."
                     className="w-full rounded-lg border border-stone-700/80 bg-[#18130F] py-2 pl-9 pr-3 text-xs text-stone-100 placeholder:text-stone-500 focus:border-amber-400/60 focus:outline-none"
                   />
                 </div>

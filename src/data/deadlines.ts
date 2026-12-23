@@ -131,7 +131,7 @@ export const BOSS_LIST: BossDef[] = [
     deadline: 10,
     modifierType: 'six_surge',
     modifierPower: 3.0,
-    mechanicSummary: 'Mở khóa Ngôi Sao Hỗn Mang 666 (gốc 2.0% từ Chiến Dịch 10) và tăng thêm +3.0% tại 3 ô giữa.',
+    mechanicSummary: 'Mở khóa Ngôi Sao Hỗn Mang (gốc 2.0% từ Chiến Dịch 10) và tăng thêm +3.0% tại 3 ô giữa.',
     rewardTickets: 2,
     rewardXp: 4,
     accentHex: '#F43F5E',

@@ -141,12 +141,12 @@ export const TyranidsCloneOverlay: React.FC<TyranidsCloneOverlayProps> = React.m
             ? 85
             : fastMode
               ? 360
-              : 660
+              : 740
           : isTurboMode
             ? 110
             : fastMode
               ? 440
-              : 780;
+              : 940;
 
       const particles: SporeParticle[] = [];
       if (fx.phase === 'resolve') {

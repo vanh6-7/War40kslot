@@ -298,7 +298,7 @@ export const CHARMS: CharmDef[] = [
     rarity: 'common',
     cost: 4,
     traits: ['hex666', 'fortune'],
-    description: '+0.40× Ký hiệu, +0.25× Đội hình, +4 Phúc Đức, giảm 15% Throne mất khi dính 6-6-6 và 10% thanh tẩy ô Ấn 666.',
+    description: '+0.40× Ký hiệu, +0.25× Đội hình, +4 Phúc Đức, giảm 15% Throne mất khi rơi 3 Ngôi Sao Hỗn Mang và 10% thanh tẩy Ngôi Sao Hỗn Mang.',
     iconKey: 'rosary',
   },
   {
@@ -475,7 +475,7 @@ export const CHARMS: CharmDef[] = [
     rarity: 'uncommon',
     cost: 6,
     traits: ['aegis', 'tycoon'],
-    description: '+0.40× Ký hiệu, +0.55× Đội hình, +5 Phúc Đức và giảm 20% Throne mất nếu dính 6-6-6. Nút Khai Hỏa: Chặn 100% Ấn 666 và +0.60× Ký hiệu cả Đợt.',
+    description: '+0.40× Ký hiệu, +0.55× Đội hình, +5 Phúc Đức và giảm 20% Throne mất nếu rơi 3 Ngôi Sao Hỗn Mang. Nút Khai Hỏa: Chặn 100% Ngôi Sao Hỗn Mang và +0.60× Ký hiệu cả Đợt.',
     redButton: { maxEnergy: 1, effectText: 'Chặn 100% Ấn 666 & +0.60× Ký hiệu trong Đợt này' },
     iconKey: 'ward6',
   },
@@ -808,7 +808,7 @@ export const CHARMS: CharmDef[] = [
     rarity: 'epic',
     cost: 14,
     traits: ['hex666', 'cursed'],
-    description: '+1.2% tỉ lệ Ấn 666 từ Chiến Dịch 10, +1.2× Ký hiệu và +0.9× Đội hình. Mỗi lần dính 6-6-6 tích vĩnh viễn +0.55× Ký hiệu (tối đa 12 lần).',
+    description: '+1.2% tỉ lệ Ngôi Sao Hỗn Mang từ Chiến Dịch 10, +1.2× Ký hiệu và +0.9× Đội hình. Mỗi lần rơi 3 Ngôi Sao Hỗn Mang tích vĩnh viễn +0.55× Ký hiệu (tối đa 12 lần).',
     iconKey: 'scroll666',
   },
   {
@@ -1377,7 +1377,7 @@ export const CHARMS: CharmDef[] = [
     cost: 6,
     traits: ['nurgle', 'hex666'],
     description:
-      'Cộng +0.95× Ký hiệu, +0.76× Đội hình và giảm 15% lượng Throne bị trừ khi dính 6-6-6. Mỗi lượt có Ấn 666 xuất hiện sẽ gieo thêm 1 Ô Dịch Hạch ngẫu nhiên.',
+      'Cộng +0.95× Ký hiệu, +0.76× Đội hình và giảm 15% lượng Throne bị trừ khi rơi 3 Ngôi Sao Hỗn Mang. Mỗi lượt có Ngôi Sao Hỗn Mang xuất hiện sẽ gieo thêm 1 Ô Dịch Hạch ngẫu nhiên.',
     iconKey: 'nurgle_bell',
   },
   {
@@ -1460,7 +1460,7 @@ export const CHARMS: CharmDef[] = [
     cost: 6,
     traits: ['slaanesh', 'hex666'],
     description:
-      'Cộng +1.00× Ký hiệu, +0.80× Đội hình, +12 Phúc Đức và giảm 15% Throne mất khi dính 6-6-6. Mỗi tầng Hưng Phấn cộng thêm +0.20× Ký hiệu.',
+      'Cộng +1.00× Ký hiệu, +0.80× Đội hình, +12 Phúc Đức và giảm 15% Throne mất khi rơi 3 Ngôi Sao Hỗn Mang. Mỗi tầng Hưng Phấn cộng thêm +0.20× Ký hiệu.',
     iconKey: 'slaanesh_chalice',
   },
   {
