@@ -4092,7 +4092,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
               {(stats.nurgleTier > 0 || (chaosState?.blightedCells.length ?? 0) > 0) && (
                 <span
                   className="rounded bg-lime-950/70 px-1.5 py-0.5 text-[10px] font-mono-num font-bold text-lime-200 border border-lime-400/50"
-                  title={`Nurgle Dịch Hạch: ${chaosState?.blightedCells.length ?? 0}/${Math.max(4, stats.nurgleMaxCells)} ô (+${Math.round(stats.nurglePerStackBonus * 100)}%/tầng · Hồi +${stats.nurgleEndRoundHeal} SL cuối Đợt)`}
+                  title={`Nurgle Dịch Hạch: ${chaosState?.blightedCells.length ?? 0}/${Math.max(4, stats.nurgleMaxCells)} ô (+${(stats.nurglePerStackBonus * 100).toFixed(1).replace(/\.0$/, '')}%/tầng · Hồi +${stats.nurgleEndRoundHeal} SL cuối Đợt)`}
                 >
                   ☢ {chaosState?.blightedCells.length ?? 0}/{Math.max(4, stats.nurgleMaxCells)}
                 </span>
@@ -4518,6 +4518,8 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
                   fortuneMult={multBurstFx?.kind === 'aeldari' ? multBurstFx.fortuneMult : undefined}
                   seq={multBurstFx?.seq ?? 0}
                   show={Boolean(multBurstFx) && isMultBurst}
+                  fastMode={fastMode}
+                  isTurboMode={isTurboMode}
                 />
 
                 {/* Astra Militarum (4+ / ★15) Artillery Barrage Column Overlay */}
@@ -4765,7 +4767,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
                   </span>
                   <span className="text-stone-200 truncate">
                     {chaosFx.kind === 'khorne_bloodlust'
-                      ? `8 Đầu Lâu bùng nổ · ×${(chaosFx.multiplier ?? 1.4).toFixed(2)} thưởng!`
+                      ? `8 Đầu Lâu bùng nổ · ×${(chaosFx.multiplier ?? 1.4).toFixed(2)} thưởng${(lastResult?.khorneHpHealed ?? 0) > 0 ? ` · hồi +${lastResult!.khorneHpHealed} SL` : ''}!`
                       : chaosFx.kind === 'nurgle_sevenfold'
                         ? `≥7 ô dịch kích hoạt · ×${(chaosFx.multiplier ?? 1.55).toFixed(2)} thưởng!`
                         : chaosFx.kind === 'nurgle_spread'

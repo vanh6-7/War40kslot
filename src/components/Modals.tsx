@@ -20,6 +20,7 @@ import {
   TraitId,
 } from '../types/game';
 import { formatRunDuration } from '../data/runStorage';
+import { ReadableDescription, ReadableDetailChips } from './ReadableText';
 import {
   RefreshCw,
   ShieldAlert,
@@ -181,11 +182,11 @@ export const AugmentModal: React.FC<AugmentModalProps> = ({
                   <h3 className="mt-3.5 font-display text-lg font-bold text-amber-50">
                     {aug.name}
                   </h3>
-                  <p className="mt-2 text-xs leading-relaxed text-stone-300">
-                    {aug.description}
-                  </p>
+                  <div className="mt-2">
+                    <ReadableDescription text={aug.description} className="text-stone-300" />
+                  </div>
                   <div className="mt-3 rounded-lg border border-amber-500/20 bg-[#0B0908]/85 px-2.5 py-2 font-mono-num text-[11px] font-semibold text-amber-300">
-                    {aug.detail}
+                    <ReadableDetailChips text={aug.detail} />
                   </div>
                   {isUpgraded && upgradedSlotBonus && (
                     <div

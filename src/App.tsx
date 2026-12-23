@@ -2200,11 +2200,8 @@ export default function App() {
       if ((result.hpHealed ?? 0) > 0) {
         healHp(result.hpHealed ?? 0);
       }
-      if ((result.khorneHpBurned ?? 0) > 0) {
-        spendHpDirect(
-          result.khorneHpBurned!,
-          `Bão Huyết Chiến Khorne đốt -${result.khorneHpBurned} Sinh Lực`
-        );
+      if ((result.khorneHpHealed ?? 0) > 0) {
+        healHp(result.khorneHpHealed!);
       }
       // Viêm Ngục Long burns 2 HP per Số 6 eaten (non-lethal direct HP burn, visuals deferred to fire_scorch resolve!)
       let deferredFireBurnLoss = 0;

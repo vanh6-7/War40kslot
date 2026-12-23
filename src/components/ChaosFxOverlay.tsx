@@ -366,9 +366,9 @@ export const ChaosFxOverlay: React.FC<ChaosFxOverlayProps> = React.memo(
             ? 460
             : 360
           : isMajor
-            ? 1680
-            : 1620;
-      const lifeScale = isTurboMode ? 0.25 : fastMode ? 0.62 : 1.38;
+            ? 1180
+            : 1140;
+      const lifeScale = isTurboMode ? 0.25 : fastMode ? 0.62 : 1.0;
 
       const particles: Particle[] = [];
       const seeded = { done: false };

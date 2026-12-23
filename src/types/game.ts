@@ -730,7 +730,7 @@ export interface SpinResult {
   /** Khorne Bloodlust Storm triggered on this spin */
   khorneBloodlustTriggered?: boolean;
   khorneBloodlustMult?: number;
-  khorneHpBurned?: number;
+  khorneHpHealed?: number;
   khorneSkullsGained?: number;
   /** Tzeentch Warp Flux upgraded cells on this spin */
   tzeentchWarpFluxCells?: PatternCoord[];

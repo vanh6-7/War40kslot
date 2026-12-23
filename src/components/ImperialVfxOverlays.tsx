@@ -279,7 +279,9 @@ export const AmbushAeldariOverlay: React.FC<{
   fortuneMult?: number;
   seq: number;
   show: boolean;
-}> = ({ ambushMult, fortuneMult, seq, show }) => {
+  fastMode?: boolean;
+  isTurboMode?: boolean;
+}> = ({ ambushMult, fortuneMult, seq, show, fastMode = false, isTurboMode = false }) => {
   if (!show) return null;
   const hasAmbush = ambushMult > 1.001;
   const hasFortuneCrit = fortuneMult !== undefined && fortuneMult > 1.001;
@@ -287,10 +289,40 @@ export const AmbushAeldariOverlay: React.FC<{
 
   if (!hasAmbush && !hasFortuneCrit && !hasFortuneMiss) return null;
 
+  const speedClass = isTurboMode
+    ? 'aeldari-speed-turbo'
+    : fastMode
+      ? 'aeldari-speed-fast'
+      : 'aeldari-speed-normal';
+
+  const fateMotes = [
+    'aeldari-mote-0',
+    'aeldari-mote-1',
+    'aeldari-mote-2',
+    'aeldari-mote-3',
+    'aeldari-mote-4',
+    'aeldari-mote-5',
+    'aeldari-mote-6',
+    'aeldari-mote-7',
+    'aeldari-mote-8',
+    'aeldari-mote-9',
+    'aeldari-mote-10',
+    'aeldari-mote-11',
+  ];
+
+  const missShards = [
+    'aeldari-shard-0',
+    'aeldari-shard-1',
+    'aeldari-shard-2',
+    'aeldari-shard-3',
+    'aeldari-shard-4',
+    'aeldari-shard-5',
+  ];
+
   return (
     <div
       key={seq}
-      className="pointer-events-none absolute inset-0 z-35 overflow-hidden rounded-lg"
+      className={`pointer-events-none absolute inset-0 z-35 overflow-hidden rounded-lg ${speedClass}`}
       aria-hidden="true"
     >
       {/* 3A. Raven Guard: 3 Glowing Cyan-Amber Lightning Claw Slashes */}
@@ -351,76 +383,264 @@ export const AmbushAeldariOverlay: React.FC<{
         </div>
       )}
 
-      {/* 3B. Aeldari Divination CRIT: Violet-Gold Rune Lightning Bolt */}
+      {/* 3B. Aeldari Divination CRIT: Ulthwé Farseer Astral Rune Circle, Spirit Lightning & Fate Stars */}
       {hasFortuneCrit && (
         <div
           className={`absolute inset-0 flex ${hasAmbush ? 'items-start pt-3' : 'items-center'} justify-center`}
         >
+          {/* Astral Ulthwé radial veil */}
+          <div className="animate-aeldari-veil absolute inset-0" />
+
+          {/* Expanding shockwave rings from the Spirit Stone eye */}
+          <div className="animate-aeldari-wave absolute h-20 w-20 rounded-full border-2 border-amber-200/85" />
+          <div className="animate-aeldari-wave aeldari-delay-120 absolute h-20 w-20 rounded-full border-2 border-fuchsia-300/80" />
+
+          {/* Rotating Wraithbone Rune Mandala + Triple Spirit Lightning */}
           <svg
-            viewBox="0 0 360 220"
-            preserveAspectRatio="none"
-            className="animate-aeldari-rune absolute inset-0 h-full w-full"
+            viewBox="0 0 400 220"
+            preserveAspectRatio="xMidYMid slice"
+            className="absolute inset-0 h-full w-full"
             fill="none"
           >
             <defs>
-              <linearGradient id="aeldariBolt" x1="0%" y1="0%" x2="0%" y2="100%">
-                <stop offset="0%" stopColor="#FDE047" />
-                <stop offset="48%" stopColor="#E879F9" />
-                <stop offset="100%" stopColor="#8B5CF6" />
+              <linearGradient id="aeldariBoltGold" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stopColor="#FEF9C3" />
+                <stop offset="38%" stopColor="#FDE047" />
+                <stop offset="72%" stopColor="#E879F9" />
+                <stop offset="100%" stopColor="#2DD4BF" />
               </linearGradient>
+              <linearGradient id="aeldariBoltCyan" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stopColor="#5EEAD4" />
+                <stop offset="50%" stopColor="#F0ABFC" />
+                <stop offset="100%" stopColor="#FDE047" />
+              </linearGradient>
+              <radialGradient id="aeldariEyeGlow" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stopColor="#FEF9C3" stopOpacity="0.95" />
+                <stop offset="35%" stopColor="#5EEAD4" stopOpacity="0.55" />
+                <stop offset="70%" stopColor="#C026D3" stopOpacity="0.22" />
+                <stop offset="100%" stopColor="#4C1D95" stopOpacity="0" />
+              </radialGradient>
+              <filter id="aeldariGlow">
+                <feGaussianBlur stdDeviation="2.8" result="blur" />
+                <feMerge>
+                  <feMergeNode in="blur" />
+                  <feMergeNode in="SourceGraphic" />
+                </feMerge>
+              </filter>
             </defs>
-            <path
-              d="M185 0 L152 68 L194 76 L142 152 L176 158 L150 220"
-              stroke="url(#aeldariBolt)"
-              strokeWidth="7"
-              strokeLinecap="round"
-              strokeLinejoin="round"
+
+            {/* Center spirit-stone glow */}
+            <circle
+              cx="200"
+              cy="110"
+              r="76"
+              fill="url(#aeldariEyeGlow)"
+              className="animate-aeldari-eye"
             />
-            <path
-              d="M185 0 L152 68 L194 76 L142 152 L176 158 L150 220"
-              stroke="#FFFFFF"
-              strokeWidth="2.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-            {/* Eldar Mystic Rune Ring */}
-            <circle cx="176" cy="110" r="34" stroke="#FDE047" strokeWidth="1.8" strokeDasharray="6 4" opacity="0.85" />
-            <polygon points="176,82 198,124 154,124" stroke="#F0ABFC" strokeWidth="1.6" fill="rgba(168,85,247,0.16)" />
+
+            {/* Outer counter-rotating celestial Wraithbone ring */}
+            <g className="animate-aeldari-ring-outer">
+              <circle
+                cx="200"
+                cy="110"
+                r="82"
+                stroke="#FDE047"
+                strokeWidth="1.6"
+                strokeDasharray="10 6 2 6"
+                opacity="0.88"
+              />
+              <circle
+                cx="200"
+                cy="110"
+                r="74"
+                stroke="#5EEAD4"
+                strokeWidth="1.1"
+                strokeDasharray="3 7"
+                opacity="0.72"
+              />
+              {/* 8 Eldar cardinal fate ticks */}
+              <path
+                d="M200 20 L204 34 L196 34 Z M200 200 L204 186 L196 186 Z M110 110 L124 106 L124 114 Z M290 110 L276 106 L276 114 Z"
+                fill="#FEF08A"
+                opacity="0.9"
+              />
+              <path
+                d="M142 52 L149 59 M258 52 L251 59 M142 168 L149 161 M258 168 L251 161"
+                stroke="#F0ABFC"
+                strokeWidth="2"
+                strokeLinecap="round"
+              />
+            </g>
+
+            {/* Inner rotating sacred geometry (hexagram + Aeldari diamond eye) */}
+            <g className="animate-aeldari-ring-inner">
+              <circle
+                cx="200"
+                cy="110"
+                r="56"
+                stroke="#E879F9"
+                strokeWidth="1.5"
+                opacity="0.82"
+              />
+              <polygon
+                points="200,54 248,138 152,138"
+                stroke="#FEF08A"
+                strokeWidth="1.6"
+                fill="rgba(168,85,247,0.12)"
+              />
+              <polygon
+                points="200,166 248,82 152,82"
+                stroke="#5EEAD4"
+                strokeWidth="1.6"
+                fill="rgba(45,212,191,0.08)"
+              />
+              {/* Central Farseer Spirit Stone Diamond */}
+              <polygon
+                points="200,76 218,110 200,144 182,110"
+                stroke="#FEF9C3"
+                strokeWidth="1.8"
+                fill="rgba(94,234,212,0.22)"
+              />
+            </g>
+
+            {/* Main twin-arch astral spirit lightning bolts */}
+            <g filter="url(#aeldariGlow)" className="animate-aeldari-rune">
+              <path
+                d="M202 0 L176 54 L212 64 L172 110 L216 122 L178 176 L206 188 L194 220"
+                stroke="url(#aeldariBoltGold)"
+                strokeWidth="6.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              <path
+                d="M202 0 L176 54 L212 64 L172 110 L216 122 L178 176 L206 188 L194 220"
+                stroke="#FFFFFF"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              {/* Left flanking spirit arc */}
+              <path
+                d="M92 0 L132 52 L114 68 L178 110 L118 152 L134 168 L96 220"
+                stroke="url(#aeldariBoltCyan)"
+                strokeWidth="2.6"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                opacity="0.82"
+              />
+              {/* Right flanking spirit arc */}
+              <path
+                d="M308 0 L268 52 L286 68 L222 110 L282 152 L266 168 L304 220"
+                stroke="url(#aeldariBoltCyan)"
+                strokeWidth="2.6"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                opacity="0.82"
+              />
+            </g>
           </svg>
-          <div className="animate-ambush-banner relative z-10 rounded-lg border-2 border-fuchsia-300/90 bg-purple-950/90 px-3.5 py-1 shadow-[0_0_24px_rgba(217,70,239,0.75)]">
-            <span className="font-pixel text-sm sm:text-base font-black tracking-[0.12em] text-amber-200">
-              ✦ TIÊN TRI CRIT ×{fortuneMult!.toFixed(2).replace(/\.00$/, '')}!
-            </span>
+
+          {/* Bursting fate star motes */}
+          <div className="absolute inset-0 flex items-center justify-center">
+            {fateMotes.map((cls) => (
+              <span key={cls} className={`aeldari-mote ${cls}`} />
+            ))}
+          </div>
+
+          {/* Ornate Ulthwé Farseer CRIT Banner */}
+          <div className="animate-aeldari-banner relative z-10 overflow-hidden rounded-lg border-2 border-amber-200 bg-gradient-to-r from-[#1E1038]/95 via-[#2E1065]/95 to-[#134E4A]/92 px-5 py-2 shadow-[0_0_32px_rgba(232,121,249,0.72),0_0_18px_rgba(94,234,212,0.5),inset_0_1px_0_rgba(254,249,195,0.65)]">
+            <span className="animate-aeldari-sheen pointer-events-none absolute inset-0" />
+            <div className="relative z-10 flex items-center gap-2.5">
+              <span className="text-xs text-teal-300 drop-shadow-[0_0_6px_rgba(94,234,212,0.95)]">◆</span>
+              <div className="flex flex-col items-center leading-tight">
+                <span className="font-display text-[9px] font-bold uppercase tracking-[0.22em] text-teal-200/95">
+                  Tiên Tri Đại Cát
+                </span>
+                <span className="font-pixel text-base sm:text-lg font-black tracking-[0.12em] text-amber-200 drop-shadow-[0_0_12px_rgba(253,224,71,0.85)]">
+                  ×{fortuneMult!.toFixed(2).replace(/\.00$/, '')}!
+                </span>
+              </div>
+              <span className="text-xs text-teal-300 drop-shadow-[0_0_6px_rgba(94,234,212,0.95)]">◆</span>
+            </div>
           </div>
         </div>
       )}
 
-      {/* 3C. Aeldari Divination MISS (×0.75): Pale-Violet Frosted Glass Crack */}
+      {/* 3C. Aeldari Divination MISS (×0.75): Shattered Spirit-Stone Astral Mirror */}
       {hasFortuneMiss && (
-        <div className="animate-aeldari-crack absolute inset-0 flex items-center justify-center bg-purple-200/10 backdrop-blur-[1px]">
+        <div className="animate-aeldari-crack absolute inset-0 flex items-center justify-center">
+          {/* Frosted indigo mirror wash */}
+          <div className="absolute inset-0 bg-gradient-to-b from-slate-950/35 via-purple-950/30 to-slate-950/40 backdrop-blur-[1px]" />
+
+          {/* Spiderweb crystalline fractures radiating from a cracked diamond */}
           <svg
-            viewBox="0 0 360 220"
-            preserveAspectRatio="none"
-            className="absolute inset-0 h-full w-full opacity-85"
+            viewBox="0 0 400 220"
+            preserveAspectRatio="xMidYMid slice"
+            className="absolute inset-0 h-full w-full"
             fill="none"
           >
-            <path
-              d="M180 110 L118 42 M180 110 L254 34 M180 110 L306 124 M180 110 L238 192 M180 110 L96 184 M180 110 L42 104"
-              stroke="#DDD6FE"
-              strokeWidth="2.2"
-              strokeLinecap="round"
-            />
-            <path
-              d="M148 76 L176 58 L216 74 M218 148 L178 164 L138 146 M118 42 L84 36 M254 34 L290 22"
+            <defs>
+              <radialGradient id="aeldariMissCore" cx="50%" cy="50%" r="48%">
+                <stop offset="0%" stopColor="#DDD6FE" stopOpacity="0.48" />
+                <stop offset="42%" stopColor="#818CF8" stopOpacity="0.18" />
+                <stop offset="100%" stopColor="#1E1B4B" stopOpacity="0" />
+              </radialGradient>
+            </defs>
+            <circle cx="200" cy="110" r="88" fill="url(#aeldariMissCore)" />
+            {/* Cracked Farseer mirror circle */}
+            <circle
+              cx="200"
+              cy="110"
+              r="58"
               stroke="#C4B5FD"
-              strokeWidth="1.3"
-              opacity="0.78"
+              strokeWidth="1.4"
+              strokeDasharray="16 5 8 7"
+              opacity="0.72"
             />
+            {/* Primary jagged lightning fractures */}
+            <path
+              d="M200 110 L166 72 L122 36 M200 110 L238 68 L286 24 M200 110 L264 114 L344 134 M200 110 L234 158 L272 204 M200 110 L160 156 L112 198 M200 110 L132 108 L48 96"
+              stroke="#EDE9FE"
+              strokeWidth="2.4"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="animate-aeldari-crack-lines"
+            />
+            {/* Secondary spiderweb cross-cracks */}
+            <path
+              d="M166 72 L200 58 L238 68 M238 68 L264 114 M264 114 L234 158 M234 158 L160 156 M160 156 L132 108 M132 108 L166 72 M122 36 L82 30 M286 24 L322 18 M112 198 L76 194"
+              stroke="#A5B4FC"
+              strokeWidth="1.35"
+              opacity="0.82"
+              className="animate-aeldari-crack-lines"
+            />
+            {/* Cracked central Spirit Stone diamond */}
+            <polygon
+              points="200,78 216,110 200,142 184,110"
+              stroke="#DDD6FE"
+              strokeWidth="1.8"
+              fill="rgba(129,140,248,0.16)"
+            />
+            <path d="M188 94 L212 124 M192 128 L208 92" stroke="#F5F3FF" strokeWidth="1.5" />
           </svg>
-          <div className="relative z-10 rounded border border-purple-300/75 bg-slate-950/85 px-3 py-1 shadow-[0_0_16px_rgba(196,181,253,0.45)]">
-            <span className="font-pixel text-xs font-bold tracking-[0.14em] text-purple-200">
-              QUẺ TRƯỢT ×{fortuneMult!.toFixed(2)}
-            </span>
+
+          {/* Drifting fractured mirror shards */}
+          <div className="absolute inset-0 flex items-center justify-center">
+            {missShards.map((cls) => (
+              <span key={cls} className={`aeldari-shard ${cls}`} />
+            ))}
+          </div>
+
+          {/* Fractured Fate Banner */}
+          <div className="animate-aeldari-miss-banner relative z-10 overflow-hidden rounded-lg border-2 border-indigo-200/80 bg-[#17122B]/94 px-4 py-1.5 shadow-[0_0_24px_rgba(165,180,252,0.45),inset_0_1px_0_rgba(237,233,254,0.35)]">
+            <div className="flex flex-col items-center leading-tight">
+              <span className="font-display text-[9px] font-bold uppercase tracking-[0.2em] text-indigo-200/85">
+                ✧ Quẻ Vỡ · Trượt ✧
+              </span>
+              <span className="font-pixel text-sm sm:text-base font-black tracking-[0.14em] text-purple-200 drop-shadow-[0_0_10px_rgba(196,181,253,0.6)]">
+                ×{fortuneMult!.toFixed(2)}
+              </span>
+            </div>
           </div>
         </div>
       )}

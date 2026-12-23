@@ -23,6 +23,12 @@ import {
   MAX_LEVEL,
   TOTAL_BOSSES,
 } from '../data/deadlines';
+import {
+  ReadableBreakpointSummary,
+  ReadableDescription,
+  ReadableDetailChips,
+  ReadableTagline,
+} from './ReadableText';
 import { isLShapePattern, PATTERN_DISPLAY_LIST } from '../data/patterns';
 import { SYMBOL_LIST } from '../data/symbols';
 import { TRAITS, TRAIT_LIST } from '../data/traits';
@@ -402,18 +408,23 @@ const CharmCard = memo(
             </div>
           </div>
 
-          <p className="mt-2.5 text-xs leading-relaxed text-stone-300">{charm.description}</p>
+          <div className="mt-2.5">
+            <ReadableDescription text={charm.description} className="text-stone-300" />
+          </div>
         </div>
 
         {charm.redButton && (
-          <div className="mt-2.5 flex items-center justify-between border-t border-stone-800 pt-2 text-[11px] text-red-300">
-            <span className="inline-flex items-center gap-1 min-w-0">
-              <Zap className="h-3 w-3 shrink-0" />
-              <span className="truncate">Nút Khai Hỏa: {charm.redButton.effectText}</span>
-            </span>
-            <span className="font-mono-num font-bold text-amber-300 ml-2 shrink-0">
-              {charm.redButton.maxEnergy} NL
-            </span>
+          <div className="mt-2.5 space-y-1 border-t border-stone-800 pt-2 text-[11px] text-red-300">
+            <div className="flex items-center justify-between gap-2 font-semibold">
+              <span className="inline-flex items-center gap-1">
+                <Zap className="h-3 w-3 shrink-0" />
+                Nút Khai Hỏa
+              </span>
+              <span className="font-mono-num font-bold text-amber-300 shrink-0">
+                {charm.redButton.maxEnergy} NL
+              </span>
+            </div>
+            <ReadableDescription text={charm.redButton.effectText} compact className="text-red-200/95" />
           </div>
         )}
 
@@ -482,24 +493,31 @@ const TraitCard = memo(
                 <div className="text-[11px] text-[#D9A441]">Binh Chủng Độc Nhất (1 / 3★)</div>
               </div>
             </div>
-            <div className="mt-2.5 space-y-1.5 text-xs">
+            <div className="mt-2.5 space-y-1.5">
               {trait.breakpoints.map((bp) => (
                 <div
                   key={bp.count}
                   className={
                     bp.capstone
-                      ? 'rounded-lg border border-amber-400/40 bg-amber-950/35 px-2.5 py-1.5 leading-snug text-[#FEF3C7]'
-                      : 'leading-relaxed text-[#E5DFD0]'
+                      ? 'rounded-lg border border-amber-400/40 bg-amber-950/35 px-3 py-1.5 text-[#FEF3C7]'
+                      : 'rounded-lg border border-stone-800/80 bg-black/25 px-3 py-1.5 text-[#E5DFD0]'
                   }
                 >
-                  <span
-                    className={`font-mono-num font-bold mr-1 ${
-                      bp.capstone ? 'text-[#FBBF24]' : 'text-[#F5CE73]'
-                    }`}
-                  >
-                    {bp.capstone ? `★(${bp.count})` : `(${bp.count})`}
-                  </span>
-                  {maskDeityNamesInText(bp.summary, awakenedDeitySet)}
+                  <div className="flex items-start gap-2">
+                    <span
+                      className={`font-mono-num text-xs font-bold shrink-0 min-w-[34px] pt-px ${
+                        bp.capstone ? 'text-[#FBBF24]' : 'text-[#F5CE73]'
+                      }`}
+                    >
+                      {bp.capstone ? `★(${bp.count})` : `(${bp.count})`}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <ReadableBreakpointSummary
+                        text={maskDeityNamesInText(bp.summary, awakenedDeitySet)}
+                        capstone={Boolean(bp.capstone)}
+                      />
+                    </div>
+                  </div>
                 </div>
               ))}
             </div>
@@ -535,7 +553,6 @@ const TraitCard = memo(
               />
               <div>
                 <div className="font-bold text-sm text-[#F5EFE2]">{trait.name}</div>
-                <div className="text-[11px] text-stone-400">{trait.tagline}</div>
               </div>
             </div>
 
@@ -548,40 +565,51 @@ const TraitCard = memo(
             </button>
           </div>
 
-          <div className="mt-3 space-y-1.5 text-xs">
+          <div className="mt-2.5">
+            <ReadableTagline text={trait.tagline} />
+          </div>
+
+          <div className="mt-2.5 space-y-1.5">
             {trait.breakpoints.map((bp) => (
               <div
                 key={bp.count}
                 className={
                   bp.capstone
-                    ? 'rounded-lg border border-amber-400/40 bg-amber-950/30 px-2.5 py-1.5 leading-snug text-[#FEF3C7]'
-                    : 'leading-snug text-stone-300'
+                    ? 'rounded-lg border border-amber-400/40 bg-amber-950/30 px-3 py-1.5 text-[#FEF3C7]'
+                    : 'rounded-lg border border-stone-800/80 bg-black/20 px-3 py-1.5 text-stone-300'
                 }
               >
-                <span
-                  className={`font-mono-num font-bold ${
-                    bp.capstone ? 'text-[#FBBF24]' : 'text-[#F5CE73]'
-                  }`}
-                >
-                  {bp.capstone ? `★(${bp.count})` : `(${bp.count})`}
-                </span>{' '}
-                {maskDeityNamesInText(bp.summary, awakenedDeitySet)}
+                <div className="flex items-start gap-2">
+                  <span
+                    className={`font-mono-num text-xs font-bold shrink-0 min-w-[34px] pt-px ${
+                      bp.capstone ? 'text-[#FBBF24]' : 'text-[#F5CE73]'
+                    }`}
+                  >
+                    {bp.capstone ? `★(${bp.count})` : `(${bp.count})`}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <ReadableBreakpointSummary
+                      text={maskDeityNamesInText(bp.summary, awakenedDeitySet)}
+                      capstone={Boolean(bp.capstone)}
+                    />
+                  </div>
+                </div>
               </div>
             ))}
           </div>
 
           {trait.signatureSkills && trait.signatureSkills.length > 0 && (
-            <div className="mt-3 space-y-1.5">
+            <div className="mt-3 space-y-2">
               {trait.signatureSkills.map((skill) => (
                 <div
                   key={`${trait.id}-${skill.unlockCount}-${skill.name}`}
-                  className="rounded-lg border px-3 py-2 text-xs leading-relaxed"
+                  className="rounded-lg border px-3 py-2.5 space-y-1"
                   style={{
                     borderColor: `${trait.accentHex}55`,
                     backgroundColor: `${trait.accentHex}12`,
                   }}
                 >
-                  <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mb-0.5">
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
                     <span
                       className="font-mono-num text-[11px] font-bold uppercase tracking-wide"
                       style={{ color: trait.accentHex }}
@@ -589,9 +617,9 @@ const TraitCard = memo(
                       Mở khóa từ mốc ({skill.unlockCount})+
                     </span>
                     <span className="text-stone-600">·</span>
-                    <span className="font-bold text-[#FEF3C7]">{skill.name}</span>
+                    <span className="text-xs font-bold text-[#FEF3C7]">{skill.name}</span>
                   </div>
-                  <p className="text-stone-200/95">{skill.description}</p>
+                  <ReadableDescription text={skill.description} className="text-stone-200/95" />
                 </div>
               ))}
             </div>
@@ -710,7 +738,7 @@ const DeityCard = memo(
                 </span>
               )}
             </div>
-            <p className="text-[11px] leading-snug text-stone-300">{deity.questDescription}</p>
+            <ReadableDescription text={deity.questDescription} compact className="text-stone-300" />
             {qStatus && (
               <div className="h-1.5 w-full rounded-full bg-[#0B0908] overflow-hidden">
                 <div
@@ -724,16 +752,18 @@ const DeityCard = memo(
             )}
           </div>
 
-          <div className="rounded-lg border border-stone-800 bg-[#120E0B] p-2.5">
+          <div className="rounded-lg border border-stone-800 bg-[#120E0B] p-2.5 space-y-1">
             <div className="flex items-center gap-1.5 text-[11px] font-bold text-amber-200">
               <Sparkles className="h-3.5 w-3.5 shrink-0" style={{ color: deity.accentHex }} />
               <span>Quyền năng · {revealed ? deity.powerName : '???'}</span>
             </div>
-            <p className="mt-1 text-[11px] leading-relaxed text-stone-200">
-              {revealed
-                ? deity.powerSummary
-                : '? — Hoàn thành Thánh Lệnh và triệu hồi Nguyên Thể này lần đầu để giải mật quyền năng.'}
-            </p>
+            {revealed ? (
+              <ReadableDescription text={deity.powerSummary} compact className="text-stone-200" />
+            ) : (
+              <p className="text-[11px] leading-relaxed text-stone-400">
+                ? — Hoàn thành Thánh Lệnh và triệu hồi Nguyên Thể này lần đầu để giải mật quyền năng.
+              </p>
+            )}
           </div>
         </div>
 
@@ -822,11 +852,13 @@ const AugmentCard = memo(
               </div>
             </div>
           </div>
-          <p className="mt-2.5 text-xs leading-relaxed text-stone-300">{aug.description}</p>
+          <div className="mt-2.5">
+            <ReadableDescription text={aug.description} className="text-stone-300" />
+          </div>
         </div>
 
-        <div className="mt-3 rounded-md border border-stone-800 bg-[#0E0B09] px-2.5 py-1.5 font-mono-num text-[11px] font-semibold text-amber-300">
-          {aug.detail}
+        <div className="mt-3 rounded-md border border-stone-800 bg-[#0E0B09] px-2.5 py-2 font-mono-num text-[11px] font-semibold text-amber-300">
+          <ReadableDetailChips text={aug.detail} />
         </div>
       </div>
     );
@@ -913,7 +945,9 @@ const BossCard = memo(
               <h4 className="mt-0.5 font-display text-sm font-bold text-[#F6EFE0] truncate">
                 {boss.name}
               </h4>
-              <p className="mt-1 text-xs leading-snug text-stone-300">{boss.mechanicSummary}</p>
+              <div className="mt-1">
+                <ReadableDescription text={boss.mechanicSummary} compact className="text-stone-300" />
+              </div>
             </div>
           </div>
           <div className="text-right font-mono-num text-[11px] shrink-0">
@@ -1909,11 +1943,15 @@ export const EncyclopediaModal: React.FC<EncyclopediaModalProps> = ({
                               {item.cost} LĐ
                             </span>
                           </div>
-                          <p className="mt-0.5 text-[11px] text-stone-300">
-                            {isHiddenCharm
-                              ? '? — Chưa từng sở hữu; giải ấn tại Kho Mật Tòa Dị Giáo để xem chi tiết.'
-                              : item.description}
-                          </p>
+                          <div className="mt-1">
+                            {isHiddenCharm ? (
+                              <p className="text-[11px] text-stone-400">
+                                ? — Chưa từng sở hữu; giải ấn tại Kho Mật Tòa Dị Giáo để xem chi tiết.
+                              </p>
+                            ) : (
+                              <ReadableDescription text={item.description} compact className="text-stone-300" />
+                            )}
+                          </div>
                         </div>
                       );
                     })}

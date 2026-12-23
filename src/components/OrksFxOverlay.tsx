@@ -137,18 +137,18 @@ export const OrksFxOverlay: React.FC<OrksFxOverlayProps> = React.memo(
             ? shotCount * shotStepMs + 100
             : fastMode
               ? shotCount * shotStepMs + 240
-              : Math.max(1660, shotCount * shotStepMs + 420)
+              : Math.max(1180, shotCount * shotStepMs + 420)
           : fx.kind === 'misfire'
             ? isTurboMode
               ? 180
               : fastMode
                 ? 560
-                : 1660
+                : 1180
             : isTurboMode
               ? 260
               : fastMode
                 ? 760
-                : 1660;
+                : 1180;
 
       const particles: FxParticle[] = [];
       const holes: BulletHole[] = [];

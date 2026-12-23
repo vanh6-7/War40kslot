@@ -1242,17 +1242,17 @@ export function computeStats(ctx: StatsContext): ComputedStats {
     nurgleTier = nurgleTierIdx + 1;
     nurgleSlowStartPenalty = 0.15 * chaosTradeoffFactor;
     if (nurgleTierIdx === 0) {
-      nurgleMaxCells = 4; nurglePerStackBonus = 0.06; nurgleSpreadCount = 0; nurgleEndRoundHeal = 0; hpDamageReduction += 0.10;
-      symbolMult += 0.60 * nsRivalryMult; patternMult += 0.50 * nsRivalryMult;
+      nurgleMaxCells = 4; nurglePerStackBonus = 0.072; nurgleSpreadCount = 0; nurgleEndRoundHeal = 0; hpDamageReduction += 0.12;
+      symbolMult += 0.72 * nsRivalryMult; patternMult += 0.60 * nsRivalryMult;
     } else if (nurgleTierIdx === 1) {
-      nurgleMaxCells = 7; nurglePerStackBonus = 0.09; nurgleSpreadCount = 1; nurgleEndRoundHeal = 3; hpDamageReduction += 0.14;
-      symbolMult += 1.50 * nsRivalryMult; patternMult += 1.25 * nsRivalryMult;
+      nurgleMaxCells = 7; nurglePerStackBonus = 0.108; nurgleSpreadCount = 1; nurgleEndRoundHeal = 4; hpDamageReduction += 0.17;
+      symbolMult += 1.80 * nsRivalryMult; patternMult += 1.50 * nsRivalryMult;
     } else if (nurgleTierIdx === 2) {
-      nurgleMaxCells = 11; nurglePerStackBonus = 0.12; nurgleSpreadCount = 1; nurgleEndRoundHeal = 5; hpDamageReduction += 0.18;
-      symbolMult += 3.20 * nsRivalryMult; patternMult += 2.60 * nsRivalryMult; traitFinalBonus += 1.2 * nsRivalryMult;
+      nurgleMaxCells = 11; nurglePerStackBonus = 0.144; nurgleSpreadCount = 1; nurgleEndRoundHeal = 6; hpDamageReduction += 0.22;
+      symbolMult += 3.84 * nsRivalryMult; patternMult += 3.12 * nsRivalryMult; traitFinalBonus += 1.44 * nsRivalryMult;
     } else if (nurgleTierIdx === 3) {
-      nurgleMaxCells = 13; nurglePerStackBonus = 0.15; nurgleSpreadCount = 2; nurgleEndRoundHeal = 7; hpDamageReduction += 0.22;
-      symbolMult += 6.00 * nsRivalryMult; patternMult += 5.00 * nsRivalryMult; traitFinalBonus += 3.8 * nsRivalryMult;
+      nurgleMaxCells = 13; nurglePerStackBonus = 0.18; nurgleSpreadCount = 2; nurgleEndRoundHeal = 8; hpDamageReduction += 0.26;
+      symbolMult += 7.20 * nsRivalryMult; patternMult += 6.00 * nsRivalryMult; traitFinalBonus += 4.56 * nsRivalryMult;
     } else {
       nurgleMaxCells = 15; nurglePerStackBonus = 0.18; nurgleSpreadCount = 2; nurgleEndRoundHeal = 10; hpDamageReduction += 0.25;
       symbolMult += 10.50 * nsRivalryMult; patternMult += 8.80 * nsRivalryMult; traitFinalBonus += 8.5 * nsRivalryMult;
@@ -3819,7 +3819,7 @@ export function evaluateSpin(
       gridAfter: nextSnap,
       lockedCellsAfter: locksAfter,
       debtCoinsAfter: currentCoins,
-      durationMs: { normal: 1700, fast: 400, turbo: 95 },
+      durationMs: { normal: 1200, fast: 400, turbo: 95 },
       resolveDelayMs: { normal: 420, fast: 90, turbo: 30 },
       blocking: true,
       bannerPriority: 4,
@@ -3878,7 +3878,7 @@ export function evaluateSpin(
   // --- KHORNE BLOODLUST PRE-PHASE (Smashes Boss lockedCells before matching!) ---
   let khorneBloodlustTriggered = false;
   let khorneBloodlustMult = 1.0;
-  let khorneHpBurned = 0;
+  let khorneHpHealed = 0;
   let khorneSkullsGained = 0;
   let khorneSmashedLockedCount = 0;
   let khorneBrokenLockCells: PatternCoord[] = [];
@@ -3895,8 +3895,7 @@ export function evaluateSpin(
         activeLockedCells = [];
         lockedMask = 0;
       }
-      const baseBurn = stats.khorneTier >= 5 ? 4 : stats.khorneTier >= 3 ? 3 : 2;
-      khorneHpBurned = stats.chaosUndividedActive ? Math.max(1, Math.floor(baseBurn / 2)) : baseBurn;
+      khorneHpHealed = stats.khorneTier >= 5 ? 4 : stats.khorneTier >= 3 ? 3 : 2;
     }
   }
   const postKhorneLocks = cloneLocks(activeLockedCells);
@@ -4084,7 +4083,7 @@ export function evaluateSpin(
       gridAfter: cloneGrid(preTransformGrid),
       lockedCellsAfter: postAstraLocks,
       debtCoinsAfter: currentCoins,
-      durationMs: { normal: 1700, fast: 300, turbo: 150 },
+      durationMs: { normal: 1200, fast: 300, turbo: 150 },
       resolveDelayMs: { normal: 580, fast: 110, turbo: 55 },
       blocking: true,
       bannerPriority: 3,
@@ -4118,7 +4117,7 @@ export function evaluateSpin(
       kind: 'nurgle_spread',
       stage: 'idle',
       debtCoinsAfter: currentCoins,
-      durationMs: { normal: 1700, fast: 200, turbo: 90 },
+      durationMs: { normal: 1200, fast: 200, turbo: 90 },
       blocking: false,
       fxPayload: {
         cells: nurgleSpreadCells,
@@ -4276,7 +4275,7 @@ export function evaluateSpin(
         gridBefore: lastBoardSnapshot,
         gridAfter: postDoomSnap,
         debtCoinsAfter: currentCoins,
-        durationMs: { normal: 1700, fast: 760, turbo: 185 },
+        durationMs: { normal: 1200, fast: 760, turbo: 185 },
         resolveDelayMs: { normal: 720, fast: 310, turbo: 85 },
         blocking: true,
         bannerPriority: azathothIdx >= 0 ? 4 : 3,
@@ -4871,7 +4870,7 @@ export function evaluateSpin(
         gridBefore: lastBoardSnapshot,
         gridAfter: postFluxSnap,
         debtCoinsAfter: currentCoins,
-        durationMs: { normal: 1700, fast: 420, turbo: 140 },
+        durationMs: { normal: 1200, fast: 420, turbo: 140 },
         resolveDelayMs: { normal: 680, fast: 190, turbo: 65 },
         blocking: true,
         bannerPriority: 3,
@@ -4930,7 +4929,7 @@ export function evaluateSpin(
       gridBefore: lastBoardSnapshot,
       gridAfter: postRearrangeSnap,
       debtCoinsAfter: currentCoins,
-      durationMs: { normal: 1700, fast: 350, turbo: 110 },
+      durationMs: { normal: 1200, fast: 350, turbo: 110 },
       resolveDelayMs: { normal: 600, fast: 130, turbo: 45 },
       blocking: true,
       bannerPriority: 3,
@@ -5157,7 +5156,7 @@ export function evaluateSpin(
           gridBefore: lastBoardSnapshot,
           gridAfter: postCloneSnap,
           debtCoinsAfter: currentCoins,
-          durationMs: { normal: 1700, fast: 760, turbo: 190 },
+          durationMs: { normal: 1200, fast: 760, turbo: 190 },
           resolveDelayMs: { normal: 740, fast: 340, turbo: 85 },
           blocking: true,
           bannerPriority: 3,
@@ -5304,7 +5303,7 @@ export function evaluateSpin(
         lockedCellsAfter: cloneLocks(activeLockedCells),
         debtCoinsAfter: currentCoins,
         durationMs: {
-          normal: Math.max(1700, nShots * stepNormal + 400),
+          normal: Math.max(1200, nShots * stepNormal + 400),
           fast: nShots * stepFast + 220,
           turbo: nShots * stepTurbo + 95,
         },
@@ -5741,7 +5740,7 @@ export function evaluateSpin(
         const normalStagger = Math.min(68, Math.floor(260 / count));
         const fastStagger = Math.min(36, Math.floor(140 / count));
         const turboStagger = Math.min(8, Math.floor(20 / count));
-        const normalTotal = Math.max(1700, 1540 + Math.max(0, count - 1) * normalStagger + 140);
+        const normalTotal = Math.max(1200, 1040 + Math.max(0, count - 1) * normalStagger + 140);
         const fastTotal = 760 + Math.max(0, count - 1) * fastStagger + 80;
         const turboTotal = 115 + Math.max(0, count - 1) * turboStagger + 25;
         timeline.push({
@@ -5788,7 +5787,7 @@ export function evaluateSpin(
           gridBefore: prevG,
           gridAfter: nextG,
           debtCoinsAfter: currentCoins,
-          durationMs: { normal: 1700, fast: 720, turbo: 185 },
+          durationMs: { normal: 1200, fast: 720, turbo: 185 },
           resolveDelayMs: { normal: 720, fast: 300, turbo: 80 },
           blocking: true,
           bannerPriority: 3,
@@ -5820,7 +5819,7 @@ export function evaluateSpin(
           gridBefore: prevG,
           gridAfter: nextG,
           debtCoinsAfter: currentCoins,
-          durationMs: { normal: 1700, fast: 680, turbo: 180 },
+          durationMs: { normal: 1200, fast: 680, turbo: 180 },
           resolveDelayMs: { normal: 700, fast: 290, turbo: 75 },
           blocking: true,
           bannerPriority: 3,
@@ -5854,7 +5853,7 @@ export function evaluateSpin(
           stage: 'beast_skill_charge',
           gridAfter: cloneGrid(beastWorkGrid),
           debtCoinsAfter: currentCoins,
-          durationMs: { normal: 1700, fast: 540, turbo: 155 },
+          durationMs: { normal: 1200, fast: 540, turbo: 155 },
           resolveDelayMs: { normal: 680, fast: 220, turbo: 65 },
           blocking: true,
           bannerPriority: 3,
@@ -5887,7 +5886,7 @@ export function evaluateSpin(
           stage: 'beast_skill_charge',
           gridAfter: cloneGrid(beastWorkGrid),
           debtCoinsAfter: currentCoins,
-          durationMs: { normal: 1700, fast: 540, turbo: 155 },
+          durationMs: { normal: 1200, fast: 540, turbo: 155 },
           resolveDelayMs: { normal: 680, fast: 220, turbo: 65 },
           blocking: true,
           bannerPriority: 3,
@@ -5964,7 +5963,7 @@ export function evaluateSpin(
       stage: 'chaos_fx',
       gridAfter: cloneGrid(grid),
       debtCoinsAfter: currentCoins,
-      durationMs: { normal: 1700, fast: 300, turbo: 100 },
+      durationMs: { normal: 1200, fast: 300, turbo: 100 },
       blocking: true,
       bannerPriority: 3,
       statusLabel: 'ẤN HỖN MANG VẠN NĂNG',
@@ -6124,7 +6123,7 @@ export function evaluateSpin(
           gridBefore: preOathRerollGrid,
           gridAfter: postOathSnap,
           debtCoinsAfter: currentCoins,
-          durationMs: { normal: 1700, fast: 460, turbo: 170 },
+          durationMs: { normal: 1200, fast: 460, turbo: 170 },
           resolveDelayMs: { normal: 720, fast: 210, turbo: 75 },
           blocking: true,
           bannerPriority: 3,
@@ -7226,7 +7225,7 @@ export function evaluateSpin(
         factor: ambushBurstMultiplier,
         label: `PHỤC KÍCH ×${ambushBurstMultiplier.toFixed(2).replace(/\.00$/, '')}`,
         subtext: `Raven Guard tung đòn phục kích nhân ×${ambushBurstMultiplier.toFixed(2)}!`,
-        durationMs: { normal: 1700, fast: 380, turbo: 160 },
+        durationMs: { normal: 1200, fast: 380, turbo: 160 },
         fxPayload: { multiplier: ambushBurstMultiplier },
       });
     }
@@ -7241,7 +7240,7 @@ export function evaluateSpin(
         subtext: isCrit
           ? `Aeldari bói trúng đại cát ×${fortuneRoll.toFixed(2)}!`
           : `Quẻ Tiên Tri trượt ×${fortuneRoll.toFixed(2)}!`,
-        durationMs: { normal: 1700, fast: 380, turbo: 160 },
+        durationMs: { normal: 1200, fast: 380, turbo: 160 },
         fxPayload: { multiplier: fortuneRoll, isCrit },
       });
     }
@@ -7250,8 +7249,8 @@ export function evaluateSpin(
         kind: 'mult_khorne',
         factor: khorneBloodlustMult,
         label: `BÃO HUYẾT CHIẾN ×${khorneBloodlustMult.toFixed(2)}`,
-        subtext: `8 Đầu Lâu Khorne nhân ×${khorneBloodlustMult.toFixed(2)} thưởng máu!`,
-        durationMs: { normal: 1700, fast: 380, turbo: 160 },
+        subtext: `8 Đầu Lâu Khorne nhân ×${khorneBloodlustMult.toFixed(2)} thưởng máu${khorneHpHealed > 0 ? ` · hồi +${khorneHpHealed} SL` : ''}!`,
+        durationMs: { normal: 1200, fast: 380, turbo: 160 },
         fxPayload: { chaosKind: 'khorne_bloodlust', multiplier: khorneBloodlustMult },
       });
     }
@@ -7261,7 +7260,7 @@ export function evaluateSpin(
         factor: nurgleSevenFoldMult,
         label: `THẤT TRÙNG ×${nurgleSevenFoldMult.toFixed(2)}`,
         subtext: `Nurgle ≥7 ô dịch hạch nhân ×${nurgleSevenFoldMult.toFixed(2)}!`,
-        durationMs: { normal: 1700, fast: 380, turbo: 160 },
+        durationMs: { normal: 1200, fast: 380, turbo: 160 },
         fxPayload: { chaosKind: 'nurgle_sevenfold', multiplier: nurgleSevenFoldMult },
       });
     }
@@ -7271,7 +7270,7 @@ export function evaluateSpin(
         factor: slaaneshPerfectionMult,
         label: `HOÀN MỸ ×${slaaneshPerfectionMult.toFixed(2)}`,
         subtext: `Slaanesh đạt đỉnh Hưng Phấn nhân ×${slaaneshPerfectionMult.toFixed(2)}!`,
-        durationMs: { normal: 1700, fast: 380, turbo: 160 },
+        durationMs: { normal: 1200, fast: 380, turbo: 160 },
         fxPayload: { chaosKind: 'slaanesh_perfection', multiplier: slaaneshPerfectionMult },
       });
     }
@@ -7285,7 +7284,7 @@ export function evaluateSpin(
         grossPayout > 0
           ? 'Súng nổ ngược -25% thưởng vừa tính · đổi +3 WAAAGH!'
           : 'Súng kẹt nòng bốc khói · tích +3 WAAAGH!',
-      durationMs: { normal: 1700, fast: 520, turbo: 185 },
+      durationMs: { normal: 1200, fast: 520, turbo: 185 },
       fxPayload: { multiplier: 0.75, hasPayout: grossPayout > 0 },
     });
   }
@@ -7347,7 +7346,7 @@ export function evaluateSpin(
         ledgerAfter: runningPattern,
         debtCoinsAfter: Math.max(0, currentCoins + runningPattern),
         durationMs: isExterminatusBeat
-          ? { normal: 1700, fast: 420, turbo: 160 }
+          ? { normal: 1200, fast: 420, turbo: 160 }
           : isEncoreBeat
             ? { normal: 1050, fast: 280, turbo: 85 }
             : { normal: 1150, fast: 320, turbo: 85 },
@@ -7391,7 +7390,7 @@ export function evaluateSpin(
       lockedCellsAfter: finalLocksSnap,
       ledgerAfter: ledgerNow,
       debtCoinsAfter: Math.max(0, currentCoins + ledgerNow),
-      durationMs: { normal: 1700, fast: 480, turbo: 220 },
+      durationMs: { normal: 1200, fast: 480, turbo: 220 },
       blocking: true,
       bannerPriority: 3,
       statusLabel: 'TIA GAUSS NECRON',
@@ -7410,7 +7409,7 @@ export function evaluateSpin(
       lockedCellsAfter: finalLocksSnap,
       ledgerAfter: ledgerNow,
       debtCoinsAfter: Math.max(0, currentCoins + ledgerNow),
-      durationMs: { normal: 1700, fast: 480, turbo: 220 },
+      durationMs: { normal: 1200, fast: 480, turbo: 220 },
       blocking: true,
       bannerPriority: 3,
       statusLabel: 'THÁNH VẬT THUẦN KHIẾT',
@@ -7432,7 +7431,7 @@ export function evaluateSpin(
       lockedCellsAfter: finalLocksSnap,
       ledgerAfter: ledgerNow,
       debtCoinsAfter: Math.max(0, currentCoins + ledgerNow),
-      durationMs: { normal: 1700, fast: 520, turbo: 220 },
+      durationMs: { normal: 1200, fast: 520, turbo: 220 },
       blocking: true,
       bannerPriority: 3,
       statusLabel: 'XẢ LÒ TỤ PLASMA',
@@ -7489,7 +7488,7 @@ export function evaluateSpin(
       lockedCellsAfter: finalLocksSnap,
       ledgerAfter: preSixLedger,
       debtCoinsAfter: preSixDebtCoins,
-      durationMs: { normal: 1700, fast: 410, turbo: 130 },
+      durationMs: { normal: 1200, fast: 410, turbo: 130 },
       blocking: true,
       bannerPriority: 5,
       statusLabel: 'BÁO ĐỘNG 6-6-6',
@@ -7503,7 +7502,7 @@ export function evaluateSpin(
         stage: 'six_reverse',
         ledgerAfter: preSixLedger,
         debtCoinsAfter: preSixDebtCoins,
-        durationMs: { normal: 1700, fast: 410, turbo: 130 },
+        durationMs: { normal: 1200, fast: 410, turbo: 130 },
         blocking: true,
         bannerPriority: 5,
         statusLabel: reversed666 ? 'THANH TẨY 6-6-6' : 'MORTARION MIỄN 6-6-6',
@@ -7519,7 +7518,7 @@ export function evaluateSpin(
       kind: 'six_coin',
       stage: 'six_coin',
       debtCoinsAfter: preSixDebtCoins,
-      durationMs: { normal: 1700, fast: 390, turbo: 125 },
+      durationMs: { normal: 1200, fast: 390, turbo: 125 },
       blocking: true,
       bannerPriority: 5,
       statusLabel: 'BIẾN ĐỘNG 6-6-6',
@@ -7531,7 +7530,7 @@ export function evaluateSpin(
         act: 3,
         kind: 'six_damage',
         stage: 'six_damage',
-        durationMs: { normal: 1700, fast: 540, turbo: 175 },
+        durationMs: { normal: 1200, fast: 540, turbo: 175 },
         blocking: true,
         bannerPriority: 5,
         statusLabel: reversed666 ? 'SÁT THƯƠNG GIẢM' : 'TRỪNG PHẠT 6-6-6',
@@ -7650,7 +7649,7 @@ export function evaluateSpin(
     slaaneshPerfectionMult: slaaneshPerfectionMult > 1 ? slaaneshPerfectionMult : undefined,
     khorneBloodlustTriggered: khorneBloodlustTriggered || undefined,
     khorneBloodlustMult: khorneBloodlustTriggered ? khorneBloodlustMult : undefined,
-    khorneHpBurned: khorneHpBurned > 0 ? khorneHpBurned : undefined,
+    khorneHpHealed: khorneHpHealed > 0 ? khorneHpHealed : undefined,
     khorneSkullsGained: khorneSkullsGained > 0 ? khorneSkullsGained : undefined,
     tzeentchWarpFluxCells: tzeentchWarpFluxCells.length > 0 ? tzeentchWarpFluxCells : undefined,
     tzeentchWarpFluxLinks: tzeentchWarpFluxLinks.length > 0 ? tzeentchWarpFluxLinks : undefined,

@@ -17,6 +17,7 @@ import {
 import { BeastId, BeastState, ChaosRunState, ComputedStats, OwnedCharm, ShopSlot, TraitId } from '../types/game';
 import { HologramAnchor, HologramTone } from './HologramPopover';
 import { CharmPixelAvatar } from './PixelAvatars';
+import { ReadableDescription } from './ReadableText';
 import {
   Lock,
   Unlock,
@@ -416,61 +417,71 @@ export const RightRail: React.FC<RightRailProps> = React.memo(({
 
                   {isActiveBeast && beastState ? (
                     <div className="space-y-1.5">
-                      <p className="text-[11px] leading-relaxed text-stone-200">
-                        {owned.charmId === 'beast_deer'
-                          ? 'Trước khi tính thưởng sau mỗi lượt quay, Thiên Sứ Cherub thu hồi Đạn Bolter, Ấn Thanh Tẩy và Bánh Răng Cơ Giáo nếu chúng không thuộc đội hình nào để nhả một phần Throne và nhận +3 XP mỗi ô.'
-                          : owned.charmId === 'beast_cat'
-                            ? 'Trước khi tính thưởng sau mỗi lượt quay, Chiến Ngao Arbites săn lùng Sọ Cơ Giới, Hòm Thánh Tích và Lõi Plasma nếu chúng không thuộc đội hình nào để nhả một phần Throne và nhận +4 XP mỗi ô.'
-                            : 'Trước khi tính thưởng sau mỗi lượt quay, Cơ Long Đúc Lò nuốt Đại Bàng Aquila và Ấn 666 nếu chúng không thuộc đội hình nào (không nuốt 6-6-6) để nhả một phần Throne và nhận +11 XP mỗi ô.'}
-                        {!beastState.evolved && (
-                          <span className="text-emerald-300">
-                            {owned.charmId === 'beast_dragon'
-                              ? ' Đạt Cấp 10 (2.250 XP) chọn 1 trong 3 dạng Cơ Long để nâng cấp.'
-                              : ' Đạt Cấp 10 (2.250 XP) sẽ tự thăng hoa.'}
-                          </span>
-                        )}
-                      </p>
+                      <ReadableDescription
+                        compact
+                        className="text-stone-200"
+                        text={
+                          (owned.charmId === 'beast_deer'
+                            ? 'Trước khi tính thưởng, Thiên Sứ Cherub ăn Đạn Bolter, Ấn Thanh Tẩy và Bánh Răng Cơ Giáo lẻ (không thuộc đội hình nào).\nMỗi ô ăn sẽ nhả một phần Throne và cộng +3 XP.'
+                            : owned.charmId === 'beast_cat'
+                              ? 'Trước khi tính thưởng, Chiến Ngao Arbites ăn Sọ Cơ Giới, Hòm Thánh Tích và Lõi Plasma lẻ (không thuộc đội hình nào).\nMỗi ô ăn sẽ nhả một phần Throne và cộng +4 XP.'
+                              : 'Trước khi tính thưởng, Cơ Long Đúc Lò ăn Đại Bàng Aquila và Ngôi Sao Hỗn Mang lẻ (không ăn khi rơi đủ 3 Ngôi Sao).\nMỗi ô ăn sẽ nhả một phần Throne và cộng +11 XP.') +
+                          (!beastState.evolved
+                            ? owned.charmId === 'beast_dragon'
+                              ? '\nĐạt Cấp 10 (2.250 XP) để chọn 1 trong 3 dạng Cơ Long Nâng Cấp.'
+                              : '\nĐạt Cấp 10 (2.250 XP) sẽ tự Thăng Hoa.'
+                            : '')
+                        }
+                      />
                       {beastState.evolved && (
-                        <div className="rounded border border-amber-300/40 bg-amber-950/35 px-2.5 py-1.5 text-[10.5px] leading-snug text-amber-100">
-                          <div className="font-bold text-amber-300 mb-0.5">
+                        <div className="rounded border border-amber-300/40 bg-amber-950/35 px-2.5 py-2 space-y-1 text-amber-100">
+                          <div className="text-[10.5px] font-bold text-amber-300">
                             Kỹ năng Thăng Hoa ★
                           </div>
                           {owned.charmId === 'beast_deer' && (
-                            <span>
-                              Cứ mỗi 3 ô Quân Nhu thu hồi được sẽ hồi +1 Sinh Lực. Nếu Sinh Lực đã đầy, tự chuyển thành +1 Giáp hoặc +1 giá trị gốc vĩnh viễn cho Bánh Răng Cơ Giáo trong ván này.
-                            </span>
+                            <ReadableDescription
+                              compact
+                              className="text-[10.5px]"
+                              text={'Cứ mỗi 3 ô Quân Nhu ăn được sẽ hồi +1 Sinh Lực.\nNếu đầy máu, tự đổi thành +1 Giáp hoặc +1 giá trị gốc vĩnh viễn cho Bánh Răng Cơ Giáo.'}
+                            />
                           )}
                           {owned.charmId === 'beast_cat' && (
-                            <span>
-                              Cứ mỗi 4 ô Thánh Vật thu hồi được sẽ thưởng +1 Lệnh Ấn. Nếu bạn đang kích hoạt Thuế Thập Phân hoặc Tòa Dị Giáo Đen, sẽ đổi sang tặng Điểm Cống Phẩm hoặc Lệnh Đen theo Binh Chủng có mốc cao hơn.
-                            </span>
+                            <ReadableDescription
+                              compact
+                              className="text-[10.5px]"
+                              text={'Cứ mỗi 4 ô Thánh Vật ăn được sẽ thưởng +1 Lệnh Ấn.\nNếu đang bật Thuế Thập Phân hoặc Tòa Dị Giáo Đen, đổi sang tặng Điểm Cống Phẩm hoặc Lệnh Đen theo Binh Chủng mốc cao hơn.'}
+                            />
                           )}
                           {owned.charmId === 'beast_dragon' && beastState.dragonForm === 'water' && (
-                            <span>
-                              Khi nuốt Ngôi Sao Hỗn Mang sẽ biến ô đó thành ký hiệu giống ô bên cạnh; khi nuốt Aquila sẽ tích thêm 1 tầng Plasma. Mỗi lượt thường cất 30% thưởng vào Lò Tụ Plasma (miễn thuế và không mất khi rơi 3 Ngôi Sao Hỗn Mang), rồi phóng thích toàn bộ ở lượt cuối Đợt (0/1/2/3 tầng: ×0.75/×1.00/×1.18/×1.35, +0.07×/tầng thêm, tối đa ×1.70).
-                            </span>
+                            <ReadableDescription
+                              compact
+                              className="text-[10.5px]"
+                              text={'Khi ăn Ngôi Sao Hỗn Mang: biến ô đó thành ký hiệu giống ô kế bên.\nKhi ăn Aquila: tích thêm +1 tầng Plasma.\nMỗi lượt thường cất 30% thưởng vào Lò Tụ Plasma (miễn thuế và không mất khi rơi 3 Ngôi Sao).\nLượt cuối Đợt xả toàn bộ theo tầng (0/1/2/3: ×0.75 / ×1.00 / ×1.18 / ×1.35, +0.07× mỗi tầng thêm, tối đa ×1.70).'}
+                            />
                           )}
                           {owned.charmId === 'beast_dragon' && beastState.dragonForm === 'ice' && (
-                            <span>
-                              Sau khi nuốt Aquila hoặc Ấn 666, kích hoạt trường Stasis đóng băng tối đa 1 ô ký hiệu mới có trọng số cao nhất trên bảng (trần tối đa 2 ô đóng băng cùng lúc) để chúng giữ nguyên sang lượt quay kế tiếp.
-                            </span>
+                            <ReadableDescription
+                              compact
+                              className="text-[10.5px]"
+                              text={'Sau khi ăn Aquila hoặc Ngôi Sao Hỗn Mang: đóng băng tối đa 1 ô ký hiệu mới có tỉ lệ xuất hiện cao nhất.\nGiữ tối đa 2 ô đóng băng cùng lúc sang lượt quay kế tiếp.'}
+                            />
                           )}
                           {owned.charmId === 'beast_dragon' && beastState.dragonForm === 'fire' && (
-                            <span>
-                              Khi nuốt Ấn 666 sẽ đốt 2 Sinh Lực của bạn và biến ô đó thành Aquila Rực Lửa; khi nuốt Aquila sẽ thiêu cháy 1 ô giá trị thấp nhất thành Aquila Rực Lửa. Aquila Rực Lửa ghép đội hình cùng Aquila thường và cộng +32% giá trị đội hình cho mỗi ô rực lửa.
-                            </span>
+                            <ReadableDescription
+                              compact
+                              className="text-[10.5px]"
+                              text={'Khi ăn Ngôi Sao Hỗn Mang: đốt 2 Sinh Lực và biến ô đó thành Aquila Rực Lửa.\nKhi ăn Aquila: thiêu cháy 1 ô giá trị thấp nhất thành Aquila Rực Lửa.\nAquila Rực Lửa ghép chung với Aquila thường và cộng +32% giá trị đội hình mỗi ô rực lửa.'}
+                            />
                           )}
                         </div>
                       )}
                     </div>
                   ) : (
-                    <p className="text-[11px] leading-relaxed text-stone-200">
-                      {def.description}
-                    </p>
+                    <ReadableDescription text={def.description} compact className="text-stone-200" />
                   )}
 
                   {def.redButton && (
-                    <div className="rounded bg-red-950/55 border border-red-400/35 px-2.5 py-1.5 text-[11px]">
+                    <div className="rounded bg-red-950/55 border border-red-400/35 px-2.5 py-1.5 space-y-1 text-[11px]">
                       <div className="flex items-center justify-between text-red-200 font-semibold">
                         <span className="inline-flex items-center gap-1">
                           <Zap className="h-3.5 w-3.5 text-red-400" />
@@ -480,9 +491,11 @@ export const RightRail: React.FC<RightRailProps> = React.memo(({
                           {owned.energy}/{maxEnergy} Năng lượng
                         </span>
                       </div>
-                      <p className="mt-0.5 text-[10px] text-red-100/90 leading-snug">
-                        {def.redButton.effectText}
-                      </p>
+                      <ReadableDescription
+                        text={def.redButton.effectText}
+                        compact
+                        className="text-[10.5px] text-red-100/95"
+                      />
                     </div>
                   )}
 
@@ -892,9 +905,7 @@ export const RightRail: React.FC<RightRailProps> = React.memo(({
 
                 {showCharmInfo ? (
                   <>
-                    <p className="text-[11px] leading-relaxed text-slate-200">
-                      {def.description}
-                    </p>
+                    <ReadableDescription text={def.description} compact className="text-slate-200" />
 
                     {hasHpCost && (
                       <div className="rounded bg-red-950/45 border border-red-500/35 px-2 py-1 text-[10px] text-red-200 leading-snug">
@@ -1069,9 +1080,11 @@ export const RightRail: React.FC<RightRailProps> = React.memo(({
                               'border-fuchsia-400/55 bg-fuchsia-950/65 text-fuchsia-200';
                           } else if (
                             def.description.includes('thuế') &&
-                            (def.description.includes('Ấn 666') || def.description.includes('Số 6'))
+                            (def.description.includes('Ngôi Sao Hỗn Mang') ||
+                              def.description.includes('Ấn 666') ||
+                              def.description.includes('Số 6'))
                           ) {
-                            riskLabel = '+THUẾ & 666';
+                            riskLabel = '+THUẾ & HỖN MANG';
                             riskClass =
                               'border-amber-400/55 bg-amber-950/65 text-amber-200';
                           } else if (def.description.includes('thuế')) {

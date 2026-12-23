@@ -36,7 +36,7 @@ export function getBeastEatTimings(
   isTurboMode = false
 ) {
   const count = Math.max(1, itemCount);
-  const duration = isTurboMode ? 115 : fastMode ? 760 : 1540;
+  const duration = isTurboMode ? 115 : fastMode ? 760 : 1040;
   const staggerMs = isTurboMode
     ? Math.min(8, Math.floor(20 / count))
     : fastMode
