@@ -154,6 +154,7 @@ interface SlotMachineProps {
   tyranidsCloneFx?: ActiveTyranidsCloneFx | null;
   orksFx?: ActiveOrksFx | null;
   chaosFx?: ActiveChaosFx | null;
+  nurgleSpreadFx?: ActiveChaosFx | null;
   isTurboMode?: boolean;
   chaosState?: ChaosRunState;
   effectiveCost3Spins?: number;
@@ -1943,6 +1944,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
   tyranidsCloneFx = null,
   orksFx = null,
   chaosFx = null,
+  nurgleSpreadFx = null,
   isTurboMode = false,
   chaosState,
   effectiveCost3Spins,
@@ -2049,7 +2051,10 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
     activeTimelineStep &&
     activeTimelineStep.act >= 3 &&
     activeTimelineStep.ledgerAfter !== undefined &&
+    activeTimelineStep.kind !== 'six_appear' &&
+    activeTimelineStep.kind !== 'six_reverse' &&
     activeTimelineStep.kind !== 'six_coin' &&
+    activeTimelineStep.kind !== 'six_damage' &&
     didResetLedgerForSpinRef.current !== spinResultSeqRef.current
   ) {
     didResetLedgerForSpinRef.current = spinResultSeqRef.current;
@@ -2265,25 +2270,20 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
       spinFxStage === 'beast_skill_charge' ||
       spinFxStage === 'beast_skill_resolve' ||
       spinFxStage === 'ultra_oath_reroll' ||
-      spinFxStage === 'chaos_fx' ||
+      activeTimelineStep?.kind === 'chaos_undivided' ||
       spinFxStage === 'scoring' ||
       spinFxStage === 'necron_gauss' ||
       spinFxStage === 'custodes_radiance' ||
       spinFxStage === 'mult_burst' ||
       spinFxStage === 'settled' ||
       isSixSequence;
-    if (!isSpinning && revealDakka) {
-      const cells = lastResult?.orksDakkaCells ?? chaosState?.orksDakkaCells ?? [];
-      for (const dc of cells) {
-        map.set(coordKey(dc.row, dc.col), dc.stacks);
-      }
-    } else if (!isSpinning && chaosState?.orksDakkaCells) {
-      for (const dc of chaosState.orksDakkaCells) {
+    if (!isSpinning && revealDakka && lastResult?.orksDakkaCells) {
+      for (const dc of lastResult.orksDakkaCells) {
         map.set(coordKey(dc.row, dc.col), dc.stacks);
       }
     }
     return map;
-  }, [isSpinning, spinFxStage, isSixSequence, lastResult?.orksDakkaCells, chaosState?.orksDakkaCells]);
+  }, [isSpinning, spinFxStage, activeTimelineStep?.kind, isSixSequence, lastResult?.orksDakkaCells]);
 
   const tyranidsClonedSet = useMemo(() => {
     const set = new Set<string>();
@@ -4479,6 +4479,13 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
                 {/* Pre-Scoring Orks DAKKA Barrage, Misfire Backfire & WAAAGH! Storm Overlay */}
                 <OrksFxOverlay
                   fx={isOrksOverlayActive ? orksFx : null}
+                  fastMode={fastMode}
+                  isTurboMode={isTurboMode}
+                />
+
+                {/* Parallel Act 1 Nurgle Blight Spread Layer (never overwritten by Act 2 Chaos steps) */}
+                <ChaosFxOverlay
+                  fx={!isSpinning ? nurgleSpreadFx : null}
                   fastMode={fastMode}
                   isTurboMode={isTurboMode}
                 />

@@ -1537,7 +1537,7 @@ const NON_META_ACHIEVEMENTS: AchievementDef[] = [
       },
       {
         traitId: 'sovereign',
-        title: 'Vệ Vệ Sĩ Ngai Vàng Terra',
+        title: 'Vệ Sĩ Ngai Vàng Terra',
         quote: 'Sở hữu Ngai Vàng Terra mốc tối thượng — uy quyền tuyệt đối của Đế Chế.',
         difficulty: 'nightmare',
       },

@@ -4732,17 +4732,32 @@ export function evaluateSpin(
     let score = 0;
     for (let pIdx = 0; pIdx < COMPILED_PATTERNS.length; pIdx++) {
       const entry = COMPILED_PATTERNS[pIdx];
+      const patternId = entry.patternId;
       if (stats.fourHorsemenActive) {
-        if (!entry.isL && entry.patternId !== 'jackpot') continue;
+        if (!entry.isL && patternId !== 'jackpot') continue;
       } else {
         if (entry.isL) continue;
       }
-      const baseV = stats.patternValues[entry.patternId];
+      if (stats.ambushSuppressHorS && patternId === 'hor_s') continue;
+      if (ambushTierForSpin >= 1 && patternId === 'vert') continue;
+      if (stats.ambushSuppressDiag && patternId === 'diag') continue;
+      if (bossModType === 'disable_basic_patterns') {
+        if (patternId === 'hor_s' || patternId === 'vert') continue;
+        if (bossModPow >= 2 && (patternId === 'diag' || patternId === 'l_corner')) continue;
+      }
+      if (
+        bossModType === 'rotating_sovereign' &&
+        currentRound === 2 &&
+        (patternId === 'hor_s' || patternId === 'vert')
+      ) {
+        continue;
+      }
+      const baseV = stats.patternValues[patternId];
       for (let instIdx = 0; instIdx < entry.instances.length; instIdx++) {
         const inst = entry.instances[instIdx];
         const sIdx = _flatSymScratch[inst.c0];
         if (sIdx <= 6 && (_symMaskScratch[sIdx] & inst.mask) === inst.mask) {
-          score += baseV * stats.symbolValues[CORE_SYMBOL_IDS[sIdx]] * (entry.patternId === 'jackpot' ? 20 : 1);
+          score += baseV * stats.symbolValues[CORE_SYMBOL_IDS[sIdx]] * (patternId === 'jackpot' ? 20 : 1);
         }
       }
     }
@@ -5501,7 +5516,9 @@ export function evaluateSpin(
                   eatenSymbols.pop();
                 } else if (sym === 'seven') {
                   // Viêm Ngục Long thực sự ăn Số 7 lẻ, đồng thời thiêu cháy 1 ô thấp nhất thành Số 7 Đỏ
-                  const candidates: { r: number; c: number; val: number }[] = [];
+                  // Ưu tiên chọn các ô lẻ ngoài đội hình sẵn có (existingPatternMask); chỉ fallback khi không còn ô lẻ nào.
+                  const looseCandidates: { r: number; c: number; val: number }[] = [];
+                  const patternCandidates: { r: number; c: number; val: number }[] = [];
                   for (let fr = 0; fr < 3; fr++) {
                     for (let fc = 0; fc < 5; fc++) {
                       const b = 1 << (fr * 5 + fc);
@@ -5511,9 +5528,15 @@ export function evaluateSpin(
                       if (eatenCells.some((ec) => ec.row === fr && ec.col === fc)) continue;
                       const s2 = grid[fr][fc];
                       if (s2 === 'six' || s2 === 'seven') continue;
-                      candidates.push({ r: fr, c: fc, val: stats.symbolValues[s2 as CoreSymbolId] || 0 });
+                      const cand = { r: fr, c: fc, val: stats.symbolValues[s2 as CoreSymbolId] || 0 };
+                      if ((existingPatternMask & b) === 0) {
+                        looseCandidates.push(cand);
+                      } else {
+                        patternCandidates.push(cand);
+                      }
                     }
                   }
+                  const candidates = looseCandidates.length > 0 ? looseCandidates : patternCandidates;
                   candidates.sort((a, b) => a.val - b.val);
                   const burnCount = Math.min(1, candidates.length);
                   for (let i = 0; i < burnCount; i++) {
@@ -5713,8 +5736,10 @@ export function evaluateSpin(
         const count = Math.max(1, finalBeastEv.eatenCells.length);
         const normalStagger = Math.min(68, Math.floor(260 / count));
         const fastStagger = Math.min(36, Math.floor(140 / count));
+        const turboStagger = Math.min(8, Math.floor(20 / count));
         const normalTotal = 1240 + Math.max(0, count - 1) * normalStagger + 140;
         const fastTotal = 760 + Math.max(0, count - 1) * fastStagger + 80;
+        const turboTotal = 115 + Math.max(0, count - 1) * turboStagger + 25;
         timeline.push({
           id: nextStepId('beast_eat'),
           act: 2,
@@ -5723,7 +5748,7 @@ export function evaluateSpin(
           gridBefore: boardBeforeBeastSnapshot,
           gridAfter: boardBeforeBeastSnapshot,
           debtCoinsAfter: currentCoins,
-          durationMs: { normal: normalTotal, fast: fastTotal, turbo: 140 },
+          durationMs: { normal: normalTotal, fast: fastTotal, turbo: turboTotal },
           blocking: true,
           bannerPriority: 3,
           statusLabel: 'CHIẾN HỒN HẤP THỤ',
@@ -7255,68 +7280,7 @@ export function evaluateSpin(
     });
   }
 
-  // 3.1: 6-6-6 Strike Sequence (if triggered)
-  if (triggered666) {
-    timeline.push({
-      id: nextStepId('six_appear'),
-      act: 3,
-      kind: 'six_appear',
-      stage: 'six_appear',
-      gridAfter: finalFrozenGrid,
-      lockedCellsAfter: finalLocksSnap,
-      debtCoinsAfter: currentCoins,
-      durationMs: { normal: 800, fast: 410, turbo: 130 },
-      blocking: true,
-      bannerPriority: 5,
-      statusLabel: 'BÁO ĐỘNG 6-6-6',
-      statusSubtext: 'Ba Ấn 666 thẳng hàng ở trung tâm ma trận!',
-    });
-    if (reversed666 || nurgleMortarion666Burst > 0) {
-      timeline.push({
-        id: nextStepId('six_reverse'),
-        act: 3,
-        kind: 'six_reverse',
-        stage: 'six_reverse',
-        debtCoinsAfter: currentCoins,
-        durationMs: { normal: 800, fast: 410, turbo: 130 },
-        blocking: true,
-        bannerPriority: 5,
-        statusLabel: reversed666 ? 'THANH TẨY 6-6-6' : 'MORTARION MIỄN 6-6-6',
-        statusSubtext: reversed666
-          ? `Thanh tẩy ấn dị giáo 6-6-6${sixBonusTickets > 0 ? ` · +${sixBonusTickets} Lệnh Ấn` : ''}`
-          : 'Mortarion chuyển 6-6-6 thành 3 Ô Dịch Hạch Tầng 7!',
-        fxPayload: { isMortarion: !reversed666 && nurgleMortarion666Burst > 0 },
-      });
-    }
-    timeline.push({
-      id: nextStepId('six_coin'),
-      act: 3,
-      kind: 'six_coin',
-      stage: 'six_coin',
-      debtCoinsAfter: currentCoins,
-      durationMs: { normal: 780, fast: 390, turbo: 125 },
-      blocking: true,
-      bannerPriority: 5,
-      statusLabel: 'BIẾN ĐỘNG 6-6-6',
-      statusSubtext: 'Đang tổng kết Throne 6-6-6...',
-    });
-    if (computedSixHpDamage > 0) {
-      timeline.push({
-        id: nextStepId('six_damage'),
-        act: 3,
-        kind: 'six_damage',
-        stage: 'six_damage',
-        durationMs: { normal: 1020, fast: 540, turbo: 175 },
-        blocking: true,
-        bannerPriority: 5,
-        statusLabel: reversed666 ? 'SÁT THƯƠNG GIẢM' : 'TRỪNG PHẠT 6-6-6',
-        statusSubtext: `-${computedSixHpDamage} ST lên Giáp/Sinh Lực`,
-        fxPayload: { damage: computedSixHpDamage },
-      });
-    }
-  }
-
-  // 3.2: Pattern Hit Beats (match[0]..match[N], with Slaanesh Sonic Encore immediately after parent & Exterminatus on 15-cell beat)
+  // 3.1: Pattern Hit Beats (match[0]..match[N], with Slaanesh Sonic Encore immediately after parent & Exterminatus on 15-cell beat)
   const postScoringAddons =
     necronLaserPayout +
     custodesRadianceBonus +
@@ -7400,7 +7364,7 @@ export function evaluateSpin(
     runningPattern = preAct4PatternBase;
   }
 
-  // 3.3: Post-Scoring Additions (Necron Gauss -> Custodes Radiance -> Plasma Drake Tidal Release)
+  // 3.2: Post-Scoring Additions (Necron Gauss -> Custodes Radiance -> Plasma Drake Tidal Release)
   if (
     !triggered666 &&
     necronLaserPayout > 0 &&
@@ -7474,7 +7438,7 @@ export function evaluateSpin(
     });
   }
 
-  // --- ACT 4 TIMELINE: Bùng Nổ Hệ Số Tổng (160–240ms/nhát nối đuôi siêu nhanh!) ---
+  // --- ACT 4 TIMELINE: Bùng Nổ Hệ Số Tổng ---
   if (act4Items.length > 0) {
     for (let idx = 0; idx < act4Items.length; idx++) {
       const it = act4Items[idx];
@@ -7498,6 +7462,71 @@ export function evaluateSpin(
         statusLabel: it.label,
         statusSubtext: `${it.subtext} → +${formatMoney(ledgerNow)} Φ`,
         fxPayload: it.fxPayload,
+      });
+    }
+  }
+
+  // 3.3 / 4.2: 6-6-6 Strike Sequence AFTER pattern scoring & multipliers so LED & Top Debt Bar climb smoothly then apply 6-6-6 wipe/bonus!
+  if (triggered666) {
+    const preSixDebtCoins = Math.max(0, currentCoins + netPayout);
+    const preSixLedger = matches.length > 0 || netPayout > 0 ? netPayout : undefined;
+    timeline.push({
+      id: nextStepId('six_appear'),
+      act: 3,
+      kind: 'six_appear',
+      stage: 'six_appear',
+      gridAfter: finalFrozenGrid,
+      lockedCellsAfter: finalLocksSnap,
+      ledgerAfter: preSixLedger,
+      debtCoinsAfter: preSixDebtCoins,
+      durationMs: { normal: 800, fast: 410, turbo: 130 },
+      blocking: true,
+      bannerPriority: 5,
+      statusLabel: 'BÁO ĐỘNG 6-6-6',
+      statusSubtext: 'Ba Ấn 666 thẳng hàng ở trung tâm ma trận!',
+    });
+    if (reversed666 || nurgleMortarion666Burst > 0) {
+      timeline.push({
+        id: nextStepId('six_reverse'),
+        act: 3,
+        kind: 'six_reverse',
+        stage: 'six_reverse',
+        ledgerAfter: preSixLedger,
+        debtCoinsAfter: preSixDebtCoins,
+        durationMs: { normal: 800, fast: 410, turbo: 130 },
+        blocking: true,
+        bannerPriority: 5,
+        statusLabel: reversed666 ? 'THANH TẨY 6-6-6' : 'MORTARION MIỄN 6-6-6',
+        statusSubtext: reversed666
+          ? `Thanh tẩy ấn dị giáo 6-6-6${sixBonusTickets > 0 ? ` · +${sixBonusTickets} Lệnh Ấn` : ''}`
+          : 'Mortarion chuyển 6-6-6 thành 3 Ô Dịch Hạch Tầng 7!',
+        fxPayload: { isMortarion: !reversed666 && nurgleMortarion666Burst > 0 },
+      });
+    }
+    timeline.push({
+      id: nextStepId('six_coin'),
+      act: 3,
+      kind: 'six_coin',
+      stage: 'six_coin',
+      debtCoinsAfter: preSixDebtCoins,
+      durationMs: { normal: 780, fast: 390, turbo: 125 },
+      blocking: true,
+      bannerPriority: 5,
+      statusLabel: 'BIẾN ĐỘNG 6-6-6',
+      statusSubtext: 'Đang tổng kết Throne 6-6-6...',
+    });
+    if (computedSixHpDamage > 0) {
+      timeline.push({
+        id: nextStepId('six_damage'),
+        act: 3,
+        kind: 'six_damage',
+        stage: 'six_damage',
+        durationMs: { normal: 1020, fast: 540, turbo: 175 },
+        blocking: true,
+        bannerPriority: 5,
+        statusLabel: reversed666 ? 'SÁT THƯƠNG GIẢM' : 'TRỪNG PHẠT 6-6-6',
+        statusSubtext: `-${computedSixHpDamage} ST lên Giáp/Sinh Lực`,
+        fxPayload: { damage: computedSixHpDamage },
       });
     }
   }

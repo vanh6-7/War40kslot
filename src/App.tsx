@@ -391,6 +391,8 @@ export default function App() {
   const orksFxSeqRef = useRef<number>(0);
   const [chaosFx, setChaosFx] = useState<ActiveChaosFx | null>(null);
   const chaosFxSeqRef = useRef<number>(0);
+  const [nurgleSpreadFx, setNurgleSpreadFx] = useState<ActiveChaosFx | null>(null);
+  const nurgleSpreadSeqRef = useRef<number>(0);
   const [bossKillSealFx, setBossKillSealFx] = useState<BossKillSealFxState | null>(null);
   const bossKillSealSeqRef = useRef<number>(0);
   const [ticketFlightFx, setTicketFlightFx] = useState<TicketFlightFxState | null>(null);
@@ -1396,6 +1398,7 @@ export default function App() {
     setTyranidsCloneFx(null);
     setOrksFx(null);
     setChaosFx(null);
+    setNurgleSpreadFx(null);
     setActiveTimelineStep(null);
     setMultBurstFx(null);
     setExterminatusBeamFx({ active: false, seq: 0, isOmega: false });
@@ -1898,6 +1901,7 @@ export default function App() {
     setTyranidsCloneFx(null);
     setOrksFx(null);
     setChaosFx(null);
+    setNurgleSpreadFx(null);
     setActiveTimelineStep(null);
     setMultBurstFx(null);
     setExterminatusBeamFx((prev) => (prev.active ? { ...prev, active: false } : prev));
@@ -2581,17 +2585,17 @@ export default function App() {
         isTurboMode ? d.turbo : fastMode ? d.fast : d.normal;
 
       // Normalize 6-6-6 coin delta & fatal truncation onto the engine-emitted timeline
+      // (match_hit + Act 4 already ran before 6-6-6 so six_coin / six_damage land directly on startCoinsBeforeSpin + netPayout + sixDelta)
       const sixDelta = sixSixSixCoinDelta ?? 0;
-      let passedSixCoin = false;
+      const postSixDebtCoins = Math.max(0, startCoinsBeforeSpin + result.netPayout + sixDelta);
       const finalTimeline: SpinTimelineStep[] = [];
       for (const rawStep of result.timeline) {
         if (rawStep.kind === 'six_coin') {
-          passedSixCoin = true;
           if (sixDelta === 0) continue;
           finalTimeline.push({
             ...rawStep,
             ledgerAfter: updatedRoundEarned,
-            debtCoinsAfter: Math.max(0, startCoinsBeforeSpin + sixDelta),
+            debtCoinsAfter: postSixDebtCoins,
             statusLabel:
               sixDelta > 0
                 ? result.reversed666
@@ -2609,32 +2613,23 @@ export default function App() {
           finalTimeline.push({
             ...rawStep,
             ledgerAfter: updatedRoundEarned,
-            debtCoinsAfter: Math.max(0, startCoinsBeforeSpin + sixDelta),
+            debtCoinsAfter: postSixDebtCoins,
           });
           if (willBeFatal666) {
             break;
           }
           continue;
         }
-        const patchedStep =
-          passedSixCoin && sixDelta !== 0 && rawStep.debtCoinsAfter !== undefined
-            ? {
-                ...rawStep,
-                debtCoinsAfter: Math.max(0, rawStep.debtCoinsAfter + sixDelta),
-              }
-            : rawStep;
-        finalTimeline.push(patchedStep);
+        finalTimeline.push(rawStep);
       }
 
-      const clearCenterOverlays = (preserveParallelNurgle = false) => {
+      const clearCenterOverlays = () => {
         setActivePreEffectIndex(-1);
         setHighlightedMatchIndex(-1);
         setBeastSkillFx(null);
         setTyranidsCloneFx(null);
         setOrksFx((prev) => (prev?.kind === 'waaagh' ? prev : null));
-        setChaosFx((prev) =>
-          preserveParallelNurgle && prev?.kind === 'nurgle_spread' ? prev : null
-        );
+        setChaosFx(null);
         setMultBurstFx(null);
         setExterminatusBeamFx((prev) => (prev.active ? { ...prev, active: false } : prev));
       };
@@ -2653,15 +2648,7 @@ export default function App() {
         const payload = step.fxPayload ?? {};
 
         if (step.blocking) {
-          const usesChaosOverlay =
-            step.kind === 'tzeentch_flux' ||
-            step.kind === 'tzeentch_rearrange' ||
-            step.kind === 'chaos_undivided' ||
-            step.kind === 'mult_khorne' ||
-            step.kind === 'mult_nurgle' ||
-            step.kind === 'mult_slaanesh' ||
-            (step.kind === 'match_hit' && Boolean(payload.isSonicEncore));
-          clearCenterOverlays(!usesChaosOverlay);
+          clearCenterOverlays();
           setActiveTimelineStep(step);
           setSpinFxStage(step.stage);
         }
@@ -2713,8 +2700,8 @@ export default function App() {
           case 'nurgle_spread': {
             const cells = (payload.cells as PatternCoord[] | undefined) ?? [];
             const suppressBanner = Boolean(payload.suppressBanner);
-            const seq = (chaosFxSeqRef.current += 1);
-            setChaosFx({
+            const seq = (nurgleSpreadSeqRef.current += 1);
+            setNurgleSpreadFx({
               seq,
               kind: 'nurgle_spread',
               cells,
@@ -2723,7 +2710,7 @@ export default function App() {
             });
             audioEngine.playChaosFx('nurgle_spread');
             scheduleTimer(() => {
-              setChaosFx((cur) => (cur && cur.seq === seq ? null : cur));
+              setNurgleSpreadFx((cur) => (cur && cur.seq === seq ? null : cur));
             }, Math.max(120, pickMs(step.durationMs)));
             break;
           }
@@ -2862,9 +2849,7 @@ export default function App() {
               symbolId: eatenSymbols[i] ?? srcGrid[cell.row][cell.col],
               accentHex,
             }));
-            const timings = isTurboMode
-              ? { biteDelayMs: 30, arrivalMs: 95, totalPhaseMs: 140 }
-              : getBeastEatTimings(flightItems.length, fastMode);
+            const timings = getBeastEatTimings(flightItems.length, fastMode, isTurboMode);
 
             setEatenCellsDisplay(eatenCells);
             setBeastFeedingFlightActive(true);
@@ -3142,7 +3127,7 @@ export default function App() {
       };
 
       const finishSpinSettled = () => {
-        clearCenterOverlays(true);
+        clearCenterOverlays();
         setBeastFeedingFlightActive(false);
         setBeastFlightFx(null);
         setShakeMachine(false);
@@ -3695,6 +3680,7 @@ export default function App() {
     setTyranidsCloneFx(null);
     setOrksFx(null);
     setChaosFx(null);
+    setNurgleSpreadFx(null);
     setActiveTimelineStep(null);
     setMultBurstFx(null);
     setExterminatusBeamFx((prev) => (prev.active ? { ...prev, active: false } : prev));
@@ -5009,6 +4995,7 @@ export default function App() {
     setTyranidsCloneFx(null);
     setOrksFx(null);
     setChaosFx(null);
+    setNurgleSpreadFx(null);
     setActiveTimelineStep(null);
     setMultBurstFx(null);
     setExterminatusBeamFx((prev) => (prev.active ? { ...prev, active: false } : prev));
@@ -5543,6 +5530,11 @@ export default function App() {
             setShowAchievements(false);
             return;
           }
+          if (showRunHistory) {
+            e.preventDefault();
+            setShowRunHistory(false);
+            return;
+          }
           if (encyclopediaTab !== null) {
             e.preventDefault();
             setEncyclopediaTab(null);
@@ -5553,6 +5545,7 @@ export default function App() {
         if (
           (e.key === 'e' || e.key === 'E') &&
           !showAchievements &&
+          !showRunHistory &&
           !showTrueVictory &&
           !showResetConfirm
         ) {
@@ -5563,6 +5556,7 @@ export default function App() {
         if (
           (e.key === 'a' || e.key === 'A') &&
           encyclopediaTab === null &&
+          !showRunHistory &&
           !showTrueVictory &&
           !showResetConfirm
         ) {
@@ -5593,6 +5587,10 @@ export default function App() {
           setShowAchievements(false);
           return;
         }
+        if (showRunHistory) {
+          setShowRunHistory(false);
+          return;
+        }
         if (rogueCoinFlipFx !== null) {
           return;
         }
@@ -5614,6 +5612,7 @@ export default function App() {
         rogueCoinFlipFx !== null ||
         encyclopediaTab !== null ||
         showAchievements ||
+        showRunHistory ||
         showTrueVictory ||
         showTributeModal ||
         showBlackMarket ||
@@ -5654,6 +5653,7 @@ export default function App() {
     isTributeOpening,
     encyclopediaTab,
     showAchievements,
+    showRunHistory,
     showTrueVictory,
     showTributeModal,
     showBlackMarket,
@@ -5694,6 +5694,7 @@ export default function App() {
     const isModalBlocking =
       Boolean(encyclopediaTab) ||
       showAchievements ||
+      showRunHistory ||
       showTrueVictory ||
       showTributeModal ||
       showBlackMarket ||
@@ -5769,6 +5770,7 @@ export default function App() {
     isSpinBusy,
     encyclopediaTab,
     showAchievements,
+    showRunHistory,
     showTrueVictory,
     showTributeModal,
     showBlackMarket,
@@ -6211,6 +6213,7 @@ export default function App() {
   const hasOpenModal =
     Boolean(encyclopediaTab) ||
     showAchievements ||
+    showRunHistory ||
     showTrueVictory ||
     showTributeModal ||
     showBlackMarket ||
@@ -6725,6 +6728,7 @@ export default function App() {
             tyranidsCloneFx={tyranidsCloneFx}
             orksFx={orksFx}
             chaosFx={chaosFx}
+            nurgleSpreadFx={nurgleSpreadFx}
             isTurboMode={isTurboMode}
             chaosState={chaosState}
             effectiveCost3Spins={effectiveCost3Spins}
@@ -6914,7 +6918,11 @@ export default function App() {
       )}
 
       <TraitActivationFxOverlay events={traitFxEvents} banner={traitBanner} />
-      <BeastFeedFlightOverlay flight={beastFlightFx} fastMode={fastMode} />
+      <BeastFeedFlightOverlay
+        flight={beastFlightFx}
+        fastMode={fastMode}
+        isTurboMode={isTurboMode}
+      />
       <ScholarXpFxOverlay event={scholarXpFx} />
       <RogueCoinFlipOverlay
         event={rogueCoinFlipFx}

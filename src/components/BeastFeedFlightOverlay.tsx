@@ -18,6 +18,7 @@ export interface BeastFlightEvent {
 interface BeastFeedFlightOverlayProps {
   flight: BeastFlightEvent | null;
   fastMode: boolean;
+  isTurboMode?: boolean;
 }
 
 interface FlightCoords {
@@ -29,19 +30,26 @@ interface FlightCoords {
   ctrlY: number;
 }
 
-export function getBeastEatTimings(itemCount: number, fastMode: boolean) {
+export function getBeastEatTimings(
+  itemCount: number,
+  fastMode: boolean,
+  isTurboMode = false
+) {
   const count = Math.max(1, itemCount);
-  const duration = fastMode ? 760 : 1240;
-  const staggerMs = fastMode
-    ? Math.min(36, Math.floor(140 / count))
-    : Math.min(68, Math.floor(260 / count));
-  const biteDelayMs = Math.round(duration * 0.16);
+  const duration = isTurboMode ? 115 : fastMode ? 760 : 1240;
+  const staggerMs = isTurboMode
+    ? Math.min(8, Math.floor(20 / count))
+    : fastMode
+      ? Math.min(36, Math.floor(140 / count))
+      : Math.min(68, Math.floor(260 / count));
+  const biteDelayMs = isTurboMode ? 20 : Math.round(duration * 0.16);
   const secondNibbleOffsetMs = Math.round(duration * 0.22);
-  const arrivalMs =
-    Math.round(duration * 0.94) +
-    Math.min(count - 1, 3) * Math.round(staggerMs * 0.55);
+  const arrivalMs = isTurboMode
+    ? Math.round(duration * 0.85) + Math.min(count - 1, 3) * Math.round(staggerMs * 0.5)
+    : Math.round(duration * 0.94) +
+      Math.min(count - 1, 3) * Math.round(staggerMs * 0.55);
   const totalPhaseMs =
-    duration + Math.max(0, count - 1) * staggerMs + (fastMode ? 80 : 140);
+    duration + Math.max(0, count - 1) * staggerMs + (isTurboMode ? 25 : fastMode ? 80 : 140);
   return {
     duration,
     staggerMs,
@@ -184,7 +192,7 @@ const LowerFangJawSvg: React.FC<{ accentHex: string }> = ({ accentHex }) => (
 );
 
 export const BeastFeedFlightOverlay: React.FC<BeastFeedFlightOverlayProps> = React.memo(
-  ({ flight, fastMode }) => {
+  ({ flight, fastMode, isTurboMode = false }) => {
     const cellAnchorRefs = useRef<(HTMLDivElement | null)[]>([]);
     const vignetteRefs = useRef<(HTMLDivElement | null)[]>([]);
     const topJawRefs = useRef<(HTMLDivElement | null)[]>([]);
@@ -201,10 +209,11 @@ export const BeastFeedFlightOverlay: React.FC<BeastFeedFlightOverlayProps> = Rea
       if (!flight || flight.items.length === 0) return;
 
       const coords = measureFlightCoords(flight.items);
-      const timings = getBeastEatTimings(flight.items.length, fastMode);
+      const timings = getBeastEatTimings(flight.items.length, fastMode, isTurboMode);
       const duration = timings.duration;
       const staggerMs = timings.staggerMs;
-      const maxTotalMs = duration + Math.max(0, flight.items.length - 1) * staggerMs + 120;
+      const maxTotalMs =
+        duration + Math.max(0, flight.items.length - 1) * staggerMs + (isTurboMode ? 40 : 120);
 
       // Đặt vị trí ban đầu ngay trên ô trước frame đầu tiên
       flight.items.forEach((_, idx) => {
@@ -423,7 +432,7 @@ export const BeastFeedFlightOverlay: React.FC<BeastFeedFlightOverlayProps> = Rea
       return () => {
         window.cancelAnimationFrame(rafId);
       };
-    }, [flight, fastMode]);
+    }, [flight, fastMode, isTurboMode]);
 
     if (!flight || flight.items.length === 0) return null;
     if (typeof document === 'undefined') return null;
