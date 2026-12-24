@@ -10,9 +10,11 @@ interface HologramAnchorProps {
   placement?: HologramPlacement;
   tone?: HologramTone;
   widthClass?: string;
+  maxWidthClass?: string;
   className?: string;
   disabled?: boolean;
   offset?: number;
+  interactive?: boolean;
 }
 
 const TONE_STYLES: Record<
@@ -62,12 +64,15 @@ export const HologramAnchor: React.FC<HologramAnchorProps> = ({
   placement = 'top',
   tone = 'cyan',
   widthClass = 'w-72',
+  maxWidthClass = 'max-w-[min(92vw,420px)]',
   className = '',
   disabled = false,
   offset = 14,
+  interactive = false,
 }) => {
   const triggerRef = useRef<HTMLDivElement>(null);
   const popoverRef = useRef<HTMLDivElement>(null);
+  const closeTimerRef = useRef<number | null>(null);
   const [open, setOpen] = useState(false);
   const [coords, setCoords] = useState<{
     left: number;
@@ -76,6 +81,32 @@ export const HologramAnchor: React.FC<HologramAnchorProps> = ({
     anchorX: number;
     anchorY: number;
   } | null>(null);
+
+  const clearCloseTimer = useCallback(() => {
+    if (closeTimerRef.current !== null) {
+      window.clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+  }, []);
+
+  const handleOpen = useCallback(() => {
+    clearCloseTimer();
+    if (!disabled) setOpen(true);
+  }, [clearCloseTimer, disabled]);
+
+  const handleClose = useCallback(() => {
+    clearCloseTimer();
+    if (interactive) {
+      closeTimerRef.current = window.setTimeout(() => {
+        setOpen(false);
+        closeTimerRef.current = null;
+      }, 110);
+    } else {
+      setOpen(false);
+    }
+  }, [clearCloseTimer, interactive]);
+
+  useEffect(() => clearCloseTimer, [clearCloseTimer]);
 
   const updatePosition = useCallback(() => {
     const triggerEl = triggerRef.current;
@@ -127,8 +158,10 @@ export const HologramAnchor: React.FC<HologramAnchorProps> = ({
       top = anchorY - popRect.height / 2;
     }
 
-    left = Math.max(margin, Math.min(vw - popRect.width - margin, left));
-    top = Math.max(margin, Math.min(vh - popRect.height - margin, top));
+    const maxLeft = Math.max(margin, vw - popRect.width - margin);
+    const maxTop = Math.max(margin, vh - popRect.height - margin);
+    left = Math.max(margin, Math.min(maxLeft, left));
+    top = Math.max(margin, Math.min(maxTop, top));
 
     setCoords({ left, top, resolvedPlacement: resolved, anchorX, anchorY });
   }, [offset, placement]);
@@ -142,20 +175,33 @@ export const HologramAnchor: React.FC<HologramAnchorProps> = ({
 
   useEffect(() => {
     if (!open) return;
-    const handleScrollOrResize = () => updatePosition();
-    window.addEventListener('resize', handleScrollOrResize);
-    window.addEventListener('scroll', handleScrollOrResize, true);
+    const handleResize = () => updatePosition();
+    const handleScroll = (e: Event) => {
+      if (e.target && popoverRef.current?.contains(e.target as Node)) return;
+      updatePosition();
+    };
+    window.addEventListener('resize', handleResize);
+    window.addEventListener('scroll', handleScroll, true);
+
+    let ro: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined' && popoverRef.current) {
+      ro = new ResizeObserver(() => updatePosition());
+      ro.observe(popoverRef.current);
+    }
+
     return () => {
-      window.removeEventListener('resize', handleScrollOrResize);
-      window.removeEventListener('scroll', handleScrollOrResize, true);
+      window.removeEventListener('resize', handleResize);
+      window.removeEventListener('scroll', handleScroll, true);
+      ro?.disconnect();
     };
   }, [open, updatePosition]);
 
   useEffect(() => {
     if (disabled && open) {
+      clearCloseTimer();
       setOpen(false);
     }
-  }, [disabled, open]);
+  }, [disabled, open, clearCloseTimer]);
 
   const toneStyle = TONE_STYLES[tone];
 
@@ -234,14 +280,10 @@ export const HologramAnchor: React.FC<HologramAnchorProps> = ({
       <div
         ref={triggerRef}
         className={className}
-        onMouseEnter={() => {
-          if (!disabled) setOpen(true);
-        }}
-        onMouseLeave={() => setOpen(false)}
-        onFocus={() => {
-          if (!disabled) setOpen(true);
-        }}
-        onBlur={() => setOpen(false)}
+        onMouseEnter={handleOpen}
+        onMouseLeave={handleClose}
+        onFocus={handleOpen}
+        onBlur={handleClose}
       >
         {children}
       </div>
@@ -253,36 +295,44 @@ export const HologramAnchor: React.FC<HologramAnchorProps> = ({
           <div
             ref={popoverRef}
             role="tooltip"
-            className={`fixed z-[75] pointer-events-none ${widthClass} max-w-[min(92vw,360px)] animate-holo-appear`}
+            onMouseEnter={interactive ? handleOpen : undefined}
+            onMouseLeave={interactive ? handleClose : undefined}
+            className={`fixed z-[75] ${
+              interactive ? 'pointer-events-auto' : 'pointer-events-none'
+            } ${widthClass} ${maxWidthClass} animate-holo-appear`}
             style={{
               left: coords ? `${coords.left}px` : '-9999px',
               top: coords ? `${coords.top}px` : '-9999px',
               opacity: coords ? 1 : 0,
             }}
           >
-            <div className={`relative rounded-xl px-3.5 py-3 overflow-hidden ${toneStyle.panel}`}>
+            <div
+              className={`relative flex max-h-[calc(100dvh-24px)] flex-col overflow-hidden rounded-xl px-3.5 py-3 ${toneStyle.panel}`}
+            >
               {/* Holographic scan sweep */}
               <div className="hologram-scanline-sweep" />
 
               {/* Cyber corner brackets */}
               <span
                 aria-hidden="true"
-                className={`pointer-events-none absolute top-1.5 left-1.5 w-2.5 h-2.5 border-t-2 border-l-2 ${toneStyle.corner}`}
+                className={`pointer-events-none absolute top-1.5 left-1.5 z-20 w-2.5 h-2.5 border-t-2 border-l-2 ${toneStyle.corner}`}
               />
               <span
                 aria-hidden="true"
-                className={`pointer-events-none absolute top-1.5 right-1.5 w-2.5 h-2.5 border-t-2 border-r-2 ${toneStyle.corner}`}
+                className={`pointer-events-none absolute top-1.5 right-1.5 z-20 w-2.5 h-2.5 border-t-2 border-r-2 ${toneStyle.corner}`}
               />
               <span
                 aria-hidden="true"
-                className={`pointer-events-none absolute bottom-1.5 left-1.5 w-2.5 h-2.5 border-b-2 border-l-2 ${toneStyle.corner}`}
+                className={`pointer-events-none absolute bottom-1.5 left-1.5 z-20 w-2.5 h-2.5 border-b-2 border-l-2 ${toneStyle.corner}`}
               />
               <span
                 aria-hidden="true"
-                className={`pointer-events-none absolute bottom-1.5 right-1.5 w-2.5 h-2.5 border-b-2 border-r-2 ${toneStyle.corner}`}
+                className={`pointer-events-none absolute bottom-1.5 right-1.5 z-20 w-2.5 h-2.5 border-b-2 border-r-2 ${toneStyle.corner}`}
               />
 
-              <div className="relative z-10">{content}</div>
+              <div className="vault-scroll relative z-10 min-h-0 flex-1 overflow-y-auto pr-0.5">
+                {content}
+              </div>
             </div>
             {renderBeam()}
           </div>,

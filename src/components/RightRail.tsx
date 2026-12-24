@@ -468,7 +468,7 @@ export const RightRail: React.FC<RightRailProps> = React.memo(({
                             <ReadableDescription
                               compact
                               className="text-[10.5px]"
-                              text={'Sau khi ăn Aquila hoặc Ngôi Sao Hỗn Mang: đóng băng tối đa 1 ô ký hiệu mới có tỉ lệ xuất hiện cao nhất.\nGiữ tối đa 2 ô đóng băng cùng lúc sang lượt quay kế tiếp.'}
+                              text={'Sau khi ăn Aquila hoặc Ngôi Sao Hỗn Mang: đóng băng tối đa 1 ô ký hiệu mới có tỉ lệ xuất hiện cao nhất.\nGiữ tối đa 2 ô đóng băng sang lượt kế tiếp (tích tới 5 tầng, +25%×tầng và +15% lan ô kề bên).'}
                             />
                           )}
                           {owned.charmId === 'beast_dragon' && beastState.dragonForm === 'fire' && (
@@ -528,6 +528,7 @@ export const RightRail: React.FC<RightRailProps> = React.memo(({
                     placement="left"
                     tone={rarityToHoloTone(def.rarity)}
                     widthClass="w-80"
+                    interactive
                     content={equippedHolo}
                   >
                     <div
@@ -610,6 +611,7 @@ export const RightRail: React.FC<RightRailProps> = React.memo(({
                   placement="left"
                   tone={rarityToHoloTone(def.rarity)}
                   widthClass="w-80"
+                  interactive
                   content={equippedHolo}
                 >
                   <div
@@ -1009,6 +1011,7 @@ export const RightRail: React.FC<RightRailProps> = React.memo(({
                         : rarityToHoloTone(def.rarity)
                 }
                 widthClass="w-80"
+                interactive
                 content={shopHolo}
               >
                 <div

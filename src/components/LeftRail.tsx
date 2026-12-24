@@ -874,7 +874,7 @@ export const LeftRail: React.FC<LeftRailProps> = React.memo(({
 
               const traitHologram = (
                 <div className="space-y-2 text-xs">
-                  <div className="flex items-center justify-between gap-2 border-b border-cyan-400/25 pb-1.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-cyan-400/25 pb-1.5">
                     <div className="flex items-center gap-2.5 min-w-0">
                       <TraitPixelAvatar
                         traitId={item.trait.id}
@@ -883,9 +883,18 @@ export const LeftRail: React.FC<LeftRailProps> = React.memo(({
                         accentHex={item.trait.accentHex}
                         sizeClass="h-8 w-8"
                       />
-                      <span className="font-display font-bold text-white truncate">
-                        {item.trait.name}
-                      </span>
+                      <div className="min-w-0">
+                        <div className="font-display font-bold text-white truncate">
+                          {item.trait.name}
+                        </div>
+                        <div className="text-[10px] text-amber-200/85 font-mono-num">
+                          Thánh Tích khác tên: {item.rawCount}/{getRequiredUniqueForCapstone(item.trait.id)}
+                          {item.deityBonus > 0 ? ` + ${item.deityBonus} Nguyên Thể` : ''}
+                          {!isUnique && item.count - item.rawCount - item.deityBonus > 0
+                            ? ` + ${item.count - item.rawCount - item.deityBonus} STC/Ngai Vàng/Kho Mật`
+                            : ''}
+                        </div>
+                      </div>
                     </div>
                     <span className="font-pixel text-xs text-amber-300 shrink-0">
                       {item.count}
@@ -893,432 +902,430 @@ export const LeftRail: React.FC<LeftRailProps> = React.memo(({
                     </span>
                   </div>
 
-                  <ReadableTagline text={item.trait.tagline} compact />
+                  <div className="grid grid-cols-1 md:grid-cols-12 gap-2.5 items-start">
+                    {/* Left column: Overview, Live Chaos/Faction Status, Signature Skills & Nguyên Thể */}
+                    <div className="md:col-span-5 space-y-2 min-w-0">
+                      <ReadableTagline text={item.trait.tagline} compact />
 
-                  <div className="text-[10px] text-amber-200/85 font-mono-num">
-                    Thánh Tích khác tên: {item.rawCount}/{getRequiredUniqueForCapstone(item.trait.id)}
-                    {item.deityBonus > 0 ? ` + ${item.deityBonus} Nguyên Thể` : ''}
-                    {!isUnique && item.count - item.rawCount - item.deityBonus > 0
-                      ? ` + ${item.count - item.rawCount - item.deityBonus} STC/Ngai Vàng/Kho Mật`
-                      : ''}
-                  </div>
-
-                  {(item.trait.id === 'nurgle' ||
-                    item.trait.id === 'slaanesh' ||
-                    item.trait.id === 'cursed' ||
-                    item.trait.id === 'doomsday_dice') && (
-                    <div className="rounded border border-fuchsia-400/35 bg-black/45 px-2.5 py-1.5 font-mono-num text-[10px] space-y-1">
-                      {stats.chaosUndividedActive && (
-                        <div className="text-amber-300 font-bold leading-snug">
-                          ★ ẤN ĐẠI HỖN MANG:
-                          <span className="block font-normal text-amber-200/95">
-                            • Xóa xung khắc giữa các Thần Hỗn Mang
-                            <br />• Giảm 50% cái giá bất lợi
-                            <br />• 3 Ngôi Sao Hỗn Mang giữa thành ô vạn năng
-                          </span>
-                        </div>
-                      )}
-                      {!stats.chaosUndividedActive &&
-                        ((item.trait.id === 'cursed' || item.trait.id === 'doomsday_dice') &&
-                          stats.greatGameRivalries.includes('khorne_tzeentch')) && (
-                          <div className="text-rose-300 leading-snug">
-                            ⚔ Xung khắc Khorne ↔ Tzeentch: -10% chỉ số Binh Chủng (hóa giải bằng Abaddon / Horus / Đại Hỗn Mang)
-                          </div>
-                        )}
-                      {!stats.chaosUndividedActive &&
-                        ((item.trait.id === 'nurgle' || item.trait.id === 'slaanesh') &&
-                          stats.greatGameRivalries.includes('nurgle_slaanesh')) && (
-                          <div className="text-rose-300 leading-snug">
-                            ⚔ Xung khắc Nurgle ↔ Slaanesh: -10% chỉ số Binh Chủng (hóa giải bằng Abaddon / Horus / Đại Hỗn Mang)
-                          </div>
-                        )}
-                      {item.trait.id === 'nurgle' && stats.nurgleTier > 0 && (
-                        <div className="space-y-1">
-                          <div className="grid grid-cols-3 gap-1 text-lime-200 text-center">
-                            <div className="rounded bg-lime-950/50 px-1 py-0.5">
-                              Trần: <strong>{stats.nurgleMaxCells}</strong> ô
+                      {(item.trait.id === 'nurgle' ||
+                        item.trait.id === 'slaanesh' ||
+                        item.trait.id === 'cursed' ||
+                        item.trait.id === 'doomsday_dice') && (
+                        <div className="rounded border border-fuchsia-400/35 bg-black/45 px-2.5 py-1.5 font-mono-num text-[10px] space-y-1">
+                          {stats.chaosUndividedActive && (
+                            <div className="text-amber-300 font-bold leading-snug">
+                              ★ ẤN ĐẠI HỖN MANG:
+                              <span className="block font-normal text-amber-200/95">
+                                • Xóa xung khắc giữa các Thần Hỗn Mang
+                                <br />• Giảm 50% cái giá bất lợi
+                                <br />• 3 Ngôi Sao Hỗn Mang giữa thành ô vạn năng
+                              </span>
                             </div>
-                            <div className="rounded bg-lime-950/50 px-1 py-0.5">
-                              <strong>+{(stats.nurglePerStackBonus * 100).toFixed(1).replace(/\.0$/, '')}%</strong>/tầng
+                          )}
+                          {!stats.chaosUndividedActive &&
+                            ((item.trait.id === 'cursed' || item.trait.id === 'doomsday_dice') &&
+                              stats.greatGameRivalries.includes('khorne_tzeentch')) && (
+                              <div className="text-rose-300 leading-snug">
+                                ⚔ Xung khắc Khorne ↔ Tzeentch: -10% chỉ số Binh Chủng (hóa giải bằng Abaddon / Horus / Đại Hỗn Mang)
+                              </div>
+                            )}
+                          {!stats.chaosUndividedActive &&
+                            ((item.trait.id === 'nurgle' || item.trait.id === 'slaanesh') &&
+                              stats.greatGameRivalries.includes('nurgle_slaanesh')) && (
+                              <div className="text-rose-300 leading-snug">
+                                ⚔ Xung khắc Nurgle ↔ Slaanesh: -10% chỉ số Binh Chủng (hóa giải bằng Abaddon / Horus / Đại Hỗn Mang)
+                              </div>
+                            )}
+                          {item.trait.id === 'nurgle' && stats.nurgleTier > 0 && (
+                            <div className="space-y-1">
+                              <div className="grid grid-cols-3 gap-1 text-lime-200 text-center">
+                                <div className="rounded bg-lime-950/50 px-1 py-0.5">
+                                  Trần: <strong>{stats.nurgleMaxCells}</strong> ô
+                                </div>
+                                <div className="rounded bg-lime-950/50 px-1 py-0.5">
+                                  <strong>+{(stats.nurglePerStackBonus * 100).toFixed(1).replace(/\.0$/, '')}%</strong>/tầng
+                                </div>
+                                <div className="rounded bg-lime-950/50 px-1 py-0.5">
+                                  Hồi <strong>+{stats.nurgleEndRoundHeal}</strong> SL
+                                </div>
+                              </div>
+                              {stats.nurglePoisonedHpActive && (
+                                <div className="rounded border border-lime-400/50 bg-lime-950/65 px-1.5 py-0.5 text-[9.5px] font-bold text-lime-200 text-center">
+                                  ☠ Máu Nhiễm Độc: Tối đa 70 SL · Bị thương hồi ≤+{stats.nurglePoisonHealOnHit} SL
+                                </div>
+                              )}
                             </div>
-                            <div className="rounded bg-lime-950/50 px-1 py-0.5">
-                              Hồi <strong>+{stats.nurgleEndRoundHeal}</strong> SL
+                          )}
+                          {item.trait.id === 'slaanesh' && stats.slaaneshTier > 0 && (
+                            <div className="grid grid-cols-3 gap-1 text-pink-200 text-center">
+                              <div className="rounded bg-pink-950/50 px-1 py-0.5">
+                                H.Phấn: <strong>{chaosState?.slaaneshEcstasy ?? 0}/{stats.slaaneshMaxEcstasy}</strong>
+                              </div>
+                              <div className="rounded bg-pink-950/50 px-1 py-0.5">
+                                Sóng: <strong>{Math.round(stats.slaaneshEncoreRatio * 100)}%</strong>
+                              </div>
+                              <div className="rounded bg-pink-950/50 px-1 py-0.5">
+                                Đổi: <strong>{chaosState?.slaaneshDeadlineRerolls ?? 0}/6</strong>
+                              </div>
                             </div>
-                          </div>
-                          {stats.nurglePoisonedHpActive && (
-                            <div className="rounded border border-lime-400/50 bg-lime-950/65 px-1.5 py-0.5 text-[9.5px] font-bold text-lime-200 text-center">
-                              ☠ Máu Nhiễm Độc: Tối đa 70 SL · Bị thương hồi ≤+{stats.nurglePoisonHealOnHit} SL
+                          )}
+                          {item.trait.id === 'cursed' && stats.khorneTier > 0 && (() => {
+                            const kStep = (chaosState?.khorneSpinCounter ?? 0) % 8;
+                            return (
+                              <div className="space-y-0.5 text-red-200 leading-snug">
+                                <div className="flex items-center justify-between gap-2">
+                                  <span>Chu kỳ Khorne: <strong>{kStep}/8</strong></span>
+                                  {kStep === 6 && (
+                                    <span className="font-bold text-amber-300">Kế: Cười (-10% Φ, +1 Lượt)</span>
+                                  )}
+                                  {kStep === 7 && (
+                                    <span className="font-bold text-rose-300">Kế: Rìu Đầu Lâu Đỏ (-8 SL)!</span>
+                                  )}
+                                </div>
+                                <div className="text-[9.5px] text-rose-300/90">
+                                  Cấm Giáp · +1 SL/đội hình trúng · Đầu Lâu Đỏ: {stats.khorneRedSkullBaseValue} Φ/ô
+                                </div>
+                              </div>
+                            );
+                          })()}
+                          {item.trait.id === 'doomsday_dice' && stats.doomsdayDiceTier > 0 && (
+                            <div className="flex items-center justify-between gap-2 text-indigo-200">
+                              <span>Biến Hóa: <strong>{chaosState?.tzeentchMutations ?? 0}/9</strong></span>
+                              <span className="text-indigo-300">Hoán Đổi Warp (1/Đợt)</span>
                             </div>
                           )}
                         </div>
                       )}
-                      {item.trait.id === 'slaanesh' && stats.slaaneshTier > 0 && (
-                        <div className="grid grid-cols-3 gap-1 text-pink-200 text-center">
-                          <div className="rounded bg-pink-950/50 px-1 py-0.5">
-                            H.Phấn: <strong>{chaosState?.slaaneshEcstasy ?? 0}/{stats.slaaneshMaxEcstasy}</strong>
-                          </div>
-                          <div className="rounded bg-pink-950/50 px-1 py-0.5">
-                            Sóng: <strong>{Math.round(stats.slaaneshEncoreRatio * 100)}%</strong>
-                          </div>
-                          <div className="rounded bg-pink-950/50 px-1 py-0.5">
-                            Đổi: <strong>{chaosState?.slaaneshDeadlineRerolls ?? 0}/6</strong>
-                          </div>
-                        </div>
-                      )}
-                      {item.trait.id === 'cursed' && stats.khorneTier > 0 && (() => {
-                        const kStep = (chaosState?.khorneSpinCounter ?? 0) % 8;
-                        return (
-                          <div className="space-y-0.5 text-red-200 leading-snug">
-                            <div className="flex items-center justify-between gap-2">
-                              <span>Chu kỳ Khorne: <strong>{kStep}/8</strong></span>
-                              {kStep === 6 && (
-                                <span className="font-bold text-amber-300">Kế: Cười (-10% Φ, +1 Lượt)</span>
-                              )}
-                              {kStep === 7 && (
-                                <span className="font-bold text-rose-300">Kế: Rìu Đầu Lâu Đỏ (-8 SL)!</span>
-                              )}
-                            </div>
-                            <div className="text-[9.5px] text-rose-300/90">
-                              Cấm Giáp · +1 SL/đội hình trúng · Đầu Lâu Đỏ: {stats.khorneRedSkullBaseValue} Φ/ô
-                            </div>
-                          </div>
-                        );
-                      })()}
-                      {item.trait.id === 'doomsday_dice' && stats.doomsdayDiceTier > 0 && (
-                        <div className="flex items-center justify-between gap-2 text-indigo-200">
-                          <span>Biến Hóa: <strong>{chaosState?.tzeentchMutations ?? 0}/9</strong></span>
-                          <span className="text-indigo-300">Hoán Đổi Warp (1/Đợt)</span>
-                        </div>
-                      )}
-                    </div>
-                  )}
 
-                  {item.trait.id === 'orks' && stats.orksTier > 0 && (
-                    <div className="rounded border border-lime-400/40 bg-lime-950/35 px-2 py-1.5 font-mono-num text-[10px] text-lime-100 space-y-0.5">
-                      <div className="flex items-center justify-between">
-                        <span className="font-bold text-yellow-200">
-                          ⚡ WAAAGH!: {(chaosState?.orksWaaaghTurnsLeft ?? 0) > 0 ? `BÃO (${chaosState?.orksWaaaghTurnsLeft} lượt)` : `${chaosState?.orksWaaagh ?? 0}/12`}
-                        </span>
-                        <span className="text-lime-300">
-                          DAKKA: {stats.orksDakkaCount} phát (+{Math.round(stats.orksDakkaBonus * 100)}%/tầng)
-                        </span>
-                      </div>
-                      <div className="text-stone-300">
-                        Phá Khóa Trùm: {Math.round(stats.orksLockBreakChance * 100)}% · Kẹt Nòng: {Math.round(stats.orksMisfireChance * 100)}% · Bão: ×{stats.orksWaaaghMult.toFixed(2)} ({stats.orksWaaaghDuration}L)
-                      </div>
-                    </div>
-                  )}
-
-                  {item.trait.id === 'tyranids' && stats.tyranidsTier > 0 && (
-                    <div className="rounded border border-fuchsia-400/40 bg-fuchsia-950/35 px-2 py-1.5 font-mono-num text-[10px] text-fuchsia-100 space-y-0.5">
-                      <div className="flex items-center justify-between">
-                        <span className="font-bold text-fuchsia-200">
-                          🧬 Sinh Khối: {chaosState?.tyranidsBiomass ?? 0} SK (×{stats.tyranidsBiomassSpeedMult.toFixed(2)})
-                        </span>
-                        <span className="text-amber-300 font-bold">
-                          Đột Biến {stats.tyranidsAdaptationLevel}/4
-                        </span>
-                      </div>
-                      <div className="text-[9px] text-stone-300 leading-snug">
-                        {stats.tyranidsAdaptationLevel >= 1 ? '✓' : '○'} 50 Nhân Bản ({stats.tyranidsCloneCount} ô · {Math.round(stats.tyranidsCloneChance * 100)}%) ·{' '}
-                        {stats.tyranidsAdaptationLevel >= 2 ? '✓' : '○'} 150 Bóng Tối Warp ·{' '}
-                        {stats.tyranidsAdaptationLevel >= 3 ? '✓' : '○'} 350 +6 SL/Giáp ·{' '}
-                        {stats.tyranidsAdaptationLevel >= 4 ? '✓' : '○'} 700 Đỉnh Cao (×{stats.tyranidsApexMult.toFixed(2)})
-                      </div>
-                    </div>
-                  )}
-
-                  {item.trait.id === 'aegis' && (
-                    <div className="rounded border border-amber-400/35 bg-amber-950/35 px-2 py-1.5 font-mono-num text-[10px] text-amber-100 space-y-0.5">
-                      <div className="flex items-center justify-between">
-                        <span>Sinh Lực: {stats.effectiveHp}/{stats.maxHp}</span>
-                        <span className="text-amber-300 font-bold">Giáp: {stats.currentShield}/{stats.maxShield}</span>
-                      </div>
-                      <div className="text-emerald-300">
-                        Cộng từ Sinh Lực: +{stats.aegisCurrentHpBonusSym.toFixed(2)}× Ký hiệu · +{stats.aegisCurrentHpBonusPat.toFixed(2)}× Đội hình
-                      </div>
-                      {stats.maxHp > 0 && stats.effectiveHp / stats.maxHp <= 0.5 && (
-                        <div className="text-amber-300">
-                          Sinh Lực ≤ 50%: giảm 50% chỉ số (chống cộng dồn 2 đầu với Blood Angels)
-                        </div>
-                      )}
-                      {(stats.shieldPerDeadline > 0 || stats.shieldPerRound > 0) && (
-                        <div className="text-amber-200">
-                          Tạo Giáp: +{stats.shieldPerDeadline}/CD · +{stats.shieldPerRound}/Đợt
-                        </div>
-                      )}
-                    </div>
-                  )}
-
-                  {item.trait.id === 'bloodfury' && (
-                    <div className="rounded border border-red-500/40 bg-red-950/45 px-2 py-1.5 font-mono-num text-[10px] text-red-100 space-y-0.5">
-                      <div className="flex items-center justify-between">
-                        <span>Sinh Lực đã mất: <strong className="text-red-300">{stats.missingHp} HP</strong></span>
-                        <span>({stats.effectiveHp}/{stats.maxHp})</span>
-                      </div>
-                      <div className="text-amber-300">
-                        Blood Angels: +{stats.bloodfuryMissingHpBonusSym.toFixed(2)}× Ký hiệu · +{stats.bloodfuryMissingHpBonusPat.toFixed(2)}× Đội hình
-                      </div>
-                      {stats.hpCostDiscount > 0 && (
-                        <div className="text-red-200">
-                          Giảm giá Sinh Lực Kho Quân Nhu: -{Math.round(stats.hpCostDiscount * 100)}%
-                        </div>
-                      )}
-                    </div>
-                  )}
-
-                  {item.trait.id === 'four_horsemen' && (
-                    <div className="rounded border border-stone-400/40 bg-stone-900/70 px-2 py-1.5 font-mono-num text-[10px] text-stone-100 space-y-0.5">
-                      <div className="flex items-center justify-between">
-                        <span className="font-bold text-red-300">
-                          {stats.fourHorsemenActive ? 'CHẾ ĐỘ KHÓA CHỮ L: BẬT' : 'CHƯA KÍCH HOẠT'}
-                        </span>
-                        <span className="text-stone-300">
-                          Nguyên Thể +1 mốc
-                        </span>
-                      </div>
-                      <div className="text-amber-300">
-                        L-3: ×{stats.patternValues.l_corner.toFixed(1)} · L-4: ×{stats.patternValues.l_small.toFixed(1)} · L-5: ×{stats.patternValues.l_grand.toFixed(1)}
-                      </div>
-                      <div className="text-stone-300">
-                        {stats.fourHorsemenActive
-                          ? 'Chỉ tính tiền 3 đội hình Chữ L · 14 đội hình thường bị vô hiệu hóa'
-                          : 'Kích (1) sẽ bật Chữ L và vô hiệu hóa toàn bộ đội hình thường'}
-                      </div>
-                    </div>
-                  )}
-
-                  {item.trait.id === 'clockwork' && stats.clockworkRedButtonBonus > 0 && (
-                    <div className="rounded border border-amber-400/40 bg-amber-950/40 px-2 py-1.5 font-mono-num text-[10px] text-amber-100 space-y-0.5">
-                      <div className="flex items-center justify-between">
-                        <span>Nút Khai Hỏa Cơ Giáo:</span>
-                        <span className="font-bold text-amber-300">
-                          +{Math.round(stats.clockworkRedButtonBonus * 100)}%/lần bấm
-                        </span>
-                      </div>
-                      {stats.clockworkActiveRedButtonMult > 1.001 && (
-                        <div className="text-emerald-300 font-bold">
-                          Đang kích hoạt Đợt này: ×{stats.clockworkActiveRedButtonMult.toFixed(2)} thưởng cuối
-                        </div>
-                      )}
-                    </div>
-                  )}
-
-                  {item.trait.id === 'beast_tamer' && beastState?.beastId && (
-                    <div className="rounded border border-emerald-500/45 bg-emerald-950/40 px-2 py-1.5 font-mono-num text-[10px] text-emerald-100 space-y-0.5">
-                      <div className="flex items-center justify-between">
-                        <span className="font-bold text-emerald-300">
-                          {getBeastDisplayName(beastState)}
-                        </span>
-                        <span className="text-amber-300">
-                          Cấp {beastState.level}/
-                          {stats.beastDeityUncapped
-                            ? BEAST_DEITY_MAX_LEVEL
-                            : BEAST_MAX_BASE_LEVEL}
-                        </span>
-                      </div>
-                      <div className="text-stone-200">
-                        XP:{' '}
-                        {beastState.level >= BEAST_DEITY_MAX_LEVEL
-                          ? `MAX (Đỉnh Cấp ${BEAST_DEITY_MAX_LEVEL})`
-                          : beastState.level >= BEAST_MAX_BASE_LEVEL && !stats.beastDeityUncapped
-                            ? 'MAX (Triệu hồi Nguyên Thể để phá trần)'
-                            : `${beastState.xp}/${BEAST_XP_PER_LEVEL}`}{' '}
-                        · Đã nạp: {beastState.totalEaten} ô{' '}
-                        <span className="text-stone-400">
-                          (tích lũy {Math.min(stats.beastMaxEatStacks, beastState.eatStatStacks)}/{stats.beastMaxEatStacks})
-                        </span>
-                      </div>
-                      <div className="text-emerald-200">
-                        Đang cộng: <strong className="text-amber-300">+{stats.beastBonusSymMult.toFixed(2)}× Ký hiệu</strong> ·{' '}
-                        <strong className="text-sky-300">+{stats.beastBonusPatMult.toFixed(2)}× Đội hình</strong> ·{' '}
-                        <strong className="text-emerald-300">+{stats.beastBonusLuck} Phúc Đức</strong>
-                      </div>
-                      <div className="text-amber-200/95 text-[9.5px]">
-                        Nhả Throne khi nạp: {Math.round(stats.beastSpitPercent * 100)}% giá trị ô × {(stats.beastSpitLevelMult * stats.beastSpitCoinsMult).toFixed(2)}×
-                      </div>
-                      <div className="text-stone-300 text-[9.5px]">
-                        Tăng trưởng: +{stats.beastPerEatSymScale.toFixed(3)}× Ký hiệu, +{stats.beastPerEatPatScale.toFixed(3)}× Đội hình/ô · +
-                        {stats.beastPerLvSymScale.toFixed(2)}× Ký hiệu, +{stats.beastPerLvPatScale.toFixed(2)}× Đội hình, +
-                        {stats.beastPerLvLuckScale} Phúc Đức/cấp
-                      </div>
-                      {beastState.permanentCloverBonus > 0 && (
-                        <div className="text-emerald-300">
-                          Seraphim: +{beastState.permanentCloverBonus} giá trị gốc Cơ Giáo
-                        </div>
-                      )}
-                      {beastState.dragonForm === 'water' && (
-                        <div className="text-sky-300">
-                          Lò Tụ Plasma: {formatMoney(beastState.tidalPool)}Φ · {beastState.tidalStacks} tầng (×
-                          {getTidalReleaseMultiplier(beastState.tidalStacks).toFixed(2)})
-                        </div>
-                      )}
-                      {stats.beastOvercapLevels > 0 && (
-                        <div className="text-amber-300">
-                          Vulkan Phá Trần (+{stats.beastOvercapLevels} cấp): ×
-                          {stats.beastOvercapFinalMult.toFixed(2)} thưởng cuối
-                        </div>
-                      )}
-                    </div>
-                  )}
-
-                  <div className="space-y-1 pt-0.5">
-                    {item.trait.breakpoints.map((bp, idx) => {
-                      const reached = item.activeTierIndex >= idx;
-                      const currentTier = item.activeTierIndex === idx;
-                      const isCapstone = Boolean(bp.capstone);
-                      return (
-                        <div
-                          key={bp.count}
-                          className={`rounded-md px-2 py-1 border ${
-                            isCapstone
-                              ? currentTier
-                                ? 'border-amber-300/75 bg-amber-950/55 text-amber-100 shadow-[0_0_10px_rgba(251,191,36,0.2)]'
-                                : 'border-amber-400/25 bg-amber-950/15 text-amber-200/70'
-                              : currentTier
-                                ? 'border-emerald-400/50 bg-emerald-950/45 text-emerald-100'
-                                : reached
-                                  ? 'border-cyan-400/25 bg-black/35 text-slate-200'
-                                  : 'border-white/5 bg-black/20 text-slate-400'
-                          }`}
-                        >
-                          <div className="flex items-start gap-1.5">
-                            <span
-                              className={`tabular-nums text-[10.5px] font-bold shrink-0 leading-[1.32] ${
-                                isCapstone
-                                  ? currentTier
-                                    ? 'text-amber-300'
-                                    : 'text-amber-400/80'
-                                  : currentTier
-                                    ? 'min-w-[20px] text-emerald-300'
-                                    : reached
-                                      ? 'min-w-[20px] text-amber-300'
-                                      : 'min-w-[20px] text-slate-500'
-                              }`}
-                            >
-                              {isCapstone ? `★(${bp.count})` : `(${bp.count})`}
+                      {item.trait.id === 'orks' && stats.orksTier > 0 && (
+                        <div className="rounded border border-lime-400/40 bg-lime-950/35 px-2 py-1.5 font-mono-num text-[10px] text-lime-100 space-y-0.5">
+                          <div className="flex items-center justify-between">
+                            <span className="font-bold text-yellow-200">
+                              ⚡ WAAAGH!: {(chaosState?.orksWaaaghTurnsLeft ?? 0) > 0 ? `BÃO (${chaosState?.orksWaaaghTurnsLeft} lượt)` : `${chaosState?.orksWaaagh ?? 0}/12`}
                             </span>
-                            <div className="min-w-0 flex-1">
-                              <ReadableBreakpointSummary
-                                text={maskDeityNamesInText(bp.summary, awakenedDeitySet)}
-                                compact
-                                capstone={isCapstone}
-                              />
-                            </div>
+                            <span className="text-lime-300">
+                              DAKKA: {stats.orksDakkaCount} phát (+{Math.round(stats.orksDakkaBonus * 100)}%/tầng)
+                            </span>
+                          </div>
+                          <div className="text-stone-300">
+                            Phá Khóa Trùm: {Math.round(stats.orksLockBreakChance * 100)}% · Kẹt Nòng: {Math.round(stats.orksMisfireChance * 100)}% · Bão: ×{stats.orksWaaaghMult.toFixed(2)} ({stats.orksWaaaghDuration}L)
                           </div>
                         </div>
-                      );
-                    })}
-                  </div>
+                      )}
 
-                  {item.trait.signatureSkills && item.trait.signatureSkills.length > 0 && (
-                    <div className="space-y-1.5 pt-1">
-                      {item.trait.signatureSkills.map((skill) => {
-                        const unlocked = item.activeBreakpoint >= skill.unlockCount;
-                        return (
-                          <div
-                            key={`${item.trait.id}-${skill.unlockCount}-${skill.name}`}
-                            className={`rounded-md border px-2.5 py-2 space-y-1 ${
-                              unlocked
-                                ? 'border-amber-400/55 bg-amber-950/35 text-amber-50'
-                                : 'border-white/10 bg-black/25 text-slate-400'
-                            }`}
-                          >
-                            <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
-                              <span
-                                className={`font-mono-num text-[10px] font-bold uppercase ${
-                                  unlocked ? 'text-amber-300' : 'text-slate-500'
+                      {item.trait.id === 'tyranids' && stats.tyranidsTier > 0 && (
+                        <div className="rounded border border-fuchsia-400/40 bg-fuchsia-950/35 px-2 py-1.5 font-mono-num text-[10px] text-fuchsia-100 space-y-0.5">
+                          <div className="flex items-center justify-between">
+                            <span className="font-bold text-fuchsia-200">
+                              🧬 Sinh Khối: {chaosState?.tyranidsBiomass ?? 0} SK (×{stats.tyranidsBiomassSpeedMult.toFixed(2)})
+                            </span>
+                            <span className="text-amber-300 font-bold">
+                              Đột Biến {stats.tyranidsAdaptationLevel}/4
+                            </span>
+                          </div>
+                          <div className="text-[9px] text-stone-300 leading-snug">
+                            {stats.tyranidsAdaptationLevel >= 1 ? '✓' : '○'} 50 Nhân Bản ({stats.tyranidsCloneCount} ô · {Math.round(stats.tyranidsCloneChance * 100)}%) ·{' '}
+                            {stats.tyranidsAdaptationLevel >= 2 ? '✓' : '○'} 150 Bóng Tối Warp ·{' '}
+                            {stats.tyranidsAdaptationLevel >= 3 ? '✓' : '○'} 350 +6 SL/Giáp ·{' '}
+                            {stats.tyranidsAdaptationLevel >= 4 ? '✓' : '○'} 700 Đỉnh Cao (×{stats.tyranidsApexMult.toFixed(2)})
+                          </div>
+                        </div>
+                      )}
+
+                      {item.trait.id === 'aegis' && (
+                        <div className="rounded border border-amber-400/35 bg-amber-950/35 px-2 py-1.5 font-mono-num text-[10px] text-amber-100 space-y-0.5">
+                          <div className="flex items-center justify-between">
+                            <span>Sinh Lực: {stats.effectiveHp}/{stats.maxHp}</span>
+                            <span className="text-amber-300 font-bold">Giáp: {stats.currentShield}/{stats.maxShield}</span>
+                          </div>
+                          <div className="text-emerald-300">
+                            Cộng từ Sinh Lực &amp; Giáp: +{stats.aegisCurrentHpBonusSym.toFixed(2)}× Ký hiệu · +{stats.aegisCurrentHpBonusPat.toFixed(2)}× Đội hình
+                          </div>
+                          {stats.maxHp > 0 && stats.effectiveHp / stats.maxHp <= 0.5 && (
+                            <div className="text-amber-300">
+                              Sinh Lực ≤ 50%: giảm 50% chỉ số (chống cộng dồn 2 đầu với Blood Angels)
+                            </div>
+                          )}
+                          {(stats.shieldPerDeadline > 0 || stats.shieldPerRound > 0) && (
+                            <div className="text-amber-200">
+                              Tạo Giáp: +{stats.shieldPerDeadline}/CD · +{stats.shieldPerRound}/Đợt
+                            </div>
+                          )}
+                        </div>
+                      )}
+
+                      {item.trait.id === 'bloodfury' && (
+                        <div className="rounded border border-red-500/40 bg-red-950/45 px-2 py-1.5 font-mono-num text-[10px] text-red-100 space-y-0.5">
+                          <div className="flex items-center justify-between">
+                            <span>Sinh Lực đã mất: <strong className="text-red-300">{stats.missingHp} HP</strong></span>
+                            <span>({stats.effectiveHp}/{stats.maxHp})</span>
+                          </div>
+                          <div className="text-amber-300">
+                            Blood Angels: +{stats.bloodfuryMissingHpBonusSym.toFixed(2)}× Ký hiệu · +{stats.bloodfuryMissingHpBonusPat.toFixed(2)}× Đội hình
+                          </div>
+                          {stats.hpCostDiscount > 0 && (
+                            <div className="text-red-200">
+                              Giảm giá Sinh Lực Kho Quân Nhu: -{Math.round(stats.hpCostDiscount * 100)}%
+                            </div>
+                          )}
+                        </div>
+                      )}
+
+                      {item.trait.id === 'four_horsemen' && (
+                        <div className="rounded border border-stone-400/40 bg-stone-900/70 px-2 py-1.5 font-mono-num text-[10px] text-stone-100 space-y-0.5">
+                          <div className="flex items-center justify-between">
+                            <span className="font-bold text-red-300">
+                              {stats.fourHorsemenActive ? 'CHẾ ĐỘ KHÓA CHỮ L: BẬT' : 'CHƯA KÍCH HOẠT'}
+                            </span>
+                            <span className="text-stone-300">
+                              Nguyên Thể +1 mốc
+                            </span>
+                          </div>
+                          <div className="text-amber-300">
+                            L-3: ×{stats.patternValues.l_corner.toFixed(1)} · L-4: ×{stats.patternValues.l_small.toFixed(1)} · L-5: ×{stats.patternValues.l_grand.toFixed(1)}
+                          </div>
+                          <div className="text-stone-300">
+                            {stats.fourHorsemenActive
+                              ? 'Chỉ tính tiền 3 đội hình Chữ L · 14 đội hình thường bị vô hiệu hóa'
+                              : 'Kích (1) sẽ bật Chữ L và vô hiệu hóa toàn bộ đội hình thường'}
+                          </div>
+                        </div>
+                      )}
+
+                      {item.trait.id === 'clockwork' && stats.clockworkRedButtonBonus > 0 && (
+                        <div className="rounded border border-amber-400/40 bg-amber-950/40 px-2 py-1.5 font-mono-num text-[10px] text-amber-100 space-y-0.5">
+                          <div className="flex items-center justify-between">
+                            <span>Nút Khai Hỏa Cơ Giáo:</span>
+                            <span className="font-bold text-amber-300">
+                              +{Math.round(stats.clockworkRedButtonBonus * 100)}%/lần bấm
+                            </span>
+                          </div>
+                          {stats.clockworkActiveRedButtonMult > 1.001 && (
+                            <div className="text-emerald-300 font-bold">
+                              Đang kích hoạt Đợt này: ×{stats.clockworkActiveRedButtonMult.toFixed(2)} thưởng cuối
+                            </div>
+                          )}
+                        </div>
+                      )}
+
+                      {item.trait.id === 'beast_tamer' && beastState?.beastId && (
+                        <div className="rounded border border-emerald-500/45 bg-emerald-950/40 px-2 py-1.5 font-mono-num text-[10px] text-emerald-100 space-y-0.5">
+                          <div className="flex items-center justify-between">
+                            <span className="font-bold text-emerald-300">
+                              {getBeastDisplayName(beastState)}
+                            </span>
+                            <span className="text-amber-300">
+                              Cấp {beastState.level}/
+                              {stats.beastDeityUncapped
+                                ? BEAST_DEITY_MAX_LEVEL
+                                : BEAST_MAX_BASE_LEVEL}
+                            </span>
+                          </div>
+                          <div className="text-stone-200">
+                            XP:{' '}
+                            {beastState.level >= BEAST_DEITY_MAX_LEVEL
+                              ? `MAX (Đỉnh Cấp ${BEAST_DEITY_MAX_LEVEL})`
+                              : beastState.level >= BEAST_MAX_BASE_LEVEL && !stats.beastDeityUncapped
+                                ? 'MAX (Triệu hồi Nguyên Thể để phá trần)'
+                                : `${beastState.xp}/${BEAST_XP_PER_LEVEL}`}{' '}
+                            · Đã nạp: {beastState.totalEaten} ô{' '}
+                            <span className="text-stone-400">
+                              (tích lũy {Math.min(stats.beastMaxEatStacks, beastState.eatStatStacks)}/{stats.beastMaxEatStacks})
+                            </span>
+                          </div>
+                          <div className="text-emerald-200">
+                            Đang cộng: <strong className="text-amber-300">+{stats.beastBonusSymMult.toFixed(2)}× Ký hiệu</strong> ·{' '}
+                            <strong className="text-sky-300">+{stats.beastBonusPatMult.toFixed(2)}× Đội hình</strong> ·{' '}
+                            <strong className="text-emerald-300">+{stats.beastBonusLuck} Phúc Đức</strong>
+                          </div>
+                          <div className="text-amber-200/95 text-[9.5px]">
+                            Nhả Throne khi nạp: {Math.round(stats.beastSpitPercent * 100)}% giá trị ô × {(stats.beastSpitLevelMult * stats.beastSpitCoinsMult).toFixed(2)}×
+                          </div>
+                          <div className="text-stone-300 text-[9.5px]">
+                            Tăng trưởng: +{stats.beastPerEatSymScale.toFixed(3)}× Ký hiệu, +{stats.beastPerEatPatScale.toFixed(3)}× Đội hình/ô · +
+                            {stats.beastPerLvSymScale.toFixed(2)}× Ký hiệu, +{stats.beastPerLvPatScale.toFixed(2)}× Đội hình, +
+                            {stats.beastPerLvLuckScale} Phúc Đức/cấp
+                          </div>
+                          {beastState.permanentCloverBonus > 0 && (
+                            <div className="text-emerald-300">
+                              Seraphim: +{beastState.permanentCloverBonus} giá trị gốc Cơ Giáo
+                            </div>
+                          )}
+                          {beastState.dragonForm === 'water' && (
+                            <div className="text-sky-300">
+                              Lò Tụ Plasma: {formatMoney(beastState.tidalPool)}Φ · {beastState.tidalStacks} tầng (×
+                              {getTidalReleaseMultiplier(beastState.tidalStacks).toFixed(2)})
+                            </div>
+                          )}
+                          {stats.beastOvercapLevels > 0 && (
+                            <div className="text-amber-300">
+                              Vulkan Phá Trần (+{stats.beastOvercapLevels} cấp): ×
+                              {stats.beastOvercapFinalMult.toFixed(2)} thưởng cuối
+                            </div>
+                          )}
+                        </div>
+                      )}
+
+                      {item.trait.signatureSkills && item.trait.signatureSkills.length > 0 && (
+                        <div className="space-y-1.5">
+                          {item.trait.signatureSkills.map((skill) => {
+                            const unlocked = item.activeBreakpoint >= skill.unlockCount;
+                            return (
+                              <div
+                                key={`${item.trait.id}-${skill.unlockCount}-${skill.name}`}
+                                className={`rounded-md border px-2.5 py-1.5 space-y-1 ${
+                                  unlocked
+                                    ? 'border-amber-400/55 bg-amber-950/35 text-amber-50'
+                                    : 'border-white/10 bg-black/25 text-slate-400'
                                 }`}
                               >
-                                {unlocked
-                                  ? `Đã mở · Mốc (${skill.unlockCount})+`
-                                  : `Mở khóa từ mốc (${skill.unlockCount})+`}
-                              </span>
-                              <span className="text-slate-600">·</span>
-                              <span className={`text-[11px] font-bold ${unlocked ? 'text-amber-100' : 'text-slate-300'}`}>
-                                {skill.name}
-                              </span>
+                                <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+                                  <span
+                                    className={`font-mono-num text-[10px] font-bold uppercase ${
+                                      unlocked ? 'text-amber-300' : 'text-slate-500'
+                                    }`}
+                                  >
+                                    {unlocked
+                                      ? `Đã mở · Mốc (${skill.unlockCount})+`
+                                      : `Mở khóa từ mốc (${skill.unlockCount})+`}
+                                  </span>
+                                  <span className="text-slate-600">·</span>
+                                  <span className={`text-[11px] font-bold ${unlocked ? 'text-amber-100' : 'text-slate-300'}`}>
+                                    {skill.name}
+                                  </span>
+                                </div>
+                                <ReadableDescription
+                                  text={skill.description}
+                                  compact
+                                  className={unlocked ? 'text-stone-200' : 'text-slate-400'}
+                                />
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
+
+                      {/* Representative Deity & Ultra-Hard Quest Progress */}
+                      <div
+                        className={`rounded-lg border p-2 space-y-1 ${
+                          deityUnlocked
+                            ? 'border-amber-400/55 bg-amber-950/35'
+                            : 'border-white/12 bg-black/40'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span
+                            className="inline-flex items-center gap-1 font-display text-[11px] font-bold"
+                            style={{ color: deity.accentHex }}
+                          >
+                            <Crown className="h-3 w-3 shrink-0" />
+                            <span>Nguyên Thể: {displayDeityName}</span>
+                          </span>
+                          <span
+                            className={`font-mono-num text-[10px] font-bold shrink-0 ${
+                              deityUnlocked
+                                ? 'text-emerald-300'
+                                : unlockedDeities.length >= 1
+                                  ? 'text-stone-400'
+                                  : 'text-amber-300'
+                            }`}
+                          >
+                            {deityUnlocked
+                              ? (deity.traitBonus ?? 2) > 0
+                                ? `GIÁNG LÂM (+${deity.traitBonus ?? 2})`
+                                : 'GIÁNG LÂM (PHÁ TRẦN)'
+                              : unlockedDeities.length >= 1
+                                ? 'ĐÃ KHÓA (1/1)'
+                                : `${Math.min(deityQuest.current, deityQuest.target)}/${deityQuest.target}`}
+                          </span>
+                        </div>
+                        {deityUnlocked ? (
+                          <div className="space-y-0.5 text-[10.5px] leading-relaxed text-amber-100/95">
+                            <div className="font-bold text-amber-200">{deity.powerName}:</div>
+                            <ReadableDescription text={deity.powerSummary} compact className="text-[10.5px]" />
+                          </div>
+                        ) : unlockedDeities.length >= 1 ? (
+                          <div className="space-y-0.5 text-[10px] leading-snug text-stone-400">
+                            {!isDeityEverSummoned && (
+                              <p className="text-stone-300">
+                                Quyền năng: <strong className="font-mono-num text-amber-300">?</strong> (Chưa từng triệu hồi)
+                              </p>
+                            )}
+                            <p>
+                              Ván này đã triệu hồi {DEITIES[unlockedDeities[0]].name} (tối đa 1 vị/ván).
+                            </p>
+                          </div>
+                        ) : (
+                          <>
+                            <ReadableDescription text={deity.questDescription} compact className="text-[10.5px] text-stone-300" />
+                            {!isDeityEverSummoned && (
+                              <p className="text-[10px] italic text-stone-400">
+                                Quyền năng: <strong className="not-italic font-mono-num text-amber-300">?</strong> (Triệu hồi lần đầu để mở khóa)
+                              </p>
+                            )}
+                            <div className="h-1 w-full rounded-full bg-black/60 overflow-hidden">
+                              <div
+                                className="h-full rounded-full transition-all duration-300"
+                                style={{
+                                  width: `${deityPct}%`,
+                                  backgroundColor: deity.accentHex,
+                                }}
+                              />
                             </div>
-                            <ReadableDescription
-                              text={skill.description}
-                              compact
-                              className={unlocked ? 'text-stone-200' : 'text-slate-400'}
-                            />
+                          </>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Right column: Breakpoints */}
+                    <div className="md:col-span-7 space-y-1 min-w-0">
+                      {item.trait.breakpoints.map((bp, idx) => {
+                        const reached = item.activeTierIndex >= idx;
+                        const currentTier = item.activeTierIndex === idx;
+                        const isCapstone = Boolean(bp.capstone);
+                        return (
+                          <div
+                            key={bp.count}
+                            className={`rounded-md px-2 py-1 border ${
+                              isCapstone
+                                ? currentTier
+                                  ? 'border-amber-300/75 bg-amber-950/55 text-amber-100 shadow-[0_0_10px_rgba(251,191,36,0.2)]'
+                                  : 'border-amber-400/25 bg-amber-950/15 text-amber-200/70'
+                                : currentTier
+                                  ? 'border-emerald-400/50 bg-emerald-950/45 text-emerald-100'
+                                  : reached
+                                    ? 'border-cyan-400/25 bg-black/35 text-slate-200'
+                                    : 'border-white/5 bg-black/20 text-slate-400'
+                            }`}
+                          >
+                            <div className="flex items-start gap-1.5">
+                              <span
+                                className={`tabular-nums text-[10.5px] font-bold shrink-0 leading-[1.32] ${
+                                  isCapstone
+                                    ? currentTier
+                                      ? 'text-amber-300'
+                                      : 'text-amber-400/80'
+                                    : currentTier
+                                      ? 'min-w-[20px] text-emerald-300'
+                                      : reached
+                                        ? 'min-w-[20px] text-amber-300'
+                                        : 'min-w-[20px] text-slate-500'
+                                }`}
+                              >
+                                {isCapstone ? `★(${bp.count})` : `(${bp.count})`}
+                              </span>
+                              <div className="min-w-0 flex-1">
+                                <ReadableBreakpointSummary
+                                  text={maskDeityNamesInText(bp.summary, awakenedDeitySet)}
+                                  compact
+                                  capstone={isCapstone}
+                                />
+                              </div>
+                            </div>
                           </div>
                         );
                       })}
                     </div>
-                  )}
-
-                  {/* Representative Deity & Ultra-Hard Quest Progress */}
-                  <div
-                    className={`rounded-lg border p-2 space-y-1 ${
-                      deityUnlocked
-                        ? 'border-amber-400/55 bg-amber-950/35'
-                        : 'border-white/12 bg-black/40'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span
-                        className="inline-flex items-center gap-1 font-display text-[11px] font-bold"
-                        style={{ color: deity.accentHex }}
-                      >
-                        <Crown className="h-3 w-3 shrink-0" />
-                        <span>Nguyên Thể: {displayDeityName}</span>
-                      </span>
-                      <span
-                        className={`font-mono-num text-[10px] font-bold shrink-0 ${
-                          deityUnlocked
-                            ? 'text-emerald-300'
-                            : unlockedDeities.length >= 1
-                              ? 'text-stone-400'
-                              : 'text-amber-300'
-                        }`}
-                      >
-                        {deityUnlocked
-                          ? (deity.traitBonus ?? 2) > 0
-                            ? `GIÁNG LÂM (+${deity.traitBonus ?? 2})`
-                            : 'GIÁNG LÂM (PHÁ TRẦN)'
-                          : unlockedDeities.length >= 1
-                            ? 'ĐÃ KHÓA (1/1)'
-                            : `${Math.min(deityQuest.current, deityQuest.target)}/${deityQuest.target}`}
-                      </span>
-                    </div>
-                    {deityUnlocked ? (
-                      <div className="space-y-0.5 text-[10.5px] leading-relaxed text-amber-100/95">
-                        <div className="font-bold text-amber-200">{deity.powerName}:</div>
-                        <ReadableDescription text={deity.powerSummary} compact className="text-[10.5px]" />
-                      </div>
-                    ) : unlockedDeities.length >= 1 ? (
-                      <div className="space-y-0.5 text-[10px] leading-snug text-stone-400">
-                        {!isDeityEverSummoned && (
-                          <p className="text-stone-300">
-                            Quyền năng: <strong className="font-mono-num text-amber-300">?</strong> (Chưa từng triệu hồi)
-                          </p>
-                        )}
-                        <p>
-                          Ván này đã triệu hồi {DEITIES[unlockedDeities[0]].name} (tối đa 1 vị/ván).
-                        </p>
-                      </div>
-                    ) : (
-                      <>
-                        <ReadableDescription text={deity.questDescription} compact className="text-[10.5px] text-stone-300" />
-                        {!isDeityEverSummoned && (
-                          <p className="text-[10px] italic text-stone-400">
-                            Quyền năng: <strong className="not-italic font-mono-num text-amber-300">?</strong> (Triệu hồi lần đầu để mở khóa)
-                          </p>
-                        )}
-                        <div className="h-1 w-full rounded-full bg-black/60 overflow-hidden">
-                          <div
-                            className="h-full rounded-full transition-all duration-300"
-                            style={{
-                              width: `${deityPct}%`,
-                              backgroundColor: deity.accentHex,
-                            }}
-                          />
-                        </div>
-                      </>
-                    )}
                   </div>
                 </div>
               );
@@ -1328,7 +1335,9 @@ export const LeftRail: React.FC<LeftRailProps> = React.memo(({
                   key={item.trait.id}
                   placement="right"
                   tone={isUnique && isActive ? 'amber' : 'cyan'}
-                  widthClass="w-[356px]"
+                  widthClass="w-[min(92vw,660px)]"
+                  maxWidthClass="max-w-[min(94vw,680px)]"
+                  interactive
                   content={traitHologram}
                 >
                   <div
