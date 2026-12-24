@@ -2809,6 +2809,7 @@ export default function App() {
           }
           case 'ultra_oath_stamp': {
             audioEngine.playUltramarinesOath();
+            if (step.lockedCellsAfter) setLockedCells(step.lockedCellsAfter);
             break;
           }
           case 'nurgle_spread': {

@@ -297,39 +297,39 @@ export const TRAITS: Record<TraitId, TraitDef> = {
     id: 'cursed',
     name: 'Huyết Thệ Cuồng Chiến',
     tagline:
-      'Khorne (số thiêng 8): Cấm Giáp và chịu thêm Huyết Thuế, đổi lại hồi +1 Sinh Lực mỗi đội hình trúng.\nCứ mỗi 8 lượt quay: lượt 7 Khorne cười (-10% Throne, +1 lượt miễn phí), lượt 8 Khorne vung rìu đập nát bàn thay bằng Jackpot Đầu Lâu Đỏ.\nKhắc Tzeentch (-10% chỉ số nếu thiếu Ấn Đại Hỗn Mang).',
+      'Khorne (số thiêng 8): Cấm Giáp và chịu thêm Huyết Thuế, đổi lại hồi +1 Sinh Lực mỗi đội hình trúng.\nCứ mỗi 8 lượt quay: lượt 7 Khorne cười (-10% Throne, trần 10% Thuế Chiến Dịch, +1 lượt miễn phí), lượt 8 Khorne vung rìu đập nát bàn thay bằng Jackpot Đầu Lâu Đỏ.\nKhắc Tzeentch (-10% chỉ số nếu thiếu Ấn Đại Hỗn Mang).',
     accentHex: '#EF4444',
     breakpoints: [
       {
         count: 2,
         summary:
-          '+1.40× Ký hiệu · +1.12× Đội hình · Hồi +1 SL/đội hình trúng · Đầu Lâu Đỏ 6 Φ/ô (lượt 8) · Cái giá: Cấm Giáp, +8% Huyết Thuế mỗi lượt',
+          '+1.40× Ký hiệu · +1.12× Đội hình · Hồi +1 SL/đội hình trúng · Đầu Lâu Đỏ 2 Φ/ô (lượt 8, ×0.22) · Cái giá: Cấm Giáp, +8% Huyết Thuế mỗi lượt',
       },
       {
         count: 4,
         summary:
-          '+5.50× Ký hiệu · +4.40× Đội hình · +18 Phúc Đức · Hồi +1 SL/đội hình trúng · Đầu Lâu Đỏ 8 Φ/ô (lượt 8) · Cái giá: Cấm Giáp, +12% Huyết Thuế mỗi lượt',
+          '+5.50× Ký hiệu · +4.40× Đội hình · +18 Phúc Đức · Hồi +1 SL/đội hình trúng · Đầu Lâu Đỏ 4 Φ/ô (lượt 8, ×0.38) · Cái giá: Cấm Giáp, +12% Huyết Thuế mỗi lượt',
       },
       {
         count: 6,
         summary:
-          '+15.50× Ký hiệu · +12.40× Đội hình · +34 Phúc Đức · +180% thưởng cuối · Hồi +1 SL/đội hình trúng · Đầu Lâu Đỏ 10 Φ/ô (lượt 8) · Cái giá: Cấm Giáp, +16% Huyết Thuế mỗi lượt',
+          '+15.50× Ký hiệu · +12.40× Đội hình · +34 Phúc Đức · +180% thưởng cuối · Hồi +1 SL/đội hình trúng · Đầu Lâu Đỏ 7 Φ/ô (lượt 8, ×0.60) · Cái giá: Cấm Giáp, +16% Huyết Thuế mỗi lượt',
       },
       {
         count: 8,
         summary:
-          '+38.00× Ký hiệu · +30.40× Đội hình · +56 Phúc Đức · +400% thưởng cuối · Hồi +1 SL/đội hình trúng · Đầu Lâu Đỏ 13 Φ/ô (lượt 8) · Cái giá: Cấm Giáp, +22% Huyết Thuế mỗi lượt',
+          '+38.00× Ký hiệu · +30.40× Đội hình · +56 Phúc Đức · +400% thưởng cuối · Hồi +1 SL/đội hình trúng · Đầu Lâu Đỏ 11 Φ/ô (lượt 8, ×0.82) · Cái giá: Cấm Giáp, +22% Huyết Thuế mỗi lượt',
       },
       {
         count: 11,
         summary:
-          '+74.00× Ký hiệu · +59.20× Đội hình · +86 Phúc Đức · +860% thưởng cuối · Hồi +1 SL/đội hình trúng · Đầu Lâu Đỏ 17 Φ/ô (lượt 8) · Giảm 18% sát thương Sinh Lực · Cái giá: Cấm Giáp, +26% Huyết Thuế mỗi lượt',
+          '+74.00× Ký hiệu · +59.20× Đội hình · +86 Phúc Đức · +860% thưởng cuối · Hồi +1 SL/đội hình trúng · Đầu Lâu Đỏ 16 Φ/ô (lượt 8, ×1.00) · Giảm 18% sát thương Sinh Lực · Cái giá: Cấm Giáp, +26% Huyết Thuế mỗi lượt',
       },
       {
         count: 15,
         capstone: true,
         summary:
-          'MỐC TỐI THƯỢNG (13 Thánh Tích khác tên + Angron Huyết Thần): +95.0× Ký hiệu · +76.0× Đội hình · +116 Phúc Đức · +1250% thưởng cuối · Hồi +1 SL/đội hình trúng · Đầu Lâu Đỏ 22 Φ/ô (lượt 8) · Giảm 30% sát thương Sinh Lực · Cái giá: Cấm Giáp, +32% Huyết Thuế mỗi lượt',
+          'MỐC TỐI THƯỢNG (13 Thánh Tích khác tên + Angron Huyết Thần): +95.0× Ký hiệu · +76.0× Đội hình · +116 Phúc Đức · +1250% thưởng cuối · Hồi +1 SL/đội hình trúng · Đầu Lâu Đỏ 22 Φ/ô (lượt 8, ×1.15) · Giảm 30% sát thương Sinh Lực · Cái giá: Cấm Giáp, +32% Huyết Thuế mỗi lượt',
       },
     ],
     signatureSkills: [
@@ -337,7 +337,7 @@ export const TRAITS: Record<TraitId, TraitDef> = {
         unlockCount: 2,
         name: 'Chu Kỳ 8 Lượt: Cười & Rìu Đầu Lâu Đỏ',
         description:
-          'Nội tại: Không thể nhận Giáp (Giáp cũ/mới tự vỡ ngay), chịu thêm Huyết Thuế, đổi lại hồi +1 Sinh Lực cho mỗi đội hình trúng.\nLượt thứ 7: Khorne cười vang, rút 10% số Throne đang sở hữu và tặng +1 lượt quay miễn phí.\nLượt thứ 8: Khorne tức giận trừ 8 Sinh Lực (không gây tử vong), vung rìu đập nát toàn bộ 15 ô trên bàn (kể cả Xiềng Xích Trùm & 6-6-6), thay bằng 1 Jackpot toàn Đầu Lâu Đỏ — giá trị riêng 6–22 Φ/ô và vẫn nhân trọn với mọi hệ số tăng cường.',
+          'Nội tại: Không thể nhận Giáp (Giáp cũ/mới tự vỡ ngay), chịu thêm Huyết Thuế, đổi lại hồi +1 Sinh Lực cho mỗi đội hình trúng.\nLượt thứ 7: Khorne cười vang, rút 10% Throne đang giữ (tối đa 10% Thuế Chiến Dịch) và tặng +1 lượt quay miễn phí.\nLượt thứ 8: Khorne tức giận trừ 8 Sinh Lực (không gây tử vong, bỏ qua hồi độc Nurgle), vung rìu đập nát toàn bộ 15 ô trên bàn (kể cả Xiềng Xích Trùm & 6-6-6), thay bằng 1 Jackpot toàn Đầu Lâu Đỏ — giá trị riêng 2–22 Φ/ô tăng dần theo mốc.',
       },
     ],
   },
@@ -409,18 +409,18 @@ export const TRAITS: Record<TraitId, TraitDef> = {
       {
         count: 6,
         summary:
-          'Giảm 38% giá mua XP · +6 XP mỗi Chiến Dịch · +14.0× Ký hiệu (+1.15× mỗi Cấp) · +11.2× Đội hình (+0.92× mỗi Cấp) · +2.8 Phúc Đức mỗi Cấp · +220% thưởng cuối',
+          'Giảm 38% giá mua XP · +6 XP mỗi Chiến Dịch · +14.0× Ký hiệu (+1.15× mỗi Cấp) · +11.2× Đội hình (+0.92× mỗi Cấp) · +2.8 Phúc Đức mỗi Cấp · +220% thưởng cuối (+28%/cấp trên 8)',
       },
       {
         count: 8,
         summary:
-          'Giảm 48% giá mua XP · +9 XP mỗi Chiến Dịch · +26.0× Ký hiệu (+1.70× mỗi Cấp) · +20.8× Đội hình (+1.36× mỗi Cấp) · +3.8 Phúc Đức mỗi Cấp · +460% thưởng cuối',
+          'Giảm 48% giá mua XP · +9 XP mỗi Chiến Dịch · +26.0× Ký hiệu (+1.70× mỗi Cấp) · +20.8× Đội hình (+1.36× mỗi Cấp) · +3.8 Phúc Đức mỗi Cấp · +460% thưởng cuối (+45%/cấp trên 8)',
       },
       {
         count: 12,
         capstone: true,
         summary:
-          'MỐC TỐI THƯỢNG (10 Thánh Tích khác tên + Tigurius): Giảm 60% giá mua XP · +14 XP mỗi Chiến Dịch · +48.0× Ký hiệu (+2.80× mỗi Cấp) · +38.4× Đội hình (+2.24× mỗi Cấp) · +5.6 Phúc Đức mỗi Cấp · +1050% thưởng cuối',
+          'MỐC TỐI THƯỢNG (10 Thánh Tích khác tên + Tigurius): Giảm 60% giá mua XP · +14 XP mỗi Chiến Dịch · +48.0× Ký hiệu (+2.80× mỗi Cấp) · +38.4× Đội hình (+2.24× mỗi Cấp) · +5.6 Phúc Đức mỗi Cấp · +1050% thưởng cuối (+70%/cấp trên 8)',
       },
     ],
     signatureSkills: [
@@ -496,7 +496,7 @@ export const TRAITS: Record<TraitId, TraitDef> = {
     id: 'ambush',
     name: 'Raven Guard',
     tagline:
-      'Chủ động bỏ qua các đội hình nhỏ để tích chuỗi Phục Kích qua mỗi lượt trượt.\nKhi trúng đòn tiếp theo sẽ xả toàn bộ hệ số bùng nổ cực mạnh.',
+      'Chủ động bỏ qua các đội hình nhỏ để tích chuỗi Phục Kích qua mỗi lượt trượt (cần mốc 2+ mới kích hoạt).\nMỗi lượt trượt tăng +25%–40% tỉ lệ ép đội hình chữ L / chéo ở lượt kế tiếp.',
     accentHex: '#FB923C',
     breakpoints: [
       {
@@ -571,7 +571,7 @@ export const TRAITS: Record<TraitId, TraitDef> = {
         unlockCount: 4,
         name: 'Vòng Lam Ω (Oath of Moment)',
         description:
-          'Đầu mỗi lượt quay, đánh dấu Vòng Lam Ω lên 1 hàng ngang ngẫu nhiên.\nSau khi chạy xong mọi biến đổi trên bảng, nếu hàng Ω vẫn không có ô trúng nào, riêng hàng đó sẽ được Tái Quay miễn phí 1 lần.',
+          'Đầu mỗi lượt quay, đánh dấu Vòng Lam Ω lên 1 hàng ngang ngẫu nhiên (miễn nhiễm Xiềng Xích Trùm tại hàng đó và ×1.25 thưởng cho mọi đội hình đi qua hàng Ω).\nSau khi chạy xong mọi biến đổi trên bảng, nếu hàng Ω vẫn không có ô trúng nào, riêng hàng đó sẽ được Tái Quay miễn phí 1 lần.',
       },
     ],
   },
@@ -755,13 +755,13 @@ export const TRAITS: Record<TraitId, TraitDef> = {
       {
         count: 8,
         summary:
-          'Tối đa 13 Ô Dịch Hạch · Mỗi lượt lây lan 2 ô kề bên · +18% giá trị đội hình mỗi tầng (tối đa +450%) · Máu Nhiễm Độc (tối đa 70 SL · chịu ST hồi tối đa +5 SL) · Hồi +8 Sinh Lực cuối mỗi Đợt · +7.20× Ký hiệu · +6.00× Đội hình · +650% thưởng cuối · Giảm 26% sát thương Sinh Lực',
+          'Tối đa 13 Ô Dịch Hạch · Mỗi lượt lây lan 2 ô kề bên · +22% giá trị đội hình mỗi tầng (tối đa +450%) · Máu Nhiễm Độc (tối đa 70 SL · chịu ST hồi tối đa +5 SL) · Hồi +8 Sinh Lực cuối mỗi Đợt · +7.20× Ký hiệu · +6.00× Đội hình · +650% thưởng cuối · Giảm 26% sát thương Sinh Lực',
       },
       {
         count: 10,
         capstone: true,
         summary:
-          'MỐC TỐI THƯỢNG (8 Thánh Tích khác tên + Mortarion): Cả 15 ô đều có thể nhiễm dịch (tối đa 7 tầng) · +18% giá trị đội hình mỗi tầng (tối đa +600%) · Máu Nhiễm Độc (tối đa 70 SL · chịu ST hồi tối đa +5 SL) · Cứ mỗi 7 Ô Dịch Hạch kích hoạt trong lượt nhân ×1.55 thưởng (trần ×2.40) · Hồi +10 Sinh Lực cuối mỗi Đợt · +10.50× Ký hiệu · +8.80× Đội hình · +1.250% thưởng cuối · Giảm 30% sát thương Sinh Lực',
+          'MỐC TỐI THƯỢNG (8 Thánh Tích khác tên + Mortarion): Cả 15 ô đều có thể nhiễm dịch (tối đa 7 tầng) · +24% giá trị đội hình mỗi tầng (tối đa +600%, đơn hệ +750%) · Máu Nhiễm Độc (tối đa 70 SL · chịu ST hồi tối đa +5 SL) · Cứ mỗi 7 Ô Dịch Hạch kích hoạt trong lượt nhân ×1.55 thưởng (trần ×2.40) · Hồi +10 Sinh Lực cuối mỗi Đợt · +10.50× Ký hiệu · +8.80× Đội hình · +1.250% thưởng cuối · Giảm 30% sát thương Sinh Lực',
       },
     ],
     signatureSkills: [
@@ -812,7 +812,7 @@ export const TRAITS: Record<TraitId, TraitDef> = {
     id: 'aegis',
     name: 'Imperial Fists',
     tagline:
-      'Tạo Giáp năng lượng đỡ sát thương khi rơi 3 Ngôi Sao Hỗn Mang hoặc nộp thiếu thuế (trần 40% Sinh Lực tối đa, hao 50% khi qua Chiến Dịch).\nCàng giữ nhiều Sinh Lực càng mạnh (dưới 50% SL thì phần cộng theo SL giảm một nửa).',
+      'Tạo Giáp năng lượng đỡ sát thương khi rơi 3 Ngôi Sao Hỗn Mang hoặc nộp thiếu thuế (trần 40% Sinh Lực tối đa, hao 50% khi qua Chiến Dịch).\nCàng giữ nhiều Sinh Lực (tối đa 200) và Giáp (tối đa 150) càng mạnh.',
     accentHex: '#06B6D4',
     breakpoints: [
       {
@@ -888,12 +888,12 @@ export const TRAITS: Record<TraitId, TraitDef> = {
       {
         count: 1,
         summary:
-          'Mở 3 đội hình Chữ L (L-3, L-4, L-5) · Tắt toàn bộ 14 đội hình thường (trừ EXTERMINATUS 15 ô) · +0.60× Ký hiệu · +0.80× Đội hình · +6 Phúc Đức',
+          'Mở 3 đội hình Chữ L (L-3 +0.8, L-4 +1.5, L-5 +2.5) · Tắt toàn bộ 14 đội hình thường (trừ EXTERMINATUS 15 ô) · +1.20× Ký hiệu · +1.50× Đội hình · +8 Phúc Đức',
       },
       {
         count: 2,
         summary:
-          '+1.2 giá trị L-3 · +2.5 giá trị L-4 · +4.5 giá trị L-5 · +4.50× Ký hiệu · +5.00× Đội hình · +16 Phúc Đức · +1 lượt mỗi Đợt',
+          '+1.8 giá trị L-3 · +3.5 giá trị L-4 · +6.0 giá trị L-5 · +5.20× Ký hiệu · +5.80× Đội hình · +18 Phúc Đức · +1 lượt mỗi Đợt',
       },
       {
         count: 3,

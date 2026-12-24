@@ -97,6 +97,7 @@ export interface FrozenCell {
   row: number;
   col: number;
   symbolId: CoreSymbolId;
+  stacks?: number;
 }
 
 export interface BeastState {

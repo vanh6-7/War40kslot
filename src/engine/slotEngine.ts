@@ -943,7 +943,7 @@ export function computeStats(ctx: StatsContext): ComputedStats {
   const cursedTier = getTraitTier('cursed');
   if (cursedTier >= 0) {
     khorneTier = cursedTier + 1;
-    const redSkullTable = [6, 8, 10, 13, 17, 22];
+    const redSkullTable = [2, 4, 7, 11, 16, 22];
     khorneRedSkullBaseValue = redSkullTable[Math.min(redSkullTable.length - 1, cursedTier)];
   }
   if (cursedTier === 0) {
@@ -1022,13 +1022,13 @@ export function computeStats(ctx: StatsContext): ComputedStats {
     symbolMult += 4.0 + level * 0.45; patternMult += 3.2 + level * 0.36; luck += level * 1.5;
   } else if (scholarTier === 2) {
     xpCostDiscount += 0.38; xpBonusPerDeadline += 6;
-    symbolMult += 14.0 + level * 1.15; patternMult += 11.2 + level * 0.92; luck += level * 2.8; traitFinalBonus += 2.2;
+    symbolMult += 14.0 + level * 1.15; patternMult += 11.2 + level * 0.92; luck += level * 2.8; traitFinalBonus += 2.2 + Math.max(0, level - 8) * 0.28;
   } else if (scholarTier === 3) {
     xpCostDiscount += 0.48; xpBonusPerDeadline += 9;
-    symbolMult += 26.0 + level * 1.70; patternMult += 20.8 + level * 1.36; luck += level * 3.8; traitFinalBonus += 4.6;
+    symbolMult += 26.0 + level * 1.70; patternMult += 20.8 + level * 1.36; luck += level * 3.8; traitFinalBonus += 4.6 + Math.max(0, level - 8) * 0.45;
   } else if (scholarTier >= 4) {
     xpCostDiscount += 0.60; xpBonusPerDeadline += 14;
-    symbolMult += 48.0 + level * 2.80; patternMult += 38.4 + level * 2.24; luck += level * 5.6; traitFinalBonus += 10.5;
+    symbolMult += 48.0 + level * 2.80; patternMult += 38.4 + level * 2.24; luck += level * 5.6; traitFinalBonus += 10.5 + Math.max(0, level - 8) * 0.70;
   }
 
   const alchemistTier = getTraitTier('alchemist');
@@ -1255,11 +1255,11 @@ export function computeStats(ctx: StatsContext): ComputedStats {
       nurglePoisonedHpActive = true; nurglePoisonHealOnHit = 5;
       symbolMult += 3.84 * nsRivalryMult; patternMult += 3.12 * nsRivalryMult; traitFinalBonus += 1.44 * nsRivalryMult;
     } else if (nurgleTierIdx === 3) {
-      nurgleMaxCells = 13; nurglePerStackBonus = 0.18; nurgleSpreadCount = 2; nurgleEndRoundHeal = 8; hpDamageReduction += 0.26;
+      nurgleMaxCells = 13; nurglePerStackBonus = 0.22; nurgleSpreadCount = 2; nurgleEndRoundHeal = 8; hpDamageReduction += 0.26;
       nurglePoisonedHpActive = true; nurglePoisonHealOnHit = 5;
       symbolMult += 7.20 * nsRivalryMult; patternMult += 6.00 * nsRivalryMult; traitFinalBonus += 6.50 * nsRivalryMult;
     } else {
-      nurgleMaxCells = 15; nurglePerStackBonus = 0.18; nurgleSpreadCount = 2; nurgleEndRoundHeal = 10; hpDamageReduction += 0.30;
+      nurgleMaxCells = 15; nurglePerStackBonus = 0.24; nurgleSpreadCount = 2; nurgleEndRoundHeal = 10; hpDamageReduction += 0.30;
       nurglePoisonedHpActive = true; nurglePoisonHealOnHit = 5;
       symbolMult += 10.50 * nsRivalryMult; patternMult += 8.80 * nsRivalryMult; traitFinalBonus += 12.5 * nsRivalryMult;
     }
@@ -1397,10 +1397,11 @@ export function computeStats(ctx: StatsContext): ComputedStats {
     fourHorsemenTier = horsemenTier + 1;
     fourHorsemenActive = true;
     if (horsemenTier === 0) {
-      symbolMult += 0.60; patternMult += 0.80; luck += 6;
+      patternValues.l_corner += 0.8; patternValues.l_small += 1.5; patternValues.l_grand += 2.5;
+      symbolMult += 1.20; patternMult += 1.50; luck += 8;
     } else if (horsemenTier === 1) {
-      patternValues.l_corner += 1.2; patternValues.l_small += 2.5; patternValues.l_grand += 4.5;
-      symbolMult += 4.5; patternMult += 5.0; luck += 16; bonusSpinsPerRound += 1;
+      patternValues.l_corner += 1.8; patternValues.l_small += 3.5; patternValues.l_grand += 6.0;
+      symbolMult += 5.2; patternMult += 5.8; luck += 18; bonusSpinsPerRound += 1;
     } else if (horsemenTier === 2) {
       patternValues.l_corner += 2.4; patternValues.l_small += 5.0; patternValues.l_grand += 9.0;
       symbolMult += 16.0; patternMult += 16.0; luck += 28; bonusSpinsPerRound += 1; traitFinalBonus += 2.6;
@@ -2120,7 +2121,7 @@ export function computeStats(ctx: StatsContext): ComputedStats {
         symbolMult += 0.75 + augmentIds.length * 0.25;
         patternMult += 0.60;
         luck += 10;
-        nurglePerStackBonus += 0.03;
+        if (nurgleTierIdx >= 0) nurglePerStackBonus += 0.03;
         break;
       case 'nurgle_rot_bell':
         symbolMult += 0.95;
@@ -2138,7 +2139,7 @@ export function computeStats(ctx: StatsContext): ComputedStats {
         patternMult += 1.92;
         luck += 16;
         tributePointMultiplier += 0.20;
-        nurgleEndRoundHeal += 2;
+        if (nurgleTierIdx >= 0) nurgleEndRoundHeal += 2;
         break;
       case 'nurgle_warp_spore':
         symbolMult += 3.60;
@@ -2700,6 +2701,17 @@ export function computeStats(ctx: StatsContext): ComputedStats {
     }
   }
 
+  // Strictly gate Raven Guard trait mechanics so stray charms/augments never activate Ambush without breakpoint (2)
+  if (ambushTier < 0) {
+    ambushSuppressHorS = false;
+    ambushCanSuppressDiag = false;
+    ambushSuppressDiag = false;
+    ambushLuckPerDry = 0;
+    ambushBurstPerDry = 0;
+    ambushDryFreeSpinChance = 0;
+    ambushKeepStreakRatio = 0;
+  }
+
   // Biologis Magos (6+): Apply permanent stat stamps from Upgraded STCs
   if (biologisUpgradedAugments.length > 0) {
     for (let i = 0; i < biologisUpgradedAugments.length; i++) {
@@ -2903,8 +2915,20 @@ export function computeStats(ctx: StatsContext): ComputedStats {
     aegisCurrentHpBonusPat += aegisHpStacks * 4.00;
     luck += aegisHpStacks * 5.2;
   }
-  aegisCurrentHpBonusSym += aegisCharmSymPer10 * aegisHpStacks;
-  aegisCurrentHpBonusPat += aegisCharmPatPer10 * aegisHpStacks;
+  if (aegisTierIdx >= 0) {
+    aegisCurrentHpBonusSym += aegisCharmSymPer10 * aegisHpStacks;
+    aegisCurrentHpBonusPat += aegisCharmPatPer10 * aegisHpStacks;
+    // Reward maintaining thick Shield after the 200 HP cap (disabled under Khorne since shield is forbidden)
+    const aegisShieldStacks = khorneForbidShield
+      ? 0
+      : Math.min(15, Math.floor(Math.min(maxShield, shield) / 10));
+    if (aegisShieldStacks > 0) {
+      const shieldSymTable = [0.10, 0.28, 0.65, 1.40, 2.20];
+      const sPer10 = shieldSymTable[Math.min(shieldSymTable.length - 1, aegisTierIdx)];
+      aegisCurrentHpBonusSym += aegisShieldStacks * sPer10;
+      aegisCurrentHpBonusPat += aegisShieldStacks * sPer10 * 0.8;
+    }
+  }
   // Anti-double-dip: Aegis HP scaling drops to 50% effectiveness when HP <= 50%
   if (hpRatio <= 0.50) {
     aegisCurrentHpBonusSym *= 0.5;
@@ -2938,9 +2962,11 @@ export function computeStats(ctx: StatsContext): ComputedStats {
     if (hpRatio <= 0.4) externalFinalMult *= 1.30;
   }
   const bfCharmStacks = Math.min(10, missingHpTens);
-  bloodfuryMissingHpBonusSym += bfCharmSymPer10 * bfCharmStacks;
-  bloodfuryMissingHpBonusPat += bfCharmPatPer10 * bfCharmStacks;
-  luck += bfAugLuckPer10 * bfCharmStacks;
+  if (bloodfuryTierIdx >= 0) {
+    bloodfuryMissingHpBonusSym += bfCharmSymPer10 * bfCharmStacks;
+    bloodfuryMissingHpBonusPat += bfCharmPatPer10 * bfCharmStacks;
+    luck += bfAugLuckPer10 * bfCharmStacks;
+  }
 
   if (unlockedDeitySet.has('bloodfury')) {
     bloodfuryMissingHpBonusSym *= 1.15;
@@ -3602,7 +3628,16 @@ export function generateSpinGrid(
         seedPatternId = 'l_corner';
       }
     } else {
-      if (tierRoll < jackpotChance) {
+      const ambushBiasChance =
+        stats.ambushBurstPerDry > 0 && stats.drySpinStreak > 0
+          ? Math.min(0.90, stats.drySpinStreak * (stats.ambushCanSuppressDiag ? 0.40 : 0.25))
+          : 0;
+      if (ambushBiasChance > 0 && Math.random() < ambushBiasChance) {
+        const ambushPool: PatternId[] = stats.ambushSuppressDiag
+          ? ['l_corner', 'l_small']
+          : ['l_corner', 'l_small', 'diag'];
+        seedPatternId = ambushPool[(Math.random() * ambushPool.length) | 0];
+      } else if (tierRoll < jackpotChance) {
         seedPatternId = 'jackpot';
       } else if (tierRoll < jackpotChance + grandChance) {
         seedPatternId = GRAND_POOL[(Math.random() * 4) | 0];
@@ -3909,7 +3944,10 @@ export function evaluateSpin(
     const khorneCycleStep = ((nextChaosState.khorneSpinCounter - 1) % 8) + 1;
     if (khorneCycleStep === 7) {
       khorneLaughTriggered = true;
-      khorneCoinDrain = Math.floor(Math.max(0, currentCoins) * 0.10);
+      // Cap Spin-7 drain at 10% of Campaign Tax so accidental Khorne splashes cannot collapse huge savings banks
+      const rawBankDrain = Math.floor(Math.max(0, currentCoins) * 0.10);
+      const debtDrainCap = Math.max(50, Math.round(Math.max(0, deadlineDebt) * 0.10));
+      khorneCoinDrain = deadlineDebt > 0 ? Math.min(rawBankDrain, debtDrainCap) : rawBankDrain;
       baseCoinsAfterKhorne = Math.max(0, currentCoins - khorneCoinDrain);
       khorneFreeSpinRefunded = true;
     } else if (khorneCycleStep === 8) {
@@ -3976,9 +4014,22 @@ export function evaluateSpin(
     }
   }
 
-  // --- ULTRAMARINES (4+): Stamp Oath of Moment Ω Ring onto 1 horizontal row at spin start ---
+  // --- ULTRAMARINES (4+): Stamp Oath of Moment Ω Ring onto 1 horizontal row at spin start (immune to Boss locks!) ---
   const ultraOathRow: number | undefined =
     stats.harmonyTier >= 2 ? ((Math.random() * 3) | 0) : undefined;
+  if (ultraOathRow !== undefined && activeLockedCells.length > 0) {
+    const remainingLocks: PatternCoord[] = [];
+    let rebuiltMask = 0;
+    for (let i = 0; i < activeLockedCells.length; i++) {
+      const lc = activeLockedCells[i];
+      if (lc.row !== ultraOathRow) {
+        remainingLocks.push(lc);
+        rebuiltMask |= 1 << (lc.row * 5 + lc.col);
+      }
+    }
+    activeLockedCells = remainingLocks;
+    lockedMask = rebuiltMask;
+  }
 
   _matchedMaskCounts.fill(0);
   syncScratchFromGrid();
@@ -4167,6 +4218,7 @@ export function evaluateSpin(
       act: 1,
       kind: 'ultra_oath_stamp',
       stage: 'idle',
+      lockedCellsAfter: cloneLocks(activeLockedCells),
       debtCoinsAfter: baseCoinsAfterKhorne,
       durationMs: { normal: 220, fast: 140, turbo: 60 },
       blocking: false,
@@ -5644,7 +5696,12 @@ export function evaluateSpin(
           (eatenMask & b) === 0 &&
           grid[fc.row][fc.col] === fc.symbolId
         ) {
-          carriedFrozen.push({ row: fc.row, col: fc.col, symbolId: fc.symbolId });
+          carriedFrozen.push({
+            row: fc.row,
+            col: fc.col,
+            symbolId: fc.symbolId,
+            stacks: Math.min(5, (fc.stacks ?? 1) + 1),
+          });
           carriedMask |= b;
         }
       }
@@ -6257,7 +6314,8 @@ export function evaluateSpin(
       if (currentRound === 1) patVal = Math.round(patVal * 1.25 * 100) / 100;
       else if (currentRound === 3) patVal = Math.round(patVal * 1.6 * 100) / 100;
     }
-    const blightCap = stats.nurgleTier >= 5 ? 6.0 : 4.5;
+    const blightCap =
+      stats.nurgleTier >= 5 && stats.orksTier === 0 ? 7.5 : stats.nurgleTier >= 5 ? 6.0 : 4.5;
     const blightBonus =
       blightedStackSum > 0 && stats.nurglePerStackBonus > 0
         ? Math.min(blightCap, blightedStackSum * stats.nurglePerStackBonus)
@@ -6273,7 +6331,9 @@ export function evaluateSpin(
     if (hasEuclidon) deityMatchMult *= 1.18;
     if (stats.doomsdayJackpotBonus > 0) deityMatchMult *= 1 + stats.doomsdayJackpotBonus;
     if (hasAzathoth) deityMatchMult *= 1.10;
-    const rawPayout = khorneRedSkullValue * patVal * multCommon * deityMatchMult;
+    const khorneAxeTierScale = [0.22, 0.38, 0.60, 0.82, 1.00, 1.15];
+    const axeScale = khorneAxeTierScale[Math.min(khorneAxeTierScale.length - 1, Math.max(0, stats.khorneTier - 1))];
+    const rawPayout = khorneRedSkullValue * patVal * multCommon * deityMatchMult * axeScale;
     const payout = rawPayout >= 1 ? Math.round(rawPayout) : 1;
     matches.push({
       patternId: 'jackpot',
@@ -6425,11 +6485,19 @@ export function evaluateSpin(
           }
         }
 
-        let frozenCellsInMatch = 0;
+        let frozenBonusMult = 0;
         if (frozenCells.length > 0 && nextBeastState?.dragonForm === 'ice') {
           for (const c of inst.cells) {
-            if (frozenCells.some((fc) => fc.row === c.row && fc.col === c.col)) {
-              frozenCellsInMatch += 1;
+            const matchFc = frozenCells.find((fc) => fc.row === c.row && fc.col === c.col);
+            if (matchFc) {
+              frozenBonusMult += 0.25 * (matchFc.stacks ?? 1);
+            } else if (
+              frozenCells.some(
+                (fc) => Math.abs(fc.row - c.row) + Math.abs(fc.col - c.col) === 1
+              )
+            ) {
+              // Adjacent shatter resonance from nearby frozen cell
+              frozenBonusMult += 0.15;
             }
           }
         }
@@ -6453,10 +6521,18 @@ export function evaluateSpin(
         if (blazingSevensInMatch > 0) {
           patVal = Math.round(patVal * (1 + 0.32 * blazingSevensInMatch) * 100) / 100;
         }
-        if (frozenCellsInMatch > 0) {
-          patVal = Math.round(patVal * (1 + 0.15 * frozenCellsInMatch) * 100) / 100;
+        if (frozenBonusMult > 0) {
+          patVal = Math.round(patVal * (1 + frozenBonusMult) * 100) / 100;
         }
-        const blightCap = stats.nurgleTier >= 5 ? 6.0 : 4.5;
+        // Ultramarines Oath of Moment Ω Row: x1.25 for any pattern passing through ultraOathRow
+        if (
+          ultraOathRow !== undefined &&
+          inst.cells.some((c) => c.row === ultraOathRow)
+        ) {
+          patVal = Math.round(patVal * 1.25 * 100) / 100;
+        }
+        const blightCap =
+          stats.nurgleTier >= 5 && stats.orksTier === 0 ? 7.5 : stats.nurgleTier >= 5 ? 6.0 : 4.5;
         const blightBonus =
           blightedStackSum > 0 && stats.nurglePerStackBonus > 0
             ? Math.min(blightCap, blightedStackSum * stats.nurglePerStackBonus)
@@ -6701,9 +6777,10 @@ export function evaluateSpin(
         }
         const ecstasyEncoreMult = 1 + Math.min(1.2, nextChaosState.slaaneshEcstasy * 0.10);
         for (const m of targets) {
+          const khorneEncoreScale = m.isKhorneRedSkull ? 0.45 : 1.0;
           const encorePayout = Math.max(
             1,
-            Math.round(m.payout * stats.slaaneshEncoreRatio * ecstasyEncoreMult)
+            Math.round(m.payout * stats.slaaneshEncoreRatio * ecstasyEncoreMult * khorneEncoreScale)
           );
           const encoreMatch: MatchedPattern = {
             ...m,
