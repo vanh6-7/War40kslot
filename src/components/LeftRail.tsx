@@ -933,16 +933,23 @@ export const LeftRail: React.FC<LeftRailProps> = React.memo(({
                           </div>
                         )}
                       {item.trait.id === 'nurgle' && stats.nurgleTier > 0 && (
-                        <div className="grid grid-cols-3 gap-1 text-lime-200 text-center">
-                          <div className="rounded bg-lime-950/50 px-1 py-0.5">
-                            Trần: <strong>{stats.nurgleMaxCells}</strong> ô
+                        <div className="space-y-1">
+                          <div className="grid grid-cols-3 gap-1 text-lime-200 text-center">
+                            <div className="rounded bg-lime-950/50 px-1 py-0.5">
+                              Trần: <strong>{stats.nurgleMaxCells}</strong> ô
+                            </div>
+                            <div className="rounded bg-lime-950/50 px-1 py-0.5">
+                              <strong>+{(stats.nurglePerStackBonus * 100).toFixed(1).replace(/\.0$/, '')}%</strong>/tầng
+                            </div>
+                            <div className="rounded bg-lime-950/50 px-1 py-0.5">
+                              Hồi <strong>+{stats.nurgleEndRoundHeal}</strong> SL
+                            </div>
                           </div>
-                          <div className="rounded bg-lime-950/50 px-1 py-0.5">
-                            <strong>+{(stats.nurglePerStackBonus * 100).toFixed(1).replace(/\.0$/, '')}%</strong>/tầng
-                          </div>
-                          <div className="rounded bg-lime-950/50 px-1 py-0.5">
-                            Hồi <strong>+{stats.nurgleEndRoundHeal}</strong> SL
-                          </div>
+                          {stats.nurglePoisonedHpActive && (
+                            <div className="rounded border border-lime-400/50 bg-lime-950/65 px-1.5 py-0.5 text-[9.5px] font-bold text-lime-200 text-center">
+                              ☠ Máu Nhiễm Độc: Tối đa 70 SL · Bị thương hồi +{stats.nurglePoisonHealOnHit} SL
+                            </div>
+                          )}
                         </div>
                       )}
                       {item.trait.id === 'slaanesh' && stats.slaaneshTier > 0 && (

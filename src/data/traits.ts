@@ -734,7 +734,7 @@ export const TRAITS: Record<TraitId, TraitDef> = {
     id: 'nurgle',
     name: 'Vệ Binh Tử Thần',
     tagline:
-      'Nurgle (số thiêng 7): Lây lan Ô Dịch Hạch trên bảng 3×5 để cộng thưởng đội hình (không khóa ô) và hồi Sinh Lực cuối Đợt.\nCái giá: -15% thưởng ở 2 lượt đầu mỗi Đợt.\nKhắc Slaanesh (-10% chỉ số nếu thiếu Ấn Đại Hỗn Mang).',
+      'Nurgle (số thiêng 7): Lây lan Ô Dịch Hạch trên bảng 3×5 để cộng thưởng đội hình (không khóa ô) và hồi Sinh Lực cuối Đợt.\nTừ mốc (4): Thanh máu bị nhiễm độc (tối đa 70 Sinh Lực), đổi lại mỗi khi chịu sát thương sẽ hồi lại +5 Sinh Lực.\nCái giá: -15% thưởng ở 2 lượt đầu mỗi Đợt.\nKhắc Slaanesh (-10% chỉ số nếu thiếu Ấn Đại Hỗn Mang).',
     accentHex: '#84CC16',
     breakpoints: [
       {
@@ -745,23 +745,31 @@ export const TRAITS: Record<TraitId, TraitDef> = {
       {
         count: 4,
         summary:
-          'Mỗi lượt lây lan thêm 1 ô kề bên (tối đa 7 ô) · +10.8% giá trị đội hình mỗi tầng (tối đa +450%) · Hồi +4 Sinh Lực cuối mỗi Đợt · +1.80× Ký hiệu · +1.50× Đội hình · Giảm 17% sát thương Sinh Lực',
+          'Mỗi lượt lây lan thêm 1 ô kề bên (tối đa 7 ô) · +10.8% giá trị đội hình mỗi tầng (tối đa +450%) · Máu Nhiễm Độc (tối đa 70 SL · chịu sát thương hồi +5 SL) · Hồi +4 Sinh Lực cuối mỗi Đợt · +1.80× Ký hiệu · +1.50× Đội hình · Giảm 17% sát thương Sinh Lực',
       },
       {
         count: 6,
         summary:
-          'Tối đa 11 Ô Dịch Hạch · +14.4% giá trị đội hình mỗi tầng (tối đa +450%) · Đội hình có ≥ 3 Ô Dịch Hạch sẽ bỏ qua Khóa Trùm ở các ô đó · Hồi +6 Sinh Lực cuối mỗi Đợt · +3.84× Ký hiệu · +3.12× Đội hình · +144% thưởng cuối · Giảm 22% sát thương Sinh Lực',
+          'Tối đa 11 Ô Dịch Hạch · +14.4% giá trị đội hình mỗi tầng (tối đa +450%) · Máu Nhiễm Độc (tối đa 70 SL · chịu sát thương hồi +5 SL) · Đội hình có ≥ 3 Ô Dịch Hạch sẽ bỏ qua Khóa Trùm ở các ô đó · Hồi +6 Sinh Lực cuối mỗi Đợt · +3.84× Ký hiệu · +3.12× Đội hình · +144% thưởng cuối · Giảm 22% sát thương Sinh Lực',
       },
       {
         count: 8,
         summary:
-          'Tối đa 13 Ô Dịch Hạch · Mỗi lượt lây lan 2 ô kề bên · +18% giá trị đội hình mỗi tầng (tối đa +450%) · Hồi +8 Sinh Lực cuối mỗi Đợt · +7.20× Ký hiệu · +6.00× Đội hình · +456% thưởng cuối · Giảm 26% sát thương Sinh Lực',
+          'Tối đa 13 Ô Dịch Hạch · Mỗi lượt lây lan 2 ô kề bên · +18% giá trị đội hình mỗi tầng (tối đa +450%) · Máu Nhiễm Độc (tối đa 70 SL · chịu sát thương hồi +5 SL) · Hồi +8 Sinh Lực cuối mỗi Đợt · +7.20× Ký hiệu · +6.00× Đội hình · +456% thưởng cuối · Giảm 26% sát thương Sinh Lực',
       },
       {
         count: 10,
         capstone: true,
         summary:
-          'MỐC TỐI THƯỢNG (8 Thánh Tích khác tên + Mortarion): Cả 15 ô đều có thể nhiễm dịch (tối đa 7 tầng) · +18% giá trị đội hình mỗi tầng (tối đa +450%) · Cứ mỗi 7 Ô Dịch Hạch kích hoạt trong lượt nhân ×1.55 thưởng (trần ×2.40) · Hồi +10 Sinh Lực cuối mỗi Đợt · +10.50× Ký hiệu · +8.80× Đội hình · +850% thưởng cuối · Giảm 25% sát thương Sinh Lực',
+          'MỐC TỐI THƯỢNG (8 Thánh Tích khác tên + Mortarion): Cả 15 ô đều có thể nhiễm dịch (tối đa 7 tầng) · +18% giá trị đội hình mỗi tầng (tối đa +450%) · Máu Nhiễm Độc (tối đa 70 SL · chịu sát thương hồi +5 SL) · Cứ mỗi 7 Ô Dịch Hạch kích hoạt trong lượt nhân ×1.55 thưởng (trần ×2.40) · Hồi +10 Sinh Lực cuối mỗi Đợt · +10.50× Ký hiệu · +8.80× Đội hình · +850% thưởng cuối · Giảm 25% sát thương Sinh Lực',
+      },
+    ],
+    signatureSkills: [
+      {
+        unlockCount: 4,
+        name: 'Thanh Máu Nhiễm Độc',
+        description:
+          'Thanh Sinh Lực bị nhiễm độc dịch hạch của Nurgle: giới hạn tối đa còn 70 Sinh Lực (kể cả khi có Thánh Tích cộng máu).\nĐổi lại, mỗi khi chịu sát thương Sinh Lực (không tử vong), cơ thể bất tử của Vệ Binh Tử Thần lập tức hồi lại +5 Sinh Lực.',
       },
     ],
   },

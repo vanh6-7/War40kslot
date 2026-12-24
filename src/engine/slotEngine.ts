@@ -680,6 +680,8 @@ export function computeStats(ctx: StatsContext): ComputedStats {
   let nurgleSpreadCount = 0;
   let nurgleEndRoundHeal = 0;
   let nurgleSlowStartPenalty = 0;
+  let nurglePoisonedHpActive = false;
+  let nurglePoisonHealOnHit = 0;
 
   let slaaneshTier = 0;
   let slaaneshMaxEcstasy = 0;
@@ -1246,15 +1248,19 @@ export function computeStats(ctx: StatsContext): ComputedStats {
       symbolMult += 0.72 * nsRivalryMult; patternMult += 0.60 * nsRivalryMult;
     } else if (nurgleTierIdx === 1) {
       nurgleMaxCells = 7; nurglePerStackBonus = 0.108; nurgleSpreadCount = 1; nurgleEndRoundHeal = 4; hpDamageReduction += 0.17;
+      nurglePoisonedHpActive = true; nurglePoisonHealOnHit = 5;
       symbolMult += 1.80 * nsRivalryMult; patternMult += 1.50 * nsRivalryMult;
     } else if (nurgleTierIdx === 2) {
       nurgleMaxCells = 11; nurglePerStackBonus = 0.144; nurgleSpreadCount = 1; nurgleEndRoundHeal = 6; hpDamageReduction += 0.22;
+      nurglePoisonedHpActive = true; nurglePoisonHealOnHit = 5;
       symbolMult += 3.84 * nsRivalryMult; patternMult += 3.12 * nsRivalryMult; traitFinalBonus += 1.44 * nsRivalryMult;
     } else if (nurgleTierIdx === 3) {
       nurgleMaxCells = 13; nurglePerStackBonus = 0.18; nurgleSpreadCount = 2; nurgleEndRoundHeal = 8; hpDamageReduction += 0.26;
+      nurglePoisonedHpActive = true; nurglePoisonHealOnHit = 5;
       symbolMult += 7.20 * nsRivalryMult; patternMult += 6.00 * nsRivalryMult; traitFinalBonus += 4.56 * nsRivalryMult;
     } else {
       nurgleMaxCells = 15; nurglePerStackBonus = 0.18; nurgleSpreadCount = 2; nurgleEndRoundHeal = 10; hpDamageReduction += 0.25;
+      nurglePoisonedHpActive = true; nurglePoisonHealOnHit = 5;
       symbolMult += 10.50 * nsRivalryMult; patternMult += 8.80 * nsRivalryMult; traitFinalBonus += 8.5 * nsRivalryMult;
     }
   }
@@ -2866,6 +2872,9 @@ export function computeStats(ctx: StatsContext): ComputedStats {
 
   // 6.75. Finalize Max HP / Shield Cap (40% Max HP) / Effective HP / Missing HP and resolve ALL Aegis & Bloodfury HP-scaling bonuses ONCE
   maxHp = Math.max(25, maxHp);
+  if (nurglePoisonedHpActive) {
+    maxHp = Math.min(70, maxHp);
+  }
   const maxShield = Math.max(20, Math.round(maxHp * 0.40));
   const effectiveHp = Math.min(maxHp, Math.max(0, hp));
   const missingHp = Math.max(0, maxHp - effectiveHp);
@@ -3222,6 +3231,9 @@ export function computeStats(ctx: StatsContext): ComputedStats {
   }
 
   maxHp = Math.max(25, maxHp);
+  if (nurglePoisonedHpActive) {
+    maxHp = Math.min(70, maxHp);
+  }
 
   return {
     symbolValues,
@@ -3337,6 +3349,8 @@ export function computeStats(ctx: StatsContext): ComputedStats {
     nurgleSpreadCount,
     nurgleEndRoundHeal,
     nurgleSlowStartPenalty: Math.round(nurgleSlowStartPenalty * 1000) / 1000,
+    nurglePoisonedHpActive,
+    nurglePoisonHealOnHit,
     slaaneshTier,
     slaaneshMaxEcstasy,
     slaaneshEncoreRatio: Math.min(1.0, Math.round(slaaneshEncoreRatio * 100) / 100),

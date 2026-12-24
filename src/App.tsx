@@ -370,6 +370,8 @@ export default function App() {
   const khorneTierRef = useRef<number>(0);
   const khorneForbidShieldRef = useRef<boolean>(false);
   const khorneHpLossBucketRef = useRef<number>(0);
+  const nurglePoisonedHpRef = useRef<boolean>(false);
+  const [nurglePoisonHealSeq, setNurglePoisonHealSeq] = useState<number>(0);
   const tyranidsTierRef = useRef<number>(0);
   const tyranidsBiomassSpeedMultRef = useRef<number>(1);
   const tyranidsCountRef = useRef<number>(0);
@@ -754,6 +756,18 @@ export default function App() {
       hpRef.current = next;
       setHp(next);
       if (actual > 0) {
+        if (nurglePoisonedHpRef.current) {
+          const healed = Math.min(maxHpRef.current, next + 5) - next;
+          if (healed > 0) {
+            const regenHp = next + healed;
+            hpRef.current = regenHp;
+            setHp(regenHp);
+            setNurglePoisonHealSeq((s) => s + 1);
+            if (!deferVisuals) {
+              audioEngine.playNurglePoisonRegen();
+            }
+          }
+        }
         runTookHpDamageRef.current = true;
         recordCareerStats((s) => ({
           ...s,
@@ -859,6 +873,16 @@ export default function App() {
       if (safeRaw > 0) {
         const fullBlock = actualHpLoss === 0 && shieldAbsorbed > 0;
         if (actualHpLoss > 0) {
+          if (!isLethal && nurglePoisonedHpRef.current) {
+            const healed = Math.min(maxHpRef.current, nextHp + 5) - nextHp;
+            if (healed > 0) {
+              const regenHp = nextHp + healed;
+              hpRef.current = regenHp;
+              setHp(regenHp);
+              setNurglePoisonHealSeq((s) => s + 1);
+              audioEngine.playNurglePoisonRegen();
+            }
+          }
           runTookHpDamageRef.current = true;
         }
         recordCareerStats((s) => ({
@@ -1034,6 +1058,7 @@ export default function App() {
   tycoonTierRef.current = stats.tycoonTier;
   khorneTierRef.current = stats.khorneTier;
   khorneForbidShieldRef.current = stats.khorneForbidShield;
+  nurglePoisonedHpRef.current = stats.nurglePoisonedHpActive;
   tyranidsTierRef.current = stats.tyranidsTier;
   tyranidsBiomassSpeedMultRef.current = stats.tyranidsBiomassSpeedMult;
   tyranidsCountRef.current =
@@ -6800,6 +6825,7 @@ export default function App() {
             sideHarvestChipFx={sideHarvestChipFx}
             khorneAxeJackpotActive={khorneAxeJackpotVisual}
             khorneRedSkullValue={lastResult?.khorneRedSkullValue ?? stats.khorneRedSkullBaseValue}
+            nurglePoisonHealSeq={nurglePoisonHealSeq}
           />
         </div>
 

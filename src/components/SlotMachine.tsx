@@ -170,6 +170,7 @@ interface SlotMachineProps {
   sideHarvestChipFx?: SideHarvestChipFx | null;
   khorneAxeJackpotActive?: boolean;
   khorneRedSkullValue?: number;
+  nurglePoisonHealSeq?: number;
 }
 
 /** 60fps imperative DOM counter — prevents re-rendering the entire 3x5 slot grid on every RAF frame */
@@ -469,6 +470,329 @@ const AnimatedDebtBar: React.FC<{
 /**
  * Vital HP Gauge with delayed damage-drain trail, 30%/50% threshold ticks, debt forecast slice, and Shield bar
  */
+/** 60fps Canvas living Nurgle plague-vial animation overlaid on the HP bar */
+const PoisonedHpCanvas: React.FC<{
+  fillPct: number;
+  healSeq: number;
+}> = React.memo(({ fillPct, healSeq }) => {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const fillPctRef = useRef(fillPct);
+  const healBurstRef = useRef<{ t: number; active: boolean }>({ t: 0, active: false });
+  const prevHealSeqRef = useRef(healSeq);
+
+  fillPctRef.current = fillPct;
+  if (healSeq !== prevHealSeqRef.current) {
+    prevHealSeqRef.current = healSeq;
+    if (healSeq > 0) {
+      healBurstRef.current = { t: 0, active: true };
+    }
+  }
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    let width = 0;
+    let height = 0;
+    const syncSize = () => {
+      const rect = canvas.getBoundingClientRect();
+      width = Math.max(40, rect.width);
+      height = Math.max(20, rect.height);
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+    syncSize();
+    const ro = new ResizeObserver(syncSize);
+    ro.observe(canvas);
+
+    // Coordinates relative to the outer canvas which extends 10px above and 12px below the bar
+    const PAD_TOP = 10;
+    const PAD_BOT = 12;
+
+    interface Bubble {
+      u: number;
+      yOff: number;
+      r: number;
+      vy: number;
+      wobble: number;
+      phase: number;
+      life: number;
+      maxLife: number;
+    }
+    interface Drip {
+      u: number;
+      y: number;
+      len: number;
+      vy: number;
+      r: number;
+      detached: boolean;
+      grow: number;
+    }
+    interface Spore {
+      x: number;
+      y: number;
+      vx: number;
+      vy: number;
+      r: number;
+      life: number;
+      maxLife: number;
+      color: string;
+    }
+
+    const bubbles: Bubble[] = Array.from({ length: 16 }, (_, i) => ({
+      u: Math.random(),
+      yOff: Math.random(),
+      r: 1.2 + Math.random() * 2.1,
+      vy: 0.45 + Math.random() * 0.75,
+      wobble: 1.2 + Math.random() * 2.2,
+      phase: i * 1.13,
+      life: Math.random() * 1.4,
+      maxLife: 1.1 + Math.random() * 1.1,
+    }));
+
+    const drips: Drip[] = Array.from({ length: 4 }, (_, i) => ({
+      u: 0.14 + i * 0.23 + Math.random() * 0.06,
+      y: 0,
+      len: 0,
+      vy: 0,
+      r: 1.8 + Math.random() * 1.1,
+      detached: false,
+      grow: Math.random() * 0.9,
+    }));
+
+    const spores: Spore[] = [];
+    let lastTs = performance.now();
+    let rafId = 0;
+
+    const render = (now: number) => {
+      const dt = Math.min(0.05, (now - lastTs) / 1000);
+      lastTs = now;
+      const t = now * 0.001;
+      const barH = Math.max(8, height - PAD_TOP - PAD_BOT);
+      const barTop = PAD_TOP;
+      const barBot = PAD_TOP + barH;
+      const barMid = barTop + barH * 0.5;
+      const fillW = Math.max(0, Math.min(width - 4, ((width - 4) * fillPctRef.current) / 100));
+
+      ctx.clearRect(0, 0, width, height);
+
+      // 1. Heal burst wave & spore explosion when +5 HP regen fires!
+      if (healBurstRef.current.active) {
+        healBurstRef.current.t += dt;
+        const bt = healBurstRef.current.t;
+        if (bt <= dt * 1.5 && spores.length < 30) {
+          for (let i = 0; i < 20; i++) {
+            spores.push({
+              x: 4 + Math.random() * Math.max(12, fillW),
+              y: barMid + (Math.random() - 0.5) * barH,
+              vx: (Math.random() - 0.5) * 48,
+              vy: -(24 + Math.random() * 44),
+              r: 1.5 + Math.random() * 2.2,
+              life: 0,
+              maxLife: 0.55 + Math.random() * 0.45,
+              color: i % 3 === 0 ? '#FEF08A' : i % 2 === 0 ? '#BEF264' : '#4ADE80',
+            });
+          }
+        }
+        const wp = bt / 0.65;
+        if (wp < 1) {
+          const sweepX = wp * (width + 40) - 20;
+          const grad = ctx.createLinearGradient(sweepX - 28, 0, sweepX + 28, 0);
+          grad.addColorStop(0, 'rgba(190,242,100,0)');
+          grad.addColorStop(0.5, `rgba(217,249,157,${(0.9 * (1 - wp)).toFixed(3)})`);
+          grad.addColorStop(1, 'rgba(74,222,128,0)');
+          ctx.fillStyle = grad;
+          ctx.fillRect(2, barTop - 1, width - 4, barH + 2);
+        } else {
+          healBurstRef.current.active = false;
+        }
+      }
+
+      if (fillW > 4) {
+        // Clip inside active bar fill for internal toxic wave & bubbles
+        ctx.save();
+        ctx.beginPath();
+        ctx.roundRect(2, barTop + 1, fillW, barH - 2, barH * 0.5);
+        ctx.clip();
+
+        // 2. Flowing bioluminescent acid current ribbons
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.strokeStyle = 'rgba(217, 249, 157, 0.48)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        for (let x = 0; x <= fillW; x += 6) {
+          const y = barMid + Math.sin(x * 0.095 - t * 4.2) * (barH * 0.24);
+          if (x === 0) ctx.moveTo(2 + x, y);
+          else ctx.lineTo(2 + x, y);
+        }
+        ctx.stroke();
+
+        ctx.strokeStyle = 'rgba(132, 204, 22, 0.42)';
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        for (let x = 0; x <= fillW; x += 6) {
+          const y = barMid + Math.cos(x * 0.075 - t * 3.1 + 1.8) * (barH * 0.28);
+          if (x === 0) ctx.moveTo(2 + x, y);
+          else ctx.lineTo(2 + x, y);
+        }
+        ctx.stroke();
+
+        // Subtle creeping dark-bile sheen wave traveling along fill
+        const sheenX = ((t * 62) % (fillW + 50)) - 25;
+        const sg = ctx.createLinearGradient(sheenX - 24, 0, sheenX + 24, 0);
+        sg.addColorStop(0, 'rgba(163,230,53,0)');
+        sg.addColorStop(0.5, 'rgba(236,252,203,0.42)');
+        sg.addColorStop(1, 'rgba(163,230,53,0)');
+        ctx.fillStyle = sg;
+        ctx.fillRect(0, barTop, fillW + 4, barH);
+        ctx.restore();
+
+        // 3. Effervescent rising poison bubbles (can float slightly above top rim!)
+        for (const b of bubbles) {
+          b.life += dt;
+          b.yOff += b.vy * dt * 0.9;
+          if (b.life >= b.maxLife || b.yOff > 1.45) {
+            b.u = Math.random();
+            b.yOff = 0;
+            b.life = 0;
+            b.maxLife = 1.0 + Math.random() * 1.1;
+            b.r = 1.2 + Math.random() * 2.1;
+          }
+          const bx = 4 + b.u * Math.max(4, fillW - 6) + Math.sin(t * 4.5 + b.phase) * b.wobble;
+          const by = barBot - 1 - b.yOff * (barH + 4);
+          const alpha =
+            b.life < 0.15
+              ? b.life / 0.15
+              : Math.max(0, 1 - Math.max(0, b.yOff - 0.85) / 0.6);
+          if (alpha <= 0.02) continue;
+
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          ctx.fillStyle = 'rgba(217, 249, 157, 0.35)';
+          ctx.strokeStyle = '#BEF264';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.arc(bx, by, b.r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          // Tiny bright specular highlight
+          ctx.fillStyle = '#ECFCCB';
+          ctx.beginPath();
+          ctx.arc(bx - b.r * 0.3, by - b.r * 0.3, Math.max(0.5, b.r * 0.32), 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // 4. Slow drifting pale-lime toxic miasma wisps curling above the bar
+        for (let i = 0; i < 3; i++) {
+          const p = (t * 0.34 + i * 0.33) % 1;
+          const wx = 8 + ((i * 0.31 + 0.12) % 0.88) * fillW + Math.sin(t * 2.2 + i * 2) * 5;
+          const wy = barTop - p * 8.5;
+          const wa = Math.sin(p * Math.PI) * 0.4;
+          const rg = ctx.createRadialGradient(wx, wy, 0.5, wx, wy, 8 + p * 6);
+          rg.addColorStop(0, `rgba(190, 242, 100, ${wa.toFixed(3)})`);
+          rg.addColorStop(1, 'rgba(132, 204, 22, 0)');
+          ctx.fillStyle = rg;
+          ctx.beginPath();
+          ctx.arc(wx, wy, 8 + p * 6, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // 5. Thick viscous poison droplets hanging & dripping beneath the filled bar
+        for (const d of drips) {
+          if (d.u * width > fillW - 4) {
+            d.detached = false;
+            d.y = 0;
+            d.grow = 0;
+            continue;
+          }
+          const dx = 4 + d.u * width;
+          if (!d.detached) {
+            d.grow += dt * 0.36;
+            const dropY = barBot + Math.min(4.2, d.grow * 4.6);
+            ctx.fillStyle = '#84CC16';
+            ctx.beginPath();
+            ctx.moveTo(dx - d.r * 1.15, barBot - 0.5);
+            ctx.quadraticCurveTo(dx, dropY + d.r * 1.5, dx + d.r * 1.15, barBot - 0.5);
+            ctx.closePath();
+            ctx.fill();
+            ctx.fillStyle = '#D9F99D';
+            ctx.beginPath();
+            ctx.arc(dx, dropY, d.r * 0.62, 0, Math.PI * 2);
+            ctx.fill();
+            if (d.grow >= 1.0) {
+              d.detached = true;
+              d.y = dropY;
+              d.vy = 16;
+            }
+          } else {
+            d.vy += 65 * dt;
+            d.y += d.vy * dt;
+            const da = Math.max(0, 1 - (d.y - barBot) / PAD_BOT);
+            if (da <= 0.02) {
+              d.detached = false;
+              d.grow = 0;
+              d.u = 0.08 + Math.random() * 0.84;
+            } else {
+              ctx.save();
+              ctx.globalAlpha = da;
+              ctx.fillStyle = '#A3E635';
+              ctx.beginPath();
+              ctx.ellipse(dx, d.y, d.r * 0.72, d.r * 1.05, 0, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.restore();
+            }
+          }
+        }
+      }
+
+      // 6. Bursting green regen spores
+      for (let i = spores.length - 1; i >= 0; i--) {
+        const s = spores[i];
+        s.life += dt;
+        if (s.life >= s.maxLife) {
+          spores.splice(i, 1);
+          continue;
+        }
+        s.x += s.vx * dt;
+        s.y += s.vy * dt;
+        s.vy += 20 * dt;
+        const a = 1 - s.life / s.maxLife;
+        ctx.save();
+        ctx.globalAlpha = a;
+        ctx.fillStyle = s.color;
+        ctx.shadowColor = '#84CC16';
+        ctx.shadowBlur = 8;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r * (0.5 + 0.5 * a), 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      rafId = requestAnimationFrame(render);
+    };
+
+    rafId = requestAnimationFrame(render);
+    return () => {
+      cancelAnimationFrame(rafId);
+      ro.disconnect();
+    };
+  }, []);
+
+  return (
+    <canvas
+      ref={canvasRef}
+      aria-hidden="true"
+      className="pointer-events-none absolute -top-2.5 -bottom-3 inset-x-0 z-25 w-full h-[calc(100%+22px)]"
+    />
+  );
+});
+PoisonedHpCanvas.displayName = 'PoisonedHpCanvas';
+
 const AnimatedHpBar: React.FC<{
   hp: number;
   maxHp: number;
@@ -483,6 +807,8 @@ const AnimatedHpBar: React.FC<{
   } | null;
   showDebtForecast?: boolean;
   bloodfuryActive?: boolean;
+  poisonedHpActive?: boolean;
+  poisonHealSeq?: number;
 }> = ({
   hp,
   maxHp,
@@ -492,6 +818,8 @@ const AnimatedHpBar: React.FC<{
   incomingPenalty = null,
   showDebtForecast = false,
   bloodfuryActive = false,
+  poisonedHpActive = false,
+  poisonHealSeq = 0,
 }) => {
   const [trailPct, setTrailPct] = useState(() =>
     maxHp > 0 ? Math.max(0, Math.min(100, (hp / maxHp) * 100)) : 0
@@ -537,22 +865,41 @@ const AnimatedHpBar: React.FC<{
     return () => window.clearTimeout(timer);
   }, [currentPct, trailPct]);
 
-  const fillStyle =
-    status.tier === 'critical' || status.tier === 'dead'
+  const [showPoisonChip, setShowPoisonChip] = useState(false);
+  const lastPoisonSeqRef = useRef(poisonHealSeq);
+
+  useEffect(() => {
+    if (poisonHealSeq !== lastPoisonSeqRef.current) {
+      lastPoisonSeqRef.current = poisonHealSeq;
+      if (poisonHealSeq > 0) {
+        setShowPoisonChip(true);
+        const timer = window.setTimeout(() => setShowPoisonChip(false), 1250);
+        return () => window.clearTimeout(timer);
+      }
+    }
+  }, [poisonHealSeq]);
+
+  const fillStyle = poisonedHpActive
+    ? status.tier === 'critical' || status.tier === 'dead'
+      ? 'linear-gradient(90deg, #1A2E05 0%, #3F6212 35%, #65A30D 75%, #A3E635 100%)'
+      : 'linear-gradient(90deg, #14532D 0%, #3F6212 32%, #84CC16 74%, #D9F99D 100%)'
+    : status.tier === 'critical' || status.tier === 'dead'
       ? 'linear-gradient(90deg, #9F1239, #F43F5E, #FB7185)'
       : status.tier === 'caution'
         ? 'linear-gradient(90deg, #D97706, #F59E0B, #FDE047)'
         : 'linear-gradient(90deg, #E11D48, #FB7185, #FDA4AF)';
 
-  const textCls =
-    status.tier === 'critical' || status.tier === 'dead'
+  const textCls = poisonedHpActive
+    ? 'text-lime-300'
+    : status.tier === 'critical' || status.tier === 'dead'
       ? 'text-rose-300'
       : status.tier === 'caution'
         ? 'text-amber-300'
         : 'text-rose-200';
 
-  const statusTagCls =
-    status.tier === 'critical' || status.tier === 'dead'
+  const statusTagCls = poisonedHpActive
+    ? 'border-lime-400/70 bg-lime-950/85 text-lime-200 shadow-[0_0_8px_rgba(132,204,22,0.35)]'
+    : status.tier === 'critical' || status.tier === 'dead'
       ? 'border-rose-400/60 bg-rose-950/80 text-rose-200'
       : status.tier === 'caution'
         ? 'border-amber-400/50 bg-amber-950/70 text-amber-200'
@@ -565,20 +912,29 @@ const AnimatedHpBar: React.FC<{
     >
       <div className="mb-1.5 flex items-center justify-between gap-1.5 text-xs sm:text-sm">
         <div className="flex items-center gap-1.5 min-w-0">
-          {status.tier === 'critical' || status.tier === 'dead' ? (
+          {poisonedHpActive ? (
+            <Heart className="h-4 w-4 shrink-0 text-lime-400 fill-lime-500/45 drop-shadow-[0_0_6px_rgba(132,204,22,0.8)] animate-pulse" />
+          ) : status.tier === 'critical' || status.tier === 'dead' ? (
             <HeartCrack className="h-4 w-4 shrink-0 text-rose-400 animate-pulse" />
           ) : (
             <Heart className="h-4 w-4 shrink-0 text-rose-400 fill-rose-500/45" />
           )}
-          <span className="font-medium text-stone-300 truncate">Sinh Lực</span>
+          <span className={`font-medium truncate ${poisonedHpActive ? 'text-lime-200' : 'text-stone-300'}`}>
+            Sinh Lực
+          </span>
           <span
             className={`rounded border px-1.5 py-px font-mono-num text-[9px] font-bold tracking-wider shrink-0 ${statusTagCls}`}
           >
-            {status.label}
+            {poisonedHpActive ? 'ĐỘC ≤70' : status.label}
           </span>
         </div>
 
         <div className="flex items-center gap-1.5 shrink-0 font-mono-num font-bold">
+          {showPoisonChip && poisonedHpActive && (
+            <span className="rounded bg-lime-600/95 border border-lime-200/80 px-1.5 py-px text-[10px] font-black text-lime-50 shadow-[0_0_12px_rgba(163,230,53,0.9)]">
+              +5 SL
+            </span>
+          )}
           {hpDamageFx && (
             <span
               className={`rounded px-1.5 py-px text-[10px] font-black text-white ${
@@ -613,40 +969,51 @@ const AnimatedHpBar: React.FC<{
         </div>
       </div>
 
-      <div
-        className={`relative h-3 sm:h-3.5 w-full overflow-hidden rounded-full bg-[#0A0806] border p-0.5 shadow-[inset_0_2px_8px_rgba(0,0,0,0.85)] ${
-          hpDamageFx
-            ? isFullShieldBlock
-              ? 'border-sky-300 shadow-[0_0_14px_rgba(56,189,248,0.75)]'
-              : 'border-rose-300 shadow-[0_0_14px_rgba(244,63,94,0.75)]'
-            : hasHpForecast
-              ? 'border-rose-400/80 shadow-[0_0_12px_rgba(244,63,94,0.45)]'
-              : shield > 0
-                ? 'border-sky-400/55 shadow-[0_0_10px_rgba(56,189,248,0.25)]'
+      <div className="relative w-full">
+        {poisonedHpActive && (
+          <PoisonedHpCanvas fillPct={currentPct} healSeq={poisonHealSeq} />
+        )}
+        <div
+          className={`relative h-3 sm:h-3.5 w-full overflow-hidden rounded-full bg-[#0A0806] border p-0.5 shadow-[inset_0_2px_8px_rgba(0,0,0,0.85)] ${
+            hpDamageFx
+              ? isFullShieldBlock
+                ? 'border-sky-300 shadow-[0_0_14px_rgba(56,189,248,0.75)]'
+                : poisonedHpActive
+                  ? 'border-lime-300 shadow-[0_0_16px_rgba(163,230,53,0.9)]'
+                  : 'border-rose-300 shadow-[0_0_14px_rgba(244,63,94,0.75)]'
+              : hasHpForecast
+                ? 'border-rose-400/80 shadow-[0_0_12px_rgba(244,63,94,0.45)]'
+                : poisonedHpActive
+                  ? 'border-lime-400/75 shadow-[0_0_14px_rgba(132,204,22,0.45),inset_0_2px_8px_rgba(20,40,8,0.9)]'
+                  : shield > 0
+                    ? 'border-sky-400/55 shadow-[0_0_10px_rgba(56,189,248,0.25)]'
+                    : status.tier === 'critical'
+                      ? 'border-rose-500/70'
+                      : 'border-rose-500/35'
+          }`}
+        >
+          {/* Delayed white-amber (or toxic yellow-green) damage drain trail */}
+          <div
+            aria-hidden="true"
+            className={`h-full rounded-full transition-[width] duration-500 ease-out ${
+              poisonedHpActive ? 'bg-lime-200/80' : 'bg-amber-200/85'
+            }`}
+            style={{ width: `${trailPct.toFixed(2)}%` }}
+          />
+          {/* Live HP fill */}
+          <div
+            className="absolute inset-y-0.5 left-0.5 rounded-full transition-[width] duration-200 ease-out"
+            style={{
+              width: `calc(${currentPct.toFixed(2)}% - 4px)`,
+              minWidth: currentPct > 0 ? '4px' : '0px',
+              background: fillStyle,
+              boxShadow: poisonedHpActive
+                ? '0 0 14px rgba(132,204,22,0.82)'
                 : status.tier === 'critical'
-                  ? 'border-rose-500/70'
-                  : 'border-rose-500/35'
-        }`}
-      >
-        {/* Delayed white-amber damage drain trail */}
-        <div
-          aria-hidden="true"
-          className="h-full rounded-full bg-amber-200/85 transition-[width] duration-500 ease-out"
-          style={{ width: `${trailPct.toFixed(2)}%` }}
-        />
-        {/* Live HP fill */}
-        <div
-          className="absolute inset-y-0.5 left-0.5 rounded-full transition-[width] duration-200 ease-out"
-          style={{
-            width: `calc(${currentPct.toFixed(2)}% - 4px)`,
-            minWidth: currentPct > 0 ? '4px' : '0px',
-            background: fillStyle,
-            boxShadow:
-              status.tier === 'critical'
-                ? '0 0 14px rgba(244,63,94,0.85)'
-                : '0 0 10px rgba(244,63,94,0.45)',
-          }}
-        />
+                  ? '0 0 14px rgba(244,63,94,0.85)'
+                  : '0 0 10px rgba(244,63,94,0.45)',
+            }}
+          />
         {/* Debt Damage Forecast slice on HP bar */}
         {hasHpForecast && forecastHpLossPct > 0 && (
           <div
@@ -701,6 +1068,7 @@ const AnimatedHpBar: React.FC<{
             bloodfuryActive ? 'bg-amber-300/95' : 'bg-white/55'
           }`}
         />
+        </div>
       </div>
     </div>
   );
@@ -1974,6 +2342,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
   sideHarvestChipFx = null,
   khorneAxeJackpotActive = false,
   khorneRedSkullValue = 0,
+  nurglePoisonHealSeq = 0,
 }) => {
   const featuredDeityDef = featuredDeity ? DEITIES[featuredDeity] : null;
   const nextBoss = BOSS_BY_DEADLINE[deadlineConfig.deadline + 1] ?? null;
@@ -3515,6 +3884,11 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
                     {stats.hpDamageReduction > 0 && (
                       <div>· Giảm {Math.round(stats.hpDamageReduction * 100)}% sát thương 6-6-6 &amp; Phạt Thiếu Cống</div>
                     )}
+                    {stats.nurglePoisonedHpActive && (
+                      <div className="text-lime-300 font-bold">
+                        · Máu Nhiễm Độc (Nurgle 4+): Tối đa 70 SL · Chịu sát thương hồi +{stats.nurglePoisonHealOnHit} SL
+                      </div>
+                    )}
                   </div>
                 )}
 
@@ -3577,6 +3951,8 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
                 incomingPenalty={unpaidPenalty}
                 showDebtForecast={isOutOfRounds && !canPayDebt}
                 bloodfuryActive={stats.bloodfuryTier > 0}
+                poisonedHpActive={stats.nurglePoisonedHpActive}
+                poisonHealSeq={nurglePoisonHealSeq}
               />
             </div>
           </HologramAnchor>

@@ -966,6 +966,8 @@ export interface ComputedStats {
   nurgleSpreadCount: number;
   nurgleEndRoundHeal: number;
   nurgleSlowStartPenalty: number;
+  nurglePoisonedHpActive: boolean;
+  nurglePoisonHealOnHit: number;
   slaaneshTier: number;
   slaaneshMaxEcstasy: number;
   slaaneshEncoreRatio: number;

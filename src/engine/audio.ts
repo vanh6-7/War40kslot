@@ -3389,6 +3389,16 @@ class VaultAudioEngine {
     this.playTone(293.66, 0.38, 'square', 0.09, 0.48, 220, 0.32);
   }
 
+  /** Quick wet bubbling + acidic chime when Nurgle's poisoned HP bar regenerates +5 HP on hit */
+  public playNurglePoisonRegen() {
+    const ctx = this.ensureContext();
+    if (!ctx || ctx.state !== 'running') return;
+    this.playTone(196.0, 0.14, 'sine', 0.14, 0, 392.0);
+    this.playTone(293.66, 0.18, 'triangle', 0.11, 0.05, 587.33);
+    this.playNoiseBurst(0.11, 0.08, 0.02, 1280, 'bandpass');
+    this.playTone(587.33, 0.24, 'sine', 0.08, 0.11, 659.25);
+  }
+
   /** Bespoke audio cues for Tzeentch, Nurgle, Khorne, Slaanesh & Chaos Undivided mechanics */
   public playChaosFx(
     kind:
