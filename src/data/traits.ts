@@ -761,7 +761,7 @@ export const TRAITS: Record<TraitId, TraitDef> = {
         count: 10,
         capstone: true,
         summary:
-          'MỐC TỐI THƯỢNG (8 Thánh Tích khác tên + Mortarion): Cả 15 ô đều có thể nhiễm dịch (tối đa 7 tầng) · +18% giá trị đội hình mỗi tầng (tối đa +450%) · Máu Nhiễm Độc (tối đa 70 SL · chịu sát thương hồi +5 SL) · Cứ mỗi 7 Ô Dịch Hạch kích hoạt trong lượt nhân ×1.55 thưởng (trần ×2.40) · Hồi +10 Sinh Lực cuối mỗi Đợt · +10.50× Ký hiệu · +8.80× Đội hình · +850% thưởng cuối · Giảm 25% sát thương Sinh Lực',
+          'MỐC TỐI THƯỢNG (8 Thánh Tích khác tên + Mortarion): Cả 15 ô đều có thể nhiễm dịch (tối đa 7 tầng) · +18% giá trị đội hình mỗi tầng (tối đa +450%) · Máu Nhiễm Độc (tối đa 70 SL · chịu sát thương hồi +5 SL) · Cứ mỗi 7 Ô Dịch Hạch kích hoạt trong lượt nhân ×1.55 thưởng (trần ×2.40) · Hồi +10 Sinh Lực cuối mỗi Đợt · +10.50× Ký hiệu · +8.80× Đội hình · +850% thưởng cuối · Giảm 30% sát thương Sinh Lực',
       },
     ],
     signatureSkills: [

@@ -17,6 +17,7 @@ const DOWNLOAD_CONCURRENCY = 4;
 let PATCH_DIR = null;
 let STAGING_DIR = null;
 let activePatchFiles = new Set();
+let isBooting = true;
 
 function readUpdateConfig() {
   const defaults = { repo: 'vanh6-7/War40kslot', branch: 'patch' };
@@ -642,8 +643,12 @@ app.whenReady().then(async () => {
     return net.fetch(pathToFileURL(filePath).toString());
   });
 
-  await checkAndApplyPatch();
-  createWindow();
+  try {
+    await checkAndApplyPatch();
+    createWindow();
+  } finally {
+    isBooting = false;
+  }
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) {
@@ -653,7 +658,7 @@ app.whenReady().then(async () => {
 });
 
 app.on('window-all-closed', () => {
-  if (process.platform !== 'darwin') {
+  if (!isBooting && process.platform !== 'darwin') {
     app.quit();
   }
 });

@@ -757,23 +757,24 @@ export default function App() {
       setHp(next);
       if (actual > 0) {
         if (nurglePoisonedHpRef.current) {
-          const healed = Math.min(maxHpRef.current, next + 5) - next;
+          const healed = Math.max(0, Math.min(maxHpRef.current, next + 5) - next);
           if (healed > 0) {
             const regenHp = next + healed;
             hpRef.current = regenHp;
             setHp(regenHp);
-            setNurglePoisonHealSeq((s) => s + 1);
             if (!deferVisuals) {
+              setNurglePoisonHealSeq((s) => s + 1);
               audioEngine.playNurglePoisonRegen();
             }
           }
         }
+        const finalHp = hpRef.current;
         runTookHpDamageRef.current = true;
         recordCareerStats((s) => ({
           ...s,
           totalHpLost: s.totalHpLost + actual,
-          survivedAtOneHp: s.survivedAtOneHp || next === 1,
-          survivedAtFiveHpOrLess: s.survivedAtFiveHpOrLess || (next >= 1 && next <= 3),
+          survivedAtOneHp: s.survivedAtOneHp || finalHp === 1,
+          survivedAtFiveHpOrLess: s.survivedAtFiveHpOrLess || (finalHp >= 1 && finalHp <= 3),
         }));
       }
       if (actual > 0 && khorneTierRef.current > 0) {
@@ -801,7 +802,7 @@ export default function App() {
             shieldAbsorbed: 0,
             source: 'blood_pact',
             label,
-            remainingHp: next,
+            remainingHp: hpRef.current,
             isLethal: false,
           });
           if (hpDamageTimerRef.current !== null) {
@@ -821,6 +822,10 @@ export default function App() {
   const playDeferredHpBurnFx = useCallback((actualLoss: number, label: string) => {
     if (actualLoss <= 0) return;
     audioEngine.playBloodPact();
+    if (nurglePoisonedHpRef.current && hpRef.current > 0) {
+      setNurglePoisonHealSeq((s) => s + 1);
+      audioEngine.playNurglePoisonRegen();
+    }
     hpDamageSeqRef.current += 1;
     const seq = hpDamageSeqRef.current;
     setHpDamageFx({
@@ -874,7 +879,7 @@ export default function App() {
         const fullBlock = actualHpLoss === 0 && shieldAbsorbed > 0;
         if (actualHpLoss > 0) {
           if (!isLethal && nurglePoisonedHpRef.current) {
-            const healed = Math.min(maxHpRef.current, nextHp + 5) - nextHp;
+            const healed = Math.max(0, Math.min(maxHpRef.current, nextHp + 5) - nextHp);
             if (healed > 0) {
               const regenHp = nextHp + healed;
               hpRef.current = regenHp;
@@ -885,14 +890,15 @@ export default function App() {
           }
           runTookHpDamageRef.current = true;
         }
+        const finalHp = hpRef.current;
         recordCareerStats((s) => ({
           ...s,
           totalHpLost: s.totalHpLost + actualHpLoss,
           totalShieldBlockedFullHits:
             s.totalShieldBlockedFullHits + (fullBlock ? 1 : 0),
-          survivedAtOneHp: s.survivedAtOneHp || (!isLethal && nextHp === 1),
+          survivedAtOneHp: s.survivedAtOneHp || (!isLethal && finalHp === 1),
           survivedAtFiveHpOrLess:
-            s.survivedAtFiveHpOrLess || (!isLethal && nextHp >= 1 && nextHp <= 3),
+            s.survivedAtFiveHpOrLess || (!isLethal && finalHp >= 1 && finalHp <= 3),
         }));
       }
 
@@ -938,7 +944,7 @@ export default function App() {
           shieldAbsorbed,
           source,
           label,
-          remainingHp: nextHp,
+          remainingHp: hpRef.current,
           isLethal,
         });
 
@@ -962,7 +968,7 @@ export default function App() {
         }
       }
 
-      return { nextHp, nextShield, actualHpLoss, shieldAbsorbed, isLethal };
+      return { nextHp: hpRef.current, nextShield, actualHpLoss, shieldAbsorbed, isLethal };
     },
     [scheduleTimer, recordCareerStats, addKhorneSkulls, triggerShieldBreakFx]
   );
@@ -1490,6 +1496,9 @@ export default function App() {
     setActivePreEffectIndex(-1);
     setHighlightedMatchIndex(-1);
     setShakeMachine(false);
+    setKhorneAxeJackpotVisual(false);
+    sixReversalsThisRoundRef.current = 0;
+    sixReversalCoinsThisRoundRef.current = 0;
     setOwnedCharms(snap.ownedCharms ?? []);
     setShopSlots(snap.shopSlots ?? rollShop(snap.level, snap.ownedCharms ?? []));
     setShopLocked(Boolean(snap.shopLocked));
@@ -1621,6 +1630,7 @@ export default function App() {
       roundEarnedRef.current = 0;
       sixReversalsThisRoundRef.current = 0;
       sixReversalCoinsThisRoundRef.current = 0;
+      setKhorneAxeJackpotVisual(false);
       setLockedCells([]);
       setLastResult(null);
       setSpinFxStage('idle');
@@ -1727,6 +1737,7 @@ export default function App() {
       roundEarnedRef.current = 0;
       sixReversalsThisRoundRef.current = 0;
       sixReversalCoinsThisRoundRef.current = 0;
+      setKhorneAxeJackpotVisual(false);
       setRoundInProgress(true);
       setRedButtonUsedThisRound(false);
       if (emergency) {
@@ -2548,6 +2559,15 @@ export default function App() {
         setContrabandWeapons((prev) =>
           prev.roundOverdriveActive ? { ...prev, roundOverdriveActive: false } : prev
         );
+        setChaosState((prev) =>
+          prev.tyranidsLeviathanRoundBonus !== 0 || prev.tyranidsNornExtraClones !== 0
+            ? {
+                ...prev,
+                tyranidsLeviathanRoundBonus: 0,
+                tyranidsNornExtraClones: 0,
+              }
+            : prev
+        );
 
         if (!isFatal) {
           // Chronos-Prime Deity: recharge +1 Red Button energy after EVERY round!
@@ -2616,7 +2636,10 @@ export default function App() {
       // (match_hit + Act 4 already ran before 6-6-6 so six_coin / six_damage land directly on startCoinsBeforeSpin + netPayout + sixDelta)
       const sixDelta = sixSixSixCoinDelta ?? 0;
       const preSixRoundTotal = roundEarnedBeforeSpin + result.netPayout;
-      const postSixDebtCoins = Math.max(0, startCoinsBeforeSpin + result.netPayout + sixDelta);
+      const postSixDebtCoins = Math.max(
+        0,
+        startCoinsBeforeSpin - (result.khorneCoinDrain ?? 0) + result.netPayout + sixDelta
+      );
       const finalTimeline: SpinTimelineStep[] = [];
       for (const rawStep of result.timeline) {
         if (rawStep.kind === 'six_appear' || rawStep.kind === 'six_reverse') {
@@ -4892,7 +4915,13 @@ export default function App() {
       ).reduce((sum, count) => sum + (count ?? 0), 0);
       if (
         item.id === 'bm_trait_emblem' &&
-        (totalTraitEmblemsBought >= 1 || !selectedTraitId || !TRAITS[selectedTraitId])
+        (totalTraitEmblemsBought >= 1 ||
+          !selectedTraitId ||
+          !TRAITS[selectedTraitId] ||
+          TRAITS[selectedTraitId].unique ||
+          selectedTraitId === 'beast_tamer' ||
+          (selectedTraitId === 'four_horsemen' &&
+            (stats.activeTraits.find((t) => t.trait.id === 'four_horsemen')?.count ?? 0) < 1))
       ) {
         return;
       }
@@ -6142,6 +6171,7 @@ export default function App() {
     isPayoffAnimatingRef.current = false;
     setIsPayoffAnimating(false);
     setIsTributeOpening(false);
+    setKhorneAxeJackpotVisual(false);
     rogueCoinTimersRef.current.forEach((id) => window.clearTimeout(id));
     rogueCoinTimersRef.current = [];
     setRogueCoinFlipFx(null);

@@ -162,7 +162,12 @@ export const RightRail: React.FC<RightRailProps> = React.memo(({
           const nextCount = isDuplicate ? curCount : curCount + 1;
           const willUnlockTier =
             !isDuplicate &&
-            def.breakpoints.some((bp) => curCount < bp.count && nextCount >= bp.count);
+            def.breakpoints.some(
+              (bp) =>
+                (!bp.capstone || stats.unlockedDeities.includes(tId)) &&
+                curCount < bp.count &&
+                nextCount >= bp.count
+            );
           const nextBp =
             def.breakpoints.find((bp) => nextCount <= bp.count) ??
             def.breakpoints[def.breakpoints.length - 1];
@@ -848,7 +853,12 @@ export const RightRail: React.FC<RightRailProps> = React.memo(({
               !alreadyOwned &&
               def.traits.some((tId) => {
                 const cur = traitStateMap.get(tId)?.count ?? 0;
-                return TRAITS[tId].breakpoints.some((bp) => cur < bp.count && cur + 1 >= bp.count);
+                return TRAITS[tId].breakpoints.some(
+                  (bp) =>
+                    (!bp.capstone || stats.unlockedDeities.includes(tId)) &&
+                    cur < bp.count &&
+                    cur + 1 >= bp.count
+                );
               });
 
             const shopHolo = (

@@ -1259,7 +1259,7 @@ export function computeStats(ctx: StatsContext): ComputedStats {
       nurglePoisonedHpActive = true; nurglePoisonHealOnHit = 5;
       symbolMult += 7.20 * nsRivalryMult; patternMult += 6.00 * nsRivalryMult; traitFinalBonus += 4.56 * nsRivalryMult;
     } else {
-      nurgleMaxCells = 15; nurglePerStackBonus = 0.18; nurgleSpreadCount = 2; nurgleEndRoundHeal = 10; hpDamageReduction += 0.25;
+      nurgleMaxCells = 15; nurglePerStackBonus = 0.18; nurgleSpreadCount = 2; nurgleEndRoundHeal = 10; hpDamageReduction += 0.30;
       nurglePoisonedHpActive = true; nurglePoisonHealOnHit = 5;
       symbolMult += 10.50 * nsRivalryMult; patternMult += 8.80 * nsRivalryMult; traitFinalBonus += 8.5 * nsRivalryMult;
     }
@@ -2889,15 +2889,15 @@ export function computeStats(ctx: StatsContext): ComputedStats {
   } else if (aegisTierIdx === 1) {
     aegisCurrentHpBonusSym += aegisHpStacks * 0.50;
     aegisCurrentHpBonusPat += aegisHpStacks * 0.40;
-    luck += currentHpTens * 1.4;
+    luck += aegisHpStacks * 1.4;
   } else if (aegisTierIdx === 2) {
     aegisCurrentHpBonusSym += aegisHpStacks * 1.25;
     aegisCurrentHpBonusPat += aegisHpStacks * 1.00;
-    luck += currentHpTens * 2.2;
+    luck += aegisHpStacks * 2.2;
   } else if (aegisTierIdx === 3) {
     aegisCurrentHpBonusSym += aegisHpStacks * 3.20;
     aegisCurrentHpBonusPat += aegisHpStacks * 2.56;
-    luck += currentHpTens * 3.6;
+    luck += aegisHpStacks * 3.6;
   } else if (aegisTierIdx >= 4) {
     aegisCurrentHpBonusSym += aegisHpStacks * 5.00;
     aegisCurrentHpBonusPat += aegisHpStacks * 4.00;
@@ -3816,6 +3816,7 @@ export function evaluateSpin(
     }
   }
   let lastBoardSnapshot: SymbolId[][] = cloneGrid(preTransformGrid);
+  let baseCoinsAfterKhorne = currentCoins;
 
   const pushDeityBoardEffect = (
     eff: DeitySpinEffect,
@@ -3832,7 +3833,7 @@ export function evaluateSpin(
       gridBefore: lastBoardSnapshot,
       gridAfter: nextSnap,
       lockedCellsAfter: locksAfter,
-      debtCoinsAfter: currentCoins,
+      debtCoinsAfter: baseCoinsAfterKhorne,
       durationMs: { normal: 1200, fast: 400, turbo: 95 },
       resolveDelayMs: { normal: 420, fast: 90, turbo: 30 },
       blocking: true,
@@ -3909,6 +3910,7 @@ export function evaluateSpin(
     if (khorneCycleStep === 7) {
       khorneLaughTriggered = true;
       khorneCoinDrain = Math.floor(Math.max(0, currentCoins) * 0.10);
+      baseCoinsAfterKhorne = Math.max(0, currentCoins - khorneCoinDrain);
       khorneFreeSpinRefunded = true;
     } else if (khorneCycleStep === 8) {
       khorneAxeTriggered = true;
@@ -3940,7 +3942,7 @@ export function evaluateSpin(
     nextChaosState.astraSpinCounter = (nextChaosState.astraSpinCounter ?? 0) + 1;
     const triggerArtillery =
       stats.orchardTier >= 7 || nextChaosState.astraSpinCounter % 3 === 0;
-    if (triggerArtillery) {
+    if (triggerArtillery && !khorneAxeTriggered) {
       const firstCol = (Math.random() * 5) | 0;
       const secondPool = [0, 1, 2, 3, 4].filter((c) => c !== firstCol);
       const secondCol = secondPool[(Math.random() * secondPool.length) | 0];
@@ -4100,7 +4102,7 @@ export function evaluateSpin(
       stage: 'chaos_fx',
       gridAfter: cloneGrid(preTransformGrid),
       lockedCellsAfter: postKhorneLocks,
-      debtCoinsAfter: Math.max(0, currentCoins - khorneCoinDrain),
+      debtCoinsAfter: baseCoinsAfterKhorne,
       durationMs: { normal: 1250, fast: 420, turbo: 160 },
       blocking: true,
       bannerPriority: 4,
@@ -4119,7 +4121,7 @@ export function evaluateSpin(
       gridBefore: cloneGrid(preTransformGrid),
       gridAfter: allRedSkullsGrid,
       lockedCellsAfter: [],
-      debtCoinsAfter: currentCoins,
+      debtCoinsAfter: baseCoinsAfterKhorne,
       durationMs: { normal: 1400, fast: 520, turbo: 190 },
       resolveDelayMs: { normal: 680, fast: 250, turbo: 90 },
       blocking: true,
@@ -4143,7 +4145,7 @@ export function evaluateSpin(
       stage: 'astra_artillery',
       gridAfter: cloneGrid(preTransformGrid),
       lockedCellsAfter: postAstraLocks,
-      debtCoinsAfter: currentCoins,
+      debtCoinsAfter: baseCoinsAfterKhorne,
       durationMs: { normal: 1200, fast: 300, turbo: 150 },
       resolveDelayMs: { normal: 580, fast: 110, turbo: 55 },
       blocking: true,
@@ -4165,7 +4167,7 @@ export function evaluateSpin(
       act: 1,
       kind: 'ultra_oath_stamp',
       stage: 'idle',
-      debtCoinsAfter: currentCoins,
+      debtCoinsAfter: baseCoinsAfterKhorne,
       durationMs: { normal: 220, fast: 140, turbo: 60 },
       blocking: false,
       fxPayload: { row: ultraOathRow },
@@ -4177,7 +4179,7 @@ export function evaluateSpin(
       act: 1,
       kind: 'nurgle_spread',
       stage: 'idle',
-      debtCoinsAfter: currentCoins,
+      debtCoinsAfter: baseCoinsAfterKhorne,
       durationMs: { normal: 1200, fast: 200, turbo: 90 },
       blocking: false,
       fxPayload: {
@@ -4231,7 +4233,7 @@ export function evaluateSpin(
   let doomsdayTargetSymbol: CoreSymbolId | undefined;
   let doomsdayConvertedCells: PatternCoord[] | undefined;
 
-  if (stats.doomsdayDiceTier > 0 && stats.doomsdayDiceCount > 0) {
+  if (!khorneAxeTriggered && stats.doomsdayDiceTier > 0 && stats.doomsdayDiceCount > 0) {
     let existingPatternMask = 0;
     for (let pIdx = 0; pIdx < COMPILED_PATTERNS.length; pIdx++) {
       const entry = COMPILED_PATTERNS[pIdx];
@@ -4335,7 +4337,7 @@ export function evaluateSpin(
         stage: 'pre_glow',
         gridBefore: lastBoardSnapshot,
         gridAfter: postDoomSnap,
-        debtCoinsAfter: currentCoins,
+        debtCoinsAfter: baseCoinsAfterKhorne,
         durationMs: { normal: 1200, fast: 760, turbo: 185 },
         resolveDelayMs: { normal: 720, fast: 310, turbo: 85 },
         blocking: true,
@@ -4369,7 +4371,7 @@ export function evaluateSpin(
 
   const blockedMorphMask = lockedMask | frozenMask;
 
-  if (hasDeity('orchard')) {
+  if (!khorneAxeTriggered && hasDeity('orchard')) {
     const candidates: PatternCoord[] = [];
     for (let r = 0; r < 3; r++) {
       for (let c = 0; c < 5; c++) {
@@ -4407,7 +4409,7 @@ export function evaluateSpin(
     }
   }
 
-  if (hasDeity('gilded')) {
+  if (!khorneAxeTriggered && hasDeity('gilded')) {
     const col = (Math.random() * 5) | 0;
     const gildedCells: PatternCoord[] = [];
     for (let r = 0; r < 2; r++) {
@@ -4432,7 +4434,7 @@ export function evaluateSpin(
     }
   }
 
-  if (hasDeity('geometer')) {
+  if (!khorneAxeTriggered && hasDeity('geometer')) {
     const mirroredCells: PatternCoord[] = [];
     for (let r = 0; r < 2; r++) {
       const bit0 = 1 << (r * 5 + 0);
@@ -4457,7 +4459,7 @@ export function evaluateSpin(
     }
   }
 
-  if (hasDeity('scholar')) {
+  if (!khorneAxeTriggered && hasDeity('scholar')) {
     const upgradable: { row: number; col: number; val: number }[] = [];
     for (let r = 0; r < 3; r++) {
       for (let c = 0; c < 5; c++) {
@@ -4489,7 +4491,7 @@ export function evaluateSpin(
     }
   }
 
-  if (hasDeity('alchemist')) {
+  if (!khorneAxeTriggered && hasDeity('alchemist')) {
     let bestRow = -1;
     let bestSym: CoreSymbolId = topTreasureSym;
     let bestScore = -1;
@@ -4545,7 +4547,7 @@ export function evaluateSpin(
     }
   }
 
-  if (hasDeity('ambush') && drySpinStreak >= 3) {
+  if (!khorneAxeTriggered && hasDeity('ambush') && drySpinStreak >= 3) {
     const slashed: PatternCoord[] = [];
     for (let c = 1; c <= 3; c++) {
       if ((blockedMorphMask & (1 << (5 + c))) !== 0) continue;
@@ -4568,7 +4570,7 @@ export function evaluateSpin(
     }
   }
 
-  if (hasDeity('contraband')) {
+  if (!khorneAxeTriggered && hasDeity('contraband')) {
     const targets: { row: number; col: number; val: number }[] = [];
     for (let r = 0; r < 3; r++) {
       for (let c = 0; c < 5; c++) {
@@ -4598,7 +4600,7 @@ export function evaluateSpin(
     }
   }
 
-  if (hasDeity('blessed')) {
+  if (!khorneAxeTriggered && hasDeity('blessed')) {
     const pool: PatternCoord[] = [];
     for (let r = 0; r < 3; r++) {
       for (let c = 0; c < 5; c++) {
@@ -4626,14 +4628,14 @@ export function evaluateSpin(
         powerName: d.powerName,
         accentHex: d.accentHex,
         animationStyle: d.animationStyle,
-        summary: `Thánh Quang hóa ${beamed.length} ô thành ${SYMBOLS[stats.blessedSymbol].shortName} (×1.12)!`,
+        summary: `Thánh Quang hóa ${beamed.length} ô thành ${SYMBOLS[stats.blessedSymbol].shortName} (×1.20)!`,
         affectedCells: beamed,
       });
     }
   }
 
   // Aegis-Prime active spin power: when Shield >= 25, morph 1 weakest cell into Diamond/Seven
-  if (hasDeity('aegis') && stats.currentShield >= 25) {
+  if (!khorneAxeTriggered && hasDeity('aegis') && stats.currentShield >= 25) {
     const targets: { row: number; col: number; val: number }[] = [];
     for (let r = 0; r < 3; r++) {
       for (let c = 0; c < 5; c++) {
@@ -4660,7 +4662,7 @@ export function evaluateSpin(
     }
   }
 
-  if (hasDeity('sovereign') && (blockedMorphMask & (1 << 7)) === 0 && grid[1][2] !== 'six' && Math.random() < 0.30) {
+  if (!khorneAxeTriggered && hasDeity('sovereign') && (blockedMorphMask & (1 << 7)) === 0 && grid[1][2] !== 'six' && Math.random() < 0.30) {
     const freq: Partial<Record<CoreSymbolId, number>> = {};
     for (let r = 0; r < 3; r++) {
       for (let c = 0; c < 5; c++) {
@@ -4712,7 +4714,7 @@ export function evaluateSpin(
   }
 
   // Thanatos-IV: carve a genuine 4-cell L-4 pattern from PATTERNS.l_small.instances
-  if (hasDeity('four_horsemen')) {
+  if (!khorneAxeTriggered && hasDeity('four_horsemen')) {
     const validL4: PatternCoord[][] = [];
     for (const inst of PATTERNS.l_small.instances) {
       let ok = true;
@@ -4794,7 +4796,7 @@ export function evaluateSpin(
     return score;
   };
 
-  if (hasDeity('doomsday_dice')) {
+  if (!khorneAxeTriggered && hasDeity('doomsday_dice')) {
     const baseScore = quickScoreBoard();
     let bestScore = baseScore;
     let bestPair: [number, number] | null = null;
@@ -4896,7 +4898,7 @@ export function evaluateSpin(
         stage: 'chaos_fx',
         gridBefore: lastBoardSnapshot,
         gridAfter: postFluxSnap,
-        debtCoinsAfter: currentCoins,
+        debtCoinsAfter: baseCoinsAfterKhorne,
         durationMs: { normal: 1200, fast: 420, turbo: 140 },
         resolveDelayMs: { normal: 680, fast: 190, turbo: 65 },
         blocking: true,
@@ -4916,6 +4918,7 @@ export function evaluateSpin(
   // --- TZEENTCH WARP REARRANGE (1/Round tactical button: sort mutable cells to maximize patterns) ---
   let tzeentchRearranged = false;
   if (
+    !khorneAxeTriggered &&
     stats.tzeentchCanRearrange &&
     nextChaosState.tzeentchRearrangeArmed &&
     !nextChaosState.tzeentchRearrangeUsedThisRound
@@ -4955,7 +4958,7 @@ export function evaluateSpin(
       stage: 'chaos_fx',
       gridBefore: lastBoardSnapshot,
       gridAfter: postRearrangeSnap,
-      debtCoinsAfter: currentCoins,
+      debtCoinsAfter: baseCoinsAfterKhorne,
       durationMs: { normal: 1200, fast: 350, turbo: 110 },
       resolveDelayMs: { normal: 600, fast: 130, turbo: 45 },
       blocking: true,
@@ -4968,7 +4971,7 @@ export function evaluateSpin(
   }
 
   // --- FULGRIM (SLAANESH DEITY): 35% chance to upgrade a 3-cell horizontal pattern to 4 cells before scoring ---
-  if (hasDeity('slaanesh') && Math.random() < 0.35) {
+  if (!khorneAxeTriggered && hasDeity('slaanesh') && Math.random() < 0.35) {
     let upgraded = false;
     for (let r = 0; r < 3 && !upgraded; r++) {
       for (let c = 0; c <= 2 && !upgraded; c++) {
@@ -5002,7 +5005,7 @@ export function evaluateSpin(
   }
 
   // --- ORKS SHOKK ATTACK GUN RED BUTTON: Morph 2 random cells into strongest symbol on board ---
-  if (orksShokkPending) {
+  if (!khorneAxeTriggered && orksShokkPending) {
     let bestSym: CoreSymbolId = 'seven';
     let bestVal = -1;
     for (let r = 0; r < 3; r++) {
@@ -5040,7 +5043,7 @@ export function evaluateSpin(
 
   // --- SWARMLORD (TYRANIDS DEITY): Devour 1 weakest cell -> highest-value symbol on board + 15 base Biomass ---
   let swarmlordBiomassBonus = 0;
-  if (hasDeity('tyranids')) {
+  if (!khorneAxeTriggered && hasDeity('tyranids')) {
     let highestSym: CoreSymbolId = 'seven';
     let highestVal = -1;
     const weakestList: { row: number; col: number; val: number }[] = [];
@@ -5087,6 +5090,7 @@ export function evaluateSpin(
   const tyranidsClonedCells: PatternCoord[] = [];
   const tyranidsCloneLinks: TyranidsCloneLink[] = [];
   if (
+    !khorneAxeTriggered &&
     stats.tyranidsTier > 0 &&
     stats.tyranidsCloneCount > 0 &&
     Math.random() < stats.tyranidsCloneChance
@@ -5182,7 +5186,7 @@ export function evaluateSpin(
           stage: 'tyranids_clone_charge',
           gridBefore: lastBoardSnapshot,
           gridAfter: postCloneSnap,
-          debtCoinsAfter: currentCoins,
+          debtCoinsAfter: baseCoinsAfterKhorne,
           durationMs: { normal: 1200, fast: 760, turbo: 190 },
           resolveDelayMs: { normal: 740, fast: 340, turbo: 85 },
           blocking: true,
@@ -5218,7 +5222,7 @@ export function evaluateSpin(
   const orksDakkaShots: OrksDakkaShot[] = [];
 
   // Gork's Smash (Deity alternating turn A): smash 1 random column into its highest-value symbol (or Bolter) + attach DAKK
-  if (orksIsGorkTurn) {
+  if (!khorneAxeTriggered && orksIsGorkTurn) {
     const col = (Math.random() * 5) | 0;
     let colBestSym: CoreSymbolId = 'lemon';
     let colBestVal = -1;
@@ -5328,7 +5332,7 @@ export function evaluateSpin(
         stage: 'orks_dakka',
         gridAfter: cloneGrid(grid),
         lockedCellsAfter: cloneLocks(activeLockedCells),
-        debtCoinsAfter: currentCoins,
+        debtCoinsAfter: baseCoinsAfterKhorne,
         durationMs: {
           normal: Math.max(1200, nShots * stepNormal + 400),
           fast: nShots * stepFast + 220,
@@ -5777,7 +5781,7 @@ export function evaluateSpin(
           stage: 'beast_eating',
           gridBefore: boardBeforeBeastSnapshot,
           gridAfter: boardBeforeBeastSnapshot,
-          debtCoinsAfter: currentCoins,
+          debtCoinsAfter: baseCoinsAfterKhorne,
           durationMs: { normal: normalTotal, fast: fastTotal, turbo: turboTotal },
           blocking: true,
           bannerPriority: 3,
@@ -5813,7 +5817,7 @@ export function evaluateSpin(
           stage: 'beast_skill_charge',
           gridBefore: prevG,
           gridAfter: nextG,
-          debtCoinsAfter: currentCoins,
+          debtCoinsAfter: baseCoinsAfterKhorne,
           durationMs: { normal: 1200, fast: 720, turbo: 185 },
           resolveDelayMs: { normal: 720, fast: 300, turbo: 80 },
           blocking: true,
@@ -5845,7 +5849,7 @@ export function evaluateSpin(
           stage: 'beast_skill_charge',
           gridBefore: prevG,
           gridAfter: nextG,
-          debtCoinsAfter: currentCoins,
+          debtCoinsAfter: baseCoinsAfterKhorne,
           durationMs: { normal: 1200, fast: 680, turbo: 180 },
           resolveDelayMs: { normal: 700, fast: 290, turbo: 75 },
           blocking: true,
@@ -5879,7 +5883,7 @@ export function evaluateSpin(
           kind: 'beast_skill',
           stage: 'beast_skill_charge',
           gridAfter: cloneGrid(beastWorkGrid),
-          debtCoinsAfter: currentCoins,
+          debtCoinsAfter: baseCoinsAfterKhorne,
           durationMs: { normal: 1200, fast: 540, turbo: 155 },
           resolveDelayMs: { normal: 680, fast: 220, turbo: 65 },
           blocking: true,
@@ -5912,7 +5916,7 @@ export function evaluateSpin(
           kind: 'beast_skill',
           stage: 'beast_skill_charge',
           gridAfter: cloneGrid(beastWorkGrid),
-          debtCoinsAfter: currentCoins,
+          debtCoinsAfter: baseCoinsAfterKhorne,
           durationMs: { normal: 1200, fast: 540, turbo: 155 },
           resolveDelayMs: { normal: 680, fast: 220, turbo: 65 },
           blocking: true,
@@ -5989,7 +5993,7 @@ export function evaluateSpin(
       kind: 'chaos_undivided',
       stage: 'chaos_fx',
       gridAfter: cloneGrid(grid),
-      debtCoinsAfter: currentCoins,
+      debtCoinsAfter: baseCoinsAfterKhorne,
       durationMs: { normal: 1200, fast: 300, turbo: 100 },
       blocking: true,
       bannerPriority: 3,
@@ -6149,7 +6153,7 @@ export function evaluateSpin(
           stage: 'ultra_oath_reroll',
           gridBefore: preOathRerollGrid,
           gridAfter: postOathSnap,
-          debtCoinsAfter: currentCoins,
+          debtCoinsAfter: baseCoinsAfterKhorne,
           durationMs: { normal: 1200, fast: 460, turbo: 170 },
           resolveDelayMs: { normal: 720, fast: 210, turbo: 75 },
           blocking: true,
@@ -7406,7 +7410,7 @@ export function evaluateSpin(
         gridAfter: finalFrozenGrid,
         lockedCellsAfter: finalLocksSnap,
         ledgerAfter: runningPattern,
-        debtCoinsAfter: Math.max(0, currentCoins + runningPattern),
+        debtCoinsAfter: Math.max(0, baseCoinsAfterKhorne + runningPattern),
         durationMs: isExterminatusBeat
           ? { normal: 1200, fast: 420, turbo: 160 }
           : isEncoreBeat
@@ -7451,7 +7455,7 @@ export function evaluateSpin(
       gridAfter: finalFrozenGrid,
       lockedCellsAfter: finalLocksSnap,
       ledgerAfter: ledgerNow,
-      debtCoinsAfter: Math.max(0, currentCoins + ledgerNow),
+      debtCoinsAfter: Math.max(0, baseCoinsAfterKhorne + ledgerNow),
       durationMs: { normal: 1200, fast: 480, turbo: 220 },
       blocking: true,
       bannerPriority: 3,
@@ -7470,7 +7474,7 @@ export function evaluateSpin(
       gridAfter: finalFrozenGrid,
       lockedCellsAfter: finalLocksSnap,
       ledgerAfter: ledgerNow,
-      debtCoinsAfter: Math.max(0, currentCoins + ledgerNow),
+      debtCoinsAfter: Math.max(0, baseCoinsAfterKhorne + ledgerNow),
       durationMs: { normal: 1200, fast: 480, turbo: 220 },
       blocking: true,
       bannerPriority: 3,
@@ -7492,7 +7496,7 @@ export function evaluateSpin(
       gridAfter: finalFrozenGrid,
       lockedCellsAfter: finalLocksSnap,
       ledgerAfter: ledgerNow,
-      debtCoinsAfter: Math.max(0, currentCoins + ledgerNow),
+      debtCoinsAfter: Math.max(0, baseCoinsAfterKhorne + ledgerNow),
       durationMs: { normal: 1200, fast: 520, turbo: 220 },
       blocking: true,
       bannerPriority: 3,
@@ -7526,7 +7530,7 @@ export function evaluateSpin(
         gridAfter: finalFrozenGrid,
         lockedCellsAfter: finalLocksSnap,
         ledgerAfter: ledgerNow,
-        debtCoinsAfter: Math.max(0, currentCoins + ledgerNow),
+        debtCoinsAfter: Math.max(0, baseCoinsAfterKhorne + ledgerNow),
         durationMs: it.durationMs,
         blocking: true,
         bannerPriority: 2,
@@ -7539,7 +7543,7 @@ export function evaluateSpin(
 
   // 3.3 / 4.2: 6-6-6 Strike Sequence AFTER pattern scoring & multipliers so LED & Top Debt Bar climb smoothly then apply 6-6-6 wipe/bonus!
   if (triggered666) {
-    const preSixDebtCoins = Math.max(0, currentCoins + netPayout);
+    const preSixDebtCoins = Math.max(0, baseCoinsAfterKhorne + netPayout);
     const preSixLedger = matches.length > 0 || netPayout > 0 ? netPayout : undefined;
     timeline.push({
       id: nextStepId('six_appear'),

@@ -679,7 +679,16 @@ export const BlackMarketModal: React.FC<BlackMarketModalProps> = ({
                 </button>
               </div>
               <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-1.5 max-h-52 overflow-y-auto vault-scroll pr-1">
-                {TRAIT_LIST.map((trait) => {
+                {TRAIT_LIST.filter((trait) => {
+                  if (trait.unique || trait.id === 'beast_tamer') return false;
+                  if (
+                    trait.id === 'four_horsemen' &&
+                    (traitStateMap.get('four_horsemen')?.count ?? 0) < 1
+                  ) {
+                    return false;
+                  }
+                  return true;
+                }).map((trait) => {
                   const st = traitStateMap.get(trait.id);
                   const cur = st?.count ?? 0;
                   const next = cur + 1;

@@ -429,57 +429,6 @@ function drawMarkOfKhorne(
   ctx.restore();
 }
 
-function drawBloodSlash(
-  ctx: CanvasRenderingContext2D,
-  x0: number,
-  y0: number,
-  x1: number,
-  y1: number,
-  progress: number,
-  lifeFade: number,
-  maxWidth: number,
-  accentHex: string,
-) {
-  if (progress <= 0.01 || lifeFade <= 0.01) return;
-  const ex = x0 + (x1 - x0) * progress;
-  const ey = y0 + (y1 - y0) * progress;
-  ctx.save();
-  ctx.lineCap = 'round';
-
-  // Wide crimson blood-mist wake
-  ctx.strokeStyle = `rgba(190, 18, 60, ${(0.55 * lifeFade).toFixed(3)})`;
-  ctx.lineWidth = maxWidth * 2.1 * (0.45 + 0.55 * lifeFade);
-  ctx.shadowColor = '#9F1239';
-  ctx.shadowBlur = 28;
-  ctx.beginPath();
-  ctx.moveTo(x0, y0);
-  ctx.lineTo(ex, ey);
-  ctx.stroke();
-
-  // Molten brass / crimson blade streak
-  ctx.strokeStyle = accentHex;
-  ctx.globalAlpha = Math.max(0, Math.min(1, lifeFade * 0.96));
-  ctx.lineWidth = maxWidth * (0.35 + 0.65 * lifeFade);
-  ctx.shadowColor = '#EF4444';
-  ctx.shadowBlur = 22;
-  ctx.beginPath();
-  ctx.moveTo(x0, y0);
-  ctx.lineTo(ex, ey);
-  ctx.stroke();
-
-  // Hot white-gold cutting edge
-  ctx.strokeStyle = '#FFF7ED';
-  ctx.globalAlpha = Math.max(0, Math.min(1, Math.pow(lifeFade, 1.35)));
-  ctx.lineWidth = Math.max(1.8, maxWidth * 0.34 * lifeFade);
-  ctx.shadowBlur = 12;
-  ctx.beginPath();
-  ctx.moveTo(x0 + (ex - x0) * 0.08, y0 + (ey - y0) * 0.08);
-  ctx.lineTo(ex, ey);
-  ctx.stroke();
-
-  ctx.restore();
-}
-
 export const ChaosFxOverlay: React.FC<ChaosFxOverlayProps> = React.memo(
   ({ fx, fastMode = false, isTurboMode = false }) => {
     const containerRef = useRef<HTMLDivElement | null>(null);
