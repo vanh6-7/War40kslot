@@ -947,7 +947,7 @@ export const LeftRail: React.FC<LeftRailProps> = React.memo(({
                           </div>
                           {stats.nurglePoisonedHpActive && (
                             <div className="rounded border border-lime-400/50 bg-lime-950/65 px-1.5 py-0.5 text-[9.5px] font-bold text-lime-200 text-center">
-                              ☠ Máu Nhiễm Độc: Tối đa 70 SL · Bị thương hồi +{stats.nurglePoisonHealOnHit} SL
+                              ☠ Máu Nhiễm Độc: Tối đa 70 SL · Bị thương hồi ≤+{stats.nurglePoisonHealOnHit} SL
                             </div>
                           )}
                         </div>

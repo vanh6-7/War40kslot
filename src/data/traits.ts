@@ -517,13 +517,13 @@ export const TRAITS: Record<TraitId, TraitDef> = {
       {
         count: 8,
         summary:
-          'Tùy chọn bỏ qua Mũi Chéo-3 · +28.00× Ký hiệu · +22.40× Đội hình · +400% thưởng cuối · Mỗi lượt trượt (tối đa 8 tầng) cộng +32 Phúc Đức · Tích +2.10× Phục Kích · 45% hoàn +1 lượt khi trượt · Giữ lại 45% chuỗi sau khi nổ',
+          'Tùy chọn bỏ qua Mũi Chéo-3 · +28.00× Ký hiệu · +22.40× Đội hình · +480% thưởng cuối · Mỗi lượt trượt (tối đa 12 tầng) cộng +32 Phúc Đức · Tích +2.10× Phục Kích · 45% hoàn +1 lượt khi trượt · Giữ lại 55% chuỗi sau khi nổ',
       },
       {
         count: 11,
         capstone: true,
         summary:
-          'MỐC TỐI THƯỢNG (9 Thánh Tích khác tên + Corvus Corax): +38.0× Ký hiệu · +30.4× Đội hình · +560% thưởng cuối · Mỗi lượt trượt (tối đa 8 tầng) cộng +44 Phúc Đức · Tích +2.75× Phục Kích · 52% hoàn +1 lượt khi trượt · Giữ lại 50% chuỗi sau khi nổ',
+          'MỐC TỐI THƯỢNG (9 Thánh Tích khác tên + Corvus Corax): +38.0× Ký hiệu · +30.4× Đội hình · +720% thưởng cuối · Mỗi lượt trượt (tối đa 12 tầng) cộng +44 Phúc Đức · Tích +2.75× Phục Kích · 52% hoàn +1 lượt khi trượt · Giữ lại 60% chuỗi sau khi nổ',
       },
     ],
   },
@@ -720,13 +720,13 @@ export const TRAITS: Record<TraitId, TraitDef> = {
       {
         count: 7,
         summary:
-          'Tung 2 Xúc Xắc (2–9 ô, trần 9 ô/lượt) · Đủ 9 Điểm Biến Hóa: nâng bậc 3 ô và +15% thưởng lượt · +14.0× Ký hiệu · +11.2× Đội hình · +18 Phúc Đức · +220% thưởng cuối · +18.0 Giá trị và +18% thưởng EXTERMINATUS',
+          'Tung 2 Xúc Xắc (2–9 ô, trần 9 ô/lượt) · Đủ 9 Điểm Biến Hóa: nâng bậc 3 ô (ô tràn bậc tối đa +12% thưởng/ô) và +15% thưởng lượt · +14.0× Ký hiệu · +11.2× Đội hình · +18 Phúc Đức · +340% thưởng cuối · +18.0 Giá trị và +18% thưởng EXTERMINATUS',
       },
       {
         count: 10,
         capstone: true,
         summary:
-          'MỐC TỐI THƯỢNG (8 Thánh Tích khác tên + Tzeentch Biến Hóa): Tung 2 Xúc Xắc (tối thiểu 2; với Tzeentch thành 3 viên, trần 9 ô/lượt) · Đủ 9 Điểm Biến Hóa: nâng bậc 4 ô và +15% thưởng lượt · +42.0× Ký hiệu · +34.0× Đội hình · +50 Phúc Đức · +680% thưởng cuối · +28.0 Giá trị và +35% thưởng EXTERMINATUS',
+          'MỐC TỐI THƯỢNG (8 Thánh Tích khác tên + Tzeentch Biến Hóa): Tung 2 Xúc Xắc (tối thiểu 2; với Tzeentch thành 3 viên, trần 9 ô/lượt) · Đủ 9 Điểm Biến Hóa: nâng bậc 4 ô (ô tràn bậc tối đa +12% thưởng/ô) và +15% thưởng lượt · +42.0× Ký hiệu · +34.0× Đội hình · +50 Phúc Đức · +1.000% thưởng cuối · +28.0 Giá trị và +35% thưởng EXTERMINATUS',
       },
     ],
   },
@@ -734,7 +734,7 @@ export const TRAITS: Record<TraitId, TraitDef> = {
     id: 'nurgle',
     name: 'Vệ Binh Tử Thần',
     tagline:
-      'Nurgle (số thiêng 7): Lây lan Ô Dịch Hạch trên bảng 3×5 để cộng thưởng đội hình (không khóa ô) và hồi Sinh Lực cuối Đợt.\nTừ mốc (4): Thanh máu bị nhiễm độc (tối đa 70 Sinh Lực), đổi lại mỗi khi chịu sát thương sẽ hồi lại +5 Sinh Lực.\nCái giá: -15% thưởng ở 2 lượt đầu mỗi Đợt.\nKhắc Slaanesh (-10% chỉ số nếu thiếu Ấn Đại Hỗn Mang).',
+      'Nurgle (số thiêng 7): Lây lan Ô Dịch Hạch trên bảng 3×5 để cộng thưởng đội hình (không khóa ô) và hồi Sinh Lực cuối Đợt.\nTừ mốc (4): Thanh máu bị nhiễm độc (tối đa 70 Sinh Lực), đổi lại mỗi khi chịu sát thương sẽ hồi lại tối đa +5 Sinh Lực (không vượt sát thương nhận).\nCái giá: -15% thưởng ở 2 lượt đầu mỗi Đợt.\nKhắc Slaanesh (-10% chỉ số nếu thiếu Ấn Đại Hỗn Mang).',
     accentHex: '#84CC16',
     breakpoints: [
       {
@@ -745,23 +745,23 @@ export const TRAITS: Record<TraitId, TraitDef> = {
       {
         count: 4,
         summary:
-          'Mỗi lượt lây lan thêm 1 ô kề bên (tối đa 7 ô) · +10.8% giá trị đội hình mỗi tầng (tối đa +450%) · Máu Nhiễm Độc (tối đa 70 SL · chịu sát thương hồi +5 SL) · Hồi +4 Sinh Lực cuối mỗi Đợt · +1.80× Ký hiệu · +1.50× Đội hình · Giảm 17% sát thương Sinh Lực',
+          'Mỗi lượt lây lan thêm 1 ô kề bên (tối đa 7 ô) · +10.8% giá trị đội hình mỗi tầng (tối đa +450%) · Máu Nhiễm Độc (tối đa 70 SL · chịu ST hồi tối đa +5 SL) · Hồi +4 Sinh Lực cuối mỗi Đợt · +1.80× Ký hiệu · +1.50× Đội hình · Giảm 17% sát thương Sinh Lực',
       },
       {
         count: 6,
         summary:
-          'Tối đa 11 Ô Dịch Hạch · +14.4% giá trị đội hình mỗi tầng (tối đa +450%) · Máu Nhiễm Độc (tối đa 70 SL · chịu sát thương hồi +5 SL) · Đội hình có ≥ 3 Ô Dịch Hạch sẽ bỏ qua Khóa Trùm ở các ô đó · Hồi +6 Sinh Lực cuối mỗi Đợt · +3.84× Ký hiệu · +3.12× Đội hình · +144% thưởng cuối · Giảm 22% sát thương Sinh Lực',
+          'Tối đa 11 Ô Dịch Hạch · +14.4% giá trị đội hình mỗi tầng (tối đa +450%) · Máu Nhiễm Độc (tối đa 70 SL · chịu ST hồi tối đa +5 SL) · Đội hình có ≥ 3 Ô Dịch Hạch sẽ bỏ qua Khóa Trùm ở các ô đó · Hồi +6 Sinh Lực cuối mỗi Đợt · +3.84× Ký hiệu · +3.12× Đội hình · +144% thưởng cuối · Giảm 22% sát thương Sinh Lực',
       },
       {
         count: 8,
         summary:
-          'Tối đa 13 Ô Dịch Hạch · Mỗi lượt lây lan 2 ô kề bên · +18% giá trị đội hình mỗi tầng (tối đa +450%) · Máu Nhiễm Độc (tối đa 70 SL · chịu sát thương hồi +5 SL) · Hồi +8 Sinh Lực cuối mỗi Đợt · +7.20× Ký hiệu · +6.00× Đội hình · +456% thưởng cuối · Giảm 26% sát thương Sinh Lực',
+          'Tối đa 13 Ô Dịch Hạch · Mỗi lượt lây lan 2 ô kề bên · +18% giá trị đội hình mỗi tầng (tối đa +450%) · Máu Nhiễm Độc (tối đa 70 SL · chịu ST hồi tối đa +5 SL) · Hồi +8 Sinh Lực cuối mỗi Đợt · +7.20× Ký hiệu · +6.00× Đội hình · +650% thưởng cuối · Giảm 26% sát thương Sinh Lực',
       },
       {
         count: 10,
         capstone: true,
         summary:
-          'MỐC TỐI THƯỢNG (8 Thánh Tích khác tên + Mortarion): Cả 15 ô đều có thể nhiễm dịch (tối đa 7 tầng) · +18% giá trị đội hình mỗi tầng (tối đa +450%) · Máu Nhiễm Độc (tối đa 70 SL · chịu sát thương hồi +5 SL) · Cứ mỗi 7 Ô Dịch Hạch kích hoạt trong lượt nhân ×1.55 thưởng (trần ×2.40) · Hồi +10 Sinh Lực cuối mỗi Đợt · +10.50× Ký hiệu · +8.80× Đội hình · +850% thưởng cuối · Giảm 30% sát thương Sinh Lực',
+          'MỐC TỐI THƯỢNG (8 Thánh Tích khác tên + Mortarion): Cả 15 ô đều có thể nhiễm dịch (tối đa 7 tầng) · +18% giá trị đội hình mỗi tầng (tối đa +600%) · Máu Nhiễm Độc (tối đa 70 SL · chịu ST hồi tối đa +5 SL) · Cứ mỗi 7 Ô Dịch Hạch kích hoạt trong lượt nhân ×1.55 thưởng (trần ×2.40) · Hồi +10 Sinh Lực cuối mỗi Đợt · +10.50× Ký hiệu · +8.80× Đội hình · +1.250% thưởng cuối · Giảm 30% sát thương Sinh Lực',
       },
     ],
     signatureSkills: [
@@ -769,7 +769,7 @@ export const TRAITS: Record<TraitId, TraitDef> = {
         unlockCount: 4,
         name: 'Thanh Máu Nhiễm Độc',
         description:
-          'Thanh Sinh Lực bị nhiễm độc dịch hạch của Nurgle: giới hạn tối đa còn 70 Sinh Lực (kể cả khi có Thánh Tích cộng máu).\nĐổi lại, mỗi khi chịu sát thương Sinh Lực (không tử vong), cơ thể bất tử của Vệ Binh Tử Thần lập tức hồi lại +5 Sinh Lực.',
+          'Thanh Sinh Lực bị nhiễm độc dịch hạch của Nurgle: giới hạn tối đa còn 70 Sinh Lực (kể cả khi có Thánh Tích cộng máu).\nĐổi lại, mỗi khi chịu sát thương Sinh Lực (không tử vong, không áp dụng cho chi phí hiến tế Rìu Khorne), lập tức hồi tối đa +5 Sinh Lực (không vượt sát thương nhận).',
       },
     ],
   },
@@ -804,7 +804,7 @@ export const TRAITS: Record<TraitId, TraitDef> = {
         count: 10,
         capstone: true,
         summary:
-          'MỐC TỐI THƯỢNG (8 Thánh Tích khác tên + Fulgrim): Sóng Âm đánh lặp 100% giá trị (trần 100%) cho MỌI đội hình từ 4 ô · Đạt 6 hoặc ≥ 12 tầng Hưng Phấn: nhân ×1.50 thưởng cuối · +10.0× Ký hiệu · +8.50× Đội hình · +920% thưởng cuối',
+          'MỐC TỐI THƯỢNG (8 Thánh Tích khác tên + Fulgrim): Sóng Âm đánh lặp 120% giá trị (trần 160%, +10%/tầng Hưng Phấn) cho MỌI đội hình từ 4 ô · Đạt 6 hoặc ≥ 12 tầng Hưng Phấn: nhân ×1.50 thưởng cuối · +10.0× Ký hiệu · +8.50× Đội hình · +920% thưởng cuối',
       },
     ],
   },

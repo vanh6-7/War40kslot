@@ -171,6 +171,7 @@ interface SlotMachineProps {
   khorneAxeJackpotActive?: boolean;
   khorneRedSkullValue?: number;
   nurglePoisonHealSeq?: number;
+  nurglePoisonHealAmount?: number;
 }
 
 /** 60fps imperative DOM counter — prevents re-rendering the entire 3x5 slot grid on every RAF frame */
@@ -809,6 +810,7 @@ const AnimatedHpBar: React.FC<{
   bloodfuryActive?: boolean;
   poisonedHpActive?: boolean;
   poisonHealSeq?: number;
+  poisonHealAmount?: number;
 }> = ({
   hp,
   maxHp,
@@ -820,6 +822,7 @@ const AnimatedHpBar: React.FC<{
   bloodfuryActive = false,
   poisonedHpActive = false,
   poisonHealSeq = 0,
+  poisonHealAmount = 5,
 }) => {
   const [trailPct, setTrailPct] = useState(() =>
     maxHp > 0 ? Math.max(0, Math.min(100, (hp / maxHp) * 100)) : 0
@@ -932,7 +935,7 @@ const AnimatedHpBar: React.FC<{
         <div className="flex items-center gap-1.5 shrink-0 font-mono-num font-bold">
           {showPoisonChip && poisonedHpActive && (
             <span className="rounded bg-lime-600/95 border border-lime-200/80 px-1.5 py-px text-[10px] font-black text-lime-50 shadow-[0_0_12px_rgba(163,230,53,0.9)]">
-              +5 SL
+              +{poisonHealAmount} SL
             </span>
           )}
           {hpDamageFx && (
@@ -2343,6 +2346,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
   khorneAxeJackpotActive = false,
   khorneRedSkullValue = 0,
   nurglePoisonHealSeq = 0,
+  nurglePoisonHealAmount = 5,
 }) => {
   const featuredDeityDef = featuredDeity ? DEITIES[featuredDeity] : null;
   const nextBoss = BOSS_BY_DEADLINE[deadlineConfig.deadline + 1] ?? null;
@@ -3886,7 +3890,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
                     )}
                     {stats.nurglePoisonedHpActive && (
                       <div className="text-lime-300 font-bold">
-                        · Máu Nhiễm Độc (Nurgle 4+): Tối đa 70 SL · Chịu sát thương hồi +{stats.nurglePoisonHealOnHit} SL
+                        · Máu Nhiễm Độc (Nurgle 4+): Tối đa 70 SL · Chịu ST hồi tối đa +{stats.nurglePoisonHealOnHit} SL (không vượt ST)
                       </div>
                     )}
                   </div>
@@ -3953,6 +3957,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
                 bloodfuryActive={stats.bloodfuryTier > 0}
                 poisonedHpActive={stats.nurglePoisonedHpActive}
                 poisonHealSeq={nurglePoisonHealSeq}
+                poisonHealAmount={nurglePoisonHealAmount}
               />
             </div>
           </HologramAnchor>

@@ -1086,10 +1086,10 @@ export function computeStats(ctx: StatsContext): ComputedStats {
     ambushLuckPerDry += 32;
     ambushBurstPerDry += 2.10;
     ambushDryFreeSpinChance += 0.45;
-    ambushKeepStreakRatio = Math.max(ambushKeepStreakRatio, 0.45);
+    ambushKeepStreakRatio = Math.max(ambushKeepStreakRatio, 0.55);
     symbolMult += 28.0;
     patternMult += 22.4;
-    traitFinalBonus += 4.0;
+    traitFinalBonus += 4.8;
   } else if (ambushTier >= 4) {
     ambushSuppressHorS = true;
     ambushCanSuppressDiag = true;
@@ -1097,10 +1097,10 @@ export function computeStats(ctx: StatsContext): ComputedStats {
     ambushLuckPerDry += 44;
     ambushBurstPerDry += 2.75;
     ambushDryFreeSpinChance += 0.52;
-    ambushKeepStreakRatio = Math.max(ambushKeepStreakRatio, 0.50);
+    ambushKeepStreakRatio = Math.max(ambushKeepStreakRatio, 0.60);
     symbolMult += 38.0;
     patternMult += 30.4;
-    traitFinalBonus += 5.6;
+    traitFinalBonus += 7.2;
   }
 
   const harmonyTier = getTraitTier('harmony');
@@ -1234,9 +1234,9 @@ export function computeStats(ctx: StatsContext): ComputedStats {
   } else if (doomsdayTierIdx === 1) {
     doomsdayDiceTier = 2; doomsdayDiceCount = 1; doomsdayExtraCells += 1; symbolMult += 4.20 * ktRivalryMult; patternMult += 3.40 * ktRivalryMult; luck += Math.round(14 * ktRivalryMult); traitFinalBonus += 0.65 * ktRivalryMult; patternValues.jackpot += 12.0; doomsdayJackpotBonus += 0.18;
   } else if (doomsdayTierIdx === 2) {
-    doomsdayDiceTier = 3; doomsdayDiceCount = 2; symbolMult += 14.0 * ktRivalryMult; patternMult += 11.2 * ktRivalryMult; luck += Math.round(18 * ktRivalryMult); traitFinalBonus += 2.2 * ktRivalryMult; patternValues.jackpot += 18.0; doomsdayJackpotBonus += 0.18;
+    doomsdayDiceTier = 3; doomsdayDiceCount = 2; symbolMult += 14.0 * ktRivalryMult; patternMult += 11.2 * ktRivalryMult; luck += Math.round(18 * ktRivalryMult); traitFinalBonus += 3.4 * ktRivalryMult; patternValues.jackpot += 18.0; doomsdayJackpotBonus += 0.18;
   } else if (doomsdayTierIdx >= 3) {
-    doomsdayDiceTier = 4; doomsdayDiceCount = 2; doomsdayMinFace = Math.max(doomsdayMinFace, 2); symbolMult += 42.0 * ktRivalryMult; patternMult += 34.0 * ktRivalryMult; luck += Math.round(50 * ktRivalryMult); traitFinalBonus += 6.8 * ktRivalryMult; patternValues.jackpot += 28.0; doomsdayJackpotBonus += 0.35;
+    doomsdayDiceTier = 4; doomsdayDiceCount = 2; doomsdayMinFace = Math.max(doomsdayMinFace, 2); symbolMult += 42.0 * ktRivalryMult; patternMult += 34.0 * ktRivalryMult; luck += Math.round(50 * ktRivalryMult); traitFinalBonus += 10.0 * ktRivalryMult; patternValues.jackpot += 28.0; doomsdayJackpotBonus += 0.35;
   }
 
   const nurgleTierIdx = getTraitTier('nurgle');
@@ -1257,11 +1257,11 @@ export function computeStats(ctx: StatsContext): ComputedStats {
     } else if (nurgleTierIdx === 3) {
       nurgleMaxCells = 13; nurglePerStackBonus = 0.18; nurgleSpreadCount = 2; nurgleEndRoundHeal = 8; hpDamageReduction += 0.26;
       nurglePoisonedHpActive = true; nurglePoisonHealOnHit = 5;
-      symbolMult += 7.20 * nsRivalryMult; patternMult += 6.00 * nsRivalryMult; traitFinalBonus += 4.56 * nsRivalryMult;
+      symbolMult += 7.20 * nsRivalryMult; patternMult += 6.00 * nsRivalryMult; traitFinalBonus += 6.50 * nsRivalryMult;
     } else {
       nurgleMaxCells = 15; nurglePerStackBonus = 0.18; nurgleSpreadCount = 2; nurgleEndRoundHeal = 10; hpDamageReduction += 0.30;
       nurglePoisonedHpActive = true; nurglePoisonHealOnHit = 5;
-      symbolMult += 10.50 * nsRivalryMult; patternMult += 8.80 * nsRivalryMult; traitFinalBonus += 8.5 * nsRivalryMult;
+      symbolMult += 10.50 * nsRivalryMult; patternMult += 8.80 * nsRivalryMult; traitFinalBonus += 12.5 * nsRivalryMult;
     }
   }
 
@@ -1281,7 +1281,7 @@ export function computeStats(ctx: StatsContext): ComputedStats {
       slaaneshMaxEcstasy = 12; slaaneshEncoreRatio = 0.90; slaaneshEncoreMaxMatches = 2;
       symbolMult += 5.8 * nsRivalryMult; patternMult += 4.8 * nsRivalryMult; traitFinalBonus += 4.2 * nsRivalryMult;
     } else {
-      slaaneshMaxEcstasy = 12; slaaneshEncoreRatio = 1.00; slaaneshEncoreMaxMatches = 99;
+      slaaneshMaxEcstasy = 12; slaaneshEncoreRatio = 1.20; slaaneshEncoreMaxMatches = 99;
       symbolMult += 10.0 * nsRivalryMult; patternMult += 8.5 * nsRivalryMult; traitFinalBonus += 9.2 * nsRivalryMult;
     }
   }
@@ -3353,7 +3353,7 @@ export function computeStats(ctx: StatsContext): ComputedStats {
     nurglePoisonHealOnHit,
     slaaneshTier,
     slaaneshMaxEcstasy,
-    slaaneshEncoreRatio: Math.min(1.0, Math.round(slaaneshEncoreRatio * 100) / 100),
+    slaaneshEncoreRatio: Math.min(1.6, Math.round(slaaneshEncoreRatio * 100) / 100),
     slaaneshEncoreMaxMatches,
     slaaneshCostPenalty: Math.round(slaaneshCostPenalty * 1000) / 1000,
     slaaneshRerollBonus,
@@ -4855,6 +4855,7 @@ export function evaluateSpin(
 
   // --- TZEENTCH WARP FLUX (Sacred Number 9: every 9 mutations upgrade 2-4 cells by +1 rank) ---
   let tzeentchWarpFluxCells: PatternCoord[] = [];
+  let tzeentchWarpOverflowStacks = 0;
   const tzeentchWarpFluxLinks: TzeentchFluxLink[] = [];
   if (stats.doomsdayDiceTier > 0) {
     const extraSporeMut = hasCharm('nurgle_warp_spore') ? nurgleSpreadNewCount : 0;
@@ -4876,6 +4877,7 @@ export function evaluateSpin(
         upgradable[j] = tmp;
       }
       const picks = upgradable.slice(0, fluxUpgradeCount);
+      tzeentchWarpOverflowStacks += Math.max(0, fluxUpgradeCount - picks.length);
       for (const idx of picks) {
         const r = (idx / 5) | 0;
         const c = idx % 5;
@@ -6180,7 +6182,8 @@ export function evaluateSpin(
   let nurgleMaxStackBlightHits = 0;
   let astraBoostedMatchCount = 0;
 
-  const cappedAmbushDryStreak = Math.min(8, drySpinStreak);
+  const ambushStreakCap = ambushTierForSpin >= 2 ? 12 : 8;
+  const cappedAmbushDryStreak = Math.min(ambushStreakCap, drySpinStreak);
   const ambushBurstMultiplier =
     cappedAmbushDryStreak > 0 && stats.ambushBurstPerDry > 0
       ? Math.round((1 + cappedAmbushDryStreak * stats.ambushBurstPerDry) * 100) / 100
@@ -6254,13 +6257,17 @@ export function evaluateSpin(
       if (currentRound === 1) patVal = Math.round(patVal * 1.25 * 100) / 100;
       else if (currentRound === 3) patVal = Math.round(patVal * 1.6 * 100) / 100;
     }
-    if (blightedStackSum > 0 && stats.nurglePerStackBonus > 0) {
-      const blightBonus = Math.min(4.5, blightedStackSum * stats.nurglePerStackBonus);
-      patVal = Math.round(patVal * (1 + blightBonus) * 100) / 100;
-    }
-    if (dakkaStackSum > 0 && stats.orksDakkaBonus > 0) {
-      const dakkaBonusTotal = dakkaStackSum * stats.orksDakkaBonus + badMoonsDakkaHits * 0.15;
-      patVal = Math.round(patVal * (1 + dakkaBonusTotal) * 100) / 100;
+    const blightCap = stats.nurgleTier >= 5 ? 6.0 : 4.5;
+    const blightBonus =
+      blightedStackSum > 0 && stats.nurglePerStackBonus > 0
+        ? Math.min(blightCap, blightedStackSum * stats.nurglePerStackBonus)
+        : 0;
+    const dakkaBonus =
+      dakkaStackSum > 0 && stats.orksDakkaBonus > 0
+        ? Math.min(3.0, dakkaStackSum * stats.orksDakkaBonus + badMoonsDakkaHits * 0.15)
+        : 0;
+    if (blightBonus > 0 || dakkaBonus > 0) {
+      patVal = Math.round(patVal * (1 + (blightBonus + dakkaBonus) * 0.6) * 100) / 100;
     }
     let deityMatchMult = 1;
     if (hasEuclidon) deityMatchMult *= 1.18;
@@ -6449,13 +6456,17 @@ export function evaluateSpin(
         if (frozenCellsInMatch > 0) {
           patVal = Math.round(patVal * (1 + 0.15 * frozenCellsInMatch) * 100) / 100;
         }
-        if (blightedStackSum > 0 && stats.nurglePerStackBonus > 0) {
-          const blightBonus = Math.min(4.5, blightedStackSum * stats.nurglePerStackBonus);
-          patVal = Math.round(patVal * (1 + blightBonus) * 100) / 100;
-        }
-        if (dakkaStackSum > 0 && stats.orksDakkaBonus > 0) {
-          const dakkaBonusTotal = dakkaStackSum * stats.orksDakkaBonus + badMoonsDakkaHits * 0.15;
-          patVal = Math.round(patVal * (1 + dakkaBonusTotal) * 100) / 100;
+        const blightCap = stats.nurgleTier >= 5 ? 6.0 : 4.5;
+        const blightBonus =
+          blightedStackSum > 0 && stats.nurglePerStackBonus > 0
+            ? Math.min(blightCap, blightedStackSum * stats.nurglePerStackBonus)
+            : 0;
+        const dakkaBonus =
+          dakkaStackSum > 0 && stats.orksDakkaBonus > 0
+            ? Math.min(3.0, dakkaStackSum * stats.orksDakkaBonus + badMoonsDakkaHits * 0.15)
+            : 0;
+        if (blightBonus > 0 || dakkaBonus > 0) {
+          patVal = Math.round(patVal * (1 + blightBonus + dakkaBonus) * 100) / 100;
         }
 
         let deityMatchMult = 1;
@@ -6688,8 +6699,12 @@ export function evaluateSpin(
         } else {
           targets = eligible.slice(0, stats.slaaneshEncoreMaxMatches);
         }
+        const ecstasyEncoreMult = 1 + Math.min(1.2, nextChaosState.slaaneshEcstasy * 0.10);
         for (const m of targets) {
-          const encorePayout = Math.max(1, Math.round(m.payout * stats.slaaneshEncoreRatio));
+          const encorePayout = Math.max(
+            1,
+            Math.round(m.payout * stats.slaaneshEncoreRatio * ecstasyEncoreMult)
+          );
           const encoreMatch: MatchedPattern = {
             ...m,
             patternName: `${m.patternName} [SÓNG ÂM]`,
@@ -6725,9 +6740,10 @@ export function evaluateSpin(
     }
   }
 
-  // Tzeentch Warp Flux (Bão Tâm Linh every 9 Mutations): +15% spin payout bonus
-  if (tzeentchWarpFluxLinks.length > 0 && grossPayout > 0) {
-    grossPayout = Math.round(grossPayout * 1.15);
+  // Tzeentch Warp Flux (Bão Tâm Linh every 9 Mutations): +15% spin payout bonus + +12%/overflow max-rank cell
+  if ((tzeentchWarpFluxLinks.length > 0 || tzeentchWarpOverflowStacks > 0) && grossPayout > 0) {
+    const fluxMult = 1.15 + Math.min(1.2, tzeentchWarpOverflowStacks * 0.12);
+    grossPayout = Math.round(grossPayout * fluxMult);
   }
 
   // Nurgle Slow-Start Trade-off (first 2 spins of each round)

@@ -372,6 +372,8 @@ export default function App() {
   const khorneHpLossBucketRef = useRef<number>(0);
   const nurglePoisonedHpRef = useRef<boolean>(false);
   const [nurglePoisonHealSeq, setNurglePoisonHealSeq] = useState<number>(0);
+  const [nurglePoisonHealAmount, setNurglePoisonHealAmount] = useState<number>(5);
+  const lastDeferredPoisonHealRef = useRef<number>(0);
   const tyranidsTierRef = useRef<number>(0);
   const tyranidsBiomassSpeedMultRef = useRef<number>(1);
   const tyranidsCountRef = useRef<number>(0);
@@ -746,9 +748,11 @@ export default function App() {
       rawAmount: number,
       label?: string,
       forceTrackBloodfury = false,
-      deferVisuals = false
+      deferVisuals = false,
+      bypassPoisonHeal = false
     ): number => {
       const cost = Math.max(0, Math.round(rawAmount));
+      if (deferVisuals) lastDeferredPoisonHealRef.current = 0;
       if (cost <= 0) return 0;
       const prev = hpRef.current;
       const next = Math.max(1, prev - cost);
@@ -756,13 +760,16 @@ export default function App() {
       hpRef.current = next;
       setHp(next);
       if (actual > 0) {
-        if (nurglePoisonedHpRef.current) {
-          const healed = Math.max(0, Math.min(maxHpRef.current, next + 5) - next);
+        if (!bypassPoisonHeal && nurglePoisonedHpRef.current) {
+          const healed = Math.max(0, Math.min(5, actual - 1, maxHpRef.current - next));
           if (healed > 0) {
             const regenHp = next + healed;
             hpRef.current = regenHp;
             setHp(regenHp);
-            if (!deferVisuals) {
+            if (deferVisuals) {
+              lastDeferredPoisonHealRef.current = healed;
+            } else {
+              setNurglePoisonHealAmount(healed);
               setNurglePoisonHealSeq((s) => s + 1);
               audioEngine.playNurglePoisonRegen();
             }
@@ -819,10 +826,11 @@ export default function App() {
     [recordCareerStats, addKhorneSkulls]
   );
 
-  const playDeferredHpBurnFx = useCallback((actualLoss: number, label: string) => {
+  const playDeferredHpBurnFx = useCallback((actualLoss: number, label: string, poisonHealAmt = 0) => {
     if (actualLoss <= 0) return;
     audioEngine.playBloodPact();
-    if (nurglePoisonedHpRef.current && hpRef.current > 0) {
+    if (poisonHealAmt > 0 && hpRef.current > 0) {
+      setNurglePoisonHealAmount(poisonHealAmt);
       setNurglePoisonHealSeq((s) => s + 1);
       audioEngine.playNurglePoisonRegen();
     }
@@ -879,11 +887,12 @@ export default function App() {
         const fullBlock = actualHpLoss === 0 && shieldAbsorbed > 0;
         if (actualHpLoss > 0) {
           if (!isLethal && nurglePoisonedHpRef.current) {
-            const healed = Math.max(0, Math.min(maxHpRef.current, nextHp + 5) - nextHp);
+            const healed = Math.max(0, Math.min(5, actualHpLoss - 1, maxHpRef.current - nextHp));
             if (healed > 0) {
               const regenHp = nextHp + healed;
               hpRef.current = regenHp;
               setHp(regenHp);
+              setNurglePoisonHealAmount(healed);
               setNurglePoisonHealSeq((s) => s + 1);
               audioEngine.playNurglePoisonRegen();
             }
@@ -2225,6 +2234,7 @@ export default function App() {
       }
       // Viêm Ngục Long burns 2 HP per Số 6 eaten (non-lethal direct HP burn, visuals deferred to fire_scorch resolve!)
       let deferredFireBurnLoss = 0;
+      let deferredFirePoisonHeal = 0;
       const deferredFireBurnLabel =
         (beastEv?.fireHpBurned ?? 0) > 0
           ? `Cơ Long Hỏa Ngục thiêu -${beastEv!.fireHpBurned} Sinh Lực (hấp thụ Ấn 666 → Aquila)`
@@ -2236,12 +2246,13 @@ export default function App() {
           false,
           true
         );
+        deferredFirePoisonHeal = lastDeferredPoisonHealRef.current;
       }
       // Khorne Spin 7 coin drain (-10% currently owned Throne)
       if ((result.khorneCoinDrain ?? 0) > 0) {
         spinNetDelta -= result.khorneCoinDrain!;
       }
-      // Khorne Spin 8 non-lethal Axe Slam HP cost (deferred FX to impact beat!)
+      // Khorne Spin 8 non-lethal Axe Slam HP cost (deferred FX to impact beat, bypasses Nurgle regen!)
       let deferredKhorneAxeLoss = 0;
       const deferredKhorneAxeLabel =
         (result.khorneHpLost ?? 0) > 0
@@ -2252,6 +2263,7 @@ export default function App() {
           result.khorneHpLost!,
           deferredKhorneAxeLabel,
           false,
+          true,
           true
         );
       }
@@ -3006,7 +3018,7 @@ export default function App() {
             scheduleTimer(() => {
               if (step.gridAfter) setGrid(step.gridAfter);
               if (skillKind === 'fire_scorch' && deferredFireBurnLoss > 0) {
-                playDeferredHpBurnFx(deferredFireBurnLoss, deferredFireBurnLabel);
+                playDeferredHpBurnFx(deferredFireBurnLoss, deferredFireBurnLabel, deferredFirePoisonHeal);
               }
               setSpinFxStage('beast_skill_resolve');
               setBeastSkillFx((prev) => (prev ? { ...prev, phase: 'resolve' } : null));
@@ -6856,6 +6868,7 @@ export default function App() {
             khorneAxeJackpotActive={khorneAxeJackpotVisual}
             khorneRedSkullValue={lastResult?.khorneRedSkullValue ?? stats.khorneRedSkullBaseValue}
             nurglePoisonHealSeq={nurglePoisonHealSeq}
+            nurglePoisonHealAmount={nurglePoisonHealAmount}
           />
         </div>
 
