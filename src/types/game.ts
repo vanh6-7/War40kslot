@@ -868,6 +868,7 @@ export interface ComputedStats {
   sixWipeLossRate: number;
   reverse666: boolean;
   full666DamageImmunity: boolean;
+  sixReversedDamageReduction: number;
   sixPayoutPerSymbol: number;
   xpBonusPerDeadline: number;
   finalPayoutMultiplier: number;
@@ -882,6 +883,7 @@ export interface ComputedStats {
   ambushSuppressDiag: boolean;
   ambushDryFreeSpinChance: number;
   ambushKeepStreakRatio: number;
+  ambushBurstCap: number;
   drySpinStreak: number;
   // Clockwork (Cơ Giới — Red Button Round Synergy)
   clockworkRedButtonBonus: number;
@@ -964,6 +966,7 @@ export interface ComputedStats {
   nurgleTier: number;
   nurgleMaxCells: number;
   nurglePerStackBonus: number;
+  nurgleBlightCap: number;
   nurgleSpreadCount: number;
   nurgleEndRoundHeal: number;
   nurgleSlowStartPenalty: number;
@@ -999,6 +1002,7 @@ export interface ComputedStats {
   tyranidsAdaptationLevel: number;
   tyranidsShadowWarpActive: boolean;
   tyranidsApexMult: number;
+  tyranidsCostPenalty: number;
   // Core 7 Faction active tiers (0 = inactive, 1 = (2), 2 = (4), 3 = (6), ..., 7 = capstone)
   orchardTier: number;
   gildedTier: number;

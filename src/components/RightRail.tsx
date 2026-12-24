@@ -392,7 +392,7 @@ export const RightRail: React.FC<RightRailProps> = React.memo(({
                       <div className="text-amber-200/95 text-[9.5px]">
                         Nhả Throne khi nạp:{' '}
                         <strong className="text-amber-300">
-                          {Math.round(stats.beastSpitPercent * 100)}% giá trị ô ×{' '}
+                          {Number((stats.beastSpitPercent * 100).toFixed(1))}% giá trị ô ×{' '}
                           {(stats.beastSpitLevelMult * stats.beastSpitCoinsMult).toFixed(2)}×
                         </strong>{' '}
                         <span className="text-stone-400">(hệ số tăng theo cấp)</span>
@@ -793,7 +793,7 @@ export const RightRail: React.FC<RightRailProps> = React.memo(({
                     <div className="mt-1 text-[10px] text-pink-300">
                       Cực Lạc Slaanesh: +{Math.round(stats.slaaneshCostPenalty * 100)}% phí Đổi Quân Nhu
                       {stats.slaaneshTier >= 3
-                        ? ` · +6% thưởng cuối (${Math.min(6, chaosState?.slaaneshDeadlineRerolls ?? 0)}/6) & +1 Hưng Phấn mỗi lần đổi.`
+                        ? ` · +6% thưởng cuối (${Math.min(3, chaosState?.slaaneshDeadlineRerolls ?? 0)}/3) & +1 Hưng Phấn mỗi lần đổi.`
                         : '.'}
                     </div>
                   )}

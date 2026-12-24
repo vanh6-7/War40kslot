@@ -257,8 +257,8 @@ export const AUGMENTS: AugmentDef[] = [
     id: 'gold_storm_coiler',
     name: 'Bẫy Phục Kích Corax',
     tier: 'gold',
-    description: 'Hỗ trợ Raven Guard: Bỏ qua Ngang-3, giữ lại 45% chuỗi sau cú nổ và +0.55× chỉ số bùng nổ mỗi lượt trượt.',
-    detail: 'Bỏ Ngang-3 · Giữ 45% chuỗi · +0.55× bùng nổ/lượt trượt',
+    description: 'Hỗ trợ Raven Guard: Bỏ qua Ngang-3, giữ lại 30% chuỗi sau cú nổ và +0.55× chỉ số bùng nổ mỗi lượt trượt.',
+    detail: 'Bỏ Ngang-3 · Giữ 30% chuỗi · +0.55× bùng nổ/lượt trượt',
     iconKey: 'storm',
   },
   {

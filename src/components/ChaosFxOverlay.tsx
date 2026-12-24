@@ -98,7 +98,7 @@ const BANNER_META: Record<
     glow: '0 0 32px rgba(244,114,182,0.8)',
   },
   chaos_undivided: {
-    title: 'Ấn Hỗn Mang Vạn Năng',
+    title: 'Bắt tay tạm thời',
     borderClass: 'border-amber-300',
     bgClass: 'bg-[#1B0D1D]/95',
     titleClass: 'text-amber-200',
@@ -116,7 +116,7 @@ function getSubline(fx: ActiveChaosFx): string {
     case 'nurgle_spread':
       return `Lây nhiễm ${fx.cells?.length ?? 0} ô dịch hạch mới`;
     case 'nurgle_sevenfold':
-      return `≥7 ô dịch kích hoạt · ×${(fx.multiplier ?? 1.55).toFixed(2)} thưởng!`;
+      return `≥7 ô dịch kích hoạt · ×${(fx.multiplier ?? 1.45).toFixed(2)} thưởng!`;
     case 'khorne_laugh':
       return `-10% Φ${(fx.coinDrain ?? 0) > 0 ? ` (-${fx.coinDrain!.toLocaleString('vi-VN')})` : ''} · +1 LƯỢT MIỄN PHÍ!`;
     case 'khorne_axe_slam':
@@ -124,7 +124,7 @@ function getSubline(fx: ActiveChaosFx): string {
     case 'slaanesh_encore':
       return `Vang vọng thêm ${fx.count ?? 1} đội hình!`;
     case 'slaanesh_perfection':
-      return `6/12 Hưng Phấn · ×${(fx.multiplier ?? 1.50).toFixed(2)} thưởng!`;
+      return `6/12 Hưng Phấn · ×${(fx.multiplier ?? 1.30).toFixed(2)} thưởng!`;
     case 'chaos_undivided':
       return '3 Ấn 6-6-6 giữa hóa biểu tượng vạn năng!';
   }

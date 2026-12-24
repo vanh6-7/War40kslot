@@ -84,6 +84,35 @@ const RARITY_UNLOCK_HINT: Record<Rarity, string> = {
   legendary: 'QH 8+',
 };
 
+const ChaosEightStarIcon: React.FC<{
+  active: boolean;
+  sizeClass?: string;
+}> = ({ active, sizeClass = 'h-7 w-7' }) => (
+  <div
+    className={`relative flex ${sizeClass} shrink-0 items-center justify-center rounded-md p-0.5 transition-all ${
+      active
+        ? 'border border-amber-300/90 bg-gradient-to-br from-[#2B0C10] via-[#1C0B12] to-[#291708] shadow-[0_0_12px_rgba(251,191,36,0.5),0_0_10px_rgba(225,29,72,0.45)]'
+        : 'border border-stone-700/80 bg-[#100D0B] opacity-75 saturate-50'
+    }`}
+  >
+    <svg viewBox="0 0 32 32" className="h-[92%] w-[92%]" aria-hidden="true">
+      {/* 4 Cardinal Arrows: N=Khorne, E=Tzeentch, S=Nurgle, W=Slaanesh */}
+      <polygon points="16,1.5 18.6,8 17,8 17,13.5 15,13.5 15,8 13.4,8" fill="#EF4444" stroke="#090707" strokeWidth="0.6" />
+      <polygon points="30.5,16 24,18.6 24,17 18.5,17 18.5,15 24,15 24,13.4" fill="#818CF8" stroke="#090707" strokeWidth="0.6" />
+      <polygon points="16,30.5 13.4,24 15,24 15,18.5 17,18.5 17,24 18.6,24" fill="#84CC16" stroke="#090707" strokeWidth="0.6" />
+      <polygon points="1.5,16 8,13.4 8,15 13.5,15 13.5,17 8,17 8,18.6" fill="#EC4899" stroke="#090707" strokeWidth="0.6" />
+      {/* 4 Diagonal Arrows: NE=Tzeentch, SE=Nurgle, SW=Slaanesh, NW=Khorne */}
+      <polygon points="26.2,5.8 23.2,11.4 22.1,10.3 18.4,14 17.2,12.8 20.9,9.1 19.8,8" fill="#818CF8" stroke="#090707" strokeWidth="0.6" />
+      <polygon points="26.2,26.2 20.6,23.2 21.7,22.1 18,18.4 19.2,17.2 22.9,20.9 24,19.8" fill="#84CC16" stroke="#090707" strokeWidth="0.6" />
+      <polygon points="5.8,26.2 8.8,20.6 9.9,21.7 13.6,18 14.8,19.2 11.1,22.9 12.2,24" fill="#EC4899" stroke="#090707" strokeWidth="0.6" />
+      <polygon points="5.8,5.8 11.4,8.8 10.3,9.9 14,13.6 12.8,14.8 9.1,11.1 8,12.2" fill="#EF4444" stroke="#090707" strokeWidth="0.6" />
+      {/* Golden Center Ring */}
+      <circle cx="16" cy="16" r="4.1" fill="#180D0B" stroke={active ? '#FBBF24' : '#78716C'} strokeWidth="1.5" />
+      <circle cx="16" cy="16" r="1.7" fill={active ? '#FDE68A' : '#A8A29E'} />
+    </svg>
+  </div>
+);
+
 export const LeftRail: React.FC<LeftRailProps> = React.memo(({
   level,
   xp,
@@ -163,6 +192,23 @@ export const LeftRail: React.FC<LeftRailProps> = React.memo(({
     }
   }, [level]);
 
+  // Hidden faction "Bắt tay tạm thời" unlock SFX + micro-shake burst
+  const prevChaosUndividedRef = useRef<boolean>(stats.chaosUndividedActive);
+  const [chaosHandshakeUnlockPulse, setChaosHandshakeUnlockPulse] = useState(false);
+
+  useEffect(() => {
+    const prev = prevChaosUndividedRef.current;
+    prevChaosUndividedRef.current = stats.chaosUndividedActive;
+    if (!prev && stats.chaosUndividedActive) {
+      audioEngine.playChaosFx('chaos_undivided');
+      setChaosHandshakeUnlockPulse(true);
+      const id = window.setTimeout(() => {
+        setChaosHandshakeUnlockPulse(false);
+      }, 1100);
+      return () => window.clearTimeout(id);
+    }
+  }, [stats.chaosUndividedActive]);
+
   const levelCfg = getLevelConfig(level);
   const nextLevelCfg = level < MAX_LEVEL ? getLevelConfig(level + 1) : null;
   const isMaxLevel = level >= MAX_LEVEL;
@@ -222,6 +268,81 @@ export const LeftRail: React.FC<LeftRailProps> = React.memo(({
     () => visibleTraits.filter((t) => t.activeTierIndex >= 0).length,
     [visibleTraits],
   );
+
+  const chaosHandshakeMeta = useMemo(() => {
+    const findTrait = (id: TraitId) => stats.activeTraits.find((t) => t.trait.id === id);
+    const khorne = findTrait('cursed');
+    const tzeentch = findTrait('doomsday_dice');
+    const nurgle = findTrait('nurgle');
+    const slaanesh = findTrait('slaanesh');
+    const hex666 = findTrait('hex666');
+    const archfiend = findTrait('archfiend');
+
+    const khorneActive = Boolean(khorne && khorne.activeTierIndex >= 0);
+    const tzeentchActive = Boolean(tzeentch && tzeentch.activeTierIndex >= 0);
+    const nurgleActive = Boolean(nurgle && nurgle.activeTierIndex >= 0);
+    const slaaneshActive = Boolean(slaanesh && slaanesh.activeTierIndex >= 0);
+    const hex666Active = Boolean(
+      (hex666 && hex666.activeTierIndex >= 0) || unlockedDeities.includes('hex666'),
+    );
+    const archfiendActive = Boolean(
+      (archfiend && archfiend.activeTierIndex >= 0) || unlockedDeities.includes('archfiend'),
+    );
+
+    const active = stats.chaosUndividedActive;
+    const teased =
+      !active &&
+      (stats.chaosGodsActiveCount >= 2 ||
+        (stats.chaosGodsActiveCount >= 1 && (hex666Active || archfiendActive)));
+    const visible = active || teased;
+    const target = archfiendActive ? 3 : 4;
+    const progress = Math.min(target, stats.chaosGodsActiveCount);
+    const pct = Math.min(100, Math.round((progress / target) * 100));
+
+    return {
+      visible,
+      active,
+      target,
+      progress,
+      pct,
+      hex666Active,
+      archfiendActive,
+      gods: [
+        {
+          id: 'cursed' as TraitId,
+          god: 'Khorne',
+          traitName: 'Huyết Thệ Cuồng Chiến',
+          color: '#EF4444',
+          active: khorneActive,
+          count: khorne?.count ?? 0,
+        },
+        {
+          id: 'doomsday_dice' as TraitId,
+          god: 'Tzeentch',
+          traitName: 'Xúc Xắc Biến Ảo',
+          color: '#818CF8',
+          active: tzeentchActive,
+          count: tzeentch?.count ?? 0,
+        },
+        {
+          id: 'nurgle' as TraitId,
+          god: 'Nurgle',
+          traitName: 'Vệ Binh Tử Thần',
+          color: '#84CC16',
+          active: nurgleActive,
+          count: nurgle?.count ?? 0,
+        },
+        {
+          id: 'slaanesh' as TraitId,
+          god: 'Slaanesh',
+          traitName: 'Con Của Hoàng Đế',
+          color: '#EC4899',
+          active: slaaneshActive,
+          count: slaanesh?.count ?? 0,
+        },
+      ],
+    };
+  }, [stats.activeTraits, stats.chaosUndividedActive, stats.chaosGodsActiveCount, unlockedDeities]);
 
   const showTributeCard = stats.tributeTier > 0 || tributePoints > 0;
   const showContrabandCard = stats.contrabandTier > 0 || blackCoins > 0;
@@ -831,7 +952,7 @@ export const LeftRail: React.FC<LeftRailProps> = React.memo(({
         )}
 
         <div className="vault-scroll flex-1 space-y-1.5 overflow-y-auto pt-5 pb-3 px-2 -mx-2">
-          {visibleTraits.length === 0 ? (
+          {visibleTraits.length === 0 && !chaosHandshakeMeta.visible ? (
             <div className="flex h-full min-h-[120px] flex-col items-center justify-center rounded-lg border border-dashed border-amber-500/20 bg-[#100C09] px-4 py-5 text-center">
               <div className="mb-2 flex h-9 w-9 items-center justify-center rounded-lg border border-amber-500/25 bg-[#1B140F] text-amber-400/75">
                 <Layers className="h-4 w-4" />
@@ -851,7 +972,245 @@ export const LeftRail: React.FC<LeftRailProps> = React.memo(({
               </button>
             </div>
           ) : (
-            visibleTraits.map((item) => {
+            <>
+              {(() => {
+                const chaosHandshakeCard = chaosHandshakeMeta.visible ? (
+                  <HologramAnchor
+                    key="chaos-handshake-hidden-trait"
+                    placement="right"
+                    tone={chaosHandshakeMeta.active ? 'amber' : 'crimson'}
+                    widthClass="w-[min(92vw,440px)]"
+                    content={
+                      <div className="space-y-2.5 text-xs">
+                        <div className="flex items-center justify-between gap-2 border-b border-amber-400/30 pb-1.5">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <ChaosEightStarIcon active={chaosHandshakeMeta.active} sizeClass="h-8 w-8" />
+                            <div className="min-w-0">
+                              <div className="font-display font-bold text-amber-200 truncate">
+                                Bắt tay tạm thời
+                              </div>
+                              <div className="text-[10px] text-rose-200/90 font-mono-num">
+                                Tộc hệ ẩn Hỗn Mang · Tiến độ: {chaosHandshakeMeta.progress}/{chaosHandshakeMeta.target} Thần
+                              </div>
+                            </div>
+                          </div>
+                          <span
+                            className={`font-pixel text-[11px] shrink-0 ${
+                              chaosHandshakeMeta.active ? 'text-amber-300' : 'text-stone-400'
+                            }`}
+                          >
+                            {chaosHandshakeMeta.active ? 'ACTIVE ★' : `${chaosHandshakeMeta.progress}/${chaosHandshakeMeta.target}`}
+                          </span>
+                        </div>
+
+                        {chaosHandshakeMeta.active && (
+                          <div className="rounded border border-amber-400/45 bg-gradient-to-r from-amber-500/15 to-rose-950/55 px-2.5 py-1.5 text-[11px] text-amber-100 space-y-0.5">
+                            <div className="font-bold text-amber-300">★ Hiệu lực đang kích hoạt:</div>
+                            <div>• Xóa bỏ toàn bộ xung khắc Đại Cuộc Chơi (-20%)</div>
+                            <div>• Giảm 50% mọi cái giá bất lợi của Tứ Thần Hỗn Mang</div>
+                            <div>• 3 Ngôi Sao Hỗn Mang hàng giữa biến thành ô Wildcard vạn năng</div>
+                          </div>
+                        )}
+
+                        <div className="space-y-1">
+                          <div className="text-[10px] font-bold uppercase tracking-wider text-amber-300/90">
+                            3 Con Đường Mở Khóa &amp; Hóa Giải
+                          </div>
+                          <div className="space-y-1 text-[10.5px] font-mono-num">
+                            <div
+                              className={`rounded border px-2 py-1 ${
+                                stats.chaosGodsActiveCount >= 4
+                                  ? 'border-amber-400/65 bg-amber-500/15 text-amber-100'
+                                  : 'border-stone-700/70 bg-black/35 text-stone-300'
+                              }`}
+                            >
+                              <div className="flex items-center justify-between gap-2 font-bold">
+                                <span>1. Tứ Thần Hợp Nhất</span>
+                                <span className={stats.chaosGodsActiveCount >= 4 ? 'text-emerald-300' : 'text-amber-300'}>
+                                  {Math.min(4, stats.chaosGodsActiveCount)}/4
+                                </span>
+                              </div>
+                              <div className="text-[10px] text-stone-400 font-sans">
+                                Kích hoạt đồng thời cả 4 Thần Hỗn Mang để mở khóa toàn diện.
+                              </div>
+                            </div>
+                            <div
+                              className={`rounded border px-2 py-1 ${
+                                chaosHandshakeMeta.archfiendActive && stats.chaosGodsActiveCount >= 3
+                                  ? 'border-amber-400/65 bg-amber-500/15 text-amber-100'
+                                  : 'border-stone-700/70 bg-black/35 text-stone-300'
+                              }`}
+                            >
+                              <div className="flex items-center justify-between gap-2 font-bold">
+                                <span>2. Hắc Quân Đoàn + 3 Thần</span>
+                                <span
+                                  className={
+                                    chaosHandshakeMeta.archfiendActive && stats.chaosGodsActiveCount >= 3
+                                      ? 'text-emerald-300'
+                                      : 'text-rose-300'
+                                  }
+                                >
+                                  {chaosHandshakeMeta.archfiendActive
+                                    ? `${Math.min(3, stats.chaosGodsActiveCount)}/3`
+                                    : 'Thiếu Độc Nhất'}
+                                </span>
+                              </div>
+                              <div className="text-[10px] text-stone-400 font-sans">
+                                Sở hữu Hắc Quân Đoàn (archfiend) + ≥ 3 Thần Hỗn Mang để mở khóa.
+                              </div>
+                            </div>
+                            <div
+                              className={`rounded border px-2 py-1 ${
+                                chaosHandshakeMeta.hex666Active || chaosHandshakeMeta.archfiendActive
+                                  ? 'border-emerald-400/50 bg-emerald-950/30 text-emerald-100'
+                                  : 'border-stone-700/70 bg-black/35 text-stone-300'
+                              }`}
+                            >
+                              <div className="flex items-center justify-between gap-2 font-bold">
+                                <span>3. Ấn Thống Nhất (Hóa giải -20%)</span>
+                                <span
+                                  className={
+                                    chaosHandshakeMeta.hex666Active || chaosHandshakeMeta.archfiendActive
+                                      ? 'text-emerald-300'
+                                      : 'text-stone-400'
+                                  }
+                                >
+                                  {chaosHandshakeMeta.hex666Active || chaosHandshakeMeta.archfiendActive
+                                    ? 'ĐÃ HÓA GIẢI'
+                                    : 'Chưa có'}
+                                </span>
+                              </div>
+                              <div className="text-[10px] text-stone-400 font-sans">
+                                Kích hoạt Ngôi Sao Hỗn Mang (hex666) hoặc Hắc Quân Đoàn để xóa -20% xung khắc.
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="space-y-1">
+                          <div className="text-[10px] font-bold uppercase tracking-wider text-amber-300/90">
+                            Trạng Thái Từng Thần Hỗn Mang
+                          </div>
+                          <div className="grid grid-cols-2 gap-1 font-mono-num text-[10px]">
+                            {chaosHandshakeMeta.gods.map((g) => (
+                              <div
+                                key={g.id}
+                                className={`flex items-center justify-between gap-1 rounded border px-1.5 py-1 ${
+                                  g.active
+                                    ? 'border-amber-400/45 bg-black/50 text-stone-100'
+                                    : 'border-stone-800 bg-black/30 text-stone-500'
+                                }`}
+                              >
+                                <span className="flex items-center gap-1.5 min-w-0 truncate">
+                                  <span
+                                    className="inline-block h-2 w-2 rounded-full shrink-0"
+                                    style={{
+                                      backgroundColor: g.color,
+                                      opacity: g.active ? 1 : 0.35,
+                                    }}
+                                  />
+                                  <span className="truncate font-semibold">{g.god}</span>
+                                </span>
+                                <span className={g.active ? 'text-emerald-300 font-bold' : 'text-stone-500'}>
+                                  {g.active ? '✓' : `${g.count}`}
+                                </span>
+                              </div>
+                            ))}
+                          </div>
+                          <div className="grid grid-cols-2 gap-1 font-mono-num text-[9.5px] pt-0.5">
+                            <div
+                              className={`rounded border px-1.5 py-0.5 text-center ${
+                                chaosHandshakeMeta.hex666Active
+                                  ? 'border-rose-400/50 bg-rose-950/40 text-rose-200'
+                                  : 'border-stone-800 bg-black/30 text-stone-500'
+                              }`}
+                            >
+                              666 Ngôi Sao: {chaosHandshakeMeta.hex666Active ? '✓ Đã kích' : 'Chưa'}
+                            </div>
+                            <div
+                              className={`rounded border px-1.5 py-0.5 text-center ${
+                                chaosHandshakeMeta.archfiendActive
+                                  ? 'border-rose-400/50 bg-rose-950/40 text-rose-200'
+                                  : 'border-stone-800 bg-black/30 text-stone-500'
+                              }`}
+                            >
+                              Hắc Quân Đoàn: {chaosHandshakeMeta.archfiendActive ? '✓ Đã kích' : 'Chưa'}
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    }
+                  >
+                    <div
+                      className={`relative overflow-hidden rounded-lg border px-2.5 py-2 cursor-help transition-all duration-300 ${
+                        chaosHandshakeMeta.active
+                          ? `border-amber-400/90 bg-gradient-to-r from-amber-500/25 via-rose-950/80 to-[#22090D] shadow-[0_0_20px_rgba(251,191,36,0.42),0_0_16px_rgba(190,18,60,0.4)] animate-chaos-handshake-active ${
+                              chaosHandshakeUnlockPulse ? 'animate-chaos-handshake-unlock z-20' : ''
+                            }`
+                          : 'border-dashed border-stone-700/80 bg-[#120E0B]/90 opacity-70 hover:opacity-100 hover:border-amber-500/45'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <ChaosEightStarIcon active={chaosHandshakeMeta.active} sizeClass="h-7 w-7" />
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-1.5">
+                              <span
+                                className={`truncate text-xs font-semibold ${
+                                  chaosHandshakeMeta.active
+                                    ? 'text-amber-200 drop-shadow-[0_0_8px_rgba(251,191,36,0.45)]'
+                                    : 'text-stone-400'
+                                }`}
+                              >
+                                Bắt tay tạm thời
+                              </span>
+                            </div>
+                            <div className="font-mono-num text-[10px] text-stone-400 truncate">
+                              {chaosHandshakeMeta.active ? (
+                                <span className="text-rose-200/90">
+                                  Xóa xung khắc · -50% cái giá · 666 Wildcard
+                                </span>
+                              ) : (
+                                <span>
+                                  Tộc hệ ẩn · Tiến độ {chaosHandshakeMeta.progress}/{chaosHandshakeMeta.target} Thần
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+
+                        <span
+                          className={`font-mono-num text-[10px] font-bold shrink-0 ${
+                            chaosHandshakeMeta.active
+                              ? 'rounded border border-amber-300/80 bg-gradient-to-r from-amber-500/35 to-rose-700/45 px-1.5 py-0.5 text-amber-200 shadow-[0_0_10px_rgba(251,191,36,0.35)]'
+                              : 'text-stone-400'
+                          }`}
+                        >
+                          {chaosHandshakeMeta.active
+                            ? 'ACTIVE ★'
+                            : `${chaosHandshakeMeta.progress}/${chaosHandshakeMeta.target}`}
+                        </span>
+                      </div>
+
+                      {!chaosHandshakeMeta.active && (
+                        <div
+                          className="pointer-events-none absolute inset-x-0 bottom-0 h-[3px] bg-black/60"
+                          aria-hidden="true"
+                        >
+                          <div
+                            className="h-full bg-gradient-to-r from-red-500 via-amber-400 to-pink-500 transition-[width] duration-300"
+                            style={{ width: `${chaosHandshakeMeta.pct}%` }}
+                          />
+                        </div>
+                      )}
+                    </div>
+                  </HologramAnchor>
+                ) : null;
+
+                return (
+                  <>
+                    {chaosHandshakeMeta.active && chaosHandshakeCard}
+                    {visibleTraits.map((item) => {
               const isActive = item.activeTierIndex >= 0;
               const isUnique = Boolean(item.trait.unique);
               const pulseSeq = pulsingTraits[item.trait.id];
@@ -914,7 +1273,7 @@ export const LeftRail: React.FC<LeftRailProps> = React.memo(({
                         <div className="rounded border border-fuchsia-400/35 bg-black/45 px-2.5 py-1.5 font-mono-num text-[10px] space-y-1">
                           {stats.chaosUndividedActive && (
                             <div className="text-amber-300 font-bold leading-snug">
-                              ★ ẤN ĐẠI HỖN MANG:
+                              ★ BẮT TAY TẠM THỜI:
                               <span className="block font-normal text-amber-200/95">
                                 • Xóa xung khắc giữa các Thần Hỗn Mang
                                 <br />• Giảm 50% cái giá bất lợi
@@ -926,14 +1285,14 @@ export const LeftRail: React.FC<LeftRailProps> = React.memo(({
                             ((item.trait.id === 'cursed' || item.trait.id === 'doomsday_dice') &&
                               stats.greatGameRivalries.includes('khorne_tzeentch')) && (
                               <div className="text-rose-300 leading-snug">
-                                ⚔ Xung khắc Khorne ↔ Tzeentch: -10% chỉ số Binh Chủng (hóa giải bằng Abaddon / Horus / Đại Hỗn Mang)
+                                ⚔ Xung khắc Khorne ↔ Tzeentch: -20% chỉ số Binh Chủng (hóa giải bằng Abaddon, Horus + 3 Thần hoặc đủ 4 Thần Chaos)
                               </div>
                             )}
                           {!stats.chaosUndividedActive &&
                             ((item.trait.id === 'nurgle' || item.trait.id === 'slaanesh') &&
                               stats.greatGameRivalries.includes('nurgle_slaanesh')) && (
                               <div className="text-rose-300 leading-snug">
-                                ⚔ Xung khắc Nurgle ↔ Slaanesh: -10% chỉ số Binh Chủng (hóa giải bằng Abaddon / Horus / Đại Hỗn Mang)
+                                ⚔ Xung khắc Nurgle ↔ Slaanesh: -20% chỉ số Binh Chủng (hóa giải bằng Abaddon, Horus + 3 Thần hoặc đủ 4 Thần Chaos)
                               </div>
                             )}
                           {item.trait.id === 'nurgle' && stats.nurgleTier > 0 && (
@@ -965,7 +1324,7 @@ export const LeftRail: React.FC<LeftRailProps> = React.memo(({
                                 Sóng: <strong>{Math.round(stats.slaaneshEncoreRatio * 100)}%</strong>
                               </div>
                               <div className="rounded bg-pink-950/50 px-1 py-0.5">
-                                Đổi: <strong>{chaosState?.slaaneshDeadlineRerolls ?? 0}/6</strong>
+                                Đổi: <strong>{Math.min(3, chaosState?.slaaneshDeadlineRerolls ?? 0)}/3</strong>
                               </div>
                             </div>
                           )}
@@ -983,7 +1342,7 @@ export const LeftRail: React.FC<LeftRailProps> = React.memo(({
                                   )}
                                 </div>
                                 <div className="text-[9.5px] text-rose-300/90">
-                                  Cấm Giáp · +1 SL/đội hình trúng · Đầu Lâu Đỏ: {stats.khorneRedSkullBaseValue} Φ/ô
+                                  Cấm Giáp · tối đa +2 SL/lượt · Đầu Lâu Đỏ: {stats.khorneRedSkullBaseValue} Φ/ô
                                 </div>
                               </div>
                             );
@@ -1024,10 +1383,10 @@ export const LeftRail: React.FC<LeftRailProps> = React.memo(({
                             </span>
                           </div>
                           <div className="text-[9px] text-stone-300 leading-snug">
-                            {stats.tyranidsAdaptationLevel >= 1 ? '✓' : '○'} 50 Nhân Bản ({stats.tyranidsCloneCount} ô · {Math.round(stats.tyranidsCloneChance * 100)}%) ·{' '}
-                            {stats.tyranidsAdaptationLevel >= 2 ? '✓' : '○'} 150 Bóng Tối Warp ·{' '}
-                            {stats.tyranidsAdaptationLevel >= 3 ? '✓' : '○'} 350 +6 SL/Giáp ·{' '}
-                            {stats.tyranidsAdaptationLevel >= 4 ? '✓' : '○'} 700 Đỉnh Cao (×{stats.tyranidsApexMult.toFixed(2)})
+                            {stats.tyranidsAdaptationLevel >= 1 ? '✓' : '○'} 80 Nhân Bản ({stats.tyranidsCloneCount} ô · {Math.round(stats.tyranidsCloneChance * 100)}%) ·{' '}
+                            {stats.tyranidsAdaptationLevel >= 2 ? '✓' : '○'} 240 Bóng Tối Warp ·{' '}
+                            {stats.tyranidsAdaptationLevel >= 3 ? '✓' : '○'} 480 +6 SL/Giáp ·{' '}
+                            {stats.tyranidsAdaptationLevel >= 4 ? '✓' : '○'} 800 Đỉnh Cao (×{stats.tyranidsApexMult.toFixed(2)})
                           </div>
                         </div>
                       )}
@@ -1139,7 +1498,7 @@ export const LeftRail: React.FC<LeftRailProps> = React.memo(({
                             <strong className="text-emerald-300">+{stats.beastBonusLuck} Phúc Đức</strong>
                           </div>
                           <div className="text-amber-200/95 text-[9.5px]">
-                            Nhả Throne khi nạp: {Math.round(stats.beastSpitPercent * 100)}% giá trị ô × {(stats.beastSpitLevelMult * stats.beastSpitCoinsMult).toFixed(2)}×
+                            Nhả Throne khi nạp: {Number((stats.beastSpitPercent * 100).toFixed(1))}% giá trị ô × {(stats.beastSpitLevelMult * stats.beastSpitCoinsMult).toFixed(2)}×
                           </div>
                           <div className="text-stone-300 text-[9.5px]">
                             Tăng trưởng: +{stats.beastPerEatSymScale.toFixed(3)}× Ký hiệu, +{stats.beastPerEatPatScale.toFixed(3)}× Đội hình/ô · +
@@ -1569,7 +1928,12 @@ export const LeftRail: React.FC<LeftRailProps> = React.memo(({
                   </div>
                 </HologramAnchor>
               );
-            })
+            })}
+                    {!chaosHandshakeMeta.active && chaosHandshakeCard}
+                  </>
+                );
+              })()}
+            </>
           )}
         </div>
       </section>

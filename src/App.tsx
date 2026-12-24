@@ -1143,10 +1143,10 @@ export default function App() {
     )
   );
   const effectiveCost3Spins = Math.ceil(
-    deadlineConfig.cost3Spins * (1 + stats.slaaneshCostPenalty)
+    deadlineConfig.cost3Spins * (1 + stats.slaaneshCostPenalty + stats.tyranidsCostPenalty)
   );
   const effectiveCost7Spins = Math.ceil(
-    deadlineConfig.cost7Spins * (1 + stats.slaaneshCostPenalty)
+    deadlineConfig.cost7Spins * (1 + stats.slaaneshCostPenalty + stats.tyranidsCostPenalty)
   );
 
   const earlyPayoffTickets = getEarlyPayoffTicketReward(
@@ -2327,9 +2327,10 @@ export default function App() {
             diminishingFactor < 1
               ? ` (${Math.round(diminishingFactor * 100)}% lần ${reversalIdx + 1})`
               : '';
+          const reducedPct = Math.round((stats.sixReversedDamageReduction || 0.5) * 100);
           const archfiendDmgNote =
             effective666Dmg > 0
-              ? `Chịu ${effective666Dmg} sát thương (giảm 50%)`
+              ? `Chịu ${effective666Dmg} sát thương (giảm ${reducedPct}%)`
               : 'Miễn sát thương Sinh Lực';
           sixSixSixToast = `${hasLuciferDeity ? 'HORUS LUPERCAL ' : ''}THANH TẨY 6-6-6${dimNote} · ${archfiendDmgNote} & nhận ngay +${formatMoney(reversalGain)} Φ · +${result.sixBonusTickets} Lệnh Ấn.`;
         } else if ((result.nurgleMortarion666Burst ?? 0) > 0) {
@@ -2425,8 +2426,9 @@ export default function App() {
       const chestHits = nonBonusMatches.filter((m) => m.symbolId === 'chest').length;
       const sevenJackpotHit =
         result.jackpotTriggered &&
+        !result.khorneAxeTriggered &&
         result.matches.some(
-          (m) => m.patternId === 'jackpot' && m.symbolId === 'seven'
+          (m) => m.patternId === 'jackpot' && m.symbolId === 'seven' && !m.isKhorneRedSkull
         )
           ? 1
           : 0;
@@ -3069,11 +3071,12 @@ export default function App() {
             break;
           }
           case 'six_damage': {
+            const reducedPct = Math.round((stats.sixReversedDamageReduction || 0.5) * 100);
             const dmgRes = triggerHpDamage(
               effective666Dmg,
               '666',
               result.reversed666
-                ? `Thanh tẩy 6-6-6 (giảm 50%: -${effective666Dmg} sát thương)`
+                ? `Thanh tẩy 6-6-6 (giảm ${reducedPct}%: -${effective666Dmg} sát thương)`
                 : `Lời nguyền 6-6-6 (-${effective666Dmg} sát thương)`
             );
             lastSixDmgRes = dmgRes;
@@ -3086,7 +3089,7 @@ export default function App() {
               });
               showToast(
                 result.reversed666
-                  ? `6-6-6 CHÍ MẠNG! Dù đã giảm 50% sát thương vẫn mất ${dmgRes.actualHpLoss} Sinh Lực — Sinh lực chạm 0/${maxHp}!`
+                  ? `6-6-6 CHÍ MẠNG! Dù đã giảm ${reducedPct}% sát thương vẫn mất ${dmgRes.actualHpLoss} Sinh Lực — Sinh lực chạm 0/${maxHp}!`
                   : `6-6-6 CHÍ MẠNG! Mất ${dmgRes.actualHpLoss} Sinh Lực — Sinh lực chạm 0/${maxHp}!`
               );
             }
@@ -3524,7 +3527,7 @@ export default function App() {
           break;
         case 'crimson_warhorse':
           hpSacrifice += 8;
-          patMultAdd += 3.5;
+          patMultAdd += 1.8;
           roundLuckAdd += 25;
           break;
         case 'obsidian_warhorse':
@@ -4670,15 +4673,19 @@ export default function App() {
       setShopRollHighlight((prev) => ({ ...prev, uids: [] }));
     }
 
-    setChaosState((prev) => ({
-      ...prev,
-      slaaneshDeadlineRerolls: prev.slaaneshDeadlineRerolls + 1,
-      slaaneshEcstasy:
-        stats.slaaneshTier >= 3
+    const gainedSlaaneshRerollEcstasy =
+      stats.slaaneshTier >= 3 && chaosState.slaaneshDeadlineRerolls < 3;
+    setChaosState((prev) => {
+      const canGainEcstasy = stats.slaaneshTier >= 3 && prev.slaaneshDeadlineRerolls < 3;
+      return {
+        ...prev,
+        slaaneshDeadlineRerolls: prev.slaaneshDeadlineRerolls + 1,
+        slaaneshEcstasy: canGainEcstasy
           ? Math.min(stats.slaaneshMaxEcstasy, prev.slaaneshEcstasy + 1)
           : prev.slaaneshEcstasy,
-    }));
-    if (stats.slaaneshTier >= 3) {
+      };
+    });
+    if (gainedSlaaneshRerollEcstasy) {
       const slaaneshCount =
         stats.activeTraits.find((t) => t.trait.id === 'slaanesh')?.count ?? 0;
       if (slaaneshCount >= 4) {
@@ -4700,6 +4707,7 @@ export default function App() {
     level,
     ownedCharms,
     pinnedShopTraits,
+    chaosState.slaaneshDeadlineRerolls,
     stats.slaaneshTier,
     stats.slaaneshMaxEcstasy,
     stats.activeTraits,

@@ -3486,6 +3486,11 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
                 (+{Math.round(stats.slaaneshCostPenalty * 100)}% Slaanesh)
               </div>
             )}
+            {stats.tyranidsCostPenalty > 0 && (
+              <div className="text-[9px] text-fuchsia-300">
+                (+{Math.round(stats.tyranidsCostPenalty * 100)}% Tyranids)
+              </div>
+            )}
           </div>
         </div>
         <p className="text-[11px] leading-relaxed text-stone-300">
@@ -3503,7 +3508,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
         </div>
       </div>
     ),
-    [stats.bonusSpinsPerRound, stats.slaaneshCostPenalty, canAfford3, displayCost3, roundsUsed, roundInProgress],
+    [stats.bonusSpinsPerRound, stats.slaaneshCostPenalty, stats.tyranidsCostPenalty, canAfford3, displayCost3, roundsUsed, roundInProgress],
   );
 
   const pack7Hologram = useMemo(
@@ -3535,6 +3540,11 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
                 (+{Math.round(stats.slaaneshCostPenalty * 100)}% Slaanesh)
               </div>
             )}
+            {stats.tyranidsCostPenalty > 0 && (
+              <div className="text-[9px] text-fuchsia-300">
+                (+{Math.round(stats.tyranidsCostPenalty * 100)}% Tyranids)
+              </div>
+            )}
           </div>
         </div>
         <p className="text-[11px] leading-relaxed text-stone-300">
@@ -3552,7 +3562,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
         </div>
       </div>
     ),
-    [stats.bonusSpinsPerRound, stats.slaaneshCostPenalty, canAfford7, displayCost7, roundsUsed, roundInProgress],
+    [stats.bonusSpinsPerRound, stats.slaaneshCostPenalty, stats.tyranidsCostPenalty, canAfford7, displayCost7, roundsUsed, roundInProgress],
   );
 
   const redButtonHologram = useMemo(
@@ -4421,7 +4431,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
               {drySpinStreak > 0 &&
                 (stats.ambushBurstPerDry > 0 || stats.ambushLuckPerDry > 0) && (
                   <span className="rounded bg-blue-500/20 px-1.5 py-0.5 text-[10px] font-bold text-blue-200 border border-blue-400/35">
-                    Phục Kích ×{(1 + drySpinStreak * stats.ambushBurstPerDry).toFixed(2)}
+                    Phục Kích ×{Math.min(stats.ambushBurstCap, 1 + Math.min(8, drySpinStreak) * stats.ambushBurstPerDry).toFixed(2)}
                   </span>
                 )}
               {stats.ambushSuppressDiag && (
@@ -4480,18 +4490,18 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
               )}
               {stats.chaosUndividedActive && (
                 <span
-                  className="rounded bg-amber-500/25 px-1.5 py-0.5 text-[10px] font-bold text-amber-200 border border-amber-400/60 shadow-[0_0_10px_rgba(251,191,36,0.35)]"
-                  title="Ấn Đại Hỗn Mang: Xóa toàn bộ xung khắc Đại Cuộc Chơi, giảm 50% cái giá Chaos, và Ngôi Sao 666 ở 3 ô giữa biến thành Wildcard đa năng!"
+                  className="rounded bg-gradient-to-r from-amber-500/30 to-rose-700/35 px-1.5 py-0.5 text-[10px] font-bold text-amber-200 border border-amber-400/75 shadow-[0_0_12px_rgba(251,191,36,0.4)]"
+                  title="Bắt tay tạm thời (Đủ 4 Thần hoặc Horus + 3 Thần Chaos): Xóa toàn bộ xung khắc Đại Cuộc Chơi, giảm 50% cái giá Chaos, và Ngôi Sao 666 ở 3 ô giữa biến thành Wildcard đa năng!"
                 >
-                  ★ ĐẠI HỖN MANG
+                  ★ BẮT TAY TẠM THỜI
                 </span>
               )}
               {!stats.chaosUndividedActive && stats.greatGameRivalries.length > 0 && (
                 <span
                   className="rounded bg-rose-950/75 px-1.5 py-0.5 text-[10px] font-bold text-rose-300 border border-rose-500/50"
-                  title="Đại Cuộc Chơi (The Great Game): Thần Hỗn Mang đối nghịch đang giảm 10% chỉ số Binh Chủng của nhau. Kích hoạt Abaddon, Horus hoặc đủ 4 Thần để hóa giải!"
+                  title="Đại Cuộc Chơi (The Great Game): Thần Hỗn Mang đối nghịch đang giảm 20% chỉ số Binh Chủng của nhau. Kích hoạt Abaddon, Horus + 3 Thần Chaos hoặc đủ 4 Thần để hóa giải!"
                 >
-                  ⚔ -10%
+                  ⚔ -20%
                 </span>
               )}
               {(stats.nurgleTier > 0 || (chaosState?.blightedCells.length ?? 0) > 0) && (
@@ -4524,7 +4534,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
                           ? 'bg-amber-900/65 text-amber-100 border-amber-400/80 animate-pulse'
                           : 'bg-red-950/70 text-red-200 border-red-500/50'
                     }`}
-                    title={`Chu kỳ Khorne: ${kStep}/8 · Nội tại: Cấm Giáp, +1 SL/đội hình trúng · Lượt 7: Cười (-10% Φ, +1 lượt) · Lượt 8: Rìu đập nát bàn → Jackpot Đầu Lâu Đỏ (${stats.khorneRedSkullBaseValue} Φ/ô, -8 SL)`}
+                    title={`Chu kỳ Khorne: ${kStep}/8 · Nội tại: Cấm Giáp, tối đa +2 SL/lượt · Lượt 7: Cười (-10% Φ, +1 lượt) · Lượt 8: Rìu đập nát bàn → Jackpot Đầu Lâu Đỏ (${stats.khorneRedSkullBaseValue} Φ/ô, -8 SL)`}
                   >
                     ☠ {kStep}/8{nextAxe ? ' RÌU!' : nextLaugh ? ' CƯỜI!' : ''}
                   </span>
@@ -4587,7 +4597,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
                       ? 'bg-fuchsia-600/40 text-fuchsia-100 border-amber-300/80 shadow-[0_0_10px_rgba(192,38,211,0.65)]'
                       : 'bg-fuchsia-950/75 text-fuchsia-200 border-fuchsia-400/55'
                   }`}
-                  title={`Bầy Đàn Tyranids — Hố Sinh Khối: ${chaosState?.tyranidsBiomass ?? 0} SK (tốc độ ×${stats.tyranidsBiomassSpeedMult.toFixed(2)}) · Đột Biến ${stats.tyranidsAdaptationLevel}/4 [50: Nhân Bản ${stats.tyranidsCloneCount} ô (${Math.round(stats.tyranidsCloneChance * 100)}%) | 150: Bóng Tối Warp | 350: +6 SL & +6 Giáp/CD | 700: ×${stats.tyranidsApexMult.toFixed(2)} Đỉnh Cao] · -50% lãi suất cuối Đợt`}
+                  title={`Bầy Đàn Tyranids — Hố Sinh Khối: ${chaosState?.tyranidsBiomass ?? 0} SK (tốc độ ×${stats.tyranidsBiomassSpeedMult.toFixed(2)}) · Đột Biến ${stats.tyranidsAdaptationLevel}/4 [80: Nhân Bản ${stats.tyranidsCloneCount} ô (${Math.round(stats.tyranidsCloneChance * 100)}%) | 240: Bóng Tối Warp (-35% Boss) | 480: +6 SL & +6 Giáp/CD | 800: ×${stats.tyranidsApexMult.toFixed(2)} Đỉnh Cao] · -50% lãi suất & +10% phí gói lượt`}
                 >
                   🧬 {chaosState?.tyranidsBiomass ?? 0} SK · ĐB{stats.tyranidsAdaptationLevel}
                 </span>

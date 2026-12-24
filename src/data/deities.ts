@@ -217,7 +217,7 @@ export const DEITIES: Record<TraitId, DeityDef> = {
     questUnit: 'lượt trượt nổ',
     powerName: 'Móng Vuốt Bóng Đêm',
     powerSummary:
-      '+2 mốc Raven Guard. Nhân ×1.15 toàn bộ sức nổ Phục Kích, giữ lại tối thiểu 50% chuỗi sau khi nổ, và khi chuỗi từ 3 trở lên sẽ biến 3 ô giữa Hàng 2 thành 1 Thánh Vật giống nhau.',
+      '+2 mốc Raven Guard. Nhân ×1.15 toàn bộ sức nổ Phục Kích (theo trần mốc), giữ lại 35% chuỗi sau khi nổ, và khi chuỗi từ 3 trở lên sẽ biến 3 ô giữa Hàng 2 thành 1 Thánh Vật giống nhau.',
     animationStyle: 'nyx_slash',
   },
   harmony: {
@@ -491,7 +491,7 @@ export const DEITIES: Record<TraitId, DeityDef> = {
     questUnit: 'Sinh Khối',
     powerName: 'Ý Thức Tổ Ong',
     powerSummary:
-      '+2 mốc Tyranids. Tự mở khóa ngay các Đột Biến Thích Nghi dưới mốc 350 SK (và tăng Đột Biến 700 SK thành ×1.65). Mỗi lượt quay nuốt 1 ô yếu nhất biến thành bản sao của ký hiệu giá trị cao nhất trên bảng & cộng +15 Sinh Khối.',
+      '+2 mốc Tyranids. Tự mở khóa ngay các Đột Biến Thích Nghi dưới mốc 480 SK (và tăng Đột Biến 800 SK thành ×1.40). Mỗi lượt quay nuốt 1 ô yếu nhất biến thành bản sao của ký hiệu giá trị cao nhất trên bảng & cộng +15 Sinh Khối.',
     animationStyle: 'tyranids_swarm',
   },
 };
