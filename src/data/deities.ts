@@ -421,8 +421,8 @@ export const DEITIES: Record<TraitId, DeityDef> = {
     traitBonus: 0,
     questTitle: 'Lò Rèn Nocturne',
     questDescription:
-      'Kích hoạt Lò Rèn Salamanders (1) và rèn Chiến Hồn tích lũy tổng cộng 3.200 XP từ việc hấp thụ ký hiệu trong chiến dịch.',
-    questTarget: 3200,
+      'Kích hoạt Lò Rèn Salamanders (1) và rèn Chiến Hồn tích lũy tổng cộng 8.000 XP từ việc hấp thụ ký hiệu trong chiến dịch.',
+    questTarget: 8000,
     questUnit: 'XP Chiến Hồn',
     powerName: 'Búa Rèn Bất Tử',
     powerSummary:
