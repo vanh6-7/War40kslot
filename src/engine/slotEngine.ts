@@ -8468,11 +8468,11 @@ export function evaluateSpin(
       lockedCellsAfter: finalLocksSnap,
       ledgerAfter: preSixLedger,
       debtCoinsAfter: preSixDebtCoins,
-      durationMs: { normal: 360, fast: 180, turbo: 60 },
+      durationMs: { normal: 640, fast: 290, turbo: 95 },
       blocking: true,
       bannerPriority: 5,
       statusLabel: 'BÁO ĐỘNG 3 NGÔI SAO',
-      statusSubtext: 'Ba Ngôi Sao thẳng hàng ở trung tâm ma trận!',
+      statusSubtext: 'Vết nứt Warp khai mở — 3 Ngôi Sao Hỗn Mang thẳng hàng!',
     });
     if (reversed666 || nurgleMortarion666Burst > 0) {
       timeline.push({
@@ -8510,7 +8510,7 @@ export function evaluateSpin(
         act: 3,
         kind: 'six_damage',
         stage: 'six_damage',
-        durationMs: { normal: 900, fast: 380, turbo: 130 },
+        durationMs: { normal: 1020, fast: 440, turbo: 150 },
         blocking: true,
         bannerPriority: 5,
         statusLabel: reversed666 ? 'SÁT THƯƠNG GIẢM' : 'TRỪNG PHẠT 3 NGÔI SAO',

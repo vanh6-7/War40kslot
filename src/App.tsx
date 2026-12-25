@@ -1040,9 +1040,14 @@ export default function App() {
           isLethal,
         });
 
+        const isChaosStarSource = source === '666';
+
         if (actualHpLoss > 0) {
           setShakeMachine(true);
-          scheduleTimer(() => setShakeMachine(false), isLethal ? 560 : 420);
+          scheduleTimer(
+            () => setShakeMachine(false),
+            isChaosStarSource ? (isLethal ? 760 : 620) : isLethal ? 560 : 420
+          );
         }
 
         if (hpDamageTimerRef.current !== null) {
@@ -1051,10 +1056,12 @@ export default function App() {
         hpDamageTimerRef.current = window.setTimeout(() => {
           setHpDamageFx((cur) => (cur?.seq === seq ? null : cur));
           hpDamageTimerRef.current = null;
-        }, isLethal ? 1800 : 1500);
+        }, isChaosStarSource ? (isLethal ? 2100 : 1750) : isLethal ? 1800 : 1500);
 
         if (actualHpLoss === 0 && shieldAbsorbed > 0) {
           audioEngine.playShieldBlock();
+        } else if (isChaosStarSource) {
+          audioEngine.playSixHpDamage(isLethal);
         } else {
           audioEngine.playHpDamage(isLethal);
         }
@@ -3762,7 +3769,7 @@ export default function App() {
             setGrid(settledGrid);
             setLockedCells(result.lockedCells);
             setShakeMachine(true);
-            scheduleTimer(() => setShakeMachine(false), isTurboMode ? 110 : 320);
+            scheduleTimer(() => setShakeMachine(false), isTurboMode ? 120 : 520);
             audioEngine.playSixSixSix();
             break;
           }
@@ -7999,11 +8006,12 @@ export default function App() {
         }}
       />
 
-      {/* Unmistakable Crimson Damage / Cyan Shield Block Vignette & Callout Overlay */}
+      {/* Unmistakable Crimson Damage / Chaos Star Rift / Cyan Shield Block Vignette & Callout Overlay */}
       {hpDamageFx && (() => {
         const isFullShieldBlock =
           hpDamageFx.amount === 0 && (hpDamageFx.shieldAbsorbed ?? 0) > 0;
         const isBloodPact = hpDamageFx.source === 'blood_pact';
+        const isChaosStarHit = hpDamageFx.source === '666' && !isFullShieldBlock;
         return (
           <div
             key={`hp-dmg-fx-${hpDamageFx.seq}`}
@@ -8012,50 +8020,177 @@ export default function App() {
           >
             {/* Edge flash vignette (GPU opacity only) */}
             <div
-              className="animate-hp-damage-vignette absolute inset-0"
+              className={`${
+                isChaosStarHit ? 'animate-six-danger-vignette' : 'animate-hp-damage-vignette'
+              } absolute inset-0`}
               style={{
                 background: isFullShieldBlock
                   ? 'radial-gradient(ellipse at center, transparent 48%, rgba(6,182,212,0.28) 82%, rgba(8,145,178,0.62) 100%)'
-                  : hpDamageFx.isLethal
-                    ? 'radial-gradient(ellipse at center, rgba(127,29,29,0.12) 32%, rgba(225,29,72,0.58) 76%, rgba(136,19,55,0.92) 100%)'
-                    : isBloodPact
-                      ? 'radial-gradient(ellipse at center, transparent 54%, rgba(225,29,72,0.24) 84%, rgba(159,18,57,0.52) 100%)'
-                      : 'radial-gradient(ellipse at center, transparent 44%, rgba(244,63,94,0.36) 80%, rgba(190,18,60,0.72) 100%)',
+                  : isChaosStarHit
+                    ? hpDamageFx.isLethal
+                      ? 'radial-gradient(ellipse at center, rgba(159,18,57,0.26) 18%, rgba(190,18,60,0.72) 66%, rgba(10,1,5,0.97) 100%)'
+                      : 'radial-gradient(ellipse at center, rgba(136,19,55,0.12) 28%, rgba(225,29,72,0.58) 74%, rgba(15,1,7,0.94) 100%)'
+                    : hpDamageFx.isLethal
+                      ? 'radial-gradient(ellipse at center, rgba(127,29,29,0.12) 32%, rgba(225,29,72,0.58) 76%, rgba(136,19,55,0.92) 100%)'
+                      : isBloodPact
+                        ? 'radial-gradient(ellipse at center, transparent 54%, rgba(225,29,72,0.24) 84%, rgba(159,18,57,0.52) 100%)'
+                        : 'radial-gradient(ellipse at center, transparent 44%, rgba(244,63,94,0.36) 80%, rgba(190,18,60,0.72) 100%)',
                 boxShadow: isFullShieldBlock
                   ? 'inset 0 0 56px rgba(34,211,238,0.7)'
-                  : 'inset 0 0 64px rgba(244,63,94,0.8)',
+                  : isChaosStarHit
+                    ? 'inset 0 0 110px rgba(225,29,72,0.96), inset 0 0 36px rgba(255,228,230,0.45)'
+                    : 'inset 0 0 64px rgba(244,63,94,0.8)',
               }}
             />
 
+            {/* Jagged Full-Screen Blood-Rift / Fractured-Glass Cracks when struck by 3 Chaos Stars */}
+            {isChaosStarHit && (
+              <svg
+                viewBox="0 0 1200 800"
+                preserveAspectRatio="none"
+                aria-hidden="true"
+                className="animate-six-crack-flash absolute inset-0 h-full w-full"
+              >
+                <defs>
+                  <filter id="six-crack-glow" x="-15%" y="-15%" width="130%" height="130%">
+                    <feGaussianBlur stdDeviation="3.5" result="blur" />
+                    <feMerge>
+                      <feMergeNode in="blur" />
+                      <feMergeNode in="SourceGraphic" />
+                    </feMerge>
+                  </filter>
+                </defs>
+                <g
+                  fill="none"
+                  strokeLinecap="round"
+                  strokeLinejoin="miter"
+                  filter="url(#six-crack-glow)"
+                >
+                  {/* Top-Left Warp Fracture */}
+                  <path
+                    d="M 0 0 L 92 78 L 164 114 L 228 196 M 92 78 L 62 172 L 106 244 M 164 114 L 266 94 L 332 132"
+                    stroke="#0A0105"
+                    strokeWidth="9"
+                  />
+                  <path
+                    d="M 0 0 L 92 78 L 164 114 L 228 196 M 92 78 L 62 172 L 106 244 M 164 114 L 266 94 L 332 132"
+                    stroke="#F43F5E"
+                    strokeWidth="3.6"
+                  />
+                  <path
+                    d="M 0 0 L 92 78 L 164 114 L 228 196"
+                    stroke="#FFF1F2"
+                    strokeWidth="1.4"
+                  />
+
+                  {/* Top-Right Warp Fracture */}
+                  <path
+                    d="M 1200 0 L 1102 86 L 1024 122 L 952 204 M 1102 86 L 1138 184 L 1086 258 M 1024 122 L 928 96 L 866 138"
+                    stroke="#0A0105"
+                    strokeWidth="9"
+                  />
+                  <path
+                    d="M 1200 0 L 1102 86 L 1024 122 L 952 204 M 1102 86 L 1138 184 L 1086 258 M 1024 122 L 928 96 L 866 138"
+                    stroke="#F43F5E"
+                    strokeWidth="3.6"
+                  />
+                  <path
+                    d="M 1200 0 L 1102 86 L 1024 122 L 952 204"
+                    stroke="#FFF1F2"
+                    strokeWidth="1.4"
+                  />
+
+                  {/* Bottom-Left Blood-Rift Vein */}
+                  <path
+                    d="M 0 800 L 108 712 L 186 678 L 262 598 M 108 712 L 80 618 M 186 678 L 288 714"
+                    stroke="#0A0105"
+                    strokeWidth="8"
+                  />
+                  <path
+                    d="M 0 800 L 108 712 L 186 678 L 262 598 M 108 712 L 80 618 M 186 678 L 288 714"
+                    stroke="#E11D48"
+                    strokeWidth="3.2"
+                  />
+
+                  {/* Bottom-Right Blood-Rift Vein */}
+                  <path
+                    d="M 1200 800 L 1094 708 L 1010 676 L 934 592 M 1094 708 L 1126 614 M 1010 676 L 912 718"
+                    stroke="#0A0105"
+                    strokeWidth="8"
+                  />
+                  <path
+                    d="M 1200 800 L 1094 708 L 1010 676 L 934 592 M 1094 708 L 1126 614 M 1010 676 L 912 718"
+                    stroke="#E11D48"
+                    strokeWidth="3.2"
+                  />
+                </g>
+              </svg>
+            )}
+
             {/* Floating High-Contrast Callout */}
-            <div className="absolute inset-x-0 top-16 flex justify-center px-4">
+            <div className="absolute inset-x-0 top-14 flex justify-center px-4">
               <div
-                className={`animate-hp-damage-banner flex items-center gap-3 rounded-2xl border-2 px-5 py-3 shadow-[0_18px_40px_rgba(0,0,0,0.9)] ${
+                className={`${
+                  isChaosStarHit ? 'animate-six-danger-banner' : 'animate-hp-damage-banner'
+                } relative flex items-center gap-3.5 overflow-hidden rounded-2xl border-2 px-5 py-3 shadow-[0_18px_44px_rgba(0,0,0,0.95)] ${
                   isFullShieldBlock
                     ? 'border-cyan-300 bg-[#061824]/96 shadow-[0_0_40px_rgba(34,211,238,0.65),0_18px_40px_rgba(0,0,0,0.9)]'
-                    : 'border-rose-300 bg-[#1B060E]/96 shadow-[0_0_40px_rgba(244,63,94,0.75),0_18px_40px_rgba(0,0,0,0.9)]'
+                    : isChaosStarHit
+                      ? 'border-red-400 bg-[#140207]/98 shadow-[0_0_54px_rgba(225,29,72,0.95),inset_0_0_26px_rgba(190,18,60,0.55),0_20px_48px_rgba(0,0,0,0.96)]'
+                      : 'border-rose-300 bg-[#1B060E]/96 shadow-[0_0_40px_rgba(244,63,94,0.75),0_18px_40px_rgba(0,0,0,0.9)]'
                 }`}
               >
+                {isChaosStarHit && (
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-rose-200 to-transparent opacity-90"
+                  />
+                )}
                 <div
-                  className={`flex h-10 w-10 items-center justify-center rounded-xl border ${
+                  className={`relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border ${
                     isFullShieldBlock
                       ? 'border-cyan-400/60 bg-cyan-950/90 text-cyan-300'
-                      : 'border-rose-400/60 bg-rose-950/90 text-rose-300'
+                      : isChaosStarHit
+                        ? 'border-red-400/80 bg-[#2C030F] text-rose-200 shadow-[0_0_18px_rgba(244,63,94,0.75)]'
+                        : 'border-rose-400/60 bg-rose-950/90 text-rose-300'
                   }`}
                 >
+                  {isChaosStarHit && (
+                    <svg
+                      viewBox="0 0 40 40"
+                      aria-hidden="true"
+                      className="animate-six-star-spin pointer-events-none absolute -inset-1.5 h-14 w-14 opacity-55"
+                    >
+                      <polygon
+                        points="20,1 23,13 33,7 27,17 39,20 27,23 33,33 23,27 20,39 17,27 7,33 13,23 1,20 13,17 7,7 17,13"
+                        fill="rgba(225,29,72,0.35)"
+                        stroke="#FB7185"
+                        strokeWidth="1.2"
+                      />
+                    </svg>
+                  )}
                   {isFullShieldBlock ? (
                     <Shield className="h-6 w-6" />
                   ) : (
-                    <HeartCrack className="h-6 w-6" />
+                    <HeartCrack className="relative z-10 h-6 w-6 drop-shadow-[0_0_8px_rgba(244,63,94,0.95)]" />
                   )}
                 </div>
-                <div>
+                <div className="relative z-10">
+                  {isChaosStarHit && (
+                    <div className="mb-0.5 font-pixel text-[9px] font-black tracking-[0.16em] text-rose-400 uppercase drop-shadow-[0_0_6px_rgba(225,29,72,0.9)]">
+                      {hpDamageFx.isLethal ? '☠ XỬ TRẢM 3 NGÔI SAO ☠' : '⚠ TRỪNG PHẠT 3 NGÔI SAO'}
+                    </div>
+                  )}
                   <div className="flex items-baseline gap-2">
                     <span
-                      className={`font-pixel text-lg sm:text-xl font-black ${
+                      className={`font-pixel font-black ${
+                        isChaosStarHit ? 'text-xl sm:text-2xl' : 'text-lg sm:text-xl'
+                      } ${
                         isFullShieldBlock
                           ? 'text-amber-300 drop-shadow-[0_0_10px_rgba(245,158,11,0.95)]'
-                          : 'text-red-300 drop-shadow-[0_0_10px_rgba(239,68,68,0.95)]'
+                          : isChaosStarHit
+                            ? 'text-rose-200 drop-shadow-[0_0_14px_rgba(244,63,94,1)]'
+                            : 'text-red-300 drop-shadow-[0_0_10px_rgba(239,68,68,0.95)]'
                       }`}
                     >
                       {isFullShieldBlock
@@ -8068,7 +8203,7 @@ export default function App() {
                   </div>
                   <div
                     className={`text-[11px] font-semibold ${
-                      isFullShieldBlock ? 'text-amber-100' : 'text-red-100'
+                      isFullShieldBlock ? 'text-amber-100' : 'text-rose-100'
                     }`}
                   >
                     {hpDamageFx.label}

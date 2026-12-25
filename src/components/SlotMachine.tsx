@@ -52,6 +52,7 @@ import {
 import { TyranidsCloneOverlay } from './TyranidsCloneOverlay';
 import { OrksFxOverlay } from './OrksFxOverlay';
 import { ChaosFxOverlay } from './ChaosFxOverlay';
+import { ChaosStarStrikeOverlay } from './ChaosStarStrikeOverlay';
 import { KnightColossusOverlay } from './KnightColossusOverlay';
 import {
   AmbushAeldariOverlay,
@@ -1480,10 +1481,12 @@ const SlotReelCells: React.FC<SlotReelCellsProps> = React.memo(({
                             ? 'border-emerald-300 bg-[#062B22] ring-2 ring-emerald-300 shadow-[0_0_28px_rgba(52,211,153,0.9)] animate-six-coin-pulse z-10'
                             : spinFxStage === 'six_coin'
                               ? 'border-amber-300 bg-[#261B06] ring-2 ring-amber-300 shadow-[0_0_26px_rgba(251,191,36,0.85)] animate-six-coin-pulse z-10'
-                              : spinFxStage === 'six_appear'
-                                ? 'border-rose-400 bg-[#320814] ring-2 ring-rose-400 shadow-[0_0_28px_rgba(244,63,94,0.92)] animate-six-stamp z-10'
-                                : 'border-rose-400 bg-[#2E0914] ring-2 ring-rose-500 shadow-[0_0_26px_rgba(244,63,94,0.85)] z-10'
-                          : `border-rose-500/75 bg-[#220B13] shadow-[inset_0_0_16px_rgba(244,63,94,0.35)] ${
+                              : spinFxStage === 'six_damage'
+                                ? 'border-red-400 bg-[#1B0209] ring-2 ring-rose-300 shadow-[0_0_38px_rgba(225,29,72,1),inset_0_0_24px_rgba(244,63,94,0.8)] animate-six-damage-cell z-20'
+                                : spinFxStage === 'six_appear'
+                                  ? 'border-rose-400 bg-[#27030E] ring-2 ring-rose-300 shadow-[0_0_34px_rgba(244,63,94,0.98),inset_0_0_22px_rgba(225,29,72,0.72)] animate-six-stamp z-20'
+                                  : 'border-rose-500 bg-[#23050F] ring-2 ring-rose-500/95 shadow-[0_0_30px_rgba(225,29,72,0.9),inset_0_0_18px_rgba(190,18,60,0.6)] z-10'
+                          : `border-rose-500/85 bg-[#1E060E] shadow-[0_0_16px_rgba(225,29,72,0.34),inset_0_0_20px_rgba(244,63,94,0.45)] animate-six-omen-pulse ${
                               isTransformCellActive ? 'ring-2 z-10' : ''
                             }`
                         : isBlazingSeven
@@ -1512,7 +1515,7 @@ const SlotReelCells: React.FC<SlotReelCellsProps> = React.memo(({
               }`}
               style={
                 isSix && is666Strike && spinFxStage === 'six_appear' && isCenterSixZone
-                  ? { animationDelay: `${Math.max(0, col - 1) * 110}ms` }
+                  ? { animationDelay: `${Math.max(0, col - 1) * 115}ms` }
                   : isBeastSkillCell && beastSkillFx && !isFireScorchCharge
                     ? {
                         borderColor: beastSkillFx.accentHex,
@@ -1662,6 +1665,23 @@ const SlotReelCells: React.FC<SlotReelCellsProps> = React.memo(({
                       </div>
                     )}
                 </>
+              )}
+
+              {isSix && !isBeastEaten && !isColSpinning && (
+                <span
+                  aria-hidden="true"
+                  className={`pointer-events-none absolute inset-0 rounded-xl ${
+                    is666Strike && (spinFxStage === 'six_appear' || spinFxStage === 'six_damage')
+                      ? 'opacity-100'
+                      : 'opacity-65'
+                  }`}
+                  style={{
+                    background:
+                      is666Strike && spinFxStage === 'six_damage'
+                        ? 'radial-gradient(circle, rgba(255,228,230,0.52) 0%, rgba(225,29,72,0.58) 46%, rgba(15,1,6,0.72) 100%)'
+                        : 'radial-gradient(circle, rgba(244,63,94,0.3) 0%, rgba(136,19,55,0.16) 58%, transparent 100%)',
+                  }}
+                />
               )}
 
               {isSix && is666Strike && isCenterSixZone && spinFxStage === 'six_reverse' && (
@@ -3150,9 +3170,9 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
             {
               nx: 0.5,
               ny: 0.48,
-              text: '3 NGÔI SAO!',
-              color: '#FB7185',
-              strokeColor: '#4C0519',
+              text: '⚠ 3 NGÔI SAO! ⚠',
+              color: '#FFE4E6',
+              strokeColor: '#3B0212',
               size: 'lg',
             },
           ],
@@ -5076,6 +5096,19 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
                       isTurboMode={isTurboMode}
                     />
                   )}
+
+                {/* 3 Chaos Stars (Ngôi Sao Hỗn Mang) Warp Appearance & Lethal HP-Drain Overlay */}
+                {!isSpinning && (
+                  <ChaosStarStrikeOverlay
+                    stage={spinFxStage}
+                    triggered666={Boolean(lastResult?.triggered666)}
+                    isSafe={isSafe666}
+                    damage={lastResult?.sixHpDamage ?? 0}
+                    seq={spinResultSeqRef.current}
+                    fastMode={fastMode}
+                    isTurboMode={isTurboMode}
+                  />
+                )}
 
                 {/* 15-Cell Orbital Exterminatus Beam */}
                 <ExterminatusBeamOverlay

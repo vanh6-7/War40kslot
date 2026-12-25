@@ -2989,10 +2989,81 @@ class VaultAudioEngine {
   }
 
   public playSixSixSix() {
-    this.duckBgm(900);
-    this.playTone(130.81, 0.28, 'sawtooth', 0.22, 0, 92.5);
-    this.playTone(185.0, 0.28, 'sawtooth', 0.18, 0.09, 130.81);
-    this.playTone(92.5, 0.46, 'sawtooth', 0.24, 0.18, 65.41);
+    if (this.sfxVolume <= 0.001) return;
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    this.duckBgm(1350);
+
+    // 1. Abyssal Sub-Bass Warp Horn Drop (distorted brass-void dread rumble)
+    try {
+      const now = ctx.currentTime;
+      const hornOsc = ctx.createOscillator();
+      const hornSub = ctx.createOscillator();
+      const shaper = ctx.createWaveShaper();
+      const filter = ctx.createBiquadFilter();
+      const gain = ctx.createGain();
+
+      const samples = 256;
+      const curve = new Float32Array(samples);
+      for (let i = 0; i < samples; i++) {
+        const x = (i * 2) / samples - 1;
+        curve[i] = ((1 + 14) * x) / (1 + 14 * Math.abs(x));
+      }
+      shaper.curve = curve;
+      shaper.oversample = '2x';
+
+      hornOsc.type = 'sawtooth';
+      hornOsc.frequency.setValueAtTime(65.41, now);
+      hornOsc.frequency.exponentialRampToValueAtTime(29.14, now + 0.78);
+
+      hornSub.type = 'sine';
+      hornSub.frequency.setValueAtTime(58, now);
+      hornSub.frequency.exponentialRampToValueAtTime(26, now + 0.82);
+
+      filter.type = 'lowpass';
+      filter.Q.setValueAtTime(4.2, now);
+      filter.frequency.setValueAtTime(280, now);
+      filter.frequency.exponentialRampToValueAtTime(1180, now + 0.22);
+      filter.frequency.exponentialRampToValueAtTime(210, now + 0.82);
+
+      const vol = Math.max(0.0001, 0.24 * this.sfxVolume);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(vol, now + 0.04);
+      gain.gain.linearRampToValueAtTime(vol * 0.86, now + 0.45);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.86);
+
+      hornOsc.connect(shaper);
+      shaper.connect(filter);
+      hornSub.connect(filter);
+      filter.connect(gain);
+      gain.connect(ctx.destination);
+
+      hornOsc.start(now);
+      hornSub.start(now);
+      hornOsc.stop(now + 0.9);
+      hornSub.stop(now + 0.9);
+    } catch {
+      // Fallback safely on constrained audio contexts
+    }
+
+    // 2. Three staggered cursed cell lock-in slams (synced 0ms / 115ms / 230ms with cells 1->2->3)
+    const lockNotes = [185.0, 130.81, 92.5]; // F#3 -> C3 -> F#2 (demonic tritone descent)
+    lockNotes.forEach((hz, idx) => {
+      const t = idx * 0.115;
+      // Heavy metallic Warp slam
+      this.playTone(hz * 0.5, 0.24, 'triangle', 0.24, t, hz * 0.34, 0.2);
+      // Cursed tritone saw bite
+      this.playTone(hz, 0.32, 'sawtooth', 0.19, t, hz * 0.92, 0.4);
+      // High dissonant metallic harmonic ring
+      this.playTone(hz * 2.83, 0.19, 'square', 0.065, t, hz * 2.65, 0.18);
+      // Warp rift static crackle per cell
+      this.playNoiseBurst(0.11, 0.17, t, 1450 + idx * 320, 'bandpass');
+    });
+
+    // 3. Final ominous tritone dread swell after all 3 stars lock in
+    this.playTone(92.5, 0.54, 'sawtooth', 0.17, 0.25, 65.41, 0.5);
+    this.playTone(130.81, 0.52, 'sawtooth', 0.14, 0.25, 92.5, 0.48);
+    this.playNoiseBurst(0.32, 0.12, 0.24, 620, 'bandpass');
   }
 
   public playSixReversed() {
@@ -3359,6 +3430,7 @@ class VaultAudioEngine {
     this.duckBgm(lethal ? 1500 : 950);
     // Heavy low sub-bass thump
     this.playTone(115, lethal ? 0.55 : 0.34, 'sawtooth', 0.28, 0, lethal ? 38 : 48);
+    this.playTone(86, lethal ? 0.48 : 0.28, 'sine', 0.26, 0, 32);
     // Crisp high impact transient crack
     this.playNoiseBurst(lethal ? 0.24 : 0.14, 0.24, 0.01, 1450, 'bandpass');
     // Sharp dissonant downward warning tones
@@ -3366,6 +3438,87 @@ class VaultAudioEngine {
     this.playTone(277.18, 0.24, 'sawtooth', 0.16, 0.11, 146.83);
     if (lethal) {
       this.playTone(146.83, 0.65, 'sawtooth', 0.22, 0.22, 65.41);
+    }
+  }
+
+  /** Terrifying, chest-crushing Warp slash + cursed doom-bell + dying heartbeat for 3 Chaos Stars HP punishment */
+  public playSixHpDamage(lethal: boolean = false) {
+    if (this.sfxVolume <= 0.001) return;
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    this.duckBgm(lethal ? 2150 : 1450);
+
+    // 1. Chest-crushing distorted sub-impact + reality-rending sweep
+    try {
+      const now = ctx.currentTime;
+      const impactSub = ctx.createOscillator();
+      const gritOsc = ctx.createOscillator();
+      const shaper = ctx.createWaveShaper();
+      const lowpass = ctx.createBiquadFilter();
+      const gain = ctx.createGain();
+
+      const samples = 256;
+      const curve = new Float32Array(samples);
+      for (let i = 0; i < samples; i++) {
+        const x = (i * 2) / samples - 1;
+        curve[i] = ((1 + 24) * x) / (1 + 24 * Math.abs(x));
+      }
+      shaper.curve = curve;
+      shaper.oversample = '2x';
+
+      impactSub.type = 'sine';
+      impactSub.frequency.setValueAtTime(128, now);
+      impactSub.frequency.exponentialRampToValueAtTime(24, now + (lethal ? 0.72 : 0.48));
+
+      gritOsc.type = 'sawtooth';
+      gritOsc.frequency.setValueAtTime(98, now);
+      gritOsc.frequency.exponentialRampToValueAtTime(28, now + (lethal ? 0.68 : 0.44));
+
+      lowpass.type = 'lowpass';
+      lowpass.Q.setValueAtTime(3.2, now);
+      lowpass.frequency.setValueAtTime(1800, now);
+      lowpass.frequency.exponentialRampToValueAtTime(140, now + (lethal ? 0.68 : 0.46));
+
+      const vol = Math.max(0.0001, (lethal ? 0.34 : 0.29) * this.sfxVolume);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(vol, now + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + (lethal ? 0.76 : 0.52));
+
+      gritOsc.connect(shaper);
+      shaper.connect(lowpass);
+      impactSub.connect(lowpass);
+      lowpass.connect(gain);
+      gain.connect(ctx.destination);
+
+      impactSub.start(now);
+      gritOsc.start(now);
+      impactSub.stop(now + 0.8);
+      gritOsc.stop(now + 0.8);
+    } catch {
+      // Fallback safely
+    }
+
+    // 2. Twin diagonal Warp claw-rift slashes (razor-sharp noise tears)
+    this.playNoiseBurst(0.18, 0.3, 0.005, 2400, 'bandpass');
+    this.playNoiseBurst(0.22, 0.26, 0.065, 1180, 'bandpass');
+    this.playNoiseBurst(0.28, 0.2, 0.13, 520, 'lowpass');
+
+    // 3. Cursed dissonant Doom-Bell toll (tritone + minor-second metallic cathedral partials)
+    this.playTone(138.59, lethal ? 1.15 : 0.78, 'sawtooth', 0.2, 0.02, 128.0, 0.35);
+    this.playTone(196.0, lethal ? 1.05 : 0.72, 'triangle', 0.18, 0.025, 185.0, 0.3);
+    this.playTone(293.66, 0.56, 'square', 0.11, 0.03, 277.18, 0.22);
+    this.playTone(415.3, 0.42, 'sine', 0.11, 0.035, 392.0, 0.2);
+
+    // 4. Visceral dying heartbeat double-thump (lub-DUB)
+    this.playTone(68, 0.14, 'sine', 0.24, 0.29, 34, 0.18);
+    this.playTone(76, 0.2, 'sine', 0.28, 0.45, 28, 0.22);
+    this.playNoiseBurst(0.08, 0.09, 0.45, 240, 'lowpass');
+
+    // 5. Lethal execution abyssal drone & fading third heartbeat
+    if (lethal) {
+      this.playTone(73.42, 1.1, 'sawtooth', 0.24, 0.22, 32.7, 0.55);
+      this.playTone(103.83, 0.95, 'sawtooth', 0.16, 0.26, 46.25, 0.45);
+      this.playTone(58, 0.28, 'sine', 0.22, 0.78, 24, 0.25);
     }
   }
 
