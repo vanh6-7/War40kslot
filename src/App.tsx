@@ -25,6 +25,7 @@ import {
   BeastFlightEvent,
   getBeastEatTimings,
 } from './components/BeastFeedFlightOverlay';
+import { BeastSkillFxCanvas } from './components/BeastSkillFxCanvas';
 import {
   BlackMarketModal,
   DragonEvolutionModal,
@@ -2700,9 +2701,9 @@ export default function App() {
         setChaosState(result.nextChaosState);
       }
 
-      // Clear previous frozen cells when reels settle; eaten cells reveal on Act 2 beast_eat & Ice Stasis on Act 5!
+      // Keep frozenCellsUsed visible through scoring; new/reinforced Ice Stasis reveals ONLY after Cơ Long Hư Không breathes ice!
       const beastEv = result.beastEvent;
-      setFrozenCells([]);
+      setFrozenCells(result.frozenCellsUsed ?? []);
       setEatenCellsDisplay([]);
       if (!(beastEv && beastEv.eatenCells.length > 0)) {
         if (result.nextBeastState) {
@@ -3348,6 +3349,9 @@ export default function App() {
           }
           continue;
         }
+        if (rawStep.kind === 'ice_stasis_lock' && roundEnded) {
+          continue;
+        }
         finalTimeline.push(rawStep);
       }
 
@@ -3725,6 +3729,9 @@ export default function App() {
             const subline = String(payload.subline ?? '');
             const accentHex = String(payload.accentHex ?? '#38BDF8');
             const targetCells = (payload.targetCells as PatternCoord[] | undefined) ?? [];
+            const detailBadges = payload.detailBadges as string[] | undefined;
+            const stepDurMs = pickMs(step.durationMs);
+            const delay = step.resolveDelayMs ? pickMs(step.resolveDelayMs) : 0;
 
             setBeastSkillFx((prev) => ({
               seq: (prev?.seq ?? 0) + 1,
@@ -3735,9 +3742,11 @@ export default function App() {
               subline,
               accentHex,
               targetCells,
+              durationMs: stepDurMs,
+              resolveDelayMs: delay,
+              detailBadges,
             }));
             audioEngine.playBeastSkill(skillKind);
-            const delay = step.resolveDelayMs ? pickMs(step.resolveDelayMs) : 0;
             scheduleTimer(() => {
               if (step.gridAfter) setGrid(step.gridAfter);
               if (skillKind === 'fire_scorch' && deferredFireBurnLoss > 0) {
@@ -3874,6 +3883,7 @@ export default function App() {
             const headline = String(payload.headline ?? 'XẢ LÒ TỤ PLASMA');
             const subline = String(payload.subline ?? '');
             const accentHex = String(payload.accentHex ?? '#38BDF8');
+            const stepDurMs = pickMs(step.durationMs);
             setBeastSkillFx((prev) => ({
               seq: (prev?.seq ?? 0) + 1,
               kind: 'water_tidal_release',
@@ -3883,6 +3893,8 @@ export default function App() {
               subline,
               accentHex,
               targetCells: [],
+              durationMs: stepDurMs,
+              resolveDelayMs: Math.round(stepDurMs * 0.25),
             }));
             audioEngine.playBeastSkill('water_tidal_release');
             setShakeMachine(true);
@@ -3968,8 +3980,40 @@ export default function App() {
           case 'ice_stasis_lock': {
             const fc = (payload.frozenCells as FrozenCell[] | undefined) ?? [];
             if (fc.length > 0 && !roundEnded) {
-              setFrozenCells(fc.slice(0, 2));
+              const beastName = String(payload.beastName ?? 'Cơ Long Hư Không');
+              const headline = String(payload.headline ?? 'THỔI BĂNG HƯ KHÔNG');
+              const subline = String(payload.subline ?? '');
+              const accentHex = String(payload.accentHex ?? '#67E8F9');
+              const targetCells =
+                (payload.targetCells as PatternCoord[] | undefined) ??
+                fc.map(({ row, col }) => ({ row, col }));
+              const detailBadges = payload.detailBadges as string[] | undefined;
+              const stepDurMs = pickMs(step.durationMs);
+              const delay = step.resolveDelayMs ? pickMs(step.resolveDelayMs) : Math.round(stepDurMs * 0.56);
+
+              // Phase 1 (charge): Cơ Long Hư Không breathes ice onto target cells FIRST (frozen state NOT shown yet!)
+              setBeastSkillFx((prev) => ({
+                seq: (prev?.seq ?? 0) + 1,
+                kind: 'ice_freeze',
+                phase: 'charge',
+                beastName,
+                headline,
+                subline,
+                accentHex,
+                targetCells,
+                durationMs: stepDurMs,
+                resolveDelayMs: delay,
+                detailBadges,
+              }));
               audioEngine.playBeastSkill('ice_freeze');
+
+              // Phase 2 (resolve): Flash-freeze crystal snap & reveal persistent Frozen Glacier state!
+              scheduleTimer(() => {
+                setSpinFxStage('beast_skill_resolve');
+                setBeastSkillFx((prev) => (prev ? { ...prev, phase: 'resolve' } : null));
+                setFrozenCells(fc.slice(0, 2));
+                audioEngine.playIceCrystalSnap();
+              }, delay);
             }
             break;
           }
@@ -3986,6 +4030,11 @@ export default function App() {
         setLockedCells(result.lockedCells);
         if (!beastCommitted && result.nextBeastState) {
           setBeastState(result.nextBeastState);
+        }
+        if (!roundEnded && result.beastEvent?.iceFrozenCells?.length) {
+          setFrozenCells(result.beastEvent.iceFrozenCells.slice(0, 2));
+        } else {
+          setFrozenCells([]);
         }
 
         if (willBeFatal666) {
@@ -8009,6 +8058,11 @@ export default function App() {
       <TraitActivationFxOverlay events={traitFxEvents} banner={traitBanner} />
       <BeastFeedFlightOverlay
         flight={beastFlightFx}
+        fastMode={fastMode}
+        isTurboMode={isTurboMode}
+      />
+      <BeastSkillFxCanvas
+        fx={beastSkillFx}
         fastMode={fastMode}
         isTurboMode={isTurboMode}
       />

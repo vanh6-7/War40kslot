@@ -1298,7 +1298,8 @@ interface SlotReelCellsProps {
   doomsdayConvertedSet: Set<string>;
   beastSkillTargetSet: Set<string>;
   blazingSevenSet: Set<string>;
-  frozenCellSet: Set<string>;
+  frozenCellMap: Map<string, number>;
+  waterMorphedSet: Set<string>;
   beastEatenSet: Set<string>;
   blightedCellMap: Map<string, number>;
   nurgleTier: number;
@@ -1343,7 +1344,8 @@ const SlotReelCells: React.FC<SlotReelCellsProps> = React.memo(({
   doomsdayConvertedSet,
   beastSkillTargetSet,
   blazingSevenSet,
-  frozenCellSet,
+  frozenCellMap,
+  waterMorphedSet,
   beastEatenSet,
   blightedCellMap,
   nurgleTier,
@@ -1377,7 +1379,8 @@ const SlotReelCells: React.FC<SlotReelCellsProps> = React.memo(({
         rowArr.map((gridSymId, col) => {
           const key = coordKey(r, col);
           const isLocked = lockedSet.has(key);
-          const isFrozenCell = frozenCellSet.has(key) && !isLocked;
+          const frozenStacks = !isLocked ? (frozenCellMap.get(key) ?? 0) : 0;
+          const isFrozenCell = frozenStacks > 0;
           const isColSpinning = isSpinning && col >= settledCols;
           const isJustSettled = isSpinning && col === settledCols - 1;
           const symId =
@@ -1399,6 +1402,8 @@ const SlotReelCells: React.FC<SlotReelCellsProps> = React.memo(({
           const isSix = symId === 'six';
           const isBlazingSeven =
             blazingSevenSet.has(key) && !isLocked && !isColSpinning && symId === 'seven';
+          const isWaterMorphed =
+            waterMorphedSet.has(key) && !isLocked && !isColSpinning;
           const isBeastEaten =
             beastEatenSet.has(key) && !isLocked && !isColSpinning;
           const isBeastSkillCell =
@@ -1502,20 +1507,26 @@ const SlotReelCells: React.FC<SlotReelCellsProps> = React.memo(({
                             : isTransformCellActive
                               ? 'bg-[#21193A] ring-2 ring-white/55 z-10'
                               : isFrozenCell
-                                ? 'beast-cell-frozen border-sky-300/80 bg-[#0F2030]'
-                                : isBeastEaten
-                                  ? 'border-lime-400/65 bg-[#102016] shadow-[inset_0_0_14px_rgba(163,230,53,0.22)]'
-                                  : isBlightedCell
-                                    ? nurgleTier >= 3
-                                      ? 'border-lime-400/90 border-dashed bg-gradient-to-b from-[#17280B] via-[#121D0B] to-[#1D0B24] shadow-[inset_0_0_24px_rgba(132,204,22,0.5),inset_0_0_14px_rgba(126,34,206,0.42)] animate-nurgle-fester'
-                                      : 'border-lime-500/80 border-dashed bg-[#101F0C] shadow-[inset_0_0_18px_rgba(132,204,22,0.34)]'
-                                    : isDakkaCell
-                                      ? 'border-yellow-400/75 bg-[#1C1E0B] shadow-[inset_0_0_16px_rgba(163,230,53,0.28)]'
-                                      : isTyranidsCloned
-                                        ? 'border-fuchsia-400/75 bg-[#210D24] shadow-[inset_0_0_16px_rgba(192,38,211,0.32)]'
-                                        : isCenterSixZone && deadline >= 10
-                                          ? 'border-rose-500/30 bg-[#1B1210] shadow-[inset_0_3px_10px_rgba(0,0,0,0.65)]'
-                                          : 'border-amber-900/50 bg-[#16110D] shadow-[inset_0_3px_10px_rgba(0,0,0,0.65)]'
+                                ? 'beast-cell-frozen border-cyan-300 bg-gradient-to-b from-[#0E314A] via-[#0A2236] to-[#071829] ring-1 ring-cyan-200/75'
+                                : isWaterMorphed
+                                  ? 'border-sky-400/90 bg-gradient-to-b from-[#0C263B] via-[#0B1C2E] to-[#081322] shadow-[inset_0_0_20px_rgba(56,189,248,0.42),0_0_12px_rgba(14,165,233,0.35)]'
+                                  : isBeastEaten
+                                    ? 'border-lime-400/75 border-dashed bg-gradient-to-b from-[#0D1E13] to-[#08130C] shadow-[inset_0_0_18px_rgba(163,230,53,0.28)]'
+                                    : isBlightedCell
+                                      ? nurgleTier >= 3
+                                        ? 'border-lime-400/90 border-dashed bg-gradient-to-b from-[#17280B] via-[#121D0B] to-[#1D0B24] shadow-[inset_0_0_24px_rgba(132,204,22,0.5),inset_0_0_14px_rgba(126,34,206,0.42)] animate-nurgle-fester'
+                                        : 'border-lime-500/80 border-dashed bg-[#101F0C] shadow-[inset_0_0_18px_rgba(132,204,22,0.34)]'
+                                      : isDakkaCell
+                                        ? 'border-yellow-400/85 bg-gradient-to-b from-[#23220B] to-[#161709] shadow-[inset_0_0_18px_rgba(250,204,21,0.34)]'
+                                        : isTyranidsCloned
+                                          ? 'border-fuchsia-400/85 bg-gradient-to-b from-[#290F2D] to-[#17091B] shadow-[inset_0_0_20px_rgba(217,70,239,0.38)]'
+                                          : isDoomsdayConverted && isDoomsdayBadgeRevealed
+                                            ? 'border-indigo-400/80 bg-gradient-to-b from-[#1A1536] to-[#110E24] shadow-[inset_0_0_16px_rgba(129,140,248,0.36)]'
+                                            : deityBadgeAccent
+                                              ? 'border-amber-300/70 bg-[#1B1726] shadow-[inset_0_0_16px_rgba(251,191,36,0.22)]'
+                                              : isCenterSixZone && deadline >= 10
+                                                ? 'border-rose-500/30 bg-[#1B1210] shadow-[inset_0_3px_10px_rgba(0,0,0,0.65)]'
+                                                : 'border-amber-900/50 bg-[#16110D] shadow-[inset_0_3px_10px_rgba(0,0,0,0.65)]'
               }`}
               style={
                 isSix && is666Strike && spinFxStage === 'six_appear' && isCenterSixZone
@@ -1534,12 +1545,20 @@ const SlotReelCells: React.FC<SlotReelCellsProps> = React.memo(({
               }
               title={
                 isBeastEaten
-                  ? 'Ô đã bị Chiến Hồn hấp thụ để tích lũy XP.'
+                  ? 'Ô đã bị Chiến Cơ hấp thụ để tích lũy XP.'
                   : symId === 'six'
                     ? 'Ngôi Sao Hỗn Mang — rơi đủ 3 Ngôi Sao ở 3 ô giữa kích hoạt lời nguyền Hỗn Mang.'
                     : `${SYMBOLS[symId].name} · Giá trị: ${symbolValues[symId]} Φ${
-                        deityCellFx ? ` (Nguyên Thể ${deityCellFx.deityName} tác động)` : ''
-                      }${isDoomsdayConverted ? ' (Đã chuyển hóa bởi Xúc Xắc Biến Ảo)' : ''}`
+                        isFrozenCell
+                          ? ` · Đóng Băng Stasis Tầng ${frozenStacks} (+${frozenStacks * 25}% Đội Hình, +15% ô kề, khóa sang lượt sau)`
+                          : ''
+                      }${isBlazingSeven ? ' · Aquila Rực Lửa (+24% Đội Hình)' : ''}${
+                        isWaterMorphed ? ' · Đã thanh tẩy bởi Xung Plasma' : ''
+                      }${isBlightedCell ? ` · Ô Dịch Hạch Nurgle Tầng ${blightStacks}/7` : ''}${
+                        isDakkaCell ? ` · Dấu Đạn DAKK Orks (×${dakkaStacks})` : ''
+                      }${isTyranidsCloned ? ' · Ô Nhân Bản Bầy Đàn Tyranids' : ''}${
+                        deityCellFx ? ` · Nguyên Thể ${deityCellFx.deityName} tác động` : ''
+                      }${isDoomsdayConverted ? ' · Chuyển hóa bởi Xúc Xắc Biến Ảo' : ''}`
               }
             >
               {/* Pre-Scoring Deity & Doomsday Cell Transformation Overlays (before scoring!) */}
@@ -1699,14 +1718,23 @@ const SlotReelCells: React.FC<SlotReelCellsProps> = React.memo(({
                 />
               )}
 
-              {deityBadgeAccent && (
-                <span
+              {/* Sacred Deity Corner Filigree Frame (replaces lone tiny dot for unmistakable clarity) */}
+              {deityBadgeAccent && !isLocked && !isColSpinning && (
+                <svg
+                  viewBox="0 0 100 100"
+                  preserveAspectRatio="none"
                   aria-hidden="true"
-                  className="pointer-events-none absolute top-0.5 left-1 rounded px-1 py-px font-pixel text-[7px] leading-none text-[#06090F] shadow-sm z-10"
-                  style={{ backgroundColor: deityBadgeAccent }}
+                  className="pointer-events-none absolute inset-0 h-full w-full rounded-xl z-[5]"
                 >
-                  ✦
-                </span>
+                  <path
+                    d="M4 22 V6 H22 M78 6 H96 V22 M4 78 V94 H22 M78 94 H96 V78"
+                    fill="none"
+                    stroke={deityBadgeAccent}
+                    strokeWidth="2.8"
+                    strokeLinecap="square"
+                    opacity="0.72"
+                  />
+                </svg>
               )}
 
               {isHighlighted && !isColSpinning && (
@@ -2041,13 +2069,63 @@ const SlotReelCells: React.FC<SlotReelCellsProps> = React.memo(({
                       </>
                     )}
 
+                  {beastSkillFx.kind === 'fire_ward' && (
+                    <>
+                      <span
+                        className="absolute inset-0"
+                        style={{
+                          background:
+                            'radial-gradient(circle, rgba(254,240,138,0.45) 0%, rgba(249,115,22,0.52) 55%, rgba(185,28,28,0.45) 100%)',
+                        }}
+                      />
+                      <svg
+                        viewBox="0 0 48 48"
+                        className="beast-skill-fire-erupt h-12 w-12"
+                        fill="none"
+                      >
+                        <path
+                          d="M24 4 L40 11 V23 C40 33 32 40 24 44 C16 40 8 33 8 23 V11 Z"
+                          fill="rgba(249,115,22,0.35)"
+                          stroke="#FEF08A"
+                          strokeWidth="2.8"
+                        />
+                        <path
+                          d="M24 12 L33 16 V23 C33 29 29 34 24 37 C19 34 15 29 15 23 V16 Z"
+                          stroke="#FB7185"
+                          strokeWidth="2"
+                        />
+                      </svg>
+                    </>
+                  )}
+
+                  {beastSkillFx.kind === 'water_tidal_charge' && (
+                    <>
+                      <span
+                        className="absolute inset-0"
+                        style={{
+                          background:
+                            'radial-gradient(circle, rgba(224,242,254,0.5) 0%, rgba(56,189,248,0.42) 60%, transparent 100%)',
+                        }}
+                      />
+                      <svg
+                        viewBox="0 0 48 48"
+                        className="beast-skill-water-vortex h-12 w-12"
+                        fill="none"
+                      >
+                        <circle cx="24" cy="24" r="15" stroke="#38BDF8" strokeWidth="2.5" strokeDasharray="8 5" />
+                        <circle cx="24" cy="24" r="9" stroke="#E0F2FE" strokeWidth="2.2" />
+                        <circle cx="24" cy="24" r="3.5" fill="#FFFFFF" />
+                      </svg>
+                    </>
+                  )}
+
                   {beastSkillFx.kind === 'deer_blessing' && (
                     <>
                       <span
                         className="absolute inset-0"
                         style={{
                           background:
-                            'radial-gradient(circle, rgba(167,243,208,0.5) 0%, rgba(16,185,129,0.42) 65%, transparent 100%)',
+                            'radial-gradient(circle, rgba(167,243,208,0.52) 0%, rgba(16,185,129,0.44) 65%, transparent 100%)',
                         }}
                       />
                       <svg
@@ -2070,7 +2148,7 @@ const SlotReelCells: React.FC<SlotReelCellsProps> = React.memo(({
                         className="absolute inset-0"
                         style={{
                           background:
-                            'radial-gradient(circle, rgba(254,240,138,0.55) 0%, rgba(250,204,21,0.42) 65%, transparent 100%)',
+                            'radial-gradient(circle, rgba(254,240,138,0.58) 0%, rgba(250,204,21,0.44) 65%, transparent 100%)',
                         }}
                       />
                       <svg
@@ -2087,159 +2165,372 @@ const SlotReelCells: React.FC<SlotReelCellsProps> = React.memo(({
                 </div>
               )}
 
+              {/* ════════════ PERSISTENT HIGH-CLARITY CELL STATUS FRAME OVERLAYS ════════════ */}
+
+              {/* 1) CRYO-GLACIER FROZEN STASIS FRAME (Cơ Long Hư Không) */}
+              {isFrozenCell && !isBlazingSeven && (
+                <>
+                  <svg
+                    viewBox="0 0 100 100"
+                    preserveAspectRatio="none"
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 h-full w-full rounded-xl z-[7]"
+                  >
+                    {/* Translucent frosted ice bevel rim */}
+                    <rect
+                      x="1.5"
+                      y="1.5"
+                      width="97"
+                      height="97"
+                      rx="10"
+                      fill="rgba(56, 189, 248, 0.14)"
+                      stroke="rgba(186, 230, 253, 0.85)"
+                      strokeWidth="2.8"
+                    />
+                    {/* Jagged hanging glacier icicles across top rim */}
+                    <path
+                      d="M2 2 H98 V11 L89 24 L82 12 L71 21 L63 11 L52 17 L44 10 L33 25 L24 12 L13 20 L6 11 L2 15 Z"
+                      fill="rgba(186, 230, 253, 0.48)"
+                    />
+                    <path
+                      d="M8 2 H92 V7 L85 16 L79 8 L38 8 L33 18 L27 8 L15 14 L10 7 Z"
+                      fill="rgba(240, 249, 255, 0.62)"
+                    />
+                    {/* Bottom frost crystal clusters */}
+                    <path
+                      d="M2 98 L16 86 L24 93 L34 88 L46 98 Z M58 98 L72 87 L80 93 L90 83 L98 98 Z"
+                      fill="rgba(125, 211, 252, 0.42)"
+                    />
+                    {/* Diagonal translucent ice-crystal fracture facets */}
+                    <path
+                      d="M6 34 L20 20 M80 22 L94 36 M8 74 L22 86 M78 86 L94 70"
+                      stroke="rgba(224, 242, 254, 0.68)"
+                      strokeWidth="1.6"
+                      strokeLinecap="round"
+                    />
+                  </svg>
+                  {/* Sweeping diagonal glacier specular ice shimmer */}
+                  <span
+                    aria-hidden="true"
+                    className="animate-cell-ice-shimmer pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 z-[7]"
+                    style={{
+                      background:
+                        'linear-gradient(105deg, transparent 15%, rgba(224,242,254,0.34) 48%, rgba(255,255,255,0.52) 52%, transparent 85%)',
+                    }}
+                  />
+                </>
+              )}
+
+              {/* 2) BLAZING MELTA AQUILA FRAME (Cơ Long Hỏa Ngục) */}
+              {isBlazingSeven && (
+                <svg
+                  viewBox="0 0 100 100"
+                  preserveAspectRatio="none"
+                  aria-hidden="true"
+                  className="animate-cell-melta-glow pointer-events-none absolute inset-0 h-full w-full rounded-xl z-[7]"
+                >
+                  <rect
+                    x="1.5"
+                    y="1.5"
+                    width="97"
+                    height="97"
+                    rx="10"
+                    fill="none"
+                    stroke="rgba(251, 146, 60, 0.85)"
+                    strokeWidth="2.4"
+                  />
+                  {/* Molten ember bed & rising magma cracks at bottom */}
+                  <path
+                    d="M0 100 H100 V85 L88 92 L78 82 L66 91 L52 80 L40 90 L26 81 L14 91 L0 84 Z"
+                    fill="rgba(249, 115, 22, 0.42)"
+                  />
+                  <path
+                    d="M6 100 L16 89 L26 95 L50 85 L68 95 L82 88 L94 100 Z"
+                    fill="rgba(254, 240, 138, 0.46)"
+                  />
+                  {/* Glowing corner ember sparks */}
+                  <circle cx="14" cy="24" r="1.8" fill="#FEF08A" />
+                  <circle cx="88" cy="28" r="1.6" fill="#FB923C" />
+                  <circle cx="84" cy="74" r="2" fill="#FEF08A" />
+                </svg>
+              )}
+
+              {/* 3) IONIZED PLASMA CLEANSED FRAME (Cơ Long Plasma) */}
+              {isWaterMorphed && !isFrozenCell && !isBlazingSeven && (
+                <svg
+                  viewBox="0 0 100 100"
+                  preserveAspectRatio="none"
+                  aria-hidden="true"
+                  className="animate-cell-plasma-hum pointer-events-none absolute inset-0 h-full w-full rounded-xl z-[6]"
+                >
+                  <rect
+                    x="2"
+                    y="2"
+                    width="96"
+                    height="96"
+                    rx="10"
+                    fill="rgba(14, 165, 233, 0.1)"
+                    stroke="rgba(56, 189, 248, 0.78)"
+                    strokeWidth="2.2"
+                    strokeDasharray="16 6"
+                  />
+                  <path
+                    d="M8 22 Q12 10 24 8 M92 22 Q88 10 76 8 M8 78 Q12 90 24 92 M92 78 Q88 90 76 92"
+                    fill="none"
+                    stroke="#BAE6FD"
+                    strokeWidth="2.4"
+                    strokeLinecap="round"
+                  />
+                </svg>
+              )}
+
+              {/* 4) NURGLE BLIGHTED SLIME RIM & PUSTULE BOILS */}
+              {isBlightedCell && !isColSpinning && (
+                <svg
+                  viewBox="0 0 100 100"
+                  preserveAspectRatio="none"
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 h-full w-full rounded-xl z-[6]"
+                >
+                  <path
+                    d={
+                      nurgleTier >= 3
+                        ? 'M0 0 H100 V9 C92 12 91 27 86 27 C81 27 82 11 73 10 C64 9 64 21 58 21 C52 21 53 10 42 11 C31 12 32 30 25 30 C18 30 20 12 11 11 C5 10 4 20 0 18 Z'
+                        : 'M0 0 H100 V6 C88 8 87 18 82 18 C77 18 78 8 66 7 C52 6 52 15 47 15 C42 15 42 7 28 8 C18 9 18 20 13 20 C8 20 9 8 0 8 Z'
+                    }
+                    fill={nurgleTier >= 3 ? 'rgba(132, 204, 22, 0.56)' : 'rgba(132, 204, 22, 0.36)'}
+                  />
+                  {nurgleTier >= 3 && (
+                    <>
+                      <path
+                        d="M0 100 H100 V88 C90 86 87 74 79 78 C71 82 68 92 56 91 C44 90 41 78 33 80 C25 82 22 93 12 90 C6 88 3 82 0 84 Z"
+                        fill="rgba(88, 28, 135, 0.52)"
+                      />
+                      <g className="animate-nurgle-boil">
+                        <circle cx="14" cy="86" r={blightStacks >= 4 ? '6.2' : '4.8'} fill="#3B0764" opacity="0.88" />
+                        <circle cx="14" cy="86" r={blightStacks >= 4 ? '4.5' : '3.4'} fill="#BEF264" />
+                        <circle cx="12.8" cy="84.8" r="1.4" fill="#FEFCE8" />
+                        <circle cx="24" cy="91" r="3.2" fill="#FEF08A" stroke="#365314" strokeWidth="0.9" />
+                        <circle cx="88" cy="88" r={blightStacks >= 5 ? '5.4' : '4'} fill="#4C1D95" opacity="0.85" />
+                        <circle cx="88" cy="88" r={blightStacks >= 5 ? '3.8' : '2.7'} fill="#FEF08A" />
+                        <circle cx="86.8" cy="86.8" r="1.1" fill="#FFFFFF" />
+                      </g>
+                      <ellipse cx="25" cy="31" rx="2.4" ry="3.4" fill="#FEF08A" opacity="0.9" />
+                      <ellipse cx="86" cy="28" rx="2.1" ry="3" fill="#D9F99D" opacity="0.86" />
+                    </>
+                  )}
+                </svg>
+              )}
+
+              {/* 5) ORKS DAKK BULLET-CRATER & SIGHT RETICLE OVERLAY */}
+              {isDakkaCell && !isColSpinning && (
+                <svg
+                  viewBox="0 0 100 100"
+                  preserveAspectRatio="none"
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 h-full w-full rounded-xl z-[6]"
+                >
+                  {/* Bullet-impact dent & radial scorch cracks in corners */}
+                  <g opacity="0.82">
+                    <circle cx="86" cy="22" r="5" fill="#1C1917" stroke="#FACC15" strokeWidth="1.6" />
+                    <path d="M86 13 V16 M86 28 V31 M77 22 H80 M92 22 H95" stroke="#FEF08A" strokeWidth="1.4" strokeLinecap="round" />
+                    {dakkaStacks >= 2 && (
+                      <>
+                        <circle cx="16" cy="76" r="4.5" fill="#1C1917" stroke="#A3E635" strokeWidth="1.5" />
+                        <path d="M16 68 V71 M16 81 V84 M8 76 H11 M21 76 H24" stroke="#D9F99D" strokeWidth="1.3" strokeLinecap="round" />
+                      </>
+                    )}
+                    {/* Orks tactical sight ticks on mid-edges */}
+                    <path d="M46 3 H54 M46 97 H54 M3 46 V54 M97 46 V54" stroke="#FACC15" strokeWidth="2.2" />
+                  </g>
+                </svg>
+              )}
+
+              {/* 6) TYRANIDS BIO-CHITIN TENDRIL OVERLAY */}
+              {isTyranidsCloned && !isColSpinning && (
+                <svg
+                  viewBox="0 0 100 100"
+                  preserveAspectRatio="none"
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 h-full w-full rounded-xl z-[6]"
+                >
+                  <path
+                    d="M0 32 C10 26 12 12 28 4 M100 32 C90 26 88 12 72 4 M0 68 C10 74 12 88 28 96 M100 68 C90 74 88 88 72 96"
+                    fill="none"
+                    stroke="rgba(232, 121, 249, 0.72)"
+                    strokeWidth="2.6"
+                    strokeLinecap="round"
+                  />
+                  <circle cx="12" cy="18" r="2.2" fill="#A3E635" opacity="0.88" />
+                  <circle cx="88" cy="82" r="2.2" fill="#A3E635" opacity="0.88" />
+                </svg>
+              )}
+
+              {/* 7) DOOMSDAY DICE WARP-RUNE CORNERS */}
+              {isDoomsdayConverted && isDoomsdayBadgeRevealed && !isColSpinning && (
+                <svg
+                  viewBox="0 0 100 100"
+                  preserveAspectRatio="none"
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 h-full w-full rounded-xl z-[5]"
+                >
+                  <rect
+                    x="3"
+                    y="3"
+                    width="94"
+                    height="94"
+                    rx="9"
+                    fill="none"
+                    stroke="rgba(129, 140, 248, 0.65)"
+                    strokeWidth="2"
+                    strokeDasharray="6 6"
+                  />
+                  <circle cx="10" cy="10" r="2" fill="#C7D2FE" />
+                  <circle cx="90" cy="10" r="2" fill="#C7D2FE" />
+                  <circle cx="90" cy="90" r="2" fill="#C7D2FE" />
+                </svg>
+              )}
+
+              {/* 8) ABSORBED / EATEN CELL VORTEX MARKER (So consumed cells clearly read as absorbed, not blank!) */}
+              {isBeastEaten && !isBlazingSeven && (
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 z-[8] flex flex-col items-center justify-center gap-0.5"
+                >
+                  <svg
+                    viewBox="0 0 64 64"
+                    className="animate-cell-absorbed-spin h-10 w-10 opacity-75"
+                    fill="none"
+                  >
+                    <circle
+                      cx="32"
+                      cy="32"
+                      r="22"
+                      stroke="#A3E635"
+                      strokeWidth="2"
+                      strokeDasharray="7 5"
+                    />
+                    <circle
+                      cx="32"
+                      cy="32"
+                      r="12"
+                      stroke="#BEF264"
+                      strokeWidth="1.8"
+                      strokeDasharray="4 4"
+                    />
+                    <path
+                      d="M24 24 L40 40 M40 24 L24 40"
+                      stroke="#84CC16"
+                      strokeWidth="2.2"
+                      strokeLinecap="round"
+                    />
+                  </svg>
+                </div>
+              )}
+
+              {/* Center 6 Zone Warning Watermark */}
               {isCenterSixZone &&
                 deadline >= 10 &&
                 !isLocked &&
                 !isSix &&
                 !isColSpinning && (
-                  <span className="pointer-events-none absolute top-1 left-1.5 font-pixel text-[8px] text-rose-400/55">
+                  <span className="pointer-events-none absolute top-1 left-1.5 font-pixel text-[8px] text-rose-400/50">
                     6
                   </span>
                 )}
 
-              {canChooseBlessedSymbol &&
-                symId === blessedSymbol &&
-                !isLocked &&
-                !isBeastEaten &&
-                !isColSpinning && (
-                  <span
-                    className="pointer-events-none absolute top-0.5 right-1.5 text-[11px] font-bold text-fuchsia-400"
-                    aria-hidden="true"
-                  >
-                    ✦
-                  </span>
-                )}
-
-              {isDoomsdayConverted && isDoomsdayBadgeRevealed && (
-                <span
-                  className="pointer-events-none absolute bottom-0.5 left-1 inline-flex items-center gap-0.5 rounded bg-indigo-500/30 border border-indigo-300/50 px-1 py-px text-[8px] font-pixel text-indigo-100"
+              {/* ════════════ UNIFIED NON-OVERLAPPING TOP STATUS TRAY ════════════ */}
+              {!isLocked && !isColSpinning && (
+                <div
                   aria-hidden="true"
+                  className="pointer-events-none absolute top-0.5 left-0.5 right-0.5 z-10 flex items-start justify-between gap-0.5"
                 >
-                  D6
-                </span>
-              )}
-
-              {isBlazingSeven && (
-                <span
-                  className="pointer-events-none absolute top-0.5 left-1 inline-flex items-center gap-0.5 rounded bg-rose-600/85 border border-amber-300/80 px-1 py-px text-[8px] font-pixel text-amber-100 shadow-[0_0_8px_rgba(244,63,94,0.85)] z-10"
-                  aria-hidden="true"
-                >
-                  MELTA
-                </span>
-              )}
-
-              {isFrozenCell && !isBlazingSeven && (
-                <span
-                  className="pointer-events-none absolute top-0.5 left-1 inline-flex items-center rounded bg-cyan-500/35 border border-cyan-200/75 px-1 py-px text-[8px] font-bold text-cyan-100 shadow-[0_0_8px_rgba(34,211,238,0.6)] z-10"
-                  aria-hidden="true"
-                >
-                  ❄
-                </span>
-              )}
-
-              {isBlightedCell && !isColSpinning && (
-                <>
-                  {/* Oozing Nurgle Slime Rim & Pustule Boils (grossly escalated at Tier 6+ / nurgleTier >= 3) */}
-                  <svg
-                    viewBox="0 0 100 100"
-                    preserveAspectRatio="none"
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-0 h-full w-full rounded-xl z-[6]"
-                  >
-                    {/* Top dripping acidic mucus curtains */}
-                    <path
-                      d={
-                        nurgleTier >= 3
-                          ? 'M0 0 H100 V9 C92 12 91 27 86 27 C81 27 82 11 73 10 C64 9 64 21 58 21 C52 21 53 10 42 11 C31 12 32 30 25 30 C18 30 20 12 11 11 C5 10 4 20 0 18 Z'
-                          : 'M0 0 H100 V6 C88 8 87 18 82 18 C77 18 78 8 66 7 C52 6 52 15 47 15 C42 15 42 7 28 8 C18 9 18 20 13 20 C8 20 9 8 0 8 Z'
-                      }
-                      fill={nurgleTier >= 3 ? 'rgba(132, 204, 22, 0.56)' : 'rgba(132, 204, 22, 0.36)'}
-                    />
-                    {nurgleTier >= 3 && (
-                      <>
-                        {/* Bottom gangrenous bruised-purple creeping rot & veins */}
-                        <path
-                          d="M0 100 H100 V88 C90 86 87 74 79 78 C71 82 68 92 56 91 C44 90 41 78 33 80 C25 82 22 93 12 90 C6 88 3 82 0 84 Z"
-                          fill="rgba(88, 28, 135, 0.52)"
-                        />
-                        {/* Swollen throbbing jaundiced yellow-pus carbuncle boils in corners */}
-                        <g className="animate-nurgle-boil">
-                          <circle cx="14" cy="86" r={blightStacks >= 4 ? '6.2' : '4.8'} fill="#3B0764" opacity="0.88" />
-                          <circle cx="14" cy="86" r={blightStacks >= 4 ? '4.5' : '3.4'} fill="#BEF264" />
-                          <circle cx="12.8" cy="84.8" r="1.4" fill="#FEFCE8" />
-                          <circle cx="24" cy="91" r="3.2" fill="#FEF08A" stroke="#365314" strokeWidth="0.9" />
-                          <circle cx="88" cy="88" r={blightStacks >= 5 ? '5.4' : '4'} fill="#4C1D95" opacity="0.85" />
-                          <circle cx="88" cy="88" r={blightStacks >= 5 ? '3.8' : '2.7'} fill="#FEF08A" />
-                          <circle cx="86.8" cy="86.8" r="1.1" fill="#FFFFFF" />
-                        </g>
-                        {/* Glossy pus droplet hanging from mucus drip */}
-                        <ellipse cx="25" cy="31" rx="2.4" ry="3.4" fill="#FEF08A" opacity="0.9" />
-                        <ellipse cx="86" cy="28" rx="2.1" ry="3" fill="#D9F99D" opacity="0.86" />
-                      </>
+                  {/* Top-Left Cluster */}
+                  <div className="flex flex-wrap items-center gap-0.5 max-w-[78%]">
+                    {isBlazingSeven && (
+                      <span className="inline-flex items-center rounded bg-rose-700/95 border border-amber-300/90 px-1 py-px text-[7.5px] font-pixel font-bold leading-none text-amber-100 shadow-[0_0_8px_rgba(244,63,94,0.85)]">
+                        RỰC LỬA
+                      </span>
                     )}
-                  </svg>
-                  <span
-                    className={`pointer-events-none absolute top-0.5 right-1 inline-flex items-center rounded px-1 py-px text-[8px] font-mono-num font-bold z-10 ${
-                      nurgleTier >= 3
-                        ? 'bg-[#1D0B24]/95 border border-lime-300/90 text-yellow-200 shadow-[0_0_12px_rgba(163,230,53,0.85),inset_0_0_6px_rgba(132,204,22,0.5)]'
-                        : 'bg-lime-950/90 border border-lime-400/75 text-lime-200 shadow-[0_0_8px_rgba(132,204,22,0.55)]'
-                    }`}
-                    aria-hidden="true"
-                    title={`Ô Dịch Hạch Nurgle (Tầng ${blightStacks}/7)`}
-                  >
-                    ☢{blightStacks}
-                  </span>
-                </>
+                    {isFrozenCell && !isBlazingSeven && (
+                      <span className="inline-flex items-center gap-0.5 rounded bg-cyan-950/95 border border-cyan-200/95 px-1 py-px text-[7.5px] font-pixel font-bold leading-none text-cyan-100 shadow-[0_0_10px_rgba(34,211,238,0.85)]">
+                        ❄{frozenStacks > 1 ? `BĂNG×${frozenStacks}` : 'BĂNG'}
+                      </span>
+                    )}
+                    {isWaterMorphed && !isBlazingSeven && !isFrozenCell && (
+                      <span className="inline-flex items-center rounded bg-sky-950/95 border border-sky-300/90 px-1 py-px text-[7.5px] font-pixel font-bold leading-none text-sky-100 shadow-[0_0_8px_rgba(56,189,248,0.8)]">
+                        PLASMA
+                      </span>
+                    )}
+                    {isDakkaCell && (
+                      <span className="inline-flex items-center rounded bg-lime-950/95 border border-yellow-400/90 px-1 py-px text-[7.5px] font-pixel font-bold leading-none text-yellow-200 shadow-[0_0_8px_rgba(250,204,21,0.75)]">
+                        {dakkaStacks > 1 ? `DAKK×${dakkaStacks}` : 'DAKK'}
+                      </span>
+                    )}
+                    {deityBadgeAccent && (
+                      <span
+                        className="inline-flex items-center rounded px-1 py-px font-pixel text-[7.5px] font-bold leading-none text-[#06090F] shadow-sm"
+                        style={{ backgroundColor: deityBadgeAccent }}
+                      >
+                        ✦THẦN
+                      </span>
+                    )}
+                  </div>
+
+                  {/* Top-Right Priority Slot: Nurgle Blight or Blessed Symbol */}
+                  <div className="flex items-center gap-0.5 shrink-0">
+                    {isBlightedCell ? (
+                      <span
+                        className={`inline-flex items-center rounded px-1 py-px text-[7.5px] font-mono-num font-bold leading-none ${
+                          nurgleTier >= 3
+                            ? 'bg-[#1D0B24]/95 border border-lime-300/95 text-yellow-200 shadow-[0_0_12px_rgba(163,230,53,0.9),inset_0_0_6px_rgba(132,204,22,0.5)]'
+                            : 'bg-lime-950/95 border border-lime-400/85 text-lime-200 shadow-[0_0_8px_rgba(132,204,22,0.65)]'
+                        }`}
+                      >
+                        ☢{blightStacks}
+                      </span>
+                    ) : canChooseBlessedSymbol && symId === blessedSymbol && !isBeastEaten ? (
+                      <span className="inline-flex items-center rounded bg-fuchsia-950/90 border border-fuchsia-400/80 px-1 py-px text-[7.5px] font-bold leading-none text-fuchsia-200 shadow-[0_0_8px_rgba(232,121,249,0.65)]">
+                        ★
+                      </span>
+                    ) : null}
+                  </div>
+                </div>
               )}
 
-              {chaosUndividedActive && isCenterSixZone && isSix && !isLocked && !isColSpinning && (
-                <span
-                  className="pointer-events-none absolute bottom-0.5 left-1 rounded bg-amber-500/30 border border-amber-300/75 px-1 py-px text-[7px] font-pixel text-amber-200 shadow-[0_0_8px_rgba(251,191,36,0.65)] z-10"
+              {/* ════════════ UNIFIED NON-OVERLAPPING BOTTOM-LEFT STATUS TRAY ════════════ */}
+              {!isLocked && !isColSpinning && (
+                <div
                   aria-hidden="true"
+                  className="pointer-events-none absolute bottom-0.5 left-0.5 z-10 flex flex-wrap items-center gap-0.5 max-w-[68%]"
                 >
-                  WILD
-                </span>
-              )}
-
-              {isDakkaCell && !isColSpinning && (
-                <span
-                  className={`pointer-events-none absolute ${
-                    isBlazingSeven || isFrozenCell ? 'top-4 left-1' : 'top-0.5 left-1'
-                  } inline-flex items-center rounded bg-lime-950/95 border border-yellow-400/85 px-1 py-px text-[7px] font-pixel font-bold text-yellow-200 shadow-[0_0_8px_rgba(163,230,53,0.65)] z-10`}
-                  aria-hidden="true"
-                  title={`Dấu DAKK Orks (×${dakkaStacks} tầng)`}
-                >
-                  {dakkaStacks > 1 ? `DAKK×${dakkaStacks}` : 'DAKK'}
-                </span>
-              )}
-
-              {isTyranidsCloned && !isColSpinning && (
-                <span
-                  className={`pointer-events-none absolute ${
-                    (chaosUndividedActive && isCenterSixZone && isSix) || (isBeastEaten && !isHighlighted && !isBlazingSeven && !isDoomsdayConverted)
-                      ? 'bottom-4 left-1'
-                      : 'bottom-0.5 left-1'
-                  } inline-flex items-center rounded bg-fuchsia-950/95 border border-fuchsia-400/80 px-1 py-px text-[7px] font-pixel font-bold text-fuchsia-200 shadow-[0_0_8px_rgba(192,38,211,0.65)] z-10`}
-                  aria-hidden="true"
-                  title="Nhân Bản Bầy Đàn Tyranids"
-                >
-                  BẦY
-                </span>
-              )}
-
-              {isBeastEaten && !isHighlighted && !isBlazingSeven && !isDoomsdayConverted && (
-                <span
-                  className="pointer-events-none absolute bottom-0.5 left-1 rounded bg-lime-500/30 border border-lime-300/60 px-1 py-px text-[7px] font-pixel text-lime-200 z-10"
-                  aria-hidden="true"
-                >
-                  NẠP
-                </span>
+                  {chaosUndividedActive && isCenterSixZone && isSix && (
+                    <span className="rounded bg-amber-950/95 border border-amber-300/90 px-1 py-px text-[7.5px] font-pixel font-bold leading-none text-amber-200 shadow-[0_0_8px_rgba(251,191,36,0.75)]">
+                      WILD
+                    </span>
+                  )}
+                  {isTyranidsCloned && (
+                    <span className="inline-flex items-center rounded bg-fuchsia-950/95 border border-fuchsia-400/90 px-1 py-px text-[7.5px] font-pixel font-bold leading-none text-fuchsia-200 shadow-[0_0_8px_rgba(192,38,211,0.75)]">
+                      BẦY
+                    </span>
+                  )}
+                  {isDoomsdayConverted && isDoomsdayBadgeRevealed && (
+                    <span className="inline-flex items-center rounded bg-indigo-950/95 border border-indigo-300/85 px-1 py-px text-[7.5px] font-pixel font-bold leading-none text-indigo-100 shadow-[0_0_8px_rgba(129,140,248,0.65)]">
+                      D6
+                    </span>
+                  )}
+                  {isBeastEaten && !isHighlighted && !isBlazingSeven && !isDoomsdayConverted && (
+                    <span className="rounded bg-lime-950/95 border border-lime-400/85 px-1 py-px text-[7.5px] font-pixel font-bold leading-none text-lime-200">
+                      ĐÃ NẠP
+                    </span>
+                  )}
+                </div>
               )}
 
               {!isLocked && !isSix && !isBeastEaten && !isColSpinning && (
                 <span
-                  className={`pointer-events-none absolute bottom-0.5 right-1.5 font-mono-num text-[10px] font-bold ${
-                    khorneAxeJackpotActive ? 'text-red-300 drop-shadow-[0_0_6px_rgba(239,68,68,0.95)]' : 'text-amber-200/80'
+                  className={`pointer-events-none absolute bottom-0.5 right-1.5 z-10 font-mono-num text-[10px] font-bold ${
+                    khorneAxeJackpotActive ? 'text-red-300 drop-shadow-[0_0_6px_rgba(239,68,68,0.95)]' : 'text-amber-200/85'
                   }`}
                 >
                   {khorneAxeJackpotActive ? khorneRedSkullValue : symbolValues[symId]}
@@ -2721,9 +3012,25 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
     [isSpinning, isBeastEating, beastSkillFx, lastResult],
   );
 
-  const frozenCellSet = useMemo(
-    () => new Set(frozenCells.map((c) => coordKey(c.row, c.col))),
-    [frozenCells],
+  const frozenCellMap = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const c of frozenCells) {
+      map.set(coordKey(c.row, c.col), Math.max(1, c.stacks ?? 1));
+    }
+    return map;
+  }, [frozenCells]);
+
+  const waterMorphedSet = useMemo(
+    () =>
+      new Set(
+        !isSpinning &&
+          !isBeastEating &&
+          !(beastSkillFx?.kind === 'water_morph' && beastSkillFx.phase === 'charge') &&
+          lastResult?.beastEvent?.waterMorphCells
+          ? lastResult.beastEvent.waterMorphCells.map((c) => coordKey(c.row, c.col))
+          : [],
+      ),
+    [isSpinning, isBeastEating, beastSkillFx, lastResult],
   );
   const blightedCellMap = useMemo(() => {
     const map = new Map<string, number>();
@@ -3151,23 +3458,20 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
       return;
     }
 
-    // Stage 1.5: Evolved Dragon Skill Pixel Particle Bursts on resolve
-    if (
-      spinFxStage === 'beast_skill_resolve' &&
-      beastSkillFx &&
-      (beastSkillFx.kind === 'fire_scorch' ||
-        beastSkillFx.kind === 'ice_freeze' ||
-        beastSkillFx.kind === 'water_morph' ||
-        beastSkillFx.kind === 'water_tidal_release')
-    ) {
+    // Stage 1.5: Evolved Mech Skill Pixel Particle Bursts on resolve
+    if (spinFxStage === 'beast_skill_resolve' && beastSkillFx) {
       const beastKey = `${beastSkillFx.seq}-${beastSkillFx.phase}`;
       if (lastBeastBurstSeqRef.current !== beastKey) {
         lastBeastBurstSeqRef.current = beastKey;
         const styleMap = {
           fire_scorch: 'dragon_fire',
+          fire_ward: 'dragon_fire',
           ice_freeze: 'dragon_ice',
           water_morph: 'dragon_water',
+          water_tidal_charge: 'dragon_water',
           water_tidal_release: 'dragon_tidal',
+          deer_blessing: 'vine_sprout',
+          cat_fortune: 'imperator_crown',
         } as const;
         const targetCells =
           beastSkillFx.kind === 'water_tidal_release'
@@ -4779,7 +5083,8 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
                   doomsdayConvertedSet={doomsdayConvertedSet}
                   beastSkillTargetSet={beastSkillTargetSet}
                   blazingSevenSet={blazingSevenSet}
-                  frozenCellSet={frozenCellSet}
+                  frozenCellMap={frozenCellMap}
+                  waterMorphedSet={waterMorphedSet}
                   beastEatenSet={beastEatenSet}
                   blightedCellMap={blightedCellMap}
                   nurgleTier={stats.nurgleTier}

@@ -809,8 +809,10 @@ export interface SideHarvestChipFx {
 
 export type BeastSkillKind =
   | 'fire_scorch'
+  | 'fire_ward'
   | 'ice_freeze'
   | 'water_morph'
+  | 'water_tidal_charge'
   | 'water_tidal_release'
   | 'deer_blessing'
   | 'cat_fortune';
@@ -824,6 +826,10 @@ export interface ActiveBeastSkillFx {
   subline: string;
   accentHex: string;
   targetCells: PatternCoord[];
+  /** Optional extra metadata for rich canvas VFX (e.g. stacks, reward tags, duration) */
+  durationMs?: number;
+  resolveDelayMs?: number;
+  detailBadges?: string[];
 }
 
 export interface SpinResult {

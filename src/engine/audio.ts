@@ -2868,31 +2868,50 @@ class VaultAudioEngine {
 
   /** Signature elemental SFX when an evolved Divine Beast triggers its active grid skill */
   public playBeastSkill(kind: BeastSkillKind) {
+    if (this.muted || this.sfxVolume <= 0.001) return;
     this.duckBgm(950);
     switch (kind) {
       case 'fire_scorch': {
         // Blazing hellfire ignition roar + crackling embers + molten burst
-        this.playNoiseBurst(0.36, 0.34, 0, 520, 'lowpass');
-        this.playNoiseBurst(0.18, 0.22, 0.06, 2900, 'highpass');
-        this.playTone(165, 0.32, 'sawtooth', 0.24, 0, 420, 0.45);
-        this.playTone(110, 0.42, 'sawtooth', 0.26, 0.12, 58, 0.4);
-        this.playTone(587.33, 0.24, 'triangle', 0.16, 0.22, 880, 0.4);
+        this.playNoiseBurst(0.42, 0.34, 0, 520, 'lowpass');
+        this.playNoiseBurst(0.22, 0.22, 0.06, 2900, 'highpass');
+        this.playTone(165, 0.34, 'sawtooth', 0.24, 0, 420, 0.45);
+        this.playTone(110, 0.44, 'sawtooth', 0.26, 0.12, 58, 0.4);
+        this.playTone(587.33, 0.26, 'triangle', 0.16, 0.22, 880, 0.4);
+        break;
+      }
+      case 'fire_ward': {
+        // Molten dragon flame shield wall deflecting 3 Chaos Stars
+        this.playNoiseBurst(0.36, 0.3, 0, 740, 'bandpass');
+        this.playTone(130.81, 0.38, 'sawtooth', 0.24, 0, 261.63, 0.46);
+        this.playTone(392.0, 0.34, 'triangle', 0.2, 0.08, 523.25, 0.42);
+        this.playTone(783.99, 0.28, 'sine', 0.14, 0.16, 1046.5, 0.4);
         break;
       }
       case 'ice_freeze': {
-        // Piercing glacial wind + crystalline shattering freeze chimes
-        this.playNoiseBurst(0.28, 0.24, 0, 3600, 'highpass');
-        [1567.98, 2093.0, 2637.02, 3135.96].forEach((n, idx) => {
-          this.playTone(n, 0.32, 'sine', 0.16, idx * 0.045, n * 0.96, 0.45);
-          this.playTone(n * 0.5, 0.26, 'triangle', 0.09, idx * 0.045);
+        // Sweeping sub-zero glacial breath torrent (crystal lock snap fires on resolve!)
+        this.playNoiseBurst(0.56, 0.28, 0, 2200, 'bandpass', 0.06, 1.4);
+        this.playNoiseBurst(0.46, 0.2, 0.05, 4200, 'highpass', 0.08, 0.9);
+        this.playTone(220, 0.42, 'triangle', 0.14, 0, 146.83, 0.4);
+        [1318.51, 1760.0, 2349.32].forEach((n, idx) => {
+          this.playTone(n, 0.34, 'sine', 0.13, 0.05 + idx * 0.07, n * 1.06, 0.45);
         });
         break;
       }
       case 'water_morph': {
         // Swirling aquatic cleanse wave + shimmering droplet pop
-        this.playNoiseBurst(0.26, 0.22, 0, 950, 'bandpass');
+        this.playNoiseBurst(0.28, 0.22, 0, 950, 'bandpass');
         [329.63, 440, 587.33, 880].forEach((n, idx) => {
           this.playTone(n, 0.24, 'sine', 0.17, idx * 0.045, n * 1.18, 0.4);
+        });
+        break;
+      }
+      case 'water_tidal_charge': {
+        // Rising plasma reactor siphon hum + charged turbine lock
+        this.playNoiseBurst(0.32, 0.18, 0, 1400, 'bandpass');
+        this.playTone(196, 0.36, 'sine', 0.18, 0, 587.33, 0.45);
+        [440, 587.33, 783.99, 1046.5].forEach((n, idx) => {
+          this.playTone(n, 0.22, 'triangle', 0.14, 0.06 + idx * 0.055, n * 1.12, 0.42);
         });
         break;
       }
@@ -2914,7 +2933,7 @@ class VaultAudioEngine {
         break;
       }
       case 'cat_fortune': {
-        // Auspicious Maneki-Neko shrine bell + cascading golden coin chimes
+        // Auspicious Imperial Custodes strike + cascading golden coin chimes
         [1046.5, 1318.51, 1567.98, 2093.0].forEach((n, idx) => {
           this.playTone(n, 0.34, 'sine', 0.18, idx * 0.048, undefined, 0.45);
           this.playTone(n * 1.498, 0.22, 'triangle', 0.09, idx * 0.048);
@@ -2922,6 +2941,16 @@ class VaultAudioEngine {
         break;
       }
     }
+  }
+
+  /** Crisp diamond crystal snap SFX when Cơ Long Hư Không locks a cell into Stasis Ice */
+  public playIceCrystalSnap() {
+    if (this.muted || this.sfxVolume <= 0.001) return;
+    this.playNoiseBurst(0.14, 0.22, 0, 5200, 'highpass');
+    [1567.98, 2093.0, 2637.02, 3135.96].forEach((n, idx) => {
+      this.playTone(n, 0.28, 'sine', 0.15, idx * 0.028, n * 0.96, 0.42);
+      this.playTone(n * 0.5, 0.22, 'triangle', 0.08, idx * 0.028);
+    });
   }
 
   /** Radiant evolution fanfare when a Thần Thú reaches Lv.10 and evolves */

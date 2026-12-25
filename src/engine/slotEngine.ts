@@ -6512,7 +6512,7 @@ export function evaluateSpin(
               (carriedMask & b) === 0 &&
               grid[fr][fc] === target
             ) {
-              newCandidates.push({ row: fr, col: fc, symbolId: target });
+              newCandidates.push({ row: fr, col: fc, symbolId: target, stacks: 1 });
             }
           }
         }
@@ -6750,7 +6750,11 @@ export function evaluateSpin(
             headline: 'THÁNH DỰC BAN PHƯỚC',
             subline: sub,
             accentHex: '#34D399',
-            targetCells: finalBeastEv.eatenCells,
+            targetCells:
+              finalBeastEv.eatenCells.length > 0
+                ? finalBeastEv.eatenCells
+                : [{ row: 1, col: 2 }],
+            detailBadges: parts,
           },
         });
       }
@@ -6775,15 +6779,19 @@ export function evaluateSpin(
           resolveDelayMs: { normal: 680, fast: 220, turbo: 65 },
           blocking: true,
           bannerPriority: 3,
-          statusLabel: 'ARBITES TỊCH THU',
+          statusLabel: 'QUÂN NHU HOÀNG KIM',
           statusSubtext: sub,
           fxPayload: {
             skillKind: 'cat_fortune',
             beastName: finalBeastEv.beastDisplayName,
-            headline: 'ARBITES TỊCH THU',
+            headline: 'QUÂN NHU HOÀNG KIM',
             subline: sub,
             accentHex: '#FACC15',
-            targetCells: finalBeastEv.eatenCells,
+            targetCells:
+              finalBeastEv.eatenCells.length > 0
+                ? finalBeastEv.eatenCells
+                : [{ row: 1, col: 2 }],
+            detailBadges: parts,
           },
         });
       }
@@ -8474,6 +8482,50 @@ export function evaluateSpin(
         released: finalBeastEv.tidalPoolReleased,
       },
     });
+  } else if (
+    finalBeastEv &&
+    nextBeastState?.beastId === 'beast_dragon' &&
+    nextBeastState.evolved &&
+    nextBeastState.dragonForm === 'water' &&
+    (finalBeastEv.tidalStacksGained > 0 || finalBeastEv.tidalPoolAdded > 0)
+  ) {
+    const parts: string[] = [];
+    if (finalBeastEv.tidalStacksGained > 0) {
+      parts.push(`+${finalBeastEv.tidalStacksGained} Tầng Plasma`);
+    }
+    if (finalBeastEv.tidalPoolAdded > 0) {
+      parts.push(`Tụ +${formatMoney(finalBeastEv.tidalPoolAdded)} Φ (30% miễn thuế)`);
+    }
+    const sub = parts.join(' · ');
+    const ledgerNow = runningPattern + runningAddons;
+    timeline.push({
+      id: nextStepId('tidal_charge'),
+      act: 3,
+      kind: 'beast_skill',
+      stage: 'beast_skill_charge',
+      gridAfter: finalFrozenGrid,
+      lockedCellsAfter: finalLocksSnap,
+      ledgerAfter: ledgerNow,
+      debtCoinsAfter: Math.max(0, baseCoinsAfterKhorne + ledgerNow),
+      durationMs: { normal: 960, fast: 480, turbo: 160 },
+      resolveDelayMs: { normal: 520, fast: 240, turbo: 80 },
+      blocking: true,
+      bannerPriority: 3,
+      statusLabel: 'TÍCH NĂNG LÒ TỤ PLASMA',
+      statusSubtext: sub,
+      fxPayload: {
+        skillKind: 'water_tidal_charge',
+        beastName: finalBeastEv.beastDisplayName,
+        headline: 'TÍCH NĂNG LÒ TỤ PLASMA',
+        subline: sub,
+        accentHex: '#38BDF8',
+        targetCells:
+          finalBeastEv.eatenCells.length > 0
+            ? finalBeastEv.eatenCells
+            : [{ row: 1, col: 2 }],
+        detailBadges: parts,
+      },
+    });
   }
 
   // --- ACT 4 TIMELINE: Bùng Nổ Hệ Số Tổng ---
@@ -8539,6 +8591,42 @@ export function evaluateSpin(
           ? `Thanh tẩy 3 Ngôi Sao dị giáo${sixBonusTickets > 0 ? ` · +${sixBonusTickets} Lệnh Ấn` : ''}`
           : 'Mortarion chuyển 3 Ngôi Sao thành 3 Ô Dịch Hạch Tầng 7!',
         fxPayload: { isMortarion: !reversed666 && nurgleMortarion666Burst > 0 },
+      });
+    } else if (
+      nextBeastState?.beastId === 'beast_dragon' &&
+      nextBeastState.evolved &&
+      nextBeastState.dragonForm === 'fire'
+    ) {
+      const fireName = getBeastDisplayName(nextBeastState);
+      const wardSub = 'Lá chắn Hỏa Ngục đốt cháy 75% lực tịch thu Throne của 3 Ngôi Sao!';
+      timeline.push({
+        id: nextStepId('beast_fire_ward'),
+        act: 3,
+        kind: 'beast_skill',
+        stage: 'beast_skill_charge',
+        gridAfter: finalFrozenGrid,
+        lockedCellsAfter: finalLocksSnap,
+        ledgerAfter: preSixLedger,
+        debtCoinsAfter: preSixDebtCoins,
+        durationMs: { normal: 960, fast: 460, turbo: 150 },
+        resolveDelayMs: { normal: 520, fast: 230, turbo: 75 },
+        blocking: true,
+        bannerPriority: 4,
+        statusLabel: 'GIÁP HỎA NGỤC KHÁNG 3 NGÔI SAO',
+        statusSubtext: wardSub,
+        fxPayload: {
+          skillKind: 'fire_ward',
+          beastName: fireName,
+          headline: 'GIÁP HỎA NGỤC',
+          subline: wardSub,
+          accentHex: '#FB7185',
+          targetCells: [
+            { row: 1, col: 1 },
+            { row: 1, col: 2 },
+            { row: 1, col: 3 },
+          ],
+          detailBadges: ['GIẢM 75% MẤT THRONE'],
+        },
       });
     }
     timeline.push({
@@ -8607,17 +8695,37 @@ export function evaluateSpin(
     });
   }
   if (!isFinalSpinOfRoundGlobal && finalBeastEv && finalBeastEv.iceFrozenCells.length > 0) {
+    const frozenList = finalBeastEv.iceFrozenCells.slice(0, 2);
+    const targetSymName = finalBeastEv.iceTargetSymbol
+      ? SYMBOLS[finalBeastEv.iceTargetSymbol]?.shortName ?? finalBeastEv.iceTargetSymbol
+      : 'Chủ Lực';
+    const maxStacks = frozenList.reduce((acc, fc) => Math.max(acc, fc.stacks ?? 1), 1);
+    const iceSub = `Thổi băng khóa Stasis ${frozenList.length} ô ${targetSymName} (Tầng ${maxStacks} · +${
+      maxStacks * 25
+    }% Đội Hình)`;
     timeline.push({
       id: nextStepId('ice_stasis_lock'),
       act: 5,
       kind: 'ice_stasis_lock',
-      stage: 'settled',
-      durationMs: { normal: 0, fast: 0, turbo: 0 },
-      blocking: false,
-      bannerPriority: 1,
+      stage: 'beast_skill_charge',
+      gridAfter: finalFrozenGrid,
+      lockedCellsAfter: finalLocksSnap,
+      durationMs: { normal: 1380, fast: 680, turbo: 220 },
+      resolveDelayMs: { normal: 780, fast: 340, turbo: 110 },
+      blocking: true,
+      bannerPriority: 3,
+      statusLabel: 'THỔI BĂNG HƯ KHÔNG',
+      statusSubtext: iceSub,
       fxPayload: {
-        frozenCells: finalBeastEv.iceFrozenCells.slice(0, 2),
+        skillKind: 'ice_freeze',
+        beastName: finalBeastEv.beastDisplayName,
+        headline: 'THỔI BĂNG HƯ KHÔNG',
+        subline: iceSub,
+        accentHex: '#67E8F9',
+        frozenCells: frozenList,
         targetSymbol: finalBeastEv.iceTargetSymbol,
+        targetCells: frozenList.map(({ row, col }) => ({ row, col })),
+        detailBadges: frozenList.map((fc) => `❄ Tầng ${fc.stacks ?? 1}`),
       },
     });
   }

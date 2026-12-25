@@ -4287,5 +4287,79 @@
   will-change: opacity;
 }
 
+/* ============ HIGH-CLARITY CELL STATUS EFFECT ANIMATIONS ============ */
+@keyframes cellIceGlacierShimmer {
+  0% {
+    transform: translate3d(-40%, 0, 0);
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.85;
+  }
+  42% {
+    transform: translate3d(260%, 0, 0);
+    opacity: 0;
+  }
+  100% {
+    transform: translate3d(260%, 0, 0);
+    opacity: 0;
+  }
+}
+
+@keyframes cellMeltaEmberPulse {
+  0%, 100% {
+    opacity: 0.78;
+    filter: brightness(1);
+  }
+  50% {
+    opacity: 1;
+    filter: brightness(1.24);
+  }
+}
+
+@keyframes cellPlasmaRimHum {
+  0%, 100% {
+    opacity: 0.72;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes cellAbsorbedVortexSpin {
+  0% {
+    transform: rotate(0deg) scale(0.95);
+    opacity: 0.65;
+  }
+  50% {
+    transform: rotate(180deg) scale(1.03);
+    opacity: 0.9;
+  }
+  100% {
+    transform: rotate(360deg) scale(0.95);
+    opacity: 0.65;
+  }
+}
+
+.animate-cell-ice-shimmer {
+  animation: cellIceGlacierShimmer 2.8s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.animate-cell-melta-glow {
+  animation: cellMeltaEmberPulse 1.45s ease-in-out infinite;
+  will-change: opacity, filter;
+}
+
+.animate-cell-plasma-hum {
+  animation: cellPlasmaRimHum 1.8s ease-in-out infinite;
+  will-change: opacity;
+}
+
+.animate-cell-absorbed-spin {
+  animation: cellAbsorbedVortexSpin 5.2s linear infinite;
+  will-change: transform, opacity;
+}
+
 
 
