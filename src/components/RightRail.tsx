@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { CHARM_MAP, RARITY_META } from '../data/charms';
 import { maskDeityNamesInText } from '../data/deities';
+import { DeathwatchSoftWarnings } from '../data/deathwatchQuests';
 import { TRAITS } from '../data/traits';
 import {
   BEAST_DEITY_MAX_LEVEL,
@@ -61,6 +62,7 @@ interface RightRailProps {
   onToggleLockShop: () => void;
   shopRollSeq?: number;
   shopRollHighlightUids?: string[];
+  deathwatchWarnings?: DeathwatchSoftWarnings;
 }
 
 export function getSellRefund(
@@ -117,6 +119,7 @@ export const RightRail: React.FC<RightRailProps> = React.memo(({
   onToggleLockShop,
   shopRollSeq = 0,
   shopRollHighlightUids = [],
+  deathwatchWarnings,
 }) => {
   const [rackView, setRackView] = useState<'list' | 'grid'>('list');
   const rollHighlightSet = useMemo(
@@ -461,7 +464,7 @@ export const RightRail: React.FC<RightRailProps> = React.memo(({
                             <ReadableDescription
                               compact
                               className="text-[10.5px]"
-                              text={'Khi ăn Ngôi Sao Hỗn Mang: biến ô đó thành ký hiệu giống ô kế bên.\nKhi ăn Aquila: tích thêm +1 tầng Plasma.\nMỗi lượt thường cất 30% thưởng vào Lò Tụ Plasma (miễn thuế và không mất khi rơi 3 Ngôi Sao).\nLượt cuối Đợt xả toàn bộ theo tầng (0/1/2/3: ×0.75 / ×1.00 / ×1.18 / ×1.35, +0.07× mỗi tầng thêm, tối đa ×1.70).'}
+                              text={'Khi ăn Ngôi Sao Hỗn Mang: biến ô đó thành ký hiệu giống ô kế bên.\nKhi ăn Aquila: tích thêm +1 tầng Plasma.\nMỗi lượt thường cất 30% thưởng vào Lò Tụ Plasma (miễn thuế và không mất khi rơi 3 Ngôi Sao).\nLượt cuối Đợt xả toàn bộ theo tầng (0 tầng ×0.65 · 1 tầng ×0.85 · 2 tầng ×1.00 · 3 tầng ×1.12 · +0.055× mỗi tầng thêm, tối đa ×1.40).'}
                             />
                           )}
                           {owned.charmId === 'beast_dragon' && beastState.dragonForm === 'ice' && (
@@ -475,7 +478,7 @@ export const RightRail: React.FC<RightRailProps> = React.memo(({
                             <ReadableDescription
                               compact
                               className="text-[10.5px]"
-                              text={'Khi ăn Ngôi Sao Hỗn Mang: đốt 2 Sinh Lực và biến ô đó thành Aquila Rực Lửa.\nKhi ăn Aquila: thiêu cháy 1 ô giá trị thấp nhất thành Aquila Rực Lửa.\nAquila Rực Lửa ghép chung với Aquila thường và cộng +32% giá trị đội hình mỗi ô rực lửa.'}
+                              text={'Khi ăn Ngôi Sao Hỗn Mang: đốt 2 Sinh Lực và biến ô đó thành Aquila Rực Lửa.\nKhi ăn Aquila: thiêu cháy 1 ô giá trị thấp nhất thành Aquila Rực Lửa.\nAquila Rực Lửa ghép chung với Aquila thường, cộng +24% giá trị đội hình mỗi ô rực lửa và giảm 75% Throne mất khi rơi 3 Ngôi Sao Hỗn Mang.'}
                             />
                           )}
                         </div>
@@ -797,6 +800,11 @@ export const RightRail: React.FC<RightRailProps> = React.memo(({
                         : '.'}
                     </div>
                   )}
+                  {deathwatchWarnings?.warnReroll && (
+                    <div className="mt-1.5 rounded border border-rose-500/70 bg-rose-950/75 px-2 py-1 text-[10.5px] font-semibold text-rose-200">
+                      ⚠ {deathwatchWarnings.warnReroll}
+                    </div>
+                  )}
                 </div>
               }
             >
@@ -804,12 +812,22 @@ export const RightRail: React.FC<RightRailProps> = React.memo(({
                 type="button"
                 onClick={onRerollShop}
                 disabled={!canReroll}
-                className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-[11px] font-bold transition-colors whitespace-nowrap shrink-0 ${
+                className={`relative inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-[11px] font-bold transition-colors whitespace-nowrap shrink-0 ${
                   canReroll
-                    ? 'border-amber-400/60 bg-amber-950/55 text-amber-200 hover:border-amber-300 hover:bg-amber-900/55 cursor-pointer'
+                    ? deathwatchWarnings?.warnReroll
+                      ? 'border-rose-400/90 bg-rose-950/75 text-rose-100 ring-1 ring-rose-500/65 hover:border-rose-300 hover:bg-rose-900/70 cursor-pointer'
+                      : 'border-amber-400/60 bg-amber-950/55 text-amber-200 hover:border-amber-300 hover:bg-amber-900/55 cursor-pointer'
                     : 'border-stone-800 bg-[#120E0B] text-stone-600 cursor-not-allowed'
                 }`}
               >
+                {deathwatchWarnings?.warnReroll && (
+                  <span
+                    title={deathwatchWarnings.warnReroll}
+                    className="pointer-events-none absolute -top-1.5 -right-1.5 flex h-3.5 w-3.5 items-center justify-center rounded-full border border-rose-200 bg-rose-600 font-mono-num text-[9px] font-black text-white shadow"
+                  >
+                    !
+                  </span>
+                )}
                 <RefreshCw className="h-3 w-3" />
                 <span className="font-mono-num">Đổi · {formatMoney(rerollCost)} Φ</span>
               </button>
@@ -1093,9 +1111,7 @@ export const RightRail: React.FC<RightRailProps> = React.memo(({
                               'border-fuchsia-400/55 bg-fuchsia-950/65 text-fuchsia-200';
                           } else if (
                             def.description.includes('thuế') &&
-                            (def.description.includes('Ngôi Sao Hỗn Mang') ||
-                              def.description.includes('Ấn 666') ||
-                              def.description.includes('Số 6'))
+                            def.description.includes('Ngôi Sao')
                           ) {
                             riskLabel = '+THUẾ & HỖN MANG';
                             riskClass =

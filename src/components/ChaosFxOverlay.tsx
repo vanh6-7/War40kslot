@@ -116,7 +116,7 @@ function getSubline(fx: ActiveChaosFx): string {
     case 'nurgle_spread':
       return `Lây nhiễm ${fx.cells?.length ?? 0} ô dịch hạch mới`;
     case 'nurgle_sevenfold':
-      return `≥7 ô dịch kích hoạt · ×${(fx.multiplier ?? 1.45).toFixed(2)} thưởng!`;
+      return `≥7 ô dịch kích hoạt · ×${(fx.multiplier ?? 1.32).toFixed(2)} thưởng!`;
     case 'khorne_laugh':
       return `-10% Φ${(fx.coinDrain ?? 0) > 0 ? ` (-${fx.coinDrain!.toLocaleString('vi-VN')})` : ''} · +1 LƯỢT MIỄN PHÍ!`;
     case 'khorne_axe_slam':
@@ -126,7 +126,7 @@ function getSubline(fx: ActiveChaosFx): string {
     case 'slaanesh_perfection':
       return `6/12 Hưng Phấn · ×${(fx.multiplier ?? 1.30).toFixed(2)} thưởng!`;
     case 'chaos_undivided':
-      return '3 Ấn 6-6-6 giữa hóa biểu tượng vạn năng!';
+      return '3 Ngôi Sao giữa hóa biểu tượng vạn năng!';
   }
 }
 

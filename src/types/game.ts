@@ -41,7 +41,9 @@ export type TraitId =
   | 'nurgle'
   | 'slaanesh'
   | 'orks'
-  | 'tyranids';
+  | 'tyranids'
+  | 'knights'
+  | 'deathwatch';
 
 export interface BlightedCell {
   row: number;
@@ -79,6 +81,137 @@ export interface ChaosRunState {
   // Astra Militarum (4+) & Thư Viện Astartes (4+) spin counters
   astraSpinCounter?: number;
   scholarSpinCounter?: number;
+  // Kỵ Sĩ Đế Chế (Imperial Knights) drop cycle counter
+  knightSpinCounter?: number;
+}
+
+export type DeathwatchQuestTier = 1 | 2 | 3 | 4;
+
+export type DeathwatchQuestKind = 'counter' | 'single_spin' | 'restriction' | 'payoff';
+
+export type DeathwatchRewardKind =
+  | 'sym_pat'
+  | 'luck'
+  | 'sym_val_fruit'
+  | 'shield_per_cd'
+  | 'sym_val_relic'
+  | 'max_hp'
+  | 'tickets_now'
+  | 'final_mult'
+  | 'big_pattern_flat'
+  | 'red_charge'
+  | 'sym_pat_final'
+  | 'luck_hp'
+  | 'extra_slot'
+  | 'extra_spin';
+
+export interface DeathwatchReward {
+  kind: DeathwatchRewardKind;
+  symMult?: number;
+  patMult?: number;
+  luck?: number;
+  add?: number;
+  targetSym?: CoreSymbolId;
+  shieldPerDeadline?: number;
+  maxHp?: number;
+  tickets?: number;
+  finalMultBonus?: number;
+  bigPatternFlat?: number;
+  extraRedCharges?: number;
+  extraSlots?: number;
+  extraSpins?: number;
+  label: string;
+}
+
+export interface DeathwatchPermBonuses {
+  symMult: number;
+  patMult: number;
+  luck: number;
+  finalMultBonus: number;
+  bigPatternFlat: number;
+  symbolValueAdds: Partial<Record<CoreSymbolId, number>>;
+  maxHp: number;
+  shieldPerDeadline: number;
+  extraSlots: number;
+  extraSpins: number;
+  extraRedCharges: number;
+}
+
+export type DeathwatchQuestStatus = 'active' | 'completed' | 'failed';
+
+export interface DeathwatchQuestInstance {
+  uid: string;
+  questId: string;
+  tier: DeathwatchQuestTier;
+  name: string;
+  description: string;
+  kind: DeathwatchQuestKind;
+  target: number;
+  progress: number;
+  status: DeathwatchQuestStatus;
+  canBoostProgress: boolean;
+  inRoundOnly?: boolean;
+  reward: DeathwatchReward;
+  completedInRound?: number;
+  forbidsPack7?: boolean;
+  forbidsRedButton?: boolean;
+  maxRedButtonUses?: number;
+  forbidsReroll?: boolean;
+  maxRerolls?: number;
+  forbidsXpBuy?: boolean;
+  forbidsSellOrConsume?: boolean;
+  forbidsHealOrShieldBuy?: boolean;
+  forbidsBossBreaker?: boolean;
+  forbidsEmergency?: boolean;
+}
+
+export interface DeathwatchDeadlineFlags {
+  usedPack7: boolean;
+  usedEmergency: boolean;
+  redButtonUsesInDeadline: number;
+  rerollsInDeadline: number;
+  xpBuysInDeadline: number;
+  boughtNonConsumable: boolean;
+  boughtConsumable: boolean;
+  boughtHealOrShield: boolean;
+  soldCharm: boolean;
+  hpLostInDeadline: number;
+  maxWinStreakInDeadline: number;
+  currentWinStreak: number;
+  maxDryStreakInDeadline: number;
+  currentDryStreak: number;
+  doubleMatchStreak: number;
+  enteredRound3BelowHalfDebt: boolean;
+  hitTriggered666InDeadline: boolean;
+  hitBossLockDefiancePattern: boolean;
+  usedBossBreaker: boolean;
+  round1EarnRatio: number;
+  roundWins: number;
+  roundFruitMatches: number;
+  roundHor4Matches: number;
+  roundRelicMatches: number;
+  roundGrandMatches: number;
+  roundSixesSeen: number;
+  roundFortressHits: number;
+  roundTerrorHits: number;
+  deadlineFortressHits: number;
+  deadlineExterminatusHits: number;
+  deadlineRelicExterminatusHit: boolean;
+}
+
+export interface DeathwatchState {
+  offeredQuests: DeathwatchQuestInstance[];
+  activeQuests: DeathwatchQuestInstance[];
+  recentQuestIds: string[];
+  rerollsLeft: number;
+  permBonuses: DeathwatchPermBonuses;
+  completedCount: number;
+  completedHighTierCount: number;
+  tempFinalBonus: number;
+  subQuestOffered: boolean;
+  subQuestClaimed: boolean;
+  deadlineRolledFor: number;
+  deadlineFlags: DeathwatchDeadlineFlags;
 }
 
 export interface BiologisAugmentBonus {
@@ -358,6 +491,8 @@ export interface MatchedPattern {
   blightedCellCount?: number;
   /** True when this match is Khorne's 8th-spin full-board Red Skull Jackpot */
   isKhorneRedSkull?: boolean;
+  /** True when this pattern received Kỵ Sĩ Đế Chế Titan Resonance from the 2×2 Colossus block */
+  isColossusBoosted?: boolean;
 }
 
 export type DeityHandMotion =
@@ -410,7 +545,9 @@ export interface DeityDef {
     | 'nurgle_blight'
     | 'slaanesh_encore'
     | 'orks_waaagh'
-    | 'tyranids_swarm';
+    | 'tyranids_swarm'
+    | 'knight_drop'
+    | 'deathwatch_edict';
 }
 
 export interface DeityProgress {
@@ -441,6 +578,9 @@ export interface DeityProgress {
   orksDakkaFired: number; // orks (600 Dakka OR 25 WAAAGH!)
   orksWaaaghCount: number; // orks alt quest (25 WAAAGH!)
   tyranidsBiomassHarvested: number; // tyranids (750 Biomass)
+  knightsColossusHits: number; // knights (120 colossus-boosted patterns)
+  deathwatchQuestsDone: number; // deathwatch (10 quests total)
+  deathwatchHighTierDone: number; // deathwatch (3 Tier III/IV quests)
 }
 
 export interface DeitySpinEffect {
@@ -461,6 +601,7 @@ export interface DeitySpinEffect {
 export type SpinFxStage =
   | 'idle'
   | 'astra_artillery'
+  | 'knight_colossus_drop'
   | 'beast_eating'
   | 'beast_skill_charge'
   | 'beast_skill_resolve'
@@ -515,6 +656,26 @@ export interface ActiveOrksFx {
   waaaghDuration?: number;
   freeSpins?: number;
   hasDrySpinScrap?: boolean;
+  hasPayout?: boolean;
+}
+
+export interface ColossusBlockState {
+  row: number;
+  col: number;
+  symbolId: CoreSymbolId;
+  bonusMult: number;
+  brokenLockCells: PatternCoord[];
+  crushedSixCells: PatternCoord[];
+  thermalConvertedCell?: PatternCoord;
+  shieldGained?: number;
+  isCanisRex?: boolean;
+}
+
+export interface ActiveKnightColossusFx {
+  seq: number;
+  phase: 'dropping' | 'locked';
+  block: ColossusBlockState;
+  durationMs: number;
 }
 
 export type ChaosFxKind =
@@ -561,6 +722,7 @@ export type SpinTimelineStepKind =
   | 'khorne_lock_smash'
   | 'astra_artillery'
   | 'ultra_oath_stamp'
+  | 'knight_colossus_drop'
   | 'nurgle_spread'
   | 'doomsday_dice'
   | 'deity_transform'
@@ -680,6 +842,8 @@ export interface SpinResult {
   /** Ambush (Chờ Thời) metadata */
   ambushBurstMultiplier: number;
   ambushFreeSpinRefunded: boolean;
+  /** True when Raven Guard Stealth (ambushSuppressDiag ON) preserves/builds dry-spin streak because no >=5-cell pattern hit */
+  ambushCountsAsDrySpin?: boolean;
   /** Tribute points gained on this spin */
   tributePointsGained: number;
   /** Black Market tokens gained on this spin */
@@ -788,6 +952,10 @@ export interface SpinResult {
   scholarWarpStealXpTriggered?: boolean;
   /** Initial Boss locked cells immediately on reel stop before Act 1/2 lock-shatters */
   initialLockedCells?: PatternCoord[];
+  /** Kỵ Sĩ Đế Chế (Imperial Knights) 2×2 Colossus block on this spin */
+  colossusBlock?: ColossusBlockState;
+  colossusPatternHits?: number;
+  knightForcedPreserved?: boolean;
   /** Structured 5-Act Cause-and-Effect Timeline emitted directly by slotEngine.ts */
   timeline: SpinTimelineStep[];
 }
@@ -1003,6 +1171,26 @@ export interface ComputedStats {
   tyranidsShadowWarpActive: boolean;
   tyranidsApexMult: number;
   tyranidsCostPenalty: number;
+  // Kỵ Sĩ Đế Chế (Imperial Knights — 2×2 Colossus Tile)
+  knightsTier: number;
+  knightsInterval: number;
+  knightsOddSpinChance: number;
+  knightsPatternBonus: number;
+  knightsRelicOnly: boolean;
+  knightsCanCrush666: boolean;
+  knightsSmallPatternPenalty: number;
+  knightsAuspexBonus: number;
+  knightsImperatorAura: boolean;
+  // Biệt Đội Tử Vệ (Deathwatch — Thánh Lệnh & Nhiệm Vụ)
+  deathwatchTier: number;
+  deathwatchPermMult: number;
+  deathwatchTempFinalBonus: number;
+  deathwatchCanTier4: boolean;
+  deathwatchMaxActive: number;
+  deathwatchPenaltyReduction: number;
+  deathwatchPenaltyImmunity: boolean;
+  deathwatchExtraTicketsByTier: [number, number, number, number];
+  deathwatchSubQuestAvailable: boolean;
   // Core 7 Faction active tiers (0 = inactive, 1 = (2), 2 = (4), 3 = (6), ..., 7 = capstone)
   orchardTier: number;
   gildedTier: number;
@@ -1155,6 +1343,7 @@ export interface SavedRunSnapshot {
   beastState: BeastState;
   frozenCells: FrozenCell[];
   chaosState?: ChaosRunState;
+  deathwatchState?: DeathwatchState;
   runStartedAt: number;
   runCoinsEarned: number;
   runWinningSpins: number;

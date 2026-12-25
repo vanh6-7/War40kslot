@@ -465,6 +465,40 @@ const DEITY_HAND_SPECS: Record<TraitId, DeityHandVisualSpec> = {
     veinColor: '#A3E635',
     hasRing: false,
   },
+  // 28. Canis Rex (Kỵ Sĩ Đế Chế — House Terryn / Freeblade): Imperial Gold & Crimson Questoris Freedom's Hand gauntlet with cyan Ion Shield
+  knights: {
+    archetype: 'armored_gauntlet',
+    skinLight: '#FDE68A',
+    skinMid: '#D97706',
+    skinDark: '#78350F',
+    outline: '#1C1107',
+    cuffPrimary: '#991B1B',
+    cuffSecondary: '#F59E0B',
+    trimGold: '#FDE047',
+    nailColor: '#E2E8F0',
+    nailGlow: '#38BDF8',
+    auraColor: '#F59E0B',
+    veinColor: '#38BDF8',
+    hasRing: true,
+    ringColor: '#38BDF8',
+  },
+  // 29. Watch Captain Artemis (Biệt Đội Tử Vệ — Deathwatch): Silver-steel Deathwatch left gauntlet with matte-black Ceramite cuff & crimson lens
+  deathwatch: {
+    archetype: 'armored_gauntlet',
+    skinLight: '#F8FAFC',
+    skinMid: '#94A3B8',
+    skinDark: '#334155',
+    outline: '#09090B',
+    cuffPrimary: '#18181B',
+    cuffSecondary: '#CBD5E1',
+    trimGold: '#EF4444',
+    nailColor: '#E2E8F0',
+    nailGlow: '#EF4444',
+    auraColor: '#CBD5E1',
+    veinColor: '#EF4444',
+    hasRing: true,
+    ringColor: '#EF4444',
+  },
 };
 
 /**
@@ -1437,6 +1471,96 @@ function renderDeitySignature(
             <circle cx="0" cy="-2" r="7" fill="#A21CAF" stroke="#F0ABFC" strokeWidth="1.6" />
             <circle cx="0" cy="-2" r="3.2" fill="#A3E635" />
             <line x1="-10" y1="8" x2="10" y2="8" stroke="#84CC16" strokeWidth="2" strokeLinecap="round" />
+          </g>
+        </g>
+      );
+    case 'knights':
+      // Canis Rex — Questoris Freedom's Hand brass-riveted plate + crimson heraldic banner + cyan Ion Shield hex crest
+      return (
+        <g>
+          {/* Twin crimson-gold knight pennant ribbons streaming from vambrace */}
+          <g className="deity-ornament-flutter" style={{ transformOrigin: '34px 96px' }}>
+            <path
+              d="M36,96 C20,82 8,66 2,52 L16,58 C24,70 36,80 48,92 Z"
+              fill="#991B1B"
+              stroke="#F59E0B"
+              strokeWidth="2"
+            />
+            <line x1="12" y1="62" x2="36" y2="84" stroke="#FDE047" strokeWidth="1.5" strokeLinecap="round" />
+          </g>
+          <g className="deity-ornament-flutter" style={{ transformOrigin: '34px 184px', animationDelay: '-0.8s' }}>
+            <path
+              d="M36,184 C20,198 8,214 2,228 L16,222 C24,210 36,200 48,188 Z"
+              fill="#991B1B"
+              stroke="#F59E0B"
+              strokeWidth="2"
+            />
+            <line x1="12" y1="218" x2="36" y2="196" stroke="#FDE047" strokeWidth="1.5" strokeLinecap="round" />
+          </g>
+          {/* Hexagonal Ion Shield + Questoris Knight Crest on dorsum */}
+          <g transform="translate(86, 140)">
+            <polygon
+              points="0,-22 19,-11 19,11 0,22 -19,11 -19,-11"
+              fill="#0C1929"
+              fillOpacity="0.88"
+              stroke="#38BDF8"
+              strokeWidth="2.4"
+            />
+            <polygon
+              points="0,-15 13,-7.5 13,7.5 0,15 -13,7.5 -13,-7.5"
+              fill="#7F1D1D"
+              stroke="#F59E0B"
+              strokeWidth="1.8"
+            />
+            {/* Questoris Knight Visor */}
+            <path d="M-8,-4 L0,-9 L8,-4 L6,7 L0,11 L-6,7 Z" fill="#FDE68A" stroke="#78350F" strokeWidth="1.4" />
+            <line x1="-5" y1="-1" x2="5" y2="-1" stroke="#38BDF8" strokeWidth="2.4" strokeLinecap="round" />
+            {/* 4 Brass Corner Rivets */}
+            <circle cx="-13" cy="-8" r="1.8" fill="#FDE047" />
+            <circle cx="13" cy="-8" r="1.8" fill="#FDE047" />
+            <circle cx="-13" cy="8" r="1.8" fill="#FDE047" />
+            <circle cx="13" cy="8" r="1.8" fill="#FDE047" />
+          </g>
+        </g>
+      );
+    case 'deathwatch':
+      // Watch Captain Artemis — Silver-Steel Deathwatch Inquisition =I= Rosette, crimson targeting crosshairs & black-red purity ribbons
+      return (
+        <g>
+          <g className="deity-ornament-flutter" style={{ transformOrigin: '34px 98px' }}>
+            <path
+              d="M36,98 C20,84 8,68 2,54 L15,60 C24,72 35,82 47,94 Z"
+              fill="#18181B"
+              stroke="#CBD5E1"
+              strokeWidth="1.8"
+            />
+            <line x1="12" y1="64" x2="36" y2="86" stroke="#EF4444" strokeWidth="1.5" strokeLinecap="round" />
+          </g>
+          <g className="deity-ornament-flutter" style={{ transformOrigin: '34px 182px', animationDelay: '-0.7s' }}>
+            <path
+              d="M36,182 C20,196 8,212 2,226 L15,220 C24,208 35,198 47,186 Z"
+              fill="#18181B"
+              stroke="#CBD5E1"
+              strokeWidth="1.8"
+            />
+            <line x1="12" y1="216" x2="36" y2="194" stroke="#EF4444" strokeWidth="1.5" strokeLinecap="round" />
+          </g>
+          <g transform="translate(86, 140)">
+            <circle cx="0" cy="0" r="21" fill="#09090B" fillOpacity="0.88" stroke="#CBD5E1" strokeWidth="2.2" />
+            <circle cx="0" cy="0" r="16" fill="none" stroke="#EF4444" strokeWidth="1.2" strokeDasharray="4 3" />
+            {/* Iconic Deathwatch Inquisition 'I' */}
+            <path
+              d="M-9,-12 H9 V-8 H3 V8 H9 V12 H-9 V8 H-3 V-8 H-9 Z"
+              fill="#E2E8F0"
+              stroke="#0F172A"
+              strokeWidth="1.1"
+            />
+            {/* Three horizontal bars across the I */}
+            <line x1="-11" y1="-4" x2="11" y2="-4" stroke="#94A3B8" strokeWidth="1.4" />
+            <line x1="-11" y1="4" x2="11" y2="4" stroke="#94A3B8" strokeWidth="1.4" />
+            {/* Crimson Targeting Skull Eye */}
+            <circle cx="0" cy="0" r="4.2" fill="#991B1B" stroke="#EF4444" strokeWidth="1.4" />
+            <circle cx="0" cy="0" r="1.6" fill="#FEE2E2" />
           </g>
         </g>
       );

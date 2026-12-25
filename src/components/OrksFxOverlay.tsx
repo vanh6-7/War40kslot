@@ -657,7 +657,9 @@ export const OrksFxOverlay: React.FC<OrksFxOverlayProps> = React.memo(
                 KẸT NÒNG!
               </span>
               <span className="font-pixel text-[10px] font-bold text-amber-200">
-                Súng nổ ngược (-25% thưởng · +3 WAAAGH!)
+                {fx.hasPayout === false
+                  ? 'Súng kẹt nòng bốc khói · không nhận bù WAAAGH!'
+                  : 'Súng nổ ngược (-25% thưởng · +1 WAAAGH!)'}
               </span>
             </div>
           </div>

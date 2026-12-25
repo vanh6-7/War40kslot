@@ -29,6 +29,9 @@ export function createEmptyDeityProgress(): DeityProgress {
     orksDakkaFired: 0,
     orksWaaaghCount: 0,
     tyranidsBiomassHarvested: 0,
+    knightsColossusHits: 0,
+    deathwatchQuestsDone: 0,
+    deathwatchHighTierDone: 0,
   };
 }
 
@@ -81,7 +84,7 @@ export const DEITIES: Record<TraitId, DeityDef> = {
     questUnit: 'Đại Trận Pháp',
     powerName: 'Phản Chiếu Tia Gauss',
     powerSummary:
-      '+2 mốc Triều Đại Necron. Mỗi lượt sao chép 2 hàng từ Cột 1 sang Cột 5 để dễ ghép trận pháp lớn, đồng thời nhân ×1.18 mọi đội hình từ 4 ô trở lên.',
+      '+2 mốc Triều Đại Necron. Mỗi lượt sao chép 2 hàng từ Cột 1 sang Cột 5 để dễ ghép trận pháp lớn, đồng thời nhân ×1.25 đội hình 4 ô và ×1.45 mọi Đại Trận từ 5 ô trở lên.',
     animationStyle: 'euclid_mirror',
   },
   fortune: {
@@ -491,8 +494,42 @@ export const DEITIES: Record<TraitId, DeityDef> = {
     questUnit: 'Sinh Khối',
     powerName: 'Ý Thức Tổ Ong',
     powerSummary:
-      '+2 mốc Tyranids. Tự mở khóa ngay các Đột Biến Thích Nghi dưới mốc 480 SK (và tăng Đột Biến 800 SK thành ×1.40). Mỗi lượt quay nuốt 1 ô yếu nhất biến thành bản sao của ký hiệu giá trị cao nhất trên bảng & cộng +15 Sinh Khối.',
+      '+2 mốc Tyranids. Tự mở khóa ngay các Đột Biến Thích Nghi dưới mốc 480 SK (và tăng Đột Biến 800 SK thành ×1.30). Mỗi lượt quay nuốt 1 ô yếu nhất biến thành bản sao của ký hiệu giá trị cao nhất trên bảng & cộng +15 Sinh Khối.',
     animationStyle: 'tyranids_swarm',
+  },
+  knights: {
+    traitId: 'knights',
+    name: 'Canis Rex',
+    title: 'Hiệp Sĩ Tự Do · Kẻ Phá Xiềng',
+    accentHex: '#F59E0B',
+    secondaryHex: '#38BDF8',
+    handMotion: 'grip',
+    questTitle: 'Bàn Tay Tự Do',
+    questDescription:
+      'Kích hoạt Kỵ Sĩ Đế Chế mốc (4) trở lên và trúng tổng cộng 120 đội hình có chạm vào Ô Khổng Lồ 2×2.',
+    questTarget: 120,
+    questUnit: 'đội hình chạm 2×2',
+    powerName: 'Kẻ Phá Xiềng Tự Do',
+    powerSummary:
+      '+2 mốc Kỵ Sĩ Đế Chế. 100% mỗi lượt xuất hiện Ô 2×2 tại vị trí tối ưu (ưu tiên khóa Trùm hoặc nhiều ô trùng nhất), phá được cả 3 Ngôi Sao, mỗi khóa Trùm/Ngôi Sao bị nghiền thưởng +4 Giáp và cộng thêm +25% Cộng Hưởng Titan.',
+    animationStyle: 'knight_drop',
+  },
+  deathwatch: {
+    traitId: 'deathwatch',
+    name: 'Watch Captain Artemis',
+    title: 'Chỉ Huy Biệt Đội Tử Vệ · Sát Thủ Dị Tộc',
+    accentHex: '#E2E8F0',
+    secondaryHex: '#EF4444',
+    handMotion: 'grip',
+    questTitle: 'Thánh Lệnh Diệt Tuyệt',
+    questDescription:
+      'Kích hoạt Biệt Đội Tử Vệ mốc (3) trở lên và hoàn thành tổng cộng 10 Thánh Lệnh Biệt Đội (trong đó ít nhất 3 Thánh Lệnh Bậc III hoặc IV).',
+    questTarget: 10,
+    questUnit: 'Thánh Lệnh',
+    powerName: 'Sắc Lệnh Diệt Tuyệt',
+    powerSummary:
+      '+2 mốc Biệt Đội Tử Vệ. Nhân đôi (×2) phần thưởng chỉ số vĩnh viễn gốc của nhiệm vụ Bậc III/IV. Ở Chiến Dịch có Trùm, tự cộng +20% thưởng cuối cho đến khi hoàn thành xong nhiệm vụ Chiến Dịch đó.',
+    animationStyle: 'deathwatch_edict',
   },
 };
 
@@ -553,7 +590,7 @@ export function evaluateDeityQuestStatus(
       ? 1
       : traitId === 'four_horsemen'
         ? 2
-        : traitId === 'doomsday_dice'
+        : traitId === 'doomsday_dice' || traitId === 'deathwatch'
           ? 3
           : 4;
   const traitGateMet = count >= minReq;
@@ -645,13 +682,22 @@ export function evaluateDeityQuestStatus(
     case 'tyranids':
       current = ctx.progress.tyranidsBiomassHarvested;
       break;
+    case 'knights':
+      current = ctx.progress.knightsColossusHits;
+      break;
+    case 'deathwatch':
+      current = ctx.progress.deathwatchQuestsDone;
+      break;
   }
+
+  const extraMet =
+    traitId === 'deathwatch' ? ctx.progress.deathwatchHighTierDone >= 3 : true;
 
   return {
     current,
     target: def.questTarget,
     traitGateMet,
-    readyToUnlock: traitGateMet && current >= def.questTarget,
+    readyToUnlock: traitGateMet && current >= def.questTarget && extraMet,
     gateLabel,
   };
 }

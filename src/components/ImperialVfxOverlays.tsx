@@ -1,7 +1,8 @@
-import React, { useLayoutEffect, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { BossDef } from '../types/game';
 import { BossPixelAvatar } from './BossPixelAvatars';
 import { AeldariFxCanvas } from './AeldariFxCanvas';
+import { RavenGuardFxCanvas } from './RavenGuardFxCanvas';
 
 export interface BossKillSealFxState {
   seq: number;
@@ -212,13 +213,249 @@ export const TicketFlightOverlay: React.FC<{ fx: TicketFlightFxState | null }> =
 };
 
 /**
- * 2. Orbital Exterminatus Beam (15-Cell Jackpot) piercing through center of 3×5 grid
+ * 2. Orbital Exterminatus Beam (15-Cell Jackpot) — 60fps Canvas Orbital Lance Bombardment
  */
 export const ExterminatusBeamOverlay: React.FC<{
   active: boolean;
   seq: number;
   isOmega?: boolean;
-}> = ({ active, seq, isOmega = false }) => {
+  fastMode?: boolean;
+  isTurboMode?: boolean;
+}> = ({ active, seq, isOmega = false, fastMode = false, isTurboMode = false }) => {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const titleRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!active) return;
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    let width = 0;
+    let height = 0;
+    const syncSize = () => {
+      const rect = canvas.getBoundingClientRect();
+      width = Math.max(240, rect.width);
+      height = Math.max(140, rect.height);
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const tw = Math.round(width * dpr);
+      const th = Math.round(height * dpr);
+      if (canvas.width !== tw || canvas.height !== th) {
+        canvas.width = tw;
+        canvas.height = th;
+      }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+    syncSize();
+    const ro = new ResizeObserver(syncSize);
+    ro.observe(canvas);
+
+    const durationMs = isTurboMode ? 380 : fastMode ? 680 : 1280;
+    const emberCount = isTurboMode ? 24 : 56;
+    const embers = Array.from({ length: emberCount }, (_, i) => {
+      const a = (Math.PI * 2 * i) / emberCount + (Math.random() - 0.5) * 0.25;
+      const spd = 95 + Math.random() * 240;
+      return {
+        x: width * 0.5 + (Math.random() - 0.5) * 28,
+        y: height * 0.52 + (Math.random() - 0.5) * 18,
+        vx: Math.cos(a) * spd,
+        vy: Math.sin(a) * spd * 0.65 - 35,
+        r: 1.5 + Math.random() * 2.8,
+        life: 0,
+        maxLife: 0.36 + Math.random() * 0.44,
+        delay: 0.16 + Math.random() * 0.16,
+        color: isOmega
+          ? i % 3 === 0
+            ? '#FFFFFF'
+            : i % 2 === 0
+              ? '#FEF08A'
+              : '#F59E0B'
+          : i % 3 === 0
+            ? '#FEF08A'
+            : i % 2 === 0
+              ? '#FB923C'
+              : '#EF4444',
+      };
+    });
+
+    const startTs = performance.now();
+    let lastTs = startTs;
+    let rafId = 0;
+
+    const render = (now: number) => {
+      const elapsed = now - startTs;
+      const dt = Math.min(0.05, Math.max(0.004, (now - lastTs) / 1000));
+      lastTs = now;
+      const p = Math.min(1, Math.max(0, elapsed / durationMs));
+      const cx = width * 0.5;
+      const cy = height * 0.52;
+
+      ctx.clearRect(0, 0, width, height);
+
+      // Thermal vignette + perimeter flare
+      const vigAlpha = p < 0.15 ? (p / 0.15) * 0.45 : (1 - (p - 0.15) / 0.85) * 0.45;
+      if (vigAlpha > 0.01) {
+        const vg = ctx.createRadialGradient(cx, cy, width * 0.15, cx, cy, width * 0.72);
+        vg.addColorStop(0, isOmega ? `rgba(250,204,21,${(vigAlpha * 0.38).toFixed(3)})` : `rgba(234,88,12,${(vigAlpha * 0.38).toFixed(3)})`);
+        vg.addColorStop(1, `rgba(12,4,4,${(vigAlpha * 0.85).toFixed(3)})`);
+        ctx.fillStyle = vg;
+        ctx.fillRect(0, 0, width, height);
+      }
+
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+
+      // Phase 1 (0..0.24): Orbital target lock laser + rotating Imperial reticle
+      if (p < 0.28) {
+        const lp = Math.min(1, p / 0.18);
+        const lockAlpha = p > 0.18 ? 1 - (p - 0.18) / 0.1 : lp;
+        const retR = 44 - lp * 16;
+        ctx.save();
+        ctx.globalAlpha = lockAlpha * 0.88;
+        ctx.strokeStyle = isOmega ? '#FEF08A' : '#FB923C';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(cx, 0);
+        ctx.lineTo(cx, height);
+        ctx.stroke();
+
+        ctx.translate(cx, cy);
+        ctx.rotate(p * 7.5);
+        ctx.beginPath();
+        ctx.arc(0, 0, retR, 0, Math.PI * 2);
+        ctx.stroke();
+        for (let k = 0; k < 4; k++) {
+          const ang = (Math.PI / 2) * k;
+          ctx.beginPath();
+          ctx.moveTo(Math.cos(ang) * (retR - 8), Math.sin(ang) * (retR - 8));
+          ctx.lineTo(Math.cos(ang) * (retR + 10), Math.sin(ang) * (retR + 10));
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      // Phase 2 (0.14..0.84): Multi-layered Orbital Lance Column
+      if (p >= 0.14 && p <= 0.88) {
+        const bp = (p - 0.14) / 0.74;
+        const slam = Math.min(1, bp / 0.14);
+        const decay = bp > 0.45 ? Math.max(0, 1 - (bp - 0.45) / 0.55) : 1;
+        const pulse = 1 + Math.sin(elapsed * 0.045) * 0.08;
+        const outerHalfW = (width * 0.15 + (1 - decay) * 14) * slam * decay * pulse;
+        const coreHalfW = Math.max(3, outerHalfW * 0.28);
+
+        // Outer ionization column
+        const beamGrad = ctx.createLinearGradient(cx - outerHalfW, 0, cx + outerHalfW, 0);
+        if (isOmega) {
+          beamGrad.addColorStop(0, 'rgba(245,158,11,0)');
+          beamGrad.addColorStop(0.22, `rgba(250,204,21,${(0.42 * decay).toFixed(3)})`);
+          beamGrad.addColorStop(0.44, `rgba(254,249,195,${(0.92 * decay).toFixed(3)})`);
+          beamGrad.addColorStop(0.5, `rgba(255,255,255,${decay.toFixed(3)})`);
+          beamGrad.addColorStop(0.56, `rgba(254,249,195,${(0.92 * decay).toFixed(3)})`);
+          beamGrad.addColorStop(0.78, `rgba(250,204,21,${(0.42 * decay).toFixed(3)})`);
+          beamGrad.addColorStop(1, 'rgba(245,158,11,0)');
+        } else {
+          beamGrad.addColorStop(0, 'rgba(220,38,38,0)');
+          beamGrad.addColorStop(0.22, `rgba(239,68,68,${(0.48 * decay).toFixed(3)})`);
+          beamGrad.addColorStop(0.44, `rgba(254,215,170,${(0.94 * decay).toFixed(3)})`);
+          beamGrad.addColorStop(0.5, `rgba(255,255,255,${decay.toFixed(3)})`);
+          beamGrad.addColorStop(0.56, `rgba(254,215,170,${(0.94 * decay).toFixed(3)})`);
+          beamGrad.addColorStop(0.78, `rgba(239,68,68,${(0.48 * decay).toFixed(3)})`);
+          beamGrad.addColorStop(1, 'rgba(220,38,38,0)');
+        }
+        ctx.fillStyle = beamGrad;
+        ctx.fillRect(cx - outerHalfW, 0, outerHalfW * 2, height);
+
+        // White-hot needle core
+        ctx.fillStyle = `rgba(255,255,255,${(decay * 0.95).toFixed(3)})`;
+        ctx.fillRect(cx - coreHalfW, 0, coreHalfW * 2, height);
+
+        // Descending plasma compression collars
+        for (let r = 0; r < 3; r++) {
+          const ry = ((elapsed * 0.62 + r * (height / 3)) % (height + 40)) - 20;
+          ctx.save();
+          ctx.globalAlpha = decay * 0.72;
+          ctx.strokeStyle = isOmega ? '#FEF08A' : '#FDBA74';
+          ctx.lineWidth = 2.4;
+          ctx.beginPath();
+          ctx.ellipse(cx, ry, outerHalfW * 0.72, 7, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Ground impact flare
+        const flareR = outerHalfW * 1.9;
+        const fg = ctx.createRadialGradient(cx, cy, 2, cx, cy, Math.max(8, flareR));
+        fg.addColorStop(0, `rgba(255,255,255,${(decay * 0.95).toFixed(3)})`);
+        fg.addColorStop(0.35, isOmega ? `rgba(253,224,71,${(decay * 0.72).toFixed(3)})` : `rgba(251,146,60,${(decay * 0.72).toFixed(3)})`);
+        fg.addColorStop(1, 'rgba(239,68,68,0)');
+        ctx.fillStyle = fg;
+        ctx.beginPath();
+        ctx.arc(cx, cy, Math.max(8, flareR), 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Phase 3: Three staggered expanding planetary shockwave rings
+      for (let k = 0; k < 3; k++) {
+        const rp = (p - (0.16 + k * 0.08)) / 0.62;
+        if (rp <= 0 || rp >= 1) continue;
+        const ease = 1 - Math.pow(1 - rp, 3);
+        const rx = 18 + ease * width * 0.56;
+        const ry = 12 + ease * height * 0.48;
+        ctx.save();
+        ctx.globalAlpha = (1 - rp) * (k === 0 ? 0.9 : 0.6);
+        ctx.strokeStyle = isOmega ? '#FEF08A' : k === 0 ? '#FDBA74' : '#EF4444';
+        ctx.lineWidth = (4.5 - k) * (1 - rp * 0.65);
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Molten planetary sparks & rising debris
+      for (const e of embers) {
+        if (p < e.delay) continue;
+        e.life += dt;
+        if (e.life >= e.maxLife) continue;
+        const ep = e.life / e.maxLife;
+        e.x += e.vx * dt;
+        e.y += e.vy * dt;
+        e.vy += 90 * dt;
+        e.vx *= Math.pow(0.45, dt);
+        ctx.save();
+        ctx.globalAlpha = (1 - ep) * 0.95;
+        ctx.fillStyle = e.color;
+        ctx.beginPath();
+        ctx.arc(e.x, e.y, e.r * (1 - ep * 0.45), 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      ctx.restore();
+
+      // Drive Gothic EXTERMINATUS decree title via rAF
+      if (titleRef.current) {
+        const enter = Math.min(1, Math.max(0, (p - 0.14) / 0.14));
+        const easeIn = 1 - Math.pow(1 - enter, 3);
+        const exit = p > 0.78 ? Math.max(0, 1 - (p - 0.78) / 0.22) : 1;
+        const alpha = easeIn * exit;
+        const scale = 1.24 - easeIn * 0.24;
+        titleRef.current.style.opacity = alpha.toFixed(3);
+        titleRef.current.style.transform = `scale(${scale.toFixed(3)})`;
+      }
+
+      if (p < 1) {
+        rafId = window.requestAnimationFrame(render);
+      }
+    };
+
+    rafId = window.requestAnimationFrame(render);
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      ro.disconnect();
+    };
+  }, [active, seq, isOmega, fastMode, isTurboMode]);
+
   if (!active) return null;
 
   return (
@@ -227,44 +464,24 @@ export const ExterminatusBeamOverlay: React.FC<{
       className="pointer-events-none absolute inset-0 z-40 overflow-hidden rounded-lg flex items-center justify-center"
       aria-hidden="true"
     >
-      {/* Flash perimeter ring */}
-      <div
-        className="absolute inset-0 rounded-lg border-2 animate-exterminatus-text"
-        style={{
-          borderColor: isOmega ? 'rgba(253, 224, 71, 0.95)' : 'rgba(251, 146, 60, 0.95)',
-          boxShadow: isOmega
-            ? 'inset 0 0 38px rgba(250, 204, 21, 0.65), 0 0 34px rgba(245, 158, 11, 0.7)'
-            : 'inset 0 0 34px rgba(234, 88, 12, 0.6), 0 0 28px rgba(239, 68, 68, 0.65)',
-        }}
-      />
-
-      {/* Vertical Orbital Beam Column */}
-      <div
-        className="animate-orbital-beam absolute top-0 bottom-0 left-1/2 -translate-x-1/2 w-24 sm:w-32"
-        style={{
-          background: isOmega
-            ? 'linear-gradient(90deg, transparent 0%, rgba(250,204,21,0.35) 16%, rgba(254,249,195,0.96) 44%, #FFFFFF 50%, rgba(254,249,195,0.96) 56%, rgba(250,204,21,0.35) 84%, transparent 100%)'
-            : 'linear-gradient(90deg, transparent 0%, rgba(239,68,68,0.38) 16%, rgba(254,215,170,0.94) 44%, #FFFFFF 50%, rgba(254,215,170,0.94) 56%, rgba(239,68,68,0.38) 84%, transparent 100%)',
-          boxShadow: isOmega
-            ? '0 0 42px rgba(250,204,21,0.95)'
-            : '0 0 42px rgba(249,115,22,0.95)',
-        }}
-      />
-
-      {/* Expanding Ground Impact Shockwave */}
-      <div
-        className="animate-exterminatus-ring absolute h-28 w-28 rounded-full border-4"
-        style={{
-          borderColor: isOmega ? 'rgba(254,240,138,0.9)' : 'rgba(253,186,116,0.9)',
-        }}
-      />
+      <canvas ref={canvasRef} className="absolute inset-0 h-full w-full" />
 
       {/* Gothic EXTERMINATUS Title */}
-      <div className="animate-exterminatus-text relative z-10 flex flex-col items-center text-center px-3">
-        <span className="rounded bg-black/75 border border-amber-300/75 px-3 py-1 font-pixel text-lg sm:text-2xl font-black tracking-[0.2em] text-amber-100 drop-shadow-[0_0_16px_rgba(251,191,36,0.95)]">
+      <div
+        ref={titleRef}
+        style={{ opacity: 0, willChange: 'transform, opacity' }}
+        className="relative z-10 flex flex-col items-center text-center px-3"
+      >
+        <span
+          className={`rounded border px-3.5 py-1 font-pixel text-lg sm:text-2xl font-black tracking-[0.2em] text-amber-100 ${
+            isOmega
+              ? 'border-yellow-300/90 bg-[#140E02]/92 shadow-[0_0_28px_rgba(250,204,21,0.85)]'
+              : 'border-amber-300/85 bg-[#160604]/92 shadow-[0_0_28px_rgba(239,68,68,0.8)]'
+          }`}
+        >
           {isOmega ? 'OMEGA EXTERMINATUS' : 'EXTERMINATUS'}
         </span>
-        <span className="mt-1 rounded bg-rose-950/85 border border-amber-400/50 px-2 py-0.5 font-pixel text-[10px] tracking-[0.18em] text-amber-200">
+        <span className="mt-1 rounded bg-rose-950/90 border border-amber-400/55 px-2.5 py-0.5 font-pixel text-[10px] tracking-[0.18em] text-amber-200">
           OANH TẠC QUỸ ĐẠO · 15 Ô TOÀN BẢNG
         </span>
       </div>
@@ -293,65 +510,17 @@ export const AmbushAeldariOverlay: React.FC<{
   return (
     <div
       key={seq}
-      className="pointer-events-none absolute inset-0 z-35 overflow-hidden rounded-lg"
+      className="pointer-events-none absolute inset-0 z-[35] overflow-hidden rounded-lg"
       aria-hidden="true"
     >
-      {/* 3A. Raven Guard: 3 Glowing Cyan-Amber Lightning Claw Slashes */}
+      {/* 3A. Raven Guard: 60fps Canvas Corax Lightning Claw Ambush */}
       {hasAmbush && (
-        <div className="absolute inset-0 flex items-center justify-center">
-          <svg
-            viewBox="0 0 400 220"
-            preserveAspectRatio="none"
-            className="absolute inset-0 h-full w-full"
-            fill="none"
-          >
-            <defs>
-              <linearGradient id="rgClawGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stopColor="#67E8F9" />
-                <stop offset="52%" stopColor="#FEF08A" />
-                <stop offset="100%" stopColor="#F59E0B" />
-              </linearGradient>
-              <filter id="rgClawGlow">
-                <feGaussianBlur stdDeviation="2.5" result="blur" />
-                <feMerge>
-                  <feMergeNode in="blur" />
-                  <feMergeNode in="SourceGraphic" />
-                </feMerge>
-              </filter>
-            </defs>
-            <path
-              d="M 42 18 Q 190 78 362 172"
-              stroke="url(#rgClawGrad)"
-              strokeWidth="6.5"
-              strokeLinecap="round"
-              filter="url(#rgClawGlow)"
-              className="animate-ambush-claw"
-            />
-            <path
-              d="M 26 50 Q 178 112 346 202"
-              stroke="url(#rgClawGrad)"
-              strokeWidth="5.5"
-              strokeLinecap="round"
-              filter="url(#rgClawGlow)"
-              className="animate-ambush-claw"
-              style={{ animationDelay: '55ms' }}
-            />
-            <path
-              d="M 68 8 Q 214 58 380 144"
-              stroke="#E0F2FE"
-              strokeWidth="4"
-              strokeLinecap="round"
-              filter="url(#rgClawGlow)"
-              className="animate-ambush-claw"
-              style={{ animationDelay: '105ms' }}
-            />
-          </svg>
-          <div className="animate-ambush-banner relative z-10 rounded-lg border-2 border-cyan-300/90 bg-slate-950/90 px-3.5 py-1.5 shadow-[0_0_24px_rgba(34,211,238,0.65)]">
-            <span className="font-pixel text-sm sm:text-base font-black tracking-[0.14em] text-amber-200 drop-shadow-[0_0_10px_rgba(56,189,248,0.85)]">
-              ⚡ PHỤC KÍCH ×{ambushMult.toFixed(2).replace(/\.00$/, '')}!
-            </span>
-          </div>
-        </div>
+        <RavenGuardFxCanvas
+          ambushMult={ambushMult}
+          seq={seq}
+          fastMode={fastMode}
+          isTurboMode={isTurboMode}
+        />
       )}
 
       {/* 3B / 3C. Aeldari Divination CRIT & MISS — 60fps Canvas + rAF (immune to prefers-reduced-motion) */}
@@ -369,9 +538,126 @@ export const AmbushAeldariOverlay: React.FC<{
 };
 
 /**
- * 4. Red Button Ignition Wave sweeping up across the 3×5 grid + Mechanicus Golden Cog Spark
+ * 4. Red Button Ignition Wave sweeping up across the 3×5 grid + Mechanicus Golden Cog Spark (60fps Canvas)
  */
-export const RedButtonIgnitionOverlay: React.FC<{ fx: RedButtonIgnitionFxState | null }> = ({ fx }) => {
+export const RedButtonIgnitionOverlay: React.FC<{
+  fx: RedButtonIgnitionFxState | null;
+  fastMode?: boolean;
+  isTurboMode?: boolean;
+}> = ({ fx, fastMode = false, isTurboMode = false }) => {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const tagRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!fx) return;
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    let width = 0;
+    let height = 0;
+    const syncSize = () => {
+      const rect = canvas.getBoundingClientRect();
+      width = Math.max(200, rect.width);
+      height = Math.max(120, rect.height);
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const tw = Math.round(width * dpr);
+      const th = Math.round(height * dpr);
+      if (canvas.width !== tw || canvas.height !== th) {
+        canvas.width = tw;
+        canvas.height = th;
+      }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+    syncSize();
+    const ro = new ResizeObserver(syncSize);
+    ro.observe(canvas);
+
+    const durationMs = isTurboMode ? 240 : fastMode ? 420 : 680;
+    const sparks = Array.from({ length: isTurboMode ? 14 : 30 }, (_, i) => ({
+      x: width * (0.04 + Math.random() * 0.92),
+      y: height * (0.72 + Math.random() * 0.28),
+      vx: (Math.random() - 0.5) * 44,
+      vy: -(130 + Math.random() * 190),
+      size: 1.5 + Math.random() * 2.4,
+      delay: Math.random() * 0.24,
+      color: i % 3 === 0 ? '#FEF08A' : i % 2 === 0 ? '#F97316' : '#EF4444',
+    }));
+
+    const startTs = performance.now();
+    let lastTs = startTs;
+    let rafId = 0;
+
+    const render = (now: number) => {
+      const elapsed = now - startTs;
+      const dt = Math.min(0.05, Math.max(0.004, (now - lastTs) / 1000));
+      lastTs = now;
+      const p = Math.min(1, Math.max(0, elapsed / durationMs));
+      const ease = 1 - Math.pow(1 - p, 3);
+      const fade = p > 0.52 ? Math.max(0, 1 - (p - 0.52) / 0.48) : 1;
+
+      ctx.clearRect(0, 0, width, height);
+
+      // Sweeping thermal ignition crest rising from bottom -> top
+      const crestY = height * (1.05 - ease * 1.25);
+      const bandH = height * 0.52;
+      const wg = ctx.createLinearGradient(0, crestY - 12, 0, crestY + bandH);
+      wg.addColorStop(0, 'rgba(254, 240, 138, 0)');
+      wg.addColorStop(0.08, `rgba(254, 240, 138, ${(0.72 * fade).toFixed(3)})`);
+      wg.addColorStop(0.26, `rgba(249, 115, 22, ${(0.48 * fade).toFixed(3)})`);
+      wg.addColorStop(0.62, `rgba(220, 38, 38, ${(0.28 * fade).toFixed(3)})`);
+      wg.addColorStop(1, 'rgba(220, 38, 38, 0)');
+      ctx.fillStyle = wg;
+      ctx.fillRect(0, Math.max(0, crestY - 12), width, bandH + 12);
+
+      // Sharp glowing plasma leading edge
+      if (crestY > -4 && crestY < height + 4) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.strokeStyle = `rgba(254, 249, 195, ${(0.9 * fade).toFixed(3)})`;
+        ctx.lineWidth = 2.4;
+        ctx.shadowColor = '#F59E0B';
+        ctx.shadowBlur = 14;
+        ctx.beginPath();
+        ctx.moveTo(0, crestY);
+        ctx.lineTo(width, crestY);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Rising forge sparks
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      for (const s of sparks) {
+        if (p < s.delay) continue;
+        s.x += s.vx * dt;
+        s.y += s.vy * dt;
+        ctx.globalAlpha = fade * 0.92;
+        ctx.fillStyle = s.color;
+        ctx.fillRect(s.x - s.size * 0.5, s.y - s.size * 1.4, s.size, s.size * 2.8);
+      }
+      ctx.restore();
+
+      if (tagRef.current) {
+        const enter = Math.min(1, p / 0.22);
+        const exit = p > 0.72 ? Math.max(0, 1 - (p - 0.72) / 0.28) : 1;
+        tagRef.current.style.opacity = (enter * exit).toFixed(3);
+        tagRef.current.style.transform = `translate3d(0, ${((1 - enter) * 10 - (1 - exit) * 8).toFixed(1)}px, 0)`;
+      }
+
+      if (p < 1) {
+        rafId = window.requestAnimationFrame(render);
+      }
+    };
+
+    rafId = window.requestAnimationFrame(render);
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      ro.disconnect();
+    };
+  }, [fx, fastMode, isTurboMode]);
+
   if (!fx) return null;
   return (
     <div
@@ -379,19 +665,16 @@ export const RedButtonIgnitionOverlay: React.FC<{ fx: RedButtonIgnitionFxState |
       className="pointer-events-none absolute inset-0 z-30 overflow-hidden rounded-lg"
       aria-hidden="true"
     >
-      {/* Rising Red-Gold Ignition Wave */}
-      <div
-        className="animate-ignition-wave absolute inset-x-0 bottom-0 h-3/4"
-        style={{
-          background:
-            'linear-gradient(0deg, rgba(220,38,38,0.58) 0%, rgba(245,158,11,0.42) 48%, rgba(254,240,138,0.22) 78%, transparent 100%)',
-        }}
-      />
+      <canvas ref={canvasRef} className="absolute inset-0 h-full w-full" />
 
-      {/* Mechanicus Golden Cog Spark jumping up toward Cơ Giáo badge */}
+      {/* Mechanicus Golden Cog Brass Tag */}
       {fx.isMechanicus && (
-        <div className="animate-cog-spark-jump absolute top-2 right-6 flex items-center gap-1 rounded-full border border-amber-300/90 bg-amber-950/90 px-2 py-0.5 shadow-[0_0_16px_rgba(251,191,36,0.9)]">
-          <svg viewBox="0 0 24 24" className="h-4 w-4 text-amber-300" fill="none">
+        <div
+          ref={tagRef}
+          style={{ opacity: 0, willChange: 'transform, opacity' }}
+          className="absolute top-2 right-4 flex items-center gap-1.5 rounded border border-amber-300/90 bg-[#1B1004]/95 px-2.5 py-0.5 shadow-[0_0_18px_rgba(251,191,36,0.8)]"
+        >
+          <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 text-amber-300" fill="none">
             <circle cx="12" cy="12" r="4.5" stroke="currentColor" strokeWidth="2.2" />
             <path
               d="M12 2V5M12 19V22M2 12H5M19 12H22M4.9 4.9L7 7M17 17L19.1 19.1M19.1 4.9L17 7M7 17L4.9 19.1"
@@ -400,7 +683,7 @@ export const RedButtonIgnitionOverlay: React.FC<{ fx: RedButtonIgnitionFxState |
               strokeLinecap="round"
             />
           </svg>
-          <span className="font-pixel text-[10px] font-bold text-amber-200">
+          <span className="font-pixel text-[10px] font-bold text-amber-200 tracking-wider">
             CƠ GIÁO{fx.mechanicusMult && fx.mechanicusMult > 1 ? ` ×${fx.mechanicusMult.toFixed(2)}` : '+'}
           </span>
         </div>
@@ -425,7 +708,7 @@ export const BossChaosDieBadge: React.FC<{
 
   return (
     <div
-      className={`pointer-events-none absolute top-1.5 right-1.5 z-25 flex items-center gap-1.5 rounded-md border px-2 py-1 backdrop-blur-sm transition-colors ${
+      className={`pointer-events-none absolute top-1.5 right-1.5 z-[25] flex items-center gap-1.5 rounded-md border px-2 py-1 backdrop-blur-sm transition-colors ${
         isSpinning
           ? 'border-fuchsia-400/80 bg-purple-950/90 text-fuchsia-200 shadow-[0_0_12px_rgba(192,38,211,0.55)]'
           : isFavorable

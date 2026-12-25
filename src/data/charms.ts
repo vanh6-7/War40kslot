@@ -118,7 +118,7 @@ export const BLACK_MARKET_ITEMS: BlackMarketItemDef[] = [
     cost: 150,
     requiredTier: 2,
     category: 'tactical',
-    description: 'Dùng trong 1 Chiến Dịch: Chặn 100% Ấn 666 trong Chiến Dịch này, mỗi Ấn 666 bị bắn hạ thưởng ngược +6 Lệnh Đen.',
+    description: 'Dùng trong 1 Chiến Dịch: Chặn 100% Ngôi Sao Hỗn Mang trong Chiến Dịch này, mỗi Ngôi Sao bị bắn hạ thưởng ngược +6 Lệnh Đen.',
   },
   // --- HÀNG CẤM VĨNH VIỄN (SMUGGLED) ---
   {
@@ -127,8 +127,8 @@ export const BLACK_MARKET_ITEMS: BlackMarketItemDef[] = [
     cost: 35,
     requiredTier: 2,
     category: 'smuggled',
-    maxPurchases: 10,
-    description: 'Hàng cấm vĩnh viễn: +0.64× Ký hiệu. Đổi lại chịu thêm +1% thuế lượt quay (tối đa 10 lần).',
+    maxPurchases: 7,
+    description: 'Hàng cấm vĩnh viễn: +0.64× Ký hiệu. Đổi lại chịu thêm +1% thuế lượt quay (tối đa 7 lần).',
   },
   {
     id: 'bm_smuggled_map_pattern',
@@ -136,8 +136,8 @@ export const BLACK_MARKET_ITEMS: BlackMarketItemDef[] = [
     cost: 35,
     requiredTier: 2,
     category: 'smuggled',
-    maxPurchases: 10,
-    description: 'Hàng cấm vĩnh viễn: +0.72× Đội hình. Đổi lại chịu thêm +1% thuế lượt quay (tối đa 10 lần).',
+    maxPurchases: 7,
+    description: 'Hàng cấm vĩnh viễn: +0.72× Đội hình. Đổi lại chịu thêm +1% thuế lượt quay (tối đa 7 lần).',
   },
   {
     id: 'bm_smuggled_map_luck',
@@ -145,8 +145,8 @@ export const BLACK_MARKET_ITEMS: BlackMarketItemDef[] = [
     cost: 35,
     requiredTier: 2,
     category: 'smuggled',
-    maxPurchases: 10,
-    description: 'Hàng cấm vĩnh viễn: +4.8 Phúc Đức. Đổi lại chịu thêm +1% thuế lượt quay (tối đa 10 lần).',
+    maxPurchases: 7,
+    description: 'Hàng cấm vĩnh viễn: +4.8 Phúc Đức. Đổi lại chịu thêm +1% thuế lượt quay (tối đa 7 lần).',
   },
   {
     id: 'bm_iron_anchor',
@@ -174,7 +174,7 @@ export const BLACK_MARKET_ITEMS: BlackMarketItemDef[] = [
     requiredTier: 6,
     category: 'smuggled',
     maxPurchases: 2,
-    description: 'Trang bị cấm: +1 Ô Thánh Tích vĩnh viễn và +18% tổng thưởng cuối. Đổi lại tăng +3.0% tỉ lệ Ấn 666 từ Chiến Dịch 10 (tối đa 2 lần).',
+    description: 'Trang bị cấm: +1 Ô Thánh Tích vĩnh viễn và +18% tổng thưởng cuối. Đổi lại tăng +3.0% tỉ lệ Ngôi Sao Hỗn Mang từ Chiến Dịch 10 (tối đa 2 lần).',
   },
   {
     id: 'bm_trait_emblem',
@@ -307,7 +307,7 @@ export const CHARMS: CharmDef[] = [
     rarity: 'common',
     cost: 4,
     traits: ['hex666', 'cursed'],
-    description: '+0.45× Ký hiệu và +0.25× Đội hình. Mỗi khi thấy Ấn 666 trên bàn, nhận thêm Throne thưởng theo Chiến Dịch.',
+    description: '+0.45× Ký hiệu và +0.25× Đội hình. Mỗi khi thấy Ngôi Sao Hỗn Mang trên bàn, nhận thêm Throne thưởng theo Chiến Dịch.',
     iconKey: 'candle',
   },
   {
@@ -447,7 +447,7 @@ export const CHARMS: CharmDef[] = [
     rarity: 'uncommon',
     cost: 5,
     traits: ['cursed'],
-    description: '+1.15× Hệ số Ký hiệu và +0.55× Đội hình. Đổi lại chịu thêm 6% thuế mỗi lượt quay.',
+    description: '+1.15× Hệ số Ký hiệu và +0.55× Đội hình. Đổi lại chịu thêm 3% thuế mỗi lượt quay.',
     iconKey: 'chalice',
   },
   {
@@ -476,7 +476,7 @@ export const CHARMS: CharmDef[] = [
     cost: 6,
     traits: ['aegis', 'tycoon'],
     description: '+0.40× Ký hiệu, +0.55× Đội hình, +5 Phúc Đức và giảm 20% Throne mất nếu rơi 3 Ngôi Sao Hỗn Mang. Nút Khai Hỏa: Chặn 100% Ngôi Sao Hỗn Mang và +0.60× Ký hiệu cả Đợt.',
-    redButton: { maxEnergy: 1, effectText: 'Chặn 100% Ấn 666 & +0.60× Ký hiệu trong Đợt này' },
+    redButton: { maxEnergy: 1, effectText: 'Chặn 100% Ngôi Sao Hỗn Mang & +0.60× Ký hiệu trong Đợt này' },
     iconKey: 'ward6',
   },
   {
@@ -485,7 +485,7 @@ export const CHARMS: CharmDef[] = [
     rarity: 'uncommon',
     cost: 5,
     traits: ['hex666', 'clockwork'],
-    description: '+0.45× Ký hiệu, +0.30× Đội hình và +0.8% tỉ lệ ra Ấn 666 từ Chiến Dịch 10. Mỗi ô Ấn 666 tích vĩnh viễn +0.05× Ký hiệu (tối đa +6.0×).',
+    description: '+0.45× Ký hiệu, +0.30× Đội hình và +0.8% tỉ lệ ra Ngôi Sao Hỗn Mang từ Chiến Dịch 10. Mỗi ô Ngôi Sao tích vĩnh viễn +0.05× Ký hiệu (tối đa +6.0×).',
     iconKey: 'daemonbell',
   },
   {
@@ -606,7 +606,7 @@ export const CHARMS: CharmDef[] = [
     cost: 7,
     traits: [],
     consumable: true,
-    description: 'Dùng ngay (không chiếm ô): Chặn 100% Ấn 666 trong suốt Đợt hiện tại và nhận +16 Phúc Đức.',
+    description: 'Dùng ngay (không chiếm ô): Chặn 100% Ngôi Sao Hỗn Mang trong suốt Đợt hiện tại và nhận +16 Phúc Đức.',
     iconKey: 'holywater',
   },
   {
@@ -670,7 +670,7 @@ export const CHARMS: CharmDef[] = [
     rarity: 'rare',
     cost: 11,
     traits: ['hex666', 'clockwork'],
-    description: '+1 lượt quay mỗi Đợt, +0.70× Ký hiệu, +0.55× Đội hình và +1.0% tỉ lệ Ấn 666. Giảm 20% Throne mất 6-6-6 và mỗi Ấn 666 thưởng thêm Throne.',
+    description: '+1 lượt quay mỗi Đợt, +0.70× Ký hiệu, +0.55× Đội hình và +1.0% tỉ lệ Ngôi Sao Hỗn Mang. Giảm 20% Throne mất khi rơi 3 Ngôi Sao và mỗi Ngôi Sao thưởng thêm Throne.',
     iconKey: 'crimsonhour',
   },
   {
@@ -679,7 +679,7 @@ export const CHARMS: CharmDef[] = [
     rarity: 'rare',
     cost: 10,
     traits: ['cursed', 'ambush'],
-    description: '+0.85× Hệ số Ký hiệu và +0.45× chỉ số tập kích mỗi lượt trượt Raven Guard. Đổi lại chịu thêm 4% thuế lượt quay.',
+    description: '+0.85× Hệ số Ký hiệu và +0.45× chỉ số tập kích mỗi lượt trượt Raven Guard. Đổi lại chịu thêm 2% thuế lượt quay.',
     iconKey: 'bloodcompass',
   },
   {
@@ -772,7 +772,7 @@ export const CHARMS: CharmDef[] = [
     rarity: 'epic',
     cost: 13,
     traits: ['cursed', 'geometer'],
-    description: '+1.6× Đội hình, +0.8× Ký hiệu và +2.5 giá trị Tia Sét Trái, Tia Sét Phải, Thập Tự Đế Chế. Đổi lại chịu thêm 4% thuế lượt quay.',
+    description: '+1.6× Đội hình, +0.8× Ký hiệu và +2.5 giá trị Tia Sét Trái, Tia Sét Phải, Thập Tự Đế Chế. Đổi lại chịu thêm 2% thuế lượt quay.',
     iconKey: 'mirror',
   },
   {
@@ -817,7 +817,7 @@ export const CHARMS: CharmDef[] = [
     rarity: 'epic',
     cost: 13,
     traits: ['hex666', 'alchemist'],
-    description: '+0.7× Đội hình gốc. Mỗi ô Ấn 666 xuất hiện thưởng ngay Throne và tích vĩnh viễn +0.06× Đội hình (tối đa +6.0×).',
+    description: '+0.7× Đội hình gốc. Mỗi ô Ngôi Sao Hỗn Mang xuất hiện thưởng ngay Throne và tích vĩnh viễn +0.06× Đội hình (tối đa +6.0×).',
     iconKey: 'sigil',
   },
   {
@@ -854,7 +854,7 @@ export const CHARMS: CharmDef[] = [
     rarity: 'epic',
     cost: 12,
     traits: ['tycoon', 'hex666'],
-    description: 'Giảm 25% Throne mất từ 6-6-6, +1.80× Ký hiệu, +1.40× Đội hình và +8% lãi Throne cuối Đợt.',
+    description: 'Giảm 25% Throne mất từ 3 Ngôi Sao, +1.80× Ký hiệu, +1.40× Đội hình và +8% lãi Throne cuối Đợt.',
     iconKey: 'abacus',
   },
   {
@@ -909,7 +909,7 @@ export const CHARMS: CharmDef[] = [
     rarity: 'epic',
     cost: 13,
     traits: ['doomsday_dice', 'cursed'],
-    description: '+1.40× Ký hiệu, +1.10× Đội hình, +1 ô chuyển hóa Xúc Xắc Biến Ảo, +8.0 giá trị và +8% thưởng EXTERMINATUS. Chịu thêm 4% thuế.',
+    description: '+1.40× Ký hiệu, +1.10× Đội hình, +1 ô chuyển hóa Xúc Xắc Biến Ảo, +8.0 giá trị và +8% thưởng EXTERMINATUS. Chịu thêm 2% thuế.',
     iconKey: 'hellcube',
   },
   {
@@ -966,7 +966,7 @@ export const CHARMS: CharmDef[] = [
     rarity: 'legendary',
     cost: 18,
     traits: ['cursed', 'hex666'],
-    description: '+3.8× Hệ số Ký hiệu và +2.6× Hệ số Đội hình. Đổi lại chịu thêm 8% thuế lượt quay và +1.0% tỉ lệ Ấn 666.',
+    description: '+3.8× Hệ số Ký hiệu và +2.6× Hệ số Đội hình. Đổi lại chịu thêm 4% thuế lượt quay và +1.0% tỉ lệ Ngôi Sao Hỗn Mang.',
     iconKey: 'contract',
   },
   {
@@ -1044,7 +1044,7 @@ export const CHARMS: CharmDef[] = [
     rarity: 'legendary',
     cost: 19,
     traits: ['exorcist', 'fortune'],
-    description: 'Kích hoạt Binh Chủng Độc Nhất Grey Knights: Thanh tẩy 25% ô Ấn 666 và mỗi Ấn 666 bị chặn (tối đa 60) tích +0.04× Ký hiệu vĩnh viễn. Kèm +0.40× Ký hiệu và +0.35× Đội hình.',
+    description: 'Kích hoạt Binh Chủng Độc Nhất Grey Knights: Thanh tẩy 25% ô Ngôi Sao Hỗn Mang và mỗi Ngôi Sao bị chặn (tối đa 60) tích +0.04× Ký hiệu vĩnh viễn. Kèm +0.40× Ký hiệu và +0.35× Đội hình.',
     iconKey: 'cross',
   },
   {
@@ -1053,7 +1053,7 @@ export const CHARMS: CharmDef[] = [
     rarity: 'legendary',
     cost: 20,
     traits: ['archfiend', 'hex666'],
-    description: 'Kích hoạt Binh Chủng Độc Nhất Hắc Quân Đoàn: Giảm 50% sát thương Sinh Lực từ 6-6-6 (thay vì miễn nhiễm) và đảo ngược mất Throne thành thưởng +80% tiền Đợt (tối đa 12% Mục tiêu cống nạp, 16% khi có Horus, giảm dần nếu lặp trong Đợt) kèm +1 Lệnh Ấn. Cộng +2% tỉ lệ Ấn 666 từ Chiến Dịch 10, +2.5× Ký hiệu và +1.5× Đội hình.',
+    description: 'Kích hoạt Binh Chủng Độc Nhất Hắc Quân Đoàn: Giảm 50% sát thương Sinh Lực từ 3 Ngôi Sao (thay vì miễn nhiễm) và đảo ngược mất Throne thành thưởng +80% tiền Đợt (tối đa 12% Mục tiêu cống nạp, 16% khi có Horus, giảm dần nếu lặp trong Đợt) kèm +1 Lệnh Ấn. Cộng +2% tỉ lệ Ngôi Sao Hỗn Mang từ Chiến Dịch 10, +2.5× Ký hiệu và +1.5× Đội hình.',
     iconKey: 'lucifer',
   },
   {
@@ -1203,7 +1203,7 @@ export const CHARMS: CharmDef[] = [
     cost: 2,
     hpCost: 18,
     traits: ['bloodfury', 'hex666'],
-    description: 'Mua bằng Lệnh Ấn và Sinh Lực. Mỗi 10 Sinh Lực đã mất cộng +0.20× Ký hiệu và +0.16× Đội hình, giảm 18% mất Throne 6-6-6. Nút Khai Hỏa: Hiến 6 Sinh Lực nhận +1.05× Ký hiệu và +13 Phúc Đức cả Đợt.',
+    description: 'Mua bằng Lệnh Ấn và Sinh Lực. Mỗi 10 Sinh Lực đã mất cộng +0.20× Ký hiệu và +0.16× Đội hình, giảm 18% mất Throne từ 3 Ngôi Sao. Nút Khai Hỏa: Hiến 6 Sinh Lực nhận +1.05× Ký hiệu và +13 Phúc Đức cả Đợt.',
     redButton: { maxEnergy: 2, effectText: 'Hiến 6 Sinh Lực nhận +1.05× Ký hiệu & +13 Phúc Đức suốt Đợt' },
     iconKey: 'crimsonfang',
   },
@@ -1335,7 +1335,7 @@ export const CHARMS: CharmDef[] = [
     traits: ['beast_tamer'],
     isBeast: true,
     description:
-      'Chiến Hồn (chỉ mang tối đa 1 đơn vị). Trước khi tính tiền thưởng sau mỗi lượt quay, Cơ Long Đúc Lò nuốt chửng Đại Bàng Aquila và Ấn 666 nếu chúng không thuộc đội hình nào (không nuốt 6-6-6) để nhả một phần Throne, tăng sức mạnh và nhận +11 XP mỗi ô. Đạt Cấp 10 (2.250 XP) chọn 1 trong 3 dạng Cơ Long nâng cấp.',
+      'Chiến Hồn (chỉ mang tối đa 1 đơn vị). Trước khi tính tiền thưởng sau mỗi lượt quay, Cơ Long Đúc Lò nuốt chửng Đại Bàng Aquila và Ngôi Sao Hỗn Mang nếu chúng không thuộc đội hình nào (không nuốt khi đủ 3 Ngôi Sao) để nhả một phần Throne, tăng sức mạnh và nhận +11 XP mỗi ô. Đạt Cấp 10 (2.250 XP) chọn 1 trong 3 dạng Cơ Long nâng cấp.',
     iconKey: 'beast_dragon',
   },
 
@@ -1372,7 +1372,7 @@ export const CHARMS: CharmDef[] = [
   },
   {
     id: 'nurgle_rot_bell',
-    name: 'Chuông Tử Khí 666',
+    name: 'Chuông Tử Khí Hỗn Mang',
     rarity: 'uncommon',
     cost: 6,
     traits: ['nurgle', 'hex666'],
@@ -1455,7 +1455,7 @@ export const CHARMS: CharmDef[] = [
   },
   {
     id: 'slaanesh_hex_chalice',
-    name: 'Chén Cực Lạc 666',
+    name: 'Chén Cực Lạc Hỗn Mang',
     rarity: 'uncommon',
     cost: 6,
     traits: ['slaanesh', 'hex666'],
@@ -1534,7 +1534,7 @@ export const CHARMS: CharmDef[] = [
     cost: 5,
     traits: ['orks', 'ambush'],
     description:
-      'Cộng +0.80× Ký hiệu, +0.65× Đội hình và +10 Phúc Đức. Giảm 20% sát thương 6-6-6 (vì Ấn 666 không nhìn thấy Ork màu tím!) và mỗi lượt quay trượt cộng thêm +1 điểm WAAAGH!.',
+      'Cộng +0.80× Ký hiệu, +0.65× Đội hình và +10 Phúc Đức. Giảm 20% sát thương 3 Ngôi Sao (vì Ngôi Sao không nhìn thấy Ork màu tím!) và mỗi lượt quay trượt cộng thêm +1 điểm WAAAGH!.',
     iconKey: 'orks_kommandos',
   },
   {
@@ -1676,8 +1676,158 @@ export const CHARMS: CharmDef[] = [
     cost: 19,
     traits: ['tyranids'],
     description:
-      'Thánh Tích Hoàng Kim đơn hệ Tyranids. Cộng +7.20× Ký hiệu, +5.80× Đội hình, +34 Phúc Đức, +135% thưởng cuối và +24 Sinh Lực tối đa. Chặn thêm 30% Ấn 666; mỗi Ấn 666 bị chặn thưởng +10 Sinh Khối và +18% thưởng cuối trong Đợt đó.',
+      'Thánh Tích Hoàng Kim đơn hệ Tyranids. Cộng +7.20× Ký hiệu, +5.80× Đội hình, +34 Phúc Đức, +135% thưởng cuối và +24 Sinh Lực tối đa. Chặn thêm 30% Ngôi Sao Hỗn Mang; mỗi Ngôi Sao bị chặn thưởng +10 Sinh Khối và +18% thưởng cuối trong Đợt đó.',
     iconKey: 'tyranids_leviathan',
+  },
+
+  // =========================================================================
+  // KỴ SĨ ĐẾ CHẾ (IMPERIAL KNIGHTS / TITANICUS — 8 THÁNH TÍCH: 2C / 2U / 2R / 1E / 1L)
+  // =========================================================================
+  {
+    id: 'knights_questoris_plate',
+    name: 'Giáp Khung Questoris',
+    rarity: 'common',
+    cost: 4,
+    traits: ['knights'],
+    description:
+      'Thánh Tích Quân Nhu đơn hệ Kỵ Sĩ Đế Chế. Cộng +0.40× Ký hiệu, +0.32× Đội hình và +6 Sinh Lực tối đa.',
+    iconKey: 'knights_plate',
+  },
+  {
+    id: 'knights_sacristan_edict',
+    name: 'Sắc Lệnh Sacristan',
+    rarity: 'common',
+    cost: 4,
+    traits: ['knights', 'clockwork'],
+    description:
+      'Cộng +0.35× Ký hiệu và +0.28× Đội hình. Nút Khai Hỏa (2 NL): Tăng thêm +1 nhịp đếm chu kỳ Kỵ Sĩ (ép tiến gần lượt giáng Ô Khổng Lồ 2×2 hơn).',
+    redButton: {
+      maxEnergy: 2,
+      effectText: 'Tăng +1 nhịp đếm chu kỳ giáng Ô Khổng Lồ 2×2',
+    },
+    iconKey: 'knights_sacristan',
+  },
+  {
+    id: 'knights_ion_shield',
+    name: 'Khiên Ion Xoay Chiều',
+    rarity: 'uncommon',
+    cost: 5,
+    traits: ['knights', 'aegis'],
+    description:
+      'Cộng +0.70× Ký hiệu, +0.56× Đội hình và +4 Giáp mỗi Chiến Dịch. Mỗi lần Ô Khổng Lồ 2×2 giáng xuống lập tức tạo thêm +5 Giáp.',
+    iconKey: 'knights_ion',
+  },
+  {
+    id: 'knights_reaper_chainsword',
+    name: 'Cưa Kiếm Tử Thần Reaper',
+    rarity: 'uncommon',
+    cost: 6,
+    traits: ['knights', 'cursed'],
+    description:
+      'Cộng +0.95× Ký hiệu, +0.76× Đội hình và +10 Phúc Đức. Khi Ô Khổng Lồ 2×2 đáp xuống, tự động chém phá thêm 1 Ô Xiềng Xích Trùm kề cạnh (nếu còn).',
+    iconKey: 'knights_chainsword',
+  },
+  {
+    id: 'knights_thermal_cannon',
+    name: 'Đại Pháo Nhiệt Thermal',
+    rarity: 'rare',
+    cost: 10,
+    traits: ['knights', 'orchard'],
+    description:
+      'Cộng +2.00× Ký hiệu, +1.60× Đội hình và +14 Phúc Đức. Khi Ô Khổng Lồ 2×2 đáp xuống, nung chảy 1 ô thường yếu nhất đứng cạnh khối 2×2 biến thành cùng biểu tượng với Ô 2×2.',
+    iconKey: 'knights_thermal',
+  },
+  {
+    id: 'knights_auspex_relay',
+    name: 'Trạm Quét Auspex Titan',
+    rarity: 'rare',
+    cost: 11,
+    traits: ['knights', 'geometer'],
+    description:
+      'Cộng +2.20× Ký hiệu, +1.75× Đội hình và +16 Phúc Đức. Cộng thêm +2.0 giá trị đội hình cho mọi đội hình từ 4 ô trở lên có chạm vào Ô Khổng Lồ 2×2.',
+    iconKey: 'knights_auspex',
+  },
+  {
+    id: 'knights_castellan_core',
+    name: 'Lò Phản Ứng Castellan',
+    rarity: 'epic',
+    cost: 14,
+    traits: ['knights', 'gilded'],
+    description:
+      'Cộng +3.80× Ký hiệu, +3.00× Đội hình, +22 Phúc Đức và +45% thưởng cuối. Nút Khai Hỏa (1 NL): Ép lượt quay tiếp theo 100% giáng Ô Khổng Lồ 2×2 mang Đại Bàng Aquila hoặc Lõi Plasma.',
+    redButton: {
+      maxEnergy: 1,
+      effectText: 'Lượt kế tiếp 100% giáng Ô 2×2 mang Aquila hoặc Lõi Plasma',
+    },
+    iconKey: 'knights_castellan',
+  },
+  {
+    id: 'knights_imperator_seal',
+    name: 'Ấn Ký Titan Imperator',
+    rarity: 'legendary',
+    cost: 19,
+    traits: ['knights'],
+    description:
+      'Thánh Tích Hoàng Kim đơn hệ Kỵ Sĩ Đế Chế. Cộng +7.20× Ký hiệu, +5.80× Đội hình, +34 Phúc Đức, +135% thưởng cuối và +20 Sinh Lực tối đa. Mở rộng Cộng Hưởng Titan sang cả các đội hình kề cạnh khối 2×2 và tăng thêm +25% Cộng Hưởng Titan.',
+    iconKey: 'knights_imperator',
+  },
+
+  // =========================================================================
+  // BIỆT ĐỘI TỬ VỆ (DEATHWATCH — 5 THÁNH TÍCH: 1C / 1U / 1R / 1E / 1L)
+  // =========================================================================
+  {
+    id: 'deathwatch_corvus_plate',
+    name: 'Giáp Đen Corvus',
+    rarity: 'common',
+    cost: 4,
+    traits: ['deathwatch'],
+    description:
+      'Thánh Tích Quân Nhu đơn hệ Biệt Đội Tử Vệ. Cộng +0.40× Ký hiệu, +0.32× Đội hình và +6 Sinh Lực tối đa. Giảm 2 Sinh Lực phạt kỷ luật khi thất bại Thánh Lệnh.',
+    iconKey: 'dw_plate',
+  },
+  {
+    id: 'deathwatch_kraken_rounds',
+    name: 'Đạn Kraken Xuyên Giáp',
+    rarity: 'uncommon',
+    cost: 5,
+    traits: ['deathwatch', 'orchard'],
+    description:
+      'Cộng +0.75× Ký hiệu, +0.60× Đội hình và +4 trọng số Đạn Bolter. Hoàn thành Thánh Lệnh Bậc I hoặc II thưởng thêm +1 Lệnh Ấn và +1 XP.',
+    iconKey: 'dw_kraken',
+  },
+  {
+    id: 'deathwatch_xenophase_blade',
+    name: 'Gươm Xenophase',
+    rarity: 'rare',
+    cost: 11,
+    traits: ['deathwatch', 'geometer'],
+    description:
+      'Cộng +2.10× Ký hiệu, +1.70× Đội hình và +14 Phúc Đức. Mỗi Thánh Lệnh đã hoàn thành trong ván (tối đa 20 tầng) cộng thêm +0.35× Ký hiệu và +0.28× Đội hình.',
+    iconKey: 'dw_xenophase',
+  },
+  {
+    id: 'deathwatch_inquisitor_edict',
+    name: 'Sắc Lệnh Inquisitor Watch',
+    rarity: 'epic',
+    cost: 14,
+    traits: ['deathwatch', 'tribute'],
+    description:
+      'Cộng +3.80× Ký hiệu, +3.00× Đội hình, +22 Phúc Đức và +40% thưởng cuối. Nút Khai Hỏa (1 NL): Nếu chưa nhận Thánh Lệnh Chiến Dịch này, đổi mới miễn phí bảng 4 Thánh Lệnh; nếu đang làm nhiệm vụ đếm tiến độ, cộng thẳng +1 tiến độ cho nhiệm vụ bậc cao nhất.',
+    redButton: {
+      maxEnergy: 1,
+      effectText: 'Đổi mới bảng Thánh Lệnh (nếu chưa chọn) hoặc +1 tiến độ nhiệm vụ đếm bậc cao nhất',
+    },
+    iconKey: 'dw_edict',
+  },
+  {
+    id: 'deathwatch_fortress_seal',
+    name: 'Ấn Chỉ Watch Fortress',
+    rarity: 'legendary',
+    cost: 19,
+    traits: ['deathwatch'],
+    description:
+      'Thánh Tích Hoàng Kim đơn hệ Biệt Đội Tử Vệ. Cộng +7.40× Ký hiệu, +5.90× Đội hình, +36 Phúc Đức, +135% thưởng cuối và +20 Sinh Lực tối đa. Miễn 100% phạt -SL khi thất bại Thánh Lệnh; hoàn thành bất kỳ Thánh Lệnh nào ngay trong Đợt 1 nhận thêm +30% thưởng chỉ số vĩnh viễn.',
+    iconKey: 'dw_seal',
   },
 ];
 

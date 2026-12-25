@@ -120,8 +120,37 @@ export interface AchievementCareerStats {
   // Orks Da Xanh & Bầy Đàn Tyranids career stats
   totalOrksWaaaghActivations: number;
   totalOrksDakkaShots: number;
+  totalOrksMisfires: number;
   maxTyranidsBiomassReached: number;
   totalTyranidsClonedCells: number;
+
+  // Tứ Thần Hỗn Mang & Bắt Tay Tạm Thời (Chaos Undivided) career stats
+  activatedChaosUndivided: boolean;
+  wonRunWithChaosUndivided: boolean;
+  totalKhorneAxeSlams: number;
+  totalKhorneLaughs: number;
+  totalNurgleBlightedHits: number;
+  totalNurgleSevenFoldTriggers: number;
+  totalSlaaneshEncores: number;
+  maxSlaaneshEcstasyReached: number;
+  totalTzeentchWarpFluxes: number;
+  totalTzeentchRearranges: number;
+
+  // Kỵ Sĩ Đế Chế (Imperial Knights) career stats
+  totalKnightColossusDrops: number;
+  totalKnightColossusPatterns: number;
+  totalKnightCrushedHazards: number;
+  totalKnightRelicDrops: number;
+
+  // Kỹ năng đặc trưng các Binh Chủng Đế Chế & Xenos career stats
+  totalAstraArtilleryBarrages: number;
+  totalCustodesRadiances: number;
+  totalNecronGaussSweeps: number;
+  totalFortuneCrits: number;
+  totalUltraOathRerolls: number;
+  totalTycoonCoinHeads: number;
+  totalScholarBonusXpTriggers: number;
+  totalBiologisUpgradedStcPicked: number;
 }
 
 export interface AchievementProgressInfo {
@@ -213,7 +242,7 @@ export const ACHIEVEMENT_CATEGORY_META: Record<
 > = {
   spins: { label: 'Khai Hỏa & Đội Hình', shortLabel: 'Đội Hình' },
   economy: { label: 'Quân Nhu & Throne', shortLabel: 'Quân Nhu' },
-  survival: { label: 'Sinh Lực, Giáp & 666', shortLabel: 'Sinh Lực' },
+  survival: { label: 'Sinh Lực, Giáp & Ngôi Sao', shortLabel: 'Sinh Lực' },
   bosses: { label: 'Chiến Dịch & Trùm', shortLabel: 'Chiến Dịch' },
   traits: { label: 'Binh Chủng & Thánh Tích', shortLabel: 'Binh Chủng' },
   deities: { label: 'Nguyên Thể & STC', shortLabel: 'Nguyên Thể' },
@@ -314,8 +343,34 @@ export function createEmptyCareerStats(): AchievementCareerStats {
 
     totalOrksWaaaghActivations: 0,
     totalOrksDakkaShots: 0,
+    totalOrksMisfires: 0,
     maxTyranidsBiomassReached: 0,
     totalTyranidsClonedCells: 0,
+
+    activatedChaosUndivided: false,
+    wonRunWithChaosUndivided: false,
+    totalKhorneAxeSlams: 0,
+    totalKhorneLaughs: 0,
+    totalNurgleBlightedHits: 0,
+    totalNurgleSevenFoldTriggers: 0,
+    totalSlaaneshEncores: 0,
+    maxSlaaneshEcstasyReached: 0,
+    totalTzeentchWarpFluxes: 0,
+    totalTzeentchRearranges: 0,
+
+    totalKnightColossusDrops: 0,
+    totalKnightColossusPatterns: 0,
+    totalKnightCrushedHazards: 0,
+    totalKnightRelicDrops: 0,
+
+    totalAstraArtilleryBarrages: 0,
+    totalCustodesRadiances: 0,
+    totalNecronGaussSweeps: 0,
+    totalFortuneCrits: 0,
+    totalUltraOathRerolls: 0,
+    totalTycoonCoinHeads: 0,
+    totalScholarBonusXpTriggers: 0,
+    totalBiologisUpgradedStcPicked: 0,
   };
 }
 
@@ -657,7 +712,7 @@ const NON_META_ACHIEVEMENTS: AchievementDef[] = [
   {
     id: 'first_666',
     title: 'Vết Nứt Con Mắt Kinh Hoàng',
-    description: 'Trúng lời nguyền Hỗn Mang 6-6-6 tổng cộng 10 lần.',
+    description: 'Trúng lời nguyền 3 Ngôi Sao Hỗn Mang tổng cộng 10 lần.',
     quote: 'Mười lần ba Ngôi Sao Hỗn Mang thẳng hàng: cuốn trôi Throne đợt và xé toạc Sinh Lực.',
     category: 'survival',
     difficulty: 'easy',
@@ -667,7 +722,7 @@ const NON_META_ACHIEVEMENTS: AchievementDef[] = [
   {
     id: 'died_to_666',
     title: 'Sa Ngã Trước Hỗn Mang',
-    description: 'Thua cuộc vì cú kết liễu 6-6-6 và từng hứng ít nhất 10 lần 6-6-6 trong sự nghiệp.',
+    description: 'Thua cuộc vì cú kết liễu 3 Ngôi Sao và từng hứng ít nhất 10 lần 3 Ngôi Sao trong sự nghiệp.',
     quote: 'Các Thần Hỗn Mang không cần đánh nhiều, chỉ cần một vết nứt Warp kết liễu giọt Sinh Lực cuối.',
     category: 'survival',
     difficulty: 'medium',
@@ -704,7 +759,7 @@ const NON_META_ACHIEVEMENTS: AchievementDef[] = [
     id: 'shield_120',
     title: 'Pháo Đài Bất Khả Xâm Phạm',
     description: 'Tích lũy đồng thời ít nhất 90 Giáp trong một ván.',
-    quote: 'Bão Warp 6-6-6 va vào tường thành Phalanx này chỉ như gió thoảng qua.',
+    quote: 'Bão Warp 3 Ngôi Sao va vào tường thành Phalanx này chỉ như gió thoảng qua.',
     category: 'survival',
     difficulty: 'hard',
     check: (s) => s.maxShieldHeld >= 90,
@@ -732,7 +787,7 @@ const NON_META_ACHIEVEMENTS: AchievementDef[] = [
   {
     id: 'block_sixes_150',
     title: 'Đại Thẩm Phán Ordo Malleus',
-    description: 'Chặn hoặc thanh tẩy tổng cộng 3.500 ô Ấn 666.',
+    description: 'Chặn hoặc thanh tẩy tổng cộng 3.500 ô Ngôi Sao Hỗn Mang.',
     quote: 'Không một dấu ấn Hỗn Mang nào dám bén mảng lại gần bảng Cogitator của bạn.',
     category: 'survival',
     difficulty: 'very_hard',
@@ -742,7 +797,7 @@ const NON_META_ACHIEVEMENTS: AchievementDef[] = [
   {
     id: 'reverse_666_25',
     title: 'Chiến Tướng Hắc Quân Đoàn',
-    description: 'Đảo ngược lời nguyền 6-6-6 thành công tổng cộng 300 lần.',
+    description: 'Đảo ngược lời nguyền 3 Ngôi Sao thành công tổng cộng 300 lần.',
     quote: 'Ba trăm lần biến sức mạnh Warp thành vũ khí nuôi sống quân đoàn.',
     category: 'survival',
     difficulty: 'nightmare',
@@ -772,7 +827,7 @@ const NON_META_ACHIEVEMENTS: AchievementDef[] = [
   {
     id: 'shield_full_blocks_25',
     title: 'Giáp Ceramite Không Vết Xước',
-    description: 'Dùng Giáp chặn sạch 100% sát thương 6-6-6 hoặc Phạt Thiếu Thuế (mất 0 HP) tổng cộng 350 lần.',
+    description: 'Dùng Giáp chặn sạch 100% sát thương 3 Ngôi Sao hoặc Phạt Thiếu Thuế (mất 0 HP) tổng cộng 350 lần.',
     quote: 'Ba trăm năm mươi đợt công kích vô hiệu — giáp Terminator quả không hổ danh.',
     category: 'survival',
     difficulty: 'nightmare',
@@ -806,7 +861,7 @@ const NON_META_ACHIEVEMENTS: AchievementDef[] = [
   {
     id: 'deadline_10',
     title: 'Vượt Qua Cổng Cadia',
-    description: 'Đặt chân tới Chiến Dịch 15 (vùng chiến sự nơi Ấn 666 bắt đầu bùng phát).',
+    description: 'Đặt chân tới Chiến Dịch 15 (vùng chiến sự nơi Ngôi Sao Hỗn Mang bắt đầu bùng phát).',
     quote: 'Từ đây trở đi, khe nứt Warp mở rộng — không còn chỗ cho sai lầm.',
     category: 'bosses',
     difficulty: 'medium',
@@ -1063,7 +1118,7 @@ const NON_META_ACHIEVEMENTS: AchievementDef[] = [
     id: 'beast_first_feed',
     title: 'Tiếp Liệu Lò Rèn',
     description: 'Cho Chiến Hồn hấp thụ tổng cộng 300 ký hiệu lẻ trên bảng quay.',
-    quote: 'Không mảnh phế liệu hay Ấn 666 nào bị lãng phí trước lò rèn của Salamanders!',
+    quote: 'Không mảnh phế liệu hay Ngôi Sao nào bị lãng phí trước lò rèn của Salamanders!',
     category: 'traits',
     difficulty: 'easy',
     check: (s) => s.totalBeastSymbolsEaten >= 300,
@@ -1093,7 +1148,7 @@ const NON_META_ACHIEVEMENTS: AchievementDef[] = [
     id: 'beast_blazing_50',
     title: 'Lửa Melta Đúc Aquila',
     description: 'Tạo ra tổng cộng 1.200 ô Đại Bàng Aquila rực lửa từ kỹ năng của Cơ Long Hỏa Ngục.',
-    quote: 'Ô yếu hay Ấn 666? Thiêu rụi hết bằng lửa Melta thành Đại Bàng Aquila vàng rực!',
+    quote: 'Ô yếu hay Ngôi Sao Hỗn Mang? Thiêu rụi hết bằng lửa Melta thành Đại Bàng Aquila vàng rực!',
     category: 'traits',
     difficulty: 'nightmare',
     check: (s) => s.totalBeastBlazingSevensCreated >= 1200,
@@ -1103,7 +1158,7 @@ const NON_META_ACHIEVEMENTS: AchievementDef[] = [
     id: 'beast_tidal_master',
     title: 'Giải Phóng Lò Plasma Tối Thượng',
     description: 'Phóng thích Lò Tụ Plasma của Cơ Long Plasma đạt từ 5.000.000.000 Φ (5 Tỷ) trở lên trong một lần.',
-    quote: 'Tích trữ 30% cả Đợt, miễn nhiễm 6-6-6, tới lượt cuối xả cơn đại hồng thủy Plasma 5 Tỷ!',
+    quote: 'Tích trữ 30% cả Đợt, miễn nhiễm 3 Ngôi Sao, tới lượt cuối xả cơn đại hồng thủy Plasma 5 Tỷ!',
     category: 'traits',
     difficulty: 'nightmare',
     check: (s) => s.maxBeastTidalPoolReleased >= 5_000_000_000,
@@ -1269,7 +1324,7 @@ const NON_META_ACHIEVEMENTS: AchievementDef[] = [
       {
         traitId: 'hex666',
         title: 'Hắc Thập Tự Chinh Thứ 13',
-        quote: 'Người khác khiếp sợ 6-6-6, còn Abaddon biến chúng thành nguồn lực chinh phạt.',
+        quote: 'Người khác khiếp sợ 3 Ngôi Sao, còn Abaddon biến chúng thành nguồn lực chinh phạt.',
         difficulty: 'hard',
       },
       {
@@ -1335,13 +1390,13 @@ const NON_META_ACHIEVEMENTS: AchievementDef[] = [
       {
         traitId: 'exorcist',
         title: 'Thánh Hỏa Titan',
-        quote: 'Kaldor Draigo bước ra từ Biển Warp, thiêu cháy mọi Ấn 666 thành Đại Bàng Aquila.',
+        quote: 'Kaldor Draigo bước ra từ Biển Warp, thiêu cháy mọi Ngôi Sao Hỗn Mang thành Đại Bàng Aquila.',
         difficulty: 'very_hard',
       },
       {
         traitId: 'archfiend',
         title: 'Phản Loạn Horus',
-        quote: 'Chiến Chủ Hắc Quân Đoàn đảo ngược hoàn toàn lời nguyền 6-6-6.',
+        quote: 'Chiến Chủ Hắc Quân Đoàn đảo ngược hoàn toàn lời nguyền 3 Ngôi Sao.',
         difficulty: 'very_hard',
       },
       {
@@ -1359,7 +1414,7 @@ const NON_META_ACHIEVEMENTS: AchievementDef[] = [
       {
         traitId: 'nurgle',
         title: 'Chúa Tể Dịch Hạch',
-        quote: 'Mortarion vung lưỡi hái — dịch bệnh lan kín 15 ô và biến 6-6-6 thành đại dịch thịnh nộ.',
+        quote: 'Mortarion vung lưỡi hái — dịch bệnh lan kín 15 ô và biến 3 Ngôi Sao thành đại dịch thịnh nộ.',
         difficulty: 'very_hard',
       },
       {
@@ -1378,6 +1433,18 @@ const NON_META_ACHIEVEMENTS: AchievementDef[] = [
         traitId: 'tyranids',
         title: 'Chúa Tể Hạm Đội Tổ Ong',
         quote: 'Swarmlord thức tỉnh Ý Thức Tổ Ong — nuốt chửng mọi ô yếu và đẩy Sinh Khối lên đỉnh cao tuyệt đối.',
+        difficulty: 'very_hard',
+      },
+      {
+        traitId: 'knights',
+        title: 'Hiệp Sĩ Tự Do Canis Rex',
+        quote: 'Sir Hekhtur điều khiển Canis Rex giáng xuống lưới 3×5, nghiền nát Xiềng Xích Trùm và cả Ngôi Sao Hỗn Mang!',
+        difficulty: 'very_hard',
+      },
+      {
+        traitId: 'deathwatch',
+        title: 'Chỉ Huy Watch Captain Artemis',
+        quote: 'Hoàn tất 10 Thánh Lệnh Biệt Đội Tử Vệ — Watch Captain Artemis đích thân ban Sắc Lệnh Diệt Tuyệt!',
         difficulty: 'very_hard',
       },
     ] as Array<{
@@ -1454,7 +1521,7 @@ const NON_META_ACHIEVEMENTS: AchievementDef[] = [
       {
         traitId: 'hex666',
         title: 'Chủ Nhân Bát Giác',
-        quote: 'Biến Ấn 666 đáng sợ nhất game thành cỗ máy nghiền nát Trùm cuối.',
+        quote: 'Biến Ngôi Sao Hỗn Mang đáng sợ nhất game thành cỗ máy nghiền nát Trùm cuối.',
         difficulty: 'very_hard',
       },
       {
@@ -1532,7 +1599,7 @@ const NON_META_ACHIEVEMENTS: AchievementDef[] = [
       {
         traitId: 'archfiend',
         title: 'Chiến Chủ Hắc Quân Đoàn',
-        quote: 'Thống trị 6-6-6 ở mốc tối thượng và chinh phục toàn bộ 52 Chiến Dịch.',
+        quote: 'Thống trị Ngôi Sao Hỗn Mang ở mốc tối thượng và chinh phục toàn bộ 52 Chiến Dịch.',
         difficulty: 'nightmare',
       },
       {
@@ -1569,6 +1636,18 @@ const NON_META_ACHIEVEMENTS: AchievementDef[] = [
         traitId: 'tyranids',
         title: 'Hạm Đội Leviathan Toàn Thắng',
         quote: 'Bầy Đàn Tyranids tiêu hóa trọn vẹn 52 Chiến Dịch — cả thiên hà chỉ còn lại Sinh Khối!',
+        difficulty: 'very_hard',
+      },
+      {
+        traitId: 'knights',
+        title: 'Thánh Chiến Titanicus',
+        quote: 'Ô Khổng Lồ 2×2 giáng xuống từng nhịp còi chiến — Kỵ Sĩ Đế Chế nghiền nát Trùm Chiến Dịch 52!',
+        difficulty: 'very_hard',
+      },
+      {
+        traitId: 'deathwatch',
+        title: 'Pháo Đài Watch Fortress Bất Diệt',
+        quote: 'Chinh phục mọi Thánh Lệnh khắc nghiệt và nghiền nát Chiến Dịch 52 dưới ngọn cờ Biệt Đội Tử Vệ ★(7)!',
         difficulty: 'very_hard',
       },
     ] as Array<{
@@ -1745,6 +1824,16 @@ const NON_META_ACHIEVEMENTS: AchievementDef[] = [
         title: 'Hố Gen Bầy Đàn Tyranids',
         quote: 'Thu thập trọn bộ 8 cơ quan sinh học tiến hóa tối thượng của Hạm Đội Leviathan.',
       },
+      {
+        traitId: 'knights',
+        title: 'Xưởng Khung Giáp Kỵ Sĩ Đế Chế',
+        quote: 'Từ Giáp Questoris tới Ấn Ký Imperator — trọn bộ 8 Thánh Tích Titanicus đã vào vị trí chiến đấu.',
+      },
+      {
+        traitId: 'deathwatch',
+        title: 'Kho Khí Tài Watch Fortress',
+        quote: 'Từ Giáp Đen Corvus tới Ấn Chỉ Watch Fortress — trọn bộ 5 Thánh Tích Biệt Đội Tử Vệ đã quy tụ.',
+      },
     ] as Array<{
       traitId: TraitId;
       title: string;
@@ -1821,6 +1910,575 @@ const NON_META_ACHIEVEMENTS: AchievementDef[] = [
     check: (s) => (s.totalTyranidsClonedCells ?? 0) >= 250,
     progress: (s) => ({ current: s.totalTyranidsClonedCells ?? 0, target: 250 }),
   },
+  {
+    id: 'orks_misfire_chaos',
+    title: 'Pháo Xịt Cũng Là Nghệ Thuật Ork',
+    description: 'Gặp tình trạng Kẹt Nòng Orks tổng cộng 25 lần nhưng vẫn kiên trì nã đạn.',
+    quote: '“Khẩu súng phát nổ ngay tay à? Vậy là nó vẫn còn nhiều thuốc súng lắm, bắn tiếp đi!”',
+    referenceTag: 'Ork Mekboy',
+    category: 'traits',
+    difficulty: 'medium',
+    check: (s) => (s.totalOrksMisfires ?? 0) >= 25,
+    progress: (s) => ({ current: s.totalOrksMisfires ?? 0, target: 25 }),
+  },
+  {
+    id: 'tyranids_biomass_1000',
+    title: 'Hạm Đội Nuốt Chửng Thiên Hà',
+    description: 'Tích lũy đạt từ 1.200 Sinh Khối Tyranids trở lên trong một chiến dịch.',
+    quote: 'Không còn hành tinh hay ngôi sao nào sót lại — mọi thứ đều hòa tan vào Hạm Đội Tổ Ong.',
+    referenceTag: 'Great Devourer',
+    category: 'traits',
+    difficulty: 'nightmare',
+    check: (s) => (s.maxTyranidsBiomassReached ?? 0) >= 1200,
+    progress: (s) => ({ current: s.maxTyranidsBiomassReached ?? 0, target: 1200 }),
+  },
+
+  // =========================================================================
+  // 6E. TỨ THẦN HỖN MANG, BẮT TAY TẠM THỜI & KỴ SĨ ĐẾ CHẾ (14)
+  // =========================================================================
+  {
+    id: 'chaos_undivided_pact',
+    title: 'Bắt Tay Tạm Thời',
+    description: 'Kích hoạt tộc hệ ẩn Bắt tay tạm thời (hợp nhất Tứ Thần Hỗn Mang, xóa bỏ xung khắc -20% và biến Ngôi Sao Hỗn Mang thành Ô Vạn Năng).',
+    quote: 'Tứ Thần Hỗn Mang chỉ ngừng xâu xé nhau trong thoáng chốc khi có kẻ đủ uy quyền hiệu triệu cả Bốn.',
+    referenceTag: 'Chaos Undivided',
+    category: 'traits',
+    difficulty: 'hard',
+    check: (s) => Boolean(s.activatedChaosUndivided),
+  },
+  {
+    id: 'chaos_undivided_victory',
+    title: 'Hắc Thập Tự Chinh Hợp Nhất',
+    description: 'Chiến thắng Chiến Dịch 52 (18 Tỷ Throne) trong trạng thái đang kích hoạt tộc hệ ẩn Bắt tay tạm thời.',
+    quote: 'Cả Khorne, Tzeentch, Nurgle lẫn Slaanesh cùng đổ hỏa lực dưới ngọn cờ Ngôi Sao Tám Cánh của bạn.',
+    referenceTag: 'Warmaster of Chaos',
+    category: 'bosses',
+    difficulty: 'nightmare',
+    check: (s) => Boolean(s.wonRunWithChaosUndivided),
+  },
+  {
+    id: 'khorne_laughs_survived',
+    title: 'Tiếng Cười Của Ngai Sọ',
+    description: 'Hứng chịu Tiếng Cười Khorne ở lượt thứ 7 (rút Throne & tặng +1 lượt miễn phí) tổng cộng 40 lần.',
+    quote: 'Khorne cười vang cướp bớt Throne chỉ để ép bạn xoay cần gạt thêm một nhịp trước khi Đại Phủ giáng xuống.',
+    referenceTag: 'Khorne · Cycle 7',
+    category: 'traits',
+    difficulty: 'medium',
+    check: (s) => (s.totalKhorneLaughs ?? 0) >= 40,
+    progress: (s) => ({ current: s.totalKhorneLaughs ?? 0, target: 40 }),
+  },
+  {
+    id: 'khorne_axe_slams',
+    title: 'Vũ Điệu Của Huyết Phủ',
+    description: 'Kích hoạt cú đập Rìu Khorne lượt thứ 8 (Jackpot Đầu Lâu Đỏ toàn bàn) tổng cộng 30 lần.',
+    quote: 'Mỗi nhịp thứ tám, Huyết Phủ chẻ đôi bảng Cogitator — mọi xiềng xích Trùm vỡ vụn thành đầu lâu đỏ rực!',
+    referenceTag: 'Khorne · Cycle 8',
+    category: 'traits',
+    difficulty: 'hard',
+    check: (s) => (s.totalKhorneAxeSlams ?? 0) >= 30,
+    progress: (s) => ({ current: s.totalKhorneAxeSlams ?? 0, target: 30 }),
+  },
+  {
+    id: 'nurgle_plague_garden',
+    title: 'Khu Vườn Của Ông Nội Nurgle',
+    description: 'Kích hoạt tổng cộng 500 Ô Dịch Hạch nằm trong các đội hình trúng qua các ván chơi.',
+    quote: 'Nurgle luôn hào phóng ban phát quà tặng — từng bào tử xanh lặng lẽ nảy mầm khắp 15 ô bảng quay.',
+    referenceTag: 'Garden of Nurgle',
+    category: 'traits',
+    difficulty: 'hard',
+    check: (s) => (s.totalNurgleBlightedHits ?? 0) >= 500,
+    progress: (s) => ({ current: s.totalNurgleBlightedHits ?? 0, target: 500 }),
+  },
+  {
+    id: 'nurgle_sevenfold_blessing',
+    title: 'Bảy Lần Chúc Phúc Dịch Hạch',
+    description: 'Kích hoạt Bội Số Thất Trùng (≥ 7 Ô Dịch Hạch cùng trúng trong 1 lượt ở mốc ★10 Nurgle) tổng cộng 10 lần.',
+    quote: 'Con số thiêng 7 ngân vang — dịch bệnh bảy tầng đồng loạt bùng phát khắp bàn cờ.',
+    referenceTag: 'Sacred Number 7',
+    category: 'traits',
+    difficulty: 'very_hard',
+    check: (s) => (s.totalNurgleSevenFoldTriggers ?? 0) >= 10,
+    progress: (s) => ({ current: s.totalNurgleSevenFoldTriggers ?? 0, target: 10 }),
+  },
+  {
+    id: 'slaanesh_sonic_encore',
+    title: 'Khúc Ca Noise Marines',
+    description: 'Kích hoạt Sóng Âm Đánh Lặp (Sonic Encore) của Con Của Hoàng Đế tổng cộng 150 lần.',
+    quote: 'Âm thanh chói tai xé toạc không gian — mỗi đội hình hoàn mỹ phải được tấu vang thêm lần nữa!',
+    referenceTag: 'Noise Marines',
+    category: 'traits',
+    difficulty: 'hard',
+    check: (s) => (s.totalSlaaneshEncores ?? 0) >= 150,
+    progress: (s) => ({ current: s.totalSlaaneshEncores ?? 0, target: 150 }),
+  },
+  {
+    id: 'slaanesh_ecstasy_peak',
+    title: 'Cực Lạc Hoàn Mỹ Tầng 12',
+    description: 'Tích lũy chạm đỉnh 12 tầng Hưng Phấn Slaanesh cùng lúc trong một ván chơi.',
+    quote: 'Mười hai lượt nối tiếp không tì vết — Fulgrim mỉm cười trước khúc giao hưởng cực hạn.',
+    referenceTag: 'Prince of Pleasure',
+    category: 'traits',
+    difficulty: 'very_hard',
+    check: (s) => (s.maxSlaaneshEcstasyReached ?? 0) >= 12,
+    progress: (s) => ({ current: s.maxSlaaneshEcstasyReached ?? 0, target: 12 }),
+  },
+  {
+    id: 'tzeentch_warp_flux',
+    title: 'Bão Tâm Linh Chín Tầng',
+    description: 'Tích đủ 9 Điểm Biến Hóa Tzeentch để kích nổ Bão Tâm Linh nâng bậc ô tổng cộng 40 lần.',
+    quote: 'Mọi kế hoạch đều nằm trong một kế hoạch khác — chín tia chớp Warp tái cấu trúc thực tại.',
+    referenceTag: 'Sacred Number 9',
+    category: 'traits',
+    difficulty: 'hard',
+    check: (s) => (s.totalTzeentchWarpFluxes ?? 0) >= 40,
+    progress: (s) => ({ current: s.totalTzeentchWarpFluxes ?? 0, target: 40 }),
+  },
+  {
+    id: 'tzeentch_warp_rearrange',
+    title: 'Kẻ Xoay Chuyển Định Mệnh',
+    description: 'Chủ động sử dụng kỹ năng Hoán Đổi Warp (Tzeentch) để tráo ô trên bảng tổng cộng 25 lần.',
+    quote: 'Chỉ cần dịch chuyển hai quân cờ trong mê cung pha lê, thất bại lập tức hóa thành kỳ tích.',
+    referenceTag: 'Changer of Ways',
+    category: 'traits',
+    difficulty: 'medium',
+    check: (s) => (s.totalTzeentchRearranges ?? 0) >= 25,
+    progress: (s) => ({ current: s.totalTzeentchRearranges ?? 0, target: 25 }),
+  },
+  {
+    id: 'knights_colossus_drops',
+    title: 'Bước Chân Thiết Giáp 2×2',
+    description: 'Triệu hồi Ô Khổng Lồ 2×2 của Kỵ Sĩ Đế Chế giáng xuống bảng 3×5 tổng cộng 60 lần.',
+    quote: 'Tiếng còi chiến Warhorn rền vang — khung giáp Questoris nặng hàng trăm tấn giẫm rung mặt đất.',
+    referenceTag: 'Imperial Knights',
+    category: 'traits',
+    difficulty: 'medium',
+    check: (s) => (s.totalKnightColossusDrops ?? 0) >= 60,
+    progress: (s) => ({ current: s.totalKnightColossusDrops ?? 0, target: 60 }),
+  },
+  {
+    id: 'knights_titan_resonance',
+    title: 'Cộng Hưởng Titanicus',
+    description: 'Trúng tổng cộng 400 đội hình nhận thưởng Cộng Hưởng Titan từ Ô Khổng Lồ 2×2.',
+    quote: 'Bộ binh Đế Chế tiến công sát bên gót chân Kỵ Sĩ — mọi đội hình chạm khối 2×2 đều bùng nổ uy lực.',
+    referenceTag: 'Titan Resonance',
+    category: 'traits',
+    difficulty: 'hard',
+    check: (s) => (s.totalKnightColossusPatterns ?? 0) >= 400,
+    progress: (s) => ({ current: s.totalKnightColossusPatterns ?? 0, target: 400 }),
+  },
+  {
+    id: 'knights_lock_crusher',
+    title: 'Nghiền Nát Xiềng Xích Trùm',
+    description: 'Dùng Ô Khổng Lồ 2×2 giẫm nát tổng cộng 45 Ô Khóa Trùm hoặc Ô Ngôi Sao Hỗn Mang.',
+    quote: 'Xiềng sắt của Trùm hay Ngôi Sao Hỗn Mang? Tất cả đều tan thành bụi dưới gót chân Titan!',
+    referenceTag: 'Chainbreaker',
+    category: 'traits',
+    difficulty: 'hard',
+    check: (s) => (s.totalKnightCrushedHazards ?? 0) >= 45,
+    progress: (s) => ({ current: s.totalKnightCrushedHazards ?? 0, target: 45 }),
+  },
+  {
+    id: 'knights_castellan_drop',
+    title: 'Sấm Sét Lò Phản Ứng Castellan',
+    description: 'Giáng Ô Khổng Lồ 2×2 mang biểu tượng Đại Bàng Aquila hoặc Lõi Plasma tổng cộng 30 lần.',
+    quote: 'Lò phản ứng Plasma quá tải đỏ rực — một khối 2×2 Thánh Vật đủ thắp sáng cả mặt trận.',
+    referenceTag: 'Knight Castellan',
+    category: 'traits',
+    difficulty: 'very_hard',
+    check: (s) => (s.totalKnightRelicDrops ?? 0) >= 30,
+    progress: (s) => ({ current: s.totalKnightRelicDrops ?? 0, target: 30 }),
+  },
+
+  // =========================================================================
+  // 6F. KỸ NĂNG ĐẶC TRƯNG BINH CHỦNG ĐẾ CHẾ & XENOS (8)
+  // =========================================================================
+  {
+    id: 'astra_artillery_barrage',
+    title: 'Mưa Đạn Pháo Binh Basilisk',
+    description: 'Kích hoạt Oanh Tạc Pháo Binh (Astra Militarum mốc 4+) dội xuống 2 cột tổng cộng 60 lần.',
+    quote: '“Phá hủy tọa độ phía trước!” — Búa Tạ Đế Chế nghiền nát xiềng xích Trùm bằng hỏa lực pháo binh.',
+    referenceTag: 'Basilisk Battery',
+    category: 'spins',
+    difficulty: 'medium',
+    check: (s) => (s.totalAstraArtilleryBarrages ?? 0) >= 60,
+    progress: (s) => ({ current: s.totalAstraArtilleryBarrages ?? 0, target: 60 }),
+  },
+  {
+    id: 'custodes_pure_radiance',
+    title: 'Hào Quang Thuần Khiết Auramite',
+    description: 'Kích hoạt Hào Quang Thuần Khiết (Adeptus Custodes mốc 4+ — toàn bộ đội hình trúng đều là Thánh Vật) tổng cộng 80 lần.',
+    quote: 'Không một ký hiệu thường nào xen lẫn — chỉ có vàng Auramite thuần khiết của Thập Vạn Cấm Vệ.',
+    referenceTag: 'Ten Thousand',
+    category: 'spins',
+    difficulty: 'hard',
+    check: (s) => (s.totalCustodesRadiances ?? 0) >= 80,
+    progress: (s) => ({ current: s.totalCustodesRadiances ?? 0, target: 80 }),
+  },
+  {
+    id: 'necron_gauss_sweep',
+    title: 'Tia Hủy Diệt Gauss Pylon',
+    description: 'Kích hoạt Tia Hủy Diệt Gauss (Triều Đại Necron mốc 4+) quét sạch hàng/cột trống tổng cộng 120 lần.',
+    quote: 'Ngay cả những hàng không ghép nổi đội hình cũng bị phân rã nguyên tử thành Throne ròng.',
+    referenceTag: 'Gauss Flayer',
+    category: 'spins',
+    difficulty: 'hard',
+    check: (s) => (s.totalNecronGaussSweeps ?? 0) >= 120,
+    progress: (s) => ({ current: s.totalNecronGaussSweeps ?? 0, target: 120 }),
+  },
+  {
+    id: 'aeldari_fate_crits',
+    title: 'Dệt Lại Dòng Thời Gian',
+    description: 'Kích hoạt Bạo Kích Quẻ Tiên Tri (Tiên Tri Aeldari) thành công tổng cộng 300 lần.',
+    quote: 'Các Farseer của Craftworld nhìn thấy nghìn nhánh tương lai và chỉ chọn đúng nhánh chiến thắng.',
+    referenceTag: 'Skeins of Fate',
+    category: 'spins',
+    difficulty: 'hard',
+    check: (s) => (s.totalFortuneCrits ?? 0) >= 300,
+    progress: (s) => ({ current: s.totalFortuneCrits ?? 0, target: 300 }),
+  },
+  {
+    id: 'ultra_oath_reroll',
+    title: 'Lời Thề Khoảnh Khắc Ω',
+    description: 'Kích hoạt Tái Quay miễn phí trên Hàng Vòng Lam Ω (Ultramarines mốc 4+) tổng cộng 50 lần.',
+    quote: '“Chúng ta tiến bước vì Macragge!” — Hàng Vòng Lam Ω không chấp nhận một lượt quay vô nghĩa.',
+    referenceTag: 'Oath of Moment',
+    category: 'spins',
+    difficulty: 'medium',
+    check: (s) => (s.totalUltraOathRerolls ?? 0) >= 50,
+    progress: (s) => ({ current: s.totalUltraOathRerolls ?? 0, target: 50 }),
+  },
+  {
+    id: 'tycoon_coin_heads',
+    title: 'Đồng Xu Vàng Koronus',
+    description: 'Tung Đồng Xu Thương Đoàn (Thương Đoàn Rogue mốc 4+) ra mặt Ngửa (+20% Throne) tổng cộng 15 lần.',
+    quote: 'Trên biên thùy Koronus Expanse, một cú tung đồng xu may mắn có giá trị bằng cả hệ hành tinh.',
+    referenceTag: 'Warrant of Trade',
+    category: 'economy',
+    difficulty: 'medium',
+    check: (s) => (s.totalTycoonCoinHeads ?? 0) >= 15,
+    progress: (s) => ({ current: s.totalTycoonCoinHeads ?? 0, target: 15 }),
+  },
+  {
+    id: 'scholar_warp_steal',
+    title: 'Học Giả Thám Hiểm Warp',
+    description: 'Kích hoạt Sấm Sét Tri Thức hoặc Đọc Trộm Warp (+XP từ Thư Viện Astartes mốc 4+/6+) tổng cộng 40 lần.',
+    quote: 'Thủ Thư Astartes rút tri thức ngay từ những cơn bão tâm linh nguy hiểm nhất.',
+    referenceTag: 'Librarius',
+    category: 'traits',
+    difficulty: 'hard',
+    check: (s) => (s.totalScholarBonusXpTriggers ?? 0) >= 40,
+    progress: (s) => ({ current: s.totalScholarBonusXpTriggers ?? 0, target: 40 }),
+  },
+  {
+    id: 'biologis_stc_upgrade',
+    title: 'Bản Thiết Kế Đã Tối Ưu Hóa',
+    description: 'Chọn Cổ Vật STC Nâng Cấp Đặc Biệt từ kỹ năng Biologis Magos (mốc 6+) tổng cộng 10 lần.',
+    quote: 'Kẻ dị giáo gọi là cải biến; Archmagos Biologis gọi đó là hoàn thiện ý chí Omnissiah.',
+    referenceTag: 'Magos Biologis',
+    category: 'deities',
+    difficulty: 'medium',
+    check: (s) => (s.totalBiologisUpgradedStcPicked ?? 0) >= 10,
+    progress: (s) => ({ current: s.totalBiologisUpgradedStcPicked ?? 0, target: 10 }),
+  },
+
+  // =========================================================================
+  // 6G. BIÊN NIÊN SỬ CHIẾN TRẬN & HUYỀN THOẠI LORE WARHAMMER 40,000 (18)
+  // =========================================================================
+  {
+    id: 'lore_screw_erebus',
+    title: 'Phán Quyết Dành Cho Erebus',
+    description: 'Đánh bại Sứ Giả Hỗn Mang Erebus (Trùm 13 · Chiến Dịch 15) — kẻ châm ngòi cho Dị Giáo Horus.',
+    quote: 'Cả thiên hà có thể chia rẽ vạn năm, nhưng mọi phe đều đồng lòng ở một điểm: trừng phạt Erebus!',
+    referenceTag: 'Horus Heresy',
+    category: 'bosses',
+    difficulty: 'medium',
+    check: (s) => s.defeatedBossIds.includes('boss_13_six_herald'),
+  },
+  {
+    id: 'lore_infinite_divine',
+    title: 'Kẻ Vô Tận Và Kẻ Tiên Tri',
+    description: 'Đánh bại cả Trazyn Kẻ Sưu Tầm (Trùm 9) lẫn Pháp Sư Thời Không Orikan (Trùm 16).',
+    quote: 'Cuộc đấu đá kéo dài hàng vạn năm giữa hai vị chúa tể Necron nay khép lại dưới hỏa lực của bạn.',
+    referenceTag: 'The Infinite & The Divine',
+    category: 'bosses',
+    difficulty: 'hard',
+    check: (s) =>
+      s.defeatedBossIds.includes('boss_09_gilded_auditor') &&
+      s.defeatedBossIds.includes('boss_16_geometry_censor'),
+    progress: (s) => ({
+      current:
+        (s.defeatedBossIds.includes('boss_09_gilded_auditor') ? 1 : 0) +
+        (s.defeatedBossIds.includes('boss_16_geometry_censor') ? 1 : 0),
+      target: 2,
+    }),
+  },
+  {
+    id: 'lore_iron_cage',
+    title: 'Đập Tan Lồng Sắt Perturabo',
+    description: 'Đánh bại Nguyên Thể Phản Đồ Perturabo (Trùm 26 · Chiến Dịch 28).',
+    quote: '“Sắt bên trong, sắt bên ngoài” — nhưng trước hỏa lực Thánh Cơ, pháo đài Lồng Sắt vẫn sụp đổ.',
+    referenceTag: 'The Iron Cage',
+    category: 'bosses',
+    difficulty: 'hard',
+    check: (s) => s.defeatedBossIds.includes('boss_26_iron_fortress'),
+  },
+  {
+    id: 'lore_armageddon_war',
+    title: 'Huyết Chiến Armageddon',
+    description: 'Đánh bại Chiến Vương Ork Ghazghkull Thraka (Trùm 30 · Chiến Dịch 32).',
+    quote: 'Ngay cả Chính Ủy Yarrick cũng phải gật đầu tán thưởng khi bạn hạ gục Đại Chiến Vương Da Xanh.',
+    referenceTag: 'War for Armageddon',
+    category: 'bosses',
+    difficulty: 'hard',
+    check: (s) => s.defeatedBossIds.includes('boss_30_clover_sovereign'),
+  },
+  {
+    id: 'lore_ka_bandha_baal',
+    title: 'Cơn Giận Của Baal',
+    description: 'Đánh bại Quỷ Vương Bloodthirster Ka’Bandha (Trùm 23 · Chiến Dịch 25).',
+    quote: 'Kẻ thù truyền kiếp của Blood Angels một lần nữa bị trục xuất về Biển Warp trong biển lửa.',
+    referenceTag: 'Devastation of Baal',
+    category: 'bosses',
+    difficulty: 'hard',
+    check: (s) => s.defeatedBossIds.includes('boss_23_infernal_caller'),
+  },
+  {
+    id: 'lore_dies_irae',
+    title: 'Hạ Gục Titan Dies Irae',
+    description: 'Đánh bại Titan Phản Đồ Warlord Dies Irae (Trùm 33 · Chiến Dịch 35) — cỗ máy từng húc vỡ Cổng Hoàng Cung Terra.',
+    quote: 'Mười nghìn năm sau Cuộc Vây Hãm Terra, món nợ máu của cỗ máy chiến tranh Dies Irae đã được thanh toán.',
+    referenceTag: 'Dies Irae',
+    category: 'bosses',
+    difficulty: 'very_hard',
+    check: (s) => s.defeatedBossIds.includes('boss_33_chain_weaver'),
+  },
+  {
+    id: 'lore_ctan_slayer',
+    title: 'Kẻ Xiềng Xích Thần Sao C’tan',
+    description: 'Đánh bại cả hai mảnh vỡ Thần Sao C’tan: Void Dragon (Trùm 14) và Nightbringer Tử Thần (Trùm 43).',
+    quote: 'Những vị thần ăn sao từ thuở Chiến Tranh Trên Thiên Đàng cũng không thể khuất phục Thánh Cơ 40K.',
+    referenceTag: 'War in Heaven',
+    category: 'bosses',
+    difficulty: 'very_hard',
+    check: (s) =>
+      s.defeatedBossIds.includes('boss_14_symbol_suppressor') &&
+      s.defeatedBossIds.includes('boss_43_chrono_resonator'),
+    progress: (s) => ({
+      current:
+        (s.defeatedBossIds.includes('boss_14_symbol_suppressor') ? 1 : 0) +
+        (s.defeatedBossIds.includes('boss_43_chrono_resonator') ? 1 : 0),
+      target: 2,
+    }),
+  },
+  {
+    id: 'lore_chaos_champions',
+    title: 'Tứ Đại Quán Quân Hỗn Mang',
+    description: 'Đánh bại đủ cả 4 Quán Quân phàm trần của Tứ Thần: Ahriman (Trùm 18), Typhus (Trùm 21), Lucius (Trùm 22) và Khârn (Trùm 25).',
+    quote: 'Bốn nhà vô địch khét tiếng nhất của Tứ Thần Hỗn Mang đều lần lượt phơi xác trước hỏa lực Đế Chế.',
+    referenceTag: 'Champions of Chaos',
+    category: 'bosses',
+    difficulty: 'very_hard',
+    check: (s) =>
+      ['boss_18_hex_taxman', 'boss_21_rot_harvest', 'boss_22_vault_embezzler', 'boss_25_tyrant_collector'].every(
+        (id) => s.defeatedBossIds.includes(id)
+      ),
+    progress: (s) => ({
+      current: ['boss_18_hex_taxman', 'boss_21_rot_harvest', 'boss_22_vault_embezzler', 'boss_25_tyrant_collector'].filter(
+        (id) => s.defeatedBossIds.includes(id)
+      ).length,
+      target: 4,
+    }),
+  },
+  {
+    id: 'lore_greater_daemons',
+    title: 'Thanh Trừng Tứ Đại Quỷ Vương',
+    description: 'Đánh bại cả Kairos Fateweaver (Trùm 27), Rotigus (Trùm 34), Shalaxi Helbane (Trùm 40) và Skarbrand (Trùm 41).',
+    quote: 'Bốn Đại Quỷ Vương hung bạo nhất Biển Warp đều bị Ordo Malleus đóng dấu trục xuất.',
+    referenceTag: 'Ordo Malleus',
+    category: 'bosses',
+    difficulty: 'nightmare',
+    check: (s) =>
+      ['boss_27_null_architect', 'boss_34_orchard_mirror', 'boss_40_velvet_croupier', 'boss_41_sacred_balancer'].every(
+        (id) => s.defeatedBossIds.includes(id)
+      ),
+    progress: (s) => ({
+      current: ['boss_27_null_architect', 'boss_34_orchard_mirror', 'boss_40_velvet_croupier', 'boss_41_sacred_balancer'].filter(
+        (id) => s.defeatedBossIds.includes(id)
+      ).length,
+      target: 4,
+    }),
+  },
+  {
+    id: 'lore_god_engines',
+    title: 'Kẻ Diệt Thần Máy Titan',
+    description: 'Đánh bại cả Titan Dies Irae (Trùm 33), Titan Hoàng Đế Tha Hóa Imperator (Trùm 46) và Chaos Knight Abominant (Trùm 47).',
+    quote: 'Những cỗ máy cao bằng cả thánh đường gầm rú lần cuối rồi đổ sập trước cơn mưa Throne.',
+    referenceTag: 'Collegia Titanica',
+    category: 'bosses',
+    difficulty: 'nightmare',
+    check: (s) =>
+      ['boss_33_chain_weaver', 'boss_46_iron_cross_warden', 'boss_47_bloodmoon_knight'].every(
+        (id) => s.defeatedBossIds.includes(id)
+      ),
+    progress: (s) => ({
+      current: ['boss_33_chain_weaver', 'boss_46_iron_cross_warden', 'boss_47_bloodmoon_knight'].filter(
+        (id) => s.defeatedBossIds.includes(id)
+      ).length,
+      target: 3,
+    }),
+  },
+  {
+    id: 'lore_hive_mind_bane',
+    title: 'Bức Tường Chống Hạm Đội Tổ Ong',
+    description: 'Đánh bại đủ cả 4 Trùm Tyranids: Genestealer Patriarch (Trùm 4), Carnifex (Trùm 7), Hive Tyrant (Trùm 19) và Hive Fleet Leviathan (Trùm 44).',
+    quote: 'Từ Macragge tới Baal, Hạm Đội Tổ Ong luôn gặp một bức tường thép không thể nuốt nổi.',
+    referenceTag: 'Tyrannic Wars',
+    category: 'bosses',
+    difficulty: 'very_hard',
+    check: (s) =>
+      ['boss_04_luck_leech', 'boss_07_pattern_devourer', 'boss_19_void_eater', 'boss_44_cherry_alchemist'].every(
+        (id) => s.defeatedBossIds.includes(id)
+      ),
+    progress: (s) => ({
+      current: ['boss_04_luck_leech', 'boss_07_pattern_devourer', 'boss_19_void_eater', 'boss_44_cherry_alchemist'].filter(
+        (id) => s.defeatedBossIds.includes(id)
+      ).length,
+      target: 4,
+    }),
+  },
+  {
+    id: 'lore_black_crusade_ender',
+    title: 'Chấm Dứt Vòng Xoáy Hỗn Mang',
+    description: 'Đánh bại cả Hoàng Tử Quỷ Be’lakor (Trùm 29), Lorgar Aurelian (Trùm 42), Tứ Đại Thần Hợp Nhất (Trùm 49) và Trùm Chung Kết (Trùm 50).',
+    quote: 'Bóng đêm dài đằng đẵng của Thiên Niên Kỷ 41 cuối cùng cũng phải khuất phục trước ngọn lửa nhân loại.',
+    referenceTag: 'End of the Dark Millennium',
+    category: 'bosses',
+    difficulty: 'nightmare',
+    check: (s) =>
+      ['boss_29_archon_of_six', 'boss_42_scarlet_cantor', 'boss_49_abyss_gambler', 'boss_50_abyss_emperor'].every(
+        (id) => s.defeatedBossIds.includes(id)
+      ),
+    progress: (s) => ({
+      current: ['boss_29_archon_of_six', 'boss_42_scarlet_cantor', 'boss_49_abyss_gambler', 'boss_50_abyss_emperor'].filter(
+        (id) => s.defeatedBossIds.includes(id)
+      ).length,
+      target: 4,
+    }),
+  },
+  {
+    id: 'lore_horus_heresy_duel',
+    title: 'Tử Chiến Trên Vengeful Spirit',
+    description: 'Từng triệu hồi cả Hoàng Đế Nhân Loại (Ngai Vàng Terra), Sanguinius (Blood Angels) lẫn Đại Phản Đồ Horus Lupercal (Hắc Quân Đoàn).',
+    quote: '“Ta đã ở đó vào ngày Horus sát hại Hoàng Đế...” — Ba huyền thoại của hồi kết Dị Giáo đều từng giáng lâm.',
+    referenceTag: 'The End & The Death',
+    category: 'pop_culture',
+    difficulty: 'nightmare',
+    check: (s) =>
+      ['sovereign', 'bloodfury', 'archfiend'].every((id) =>
+        s.awakenedDeityIds.includes(id)
+      ),
+    progress: (s) => ({
+      current: ['sovereign', 'bloodfury', 'archfiend'].filter((id) =>
+        s.awakenedDeityIds.includes(id)
+      ).length,
+      target: 3,
+    }),
+  },
+  {
+    id: 'lore_loyalist_primarchs',
+    title: 'Hội Đồng Nguyên Thể Trung Thành',
+    description: 'Từng triệu hồi đủ cả 6 Nguyên Thể Trung Thành: Roboute Guilliman, Rogal Dorn, Sanguinius, Corvus Corax, Jaghatai Khan và Vulkan Thợ Rèn.',
+    quote: 'Sáu người con trung thành vĩ đại của Hoàng Đế cùng tề tựu bảo hộ Thánh Cơ 40K.',
+    referenceTag: 'Sons of the Emperor',
+    category: 'deities',
+    difficulty: 'nightmare',
+    check: (s) =>
+      ['harmony', 'aegis', 'bloodfury', 'ambush', 'four_horsemen', 'beast_tamer'].every(
+        (id) => s.awakenedDeityIds.includes(id)
+      ),
+    progress: (s) => ({
+      current: ['harmony', 'aegis', 'bloodfury', 'ambush', 'four_horsemen', 'beast_tamer'].filter(
+        (id) => s.awakenedDeityIds.includes(id)
+      ).length,
+      target: 6,
+    }),
+  },
+  {
+    id: 'lore_dark_pantheon',
+    title: 'Điện Thờ Tứ Thần Hỗn Mang',
+    description: 'Từng triệu hồi đủ cả 4 đại diện Tứ Thần Hỗn Mang: Angron (Khorne), Tzeentch Biến Hóa, Mortarion (Nurgle) và Fulgrim (Slaanesh).',
+    quote: 'Kẻ dám nhìn thẳng vào cả Bốn Quyền Năng Hủy Diệt hoặc sẽ hóa điên, hoặc sẽ thống trị Biển Warp.',
+    referenceTag: 'The Ruinous Powers',
+    category: 'deities',
+    difficulty: 'nightmare',
+    check: (s) =>
+      ['cursed', 'doomsday_dice', 'nurgle', 'slaanesh'].every((id) =>
+        s.awakenedDeityIds.includes(id)
+      ),
+    progress: (s) => ({
+      current: ['cursed', 'doomsday_dice', 'nurgle', 'slaanesh'].filter((id) =>
+        s.awakenedDeityIds.includes(id)
+      ).length,
+      target: 4,
+    }),
+  },
+  {
+    id: 'lore_xenos_coalition',
+    title: 'Liên Minh Dị Tộc Xenos',
+    description: 'Từng triệu hồi đủ cả 4 thế lực Xenos: Szarekh Vô Ngôn (Necron), Eldrad Ulthran (Aeldari), Gork & Mork (Orks) và Swarmlord (Tyranids).',
+    quote: 'Thẩm Phán Ordo Xenos đang nhìn hồ sơ triệu hồi dị tộc của bạn với ánh mắt đầy nghi ngờ.',
+    referenceTag: 'Xenos Pantheon',
+    category: 'deities',
+    difficulty: 'very_hard',
+    check: (s) =>
+      ['geometer', 'fortune', 'orks', 'tyranids'].every((id) =>
+        s.awakenedDeityIds.includes(id)
+      ),
+    progress: (s) => ({
+      current: ['geometer', 'fortune', 'orks', 'tyranids'].filter((id) =>
+        s.awakenedDeityIds.includes(id)
+      ).length,
+      target: 4,
+    }),
+  },
+  {
+    id: 'lore_mars_trinity',
+    title: 'Tam Vị Nhất Thể Sao Hỏa',
+    description: 'Từng triệu hồi đủ cả 3 đại diện công nghệ Đế Chế: Belisarius Cawl (Mechanicus), Archmagos Biologis và Canis Rex (Kỵ Sĩ Đế Chế).',
+    quote: 'Từ lò rèn đỏ của Mars tới bộ giáp Questoris khổng lồ — vinh quang thuộc về Omnissiah!',
+    referenceTag: 'Forge World Mars',
+    category: 'deities',
+    difficulty: 'very_hard',
+    check: (s) =>
+      ['clockwork', 'alchemist', 'knights'].every((id) =>
+        s.awakenedDeityIds.includes(id)
+      ),
+    progress: (s) => ({
+      current: ['clockwork', 'alchemist', 'knights'].filter((id) =>
+        s.awakenedDeityIds.includes(id)
+      ).length,
+      target: 3,
+    }),
+  },
+  {
+    id: 'lore_holy_ordos',
+    title: 'Tam Giác Thánh Thẩm Phán',
+    description: 'Từng triệu hồi đủ cả Inquisitor Eisenhorn (Tòa Dị Giáo Đen), Kaldor Draigo (Grey Knights) và Thánh Celestine (Adepta Sororitas).',
+    quote: '“Ngây thơ không chứng minh vô tội.” — Lưỡi gươm đức tin và lửa thánh thanh tẩy mọi tà thuyết.',
+    referenceTag: 'The Holy Ordos',
+    category: 'pop_culture',
+    difficulty: 'very_hard',
+    check: (s) =>
+      ['contraband', 'exorcist', 'blessed'].every((id) =>
+        s.awakenedDeityIds.includes(id)
+      ),
+    progress: (s) => ({
+      current: ['contraband', 'exorcist', 'blessed'].filter((id) =>
+        s.awakenedDeityIds.includes(id)
+      ).length,
+      target: 3,
+    }),
+  },
 
   // =========================================================================
   // 7. HUYỀN THOẠI THIÊN NIÊN KỶ 41 (POP CULTURE & 40K LORE — 22)
@@ -1839,7 +2497,7 @@ const NON_META_ACHIEVEMENTS: AchievementDef[] = [
   {
     id: 'ref_gandalf',
     title: 'Cadia Đứng Vững!',
-    description: 'Dùng Giáp chặn hoàn toàn sát thương 6-6-6 hoặc Phạt Thiếu Thuế (mất 0 HP) tổng cộng 20 lần.',
+    description: 'Dùng Giáp chặn hoàn toàn sát thương 3 Ngôi Sao hoặc Phạt Thiếu Thuế (mất 0 HP) tổng cộng 20 lần.',
     quote: '“Hành tinh vỡ trước khi Vệ Binh lùi bước!” — Hai mươi lần chặn sạch sát thương bằng Giáp.',
     referenceTag: 'Cadia Stands',
     category: 'pop_culture',
@@ -1860,8 +2518,8 @@ const NON_META_ACHIEVEMENTS: AchievementDef[] = [
   {
     id: 'ref_call_ambulance',
     title: 'Gọi Apothecary... Nhưng Cho Kẻ Thù!',
-    description: 'Đảo ngược lời nguyền 6-6-6 thành công tổng cộng 15 lần.',
-    quote: 'Mười lăm lần phản đòn Biển Warp, biến tai họa 6-6-6 thành mưa Throne.',
+    description: 'Đảo ngược lời nguyền 3 Ngôi Sao thành công tổng cộng 15 lần.',
+    quote: 'Mười lăm lần phản đòn Biển Warp, biến tai họa 3 Ngôi Sao thành mưa Throne.',
     referenceTag: 'Warp Reversal',
     category: 'pop_culture',
     difficulty: 'hard',
@@ -2057,7 +2715,7 @@ const NON_META_ACHIEVEMENTS: AchievementDef[] = [
   {
     id: 'ref_highway_to_hell',
     title: 'Đại Lộ Vào Biển Warp',
-    description: 'Kích hoạt lời nguyền 6-6-6 tổng cộng 166 lần trong sự nghiệp.',
+    description: 'Kích hoạt lời nguyền 3 Ngôi Sao tổng cộng 166 lần trong sự nghiệp.',
     quote: 'Không cần Hoa Tiêu Navigator, bạn đi xuyên Biển Warp quen như đi dạo trên Terra.',
     referenceTag: 'Eye of Terror',
     category: 'pop_culture',
@@ -2137,13 +2795,13 @@ const NON_META_ACHIEVEMENTS: AchievementDef[] = [
   {
     id: 'ref_thanos_50',
     title: 'Cân Bằng Tuyệt Đối Của Thiên Hà',
-    description: 'Mở khóa đúng một nửa bảng chiến công (102 Chiến Công).',
-    quote: 'Đúng 50% bảng Chiến Công (102/204) — một nửa chặng đường tới vinh quang tuyệt đối.',
+    description: 'Mở khóa đúng một nửa bảng chiến công (125 Chiến Công).',
+    quote: 'Đúng 50% bảng Chiến Công (125/250) — một nửa chặng đường tới vinh quang tuyệt đối.',
     referenceTag: 'Halfway Crusade',
     category: 'pop_culture',
     difficulty: 'very_hard',
-    check: (_s, unlockedNonMeta) => unlockedNonMeta >= 102,
-    progress: (_s, unlockedNonMeta) => ({ current: unlockedNonMeta, target: 102 }),
+    check: (_s, unlockedNonMeta) => unlockedNonMeta >= 125,
+    progress: (_s, unlockedNonMeta) => ({ current: unlockedNonMeta, target: 125 }),
   },
   {
     id: 'ref_wolf_clover_street',
@@ -2200,8 +2858,8 @@ const NON_META_ACHIEVEMENTS: AchievementDef[] = [
   {
     id: 'ref_iron_maiden_666',
     title: 'Con Số Của Quỷ Thần Warp',
-    description: 'Trúng lời nguyền 6-6-6 tổng cộng 1.666 lần trong toàn bộ lịch sử chơi.',
-    quote: 'Một nghìn sáu trăm sáu mươi sáu lần đối mặt 6-6-6 mà vẫn đứng vững.',
+    description: 'Trúng lời nguyền 3 Ngôi Sao tổng cộng 1.666 lần trong toàn bộ lịch sử chơi.',
+    quote: 'Một nghìn sáu trăm sáu mươi sáu lần đối mặt 3 Ngôi Sao mà vẫn đứng vững.',
     referenceTag: 'Chaos Undivided',
     category: 'pop_culture',
     difficulty: 'nightmare',
@@ -2368,12 +3026,22 @@ export function loadAchievementSave(): AchievementSaveState {
       return migrated;
     }
 
-    return {
+    const loaded: AchievementSaveState = {
       version: CURRENT_ACHIEVEMENTS_SAVE_VERSION,
       stats: mergedStats,
       unlocked,
       trueVictoryCelebrated,
     };
+    const retro = evaluateAchievementUnlocks(loaded);
+    if (retro.newlyUnlocked.length > 0) {
+      try {
+        localStorage.setItem(ACHIEVEMENTS_STORAGE_KEY, JSON.stringify(retro.nextSave));
+      } catch {
+        // Ignore storage quota errors
+      }
+      return retro.nextSave;
+    }
+    return loaded;
   } catch {
     return createEmptyAchievementSave();
   }

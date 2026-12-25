@@ -27,7 +27,8 @@ export type CenterpieceKind =
   | 'nurgle_miasma'     // Nurgle: expanding toxic trefoil ring + billowing chartreuse plague mist
   | 'slaanesh_sonic'    // Slaanesh: pulsing magenta-gold harmonic equalizer shockwaves + sonic arcs
   | 'ork_waaagh'        // Orks: jagged comic blast rays + crisscrossing Dakka bullet tracer barrage
-  | 'tyranid_swarm';    // Tyranids: sweeping magenta-lime chitinous scythe arcs + organic spore web
+  | 'tyranid_swarm'     // Tyranids: sweeping magenta-lime chitinous scythe arcs + organic spore web
+  | 'knight_titan';     // Imperial Knights: orbital Titan drop beam + brass-gold 2x2 fortress frame + Ion Shield pulse
 
 export interface TraitFxProfile {
   primary: string;
@@ -254,5 +255,21 @@ export const TRAIT_FX_PROFILES: Record<TraitId, TraitFxProfile> = {
     battleCry: 'Bầy Đàn Nuốt Chửng Tinh Cầu',
     centerpiece: 'tyranid_swarm',
     edgeStyle: 'slash',
+  },
+  knights: {
+    primary: '#F59E0B',
+    secondary: '#38BDF8',
+    glow: 'rgba(245, 158, 11, 0.46)',
+    battleCry: 'Kỵ Sĩ Đế Chế — Còi Chiến Titan!',
+    centerpiece: 'knight_titan',
+    edgeStyle: 'vertical',
+  },
+  deathwatch: {
+    primary: '#CBD5E1',
+    secondary: '#EF4444',
+    glow: 'rgba(203, 213, 225, 0.44)',
+    battleCry: 'Biệt Đội Tử Vệ — Thánh Lệnh Thanh Trừng!',
+    centerpiece: 'inquisition_seal',
+    edgeStyle: 'corner',
   },
 };

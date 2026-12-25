@@ -7,6 +7,7 @@ import {
   TOTAL_BOSSES,
 } from '../data/deadlines';
 import { DEITIES } from '../data/deities';
+import { DeathwatchSoftWarnings } from '../data/deathwatchQuests';
 import {
   SIX_SIX_SIX_HP_DAMAGE,
   calculateUnpaidDebtHpLoss,
@@ -17,12 +18,14 @@ import {
 import {
   ActiveBeastSkillFx,
   ActiveChaosFx,
+  ActiveKnightColossusFx,
   ActiveMultBurstFx,
   ActiveOrksFx,
   ActiveTyranidsCloneFx,
   BeastState,
   BossDef,
   ChaosRunState,
+  ColossusBlockState,
   ComputedStats,
   DeadlineConfig,
   FrozenCell,
@@ -49,6 +52,7 @@ import {
 import { TyranidsCloneOverlay } from './TyranidsCloneOverlay';
 import { OrksFxOverlay } from './OrksFxOverlay';
 import { ChaosFxOverlay } from './ChaosFxOverlay';
+import { KnightColossusOverlay } from './KnightColossusOverlay';
 import {
   AmbushAeldariOverlay,
   BossChaosDieBadge,
@@ -172,6 +176,9 @@ interface SlotMachineProps {
   khorneRedSkullValue?: number;
   nurglePoisonHealSeq?: number;
   nurglePoisonHealAmount?: number;
+  knightColossusBlock?: ColossusBlockState | null;
+  knightColossusFx?: ActiveKnightColossusFx | null;
+  deathwatchWarnings?: DeathwatchSoftWarnings;
 }
 
 /** 60fps imperative DOM counter — prevents re-rendering the entire 3x5 slot grid on every RAF frame */
@@ -189,7 +196,7 @@ const AnimatedLedger: React.FC<{
   useEffect(() => {
     if (is666Error) {
       currentRef.current = 0;
-      if (spanRef.current) spanRef.current.textContent = '666';
+      if (spanRef.current) spanRef.current.textContent = '3★';
       return;
     }
 
@@ -233,7 +240,7 @@ const AnimatedLedger: React.FC<{
 
   return (
     <span ref={spanRef} className={className}>
-      {is666Error ? '666' : formatMoney(currentRef.current)}
+      {is666Error ? '3★' : formatMoney(currentRef.current)}
     </span>
   );
 };
@@ -788,7 +795,7 @@ const PoisonedHpCanvas: React.FC<{
     <canvas
       ref={canvasRef}
       aria-hidden="true"
-      className="pointer-events-none absolute -top-2.5 -bottom-3 inset-x-0 z-25 w-full h-[calc(100%+22px)]"
+      className="pointer-events-none absolute -top-2.5 -bottom-3 inset-x-0 z-[25] w-full h-[calc(100%+22px)]"
     />
   );
 });
@@ -2233,7 +2240,7 @@ const SlotReelCells: React.FC<SlotReelCellsProps> = React.memo(({
               {!isLocked && brokenLockedSet.has(key) && brokenLockedSeq > 0 && (
                 <div
                   key={`chain-break-${brokenLockedSeq}-${key}`}
-                  className="pointer-events-none absolute inset-0 z-25 flex items-center justify-center overflow-visible"
+                  className="pointer-events-none absolute inset-0 z-[25] flex items-center justify-center overflow-visible"
                   aria-hidden="true"
                 >
                   {[
@@ -2347,6 +2354,9 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
   khorneRedSkullValue = 0,
   nurglePoisonHealSeq = 0,
   nurglePoisonHealAmount = 5,
+  knightColossusBlock = null,
+  knightColossusFx = null,
+  deathwatchWarnings,
 }) => {
   const featuredDeityDef = featuredDeity ? DEITIES[featuredDeity] : null;
   const nextBoss = BOSS_BY_DEADLINE[deadlineConfig.deadline + 1] ?? null;
@@ -2383,6 +2393,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
       spinFxStage === 'six_reverse' ||
       spinFxStage === 'six_coin' ||
       spinFxStage === 'six_damage');
+  const isKnightColossusDrop = !isSpinning && spinFxStage === 'knight_colossus_drop';
   const isAstraArtillery = !isSpinning && spinFxStage === 'astra_artillery';
   const isUltraOathReroll = !isSpinning && spinFxStage === 'ultra_oath_reroll';
   const isNecronGauss = !isSpinning && spinFxStage === 'necron_gauss';
@@ -2397,6 +2408,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
   const isWaitingScore =
     !isSpinning &&
     (activeTimelineStep !== null ||
+      spinFxStage === 'knight_colossus_drop' ||
       spinFxStage === 'astra_artillery' ||
       spinFxStage === 'beast_eating' ||
       spinFxStage === 'beast_skill_charge' ||
@@ -2975,7 +2987,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
       targetLedger: roundEarnedCoins,
       displayLabel:
         is666Strike && !isSafe666
-          ? 'PHẠT 6-6-6'
+          ? 'PHẠT 3 NGÔI SAO'
           : roundInProgress
             ? 'TÍCH LŨY ĐỢT'
             : roundEarnedCoins > 0 && ledgerFlash
@@ -3136,7 +3148,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
             {
               nx: 0.5,
               ny: 0.48,
-              text: '6 - 6 - 6!',
+              text: '3 NGÔI SAO!',
               color: '#FB7185',
               strokeColor: '#4C0519',
               size: 'lg',
@@ -3159,7 +3171,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
               text:
                 lastResult.sixBonusTickets > 0
                   ? `THANH TẨY! +${lastResult.sixBonusTickets} LỆNH ẤN`
-                  : 'THANH TẨY 6-6-6!',
+                  : 'THANH TẨY 3 NGÔI SAO!',
               color: '#34D399',
               strokeColor: '#022C22',
               size: 'lg',
@@ -3368,11 +3380,11 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
     () => (
       <div className="crt-dither-board rounded-lg p-2.5 border border-amber-500/40">
         <div className="flex items-center justify-between text-[10px] font-pixel text-rose-400/90 border-b border-amber-500/25 pb-1 mb-1.5">
-          <span>{stats.fourHorsemenActive ? 'L-ONLY' : '666'}</span>
+          <span>{stats.fourHorsemenActive ? 'L-ONLY' : '3★'}</span>
           <span className="text-amber-200 tracking-wider">
             {stats.fourHorsemenActive ? '- CHỮ L ĐẠI BÌNH -' : '- ĐỘI HÌNH -'}
           </span>
-          <span>{stats.fourHorsemenActive ? 'L-ONLY' : '666'}</span>
+          <span>{stats.fourHorsemenActive ? 'L-ONLY' : '3★'}</span>
         </div>
         {stats.fourHorsemenActive && (
           <div className="mb-1.5 rounded border border-rose-500/40 bg-rose-950/40 px-2 py-1 text-[10px] font-semibold text-rose-200">
@@ -3416,9 +3428,9 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
     () => (
       <div className="crt-dither-board rounded-lg p-2.5 border border-amber-500/40">
         <div className="flex items-center justify-between text-[10px] font-pixel text-rose-400/90 border-b border-amber-500/25 pb-1 mb-1.5">
-          <span>666</span>
+          <span>3★</span>
           <span className="text-amber-200 tracking-wider">- BIỂU TƯỢNG -</span>
-          <span>666</span>
+          <span>3★</span>
         </div>
         <div className="space-y-1.5">
           {symbolOddsList.map(({ def, value, pct, isBlessed }) => (
@@ -3560,9 +3572,14 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
                 : 'Không đủ Throne'}
           </span>
         </div>
+        {deathwatchWarnings?.warnPack7 && (
+          <div className="rounded border border-rose-500/70 bg-rose-950/75 px-2 py-1 text-[10.5px] font-semibold text-rose-200">
+            ⚠ {deathwatchWarnings.warnPack7}
+          </div>
+        )}
       </div>
     ),
-    [stats.bonusSpinsPerRound, stats.slaaneshCostPenalty, stats.tyranidsCostPenalty, canAfford7, displayCost7, roundsUsed, roundInProgress],
+    [stats.bonusSpinsPerRound, stats.slaaneshCostPenalty, stats.tyranidsCostPenalty, canAfford7, displayCost7, roundsUsed, roundInProgress, deathwatchWarnings?.warnPack7],
   );
 
   const redButtonHologram = useMemo(
@@ -3634,6 +3651,11 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
               ? 'Chọn gói [3] hoặc [7] trước khi khai hỏa.'
               : 'Kích hoạt cùng lúc mọi Thánh Tích Nút Khai Hỏa còn năng lượng (1 lần/đợt).'}
         </div>
+        {deathwatchWarnings?.warnRedButton && (
+          <div className="rounded border border-rose-500/75 bg-rose-950/80 px-2 py-1 text-[10.5px] font-semibold text-rose-200">
+            ⚠ {deathwatchWarnings.warnRedButton}
+          </div>
+        )}
       </div>
     ),
     [
@@ -3645,6 +3667,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
       redButtonDetails,
       redButtonUsedThisRound,
       roundInProgress,
+      deathwatchWarnings?.warnRedButton,
     ],
   );
 
@@ -3896,7 +3919,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
                       <div className="text-emerald-300">· Hồi +{stats.healOnPayoff} Sinh Lực mỗi lần cống nạp</div>
                     )}
                     {stats.hpDamageReduction > 0 && (
-                      <div>· Giảm {Math.round(stats.hpDamageReduction * 100)}% sát thương 6-6-6 &amp; Phạt Thiếu Cống</div>
+                      <div>· Giảm {Math.round(stats.hpDamageReduction * 100)}% sát thương 3 Ngôi Sao &amp; Phạt Thiếu Cống</div>
                     )}
                     {stats.nurglePoisonedHpActive && (
                       <div className="text-lime-300 font-bold">
@@ -3933,7 +3956,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
                   · <strong>Thiếu cống nạp cuối kỳ:</strong> Trừ % Sinh Lực theo % cống nạp còn thiếu.
                 </p>
                 <p className="text-[11px] leading-relaxed text-stone-200">
-                  · <strong>6-6-6:</strong> Mất <strong className="text-rose-300">{stats.sixSixSixHpDamage} Sinh Lực</strong>{' '}
+                  · <strong>3 Ngôi Sao:</strong> Mất <strong className="text-rose-300">{stats.sixSixSixHpDamage} Sinh Lực</strong>{' '}
                   <span className="text-stone-400">({SIX_SIX_SIX_HP_DAMAGE} + ⌊Chiến Dịch/2⌋{stats.hpDamageReduction > 0 ? `, đã giảm ${Math.round(stats.hpDamageReduction * 100)}%` : ''})</span>. <strong>Giáp</strong> hấp thụ sát thương trước.
                 </p>
                 {unpaidPenalty.missingDebt > 0 ? (
@@ -4125,7 +4148,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
             <div
               key={`rb-cab-${redButtonIgnitionFx.seq}`}
               aria-hidden="true"
-              className="pointer-events-none absolute inset-0 z-25 rounded-2xl animate-ignition-cabinet-flash"
+              className="pointer-events-none absolute inset-0 z-[25] rounded-2xl animate-ignition-cabinet-flash"
             />
           )}
 
@@ -4393,7 +4416,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
                     className={`inline-flex items-center gap-0.5 font-bold ${
                       stats.reverse666 ? 'text-emerald-300' : 'text-rose-400'
                     }`}
-                    title="Tỉ lệ xuất hiện 6-6-6 tại 3 ô giữa (Hàng 2, Cột 2-4 · Mở khóa từ Chiến Dịch 10)"
+                    title="Tỉ lệ xuất hiện 3 Ngôi Sao tại 3 ô giữa (Hàng 2, Cột 2-4 · Mở khóa từ Chiến Dịch 10)"
                   >
                     <Flame className="h-3 w-3" />
                     {stats.sixChancePercent.toFixed(1)}%
@@ -4402,7 +4425,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
               )}
               {sixShieldActive && (
                 <span className="rounded bg-sky-500/20 px-1.5 py-0.5 text-[10px] font-bold text-sky-300 border border-sky-400/35">
-                  Chắn 666
+                  Chắn Sao
                 </span>
               )}
               {stats.contrabandRoundOverdrive && (
@@ -4462,7 +4485,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
               {beastState?.dragonForm === 'water' && (
                 <span
                   className="inline-flex items-center gap-1 rounded bg-sky-500/20 px-1.5 py-0.5 text-[10px] font-bold text-sky-200 border border-sky-400/45"
-                  title="Lò Tụ Plasma (Cơ Long Plasma): Miễn nhiễm 100% mất Throne từ 6-6-6 và thuế. Phóng thích kèm hệ số ở lượt quay cuối đợt."
+                  title="Lò Tụ Plasma (Cơ Long Plasma): Miễn nhiễm 100% mất Throne từ 3 Ngôi Sao và thuế. Phóng thích kèm hệ số ở lượt quay cuối đợt."
                 >
                   <Waves className="h-3 w-3 text-sky-300 shrink-0" />
                   <span>
@@ -4491,7 +4514,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
               {stats.chaosUndividedActive && (
                 <span
                   className="rounded bg-gradient-to-r from-amber-500/30 to-rose-700/35 px-1.5 py-0.5 text-[10px] font-bold text-amber-200 border border-amber-400/75 shadow-[0_0_12px_rgba(251,191,36,0.4)]"
-                  title="Bắt tay tạm thời (Đủ 4 Thần hoặc Horus + 3 Thần Chaos): Xóa toàn bộ xung khắc Đại Cuộc Chơi, giảm 50% cái giá Chaos, và Ngôi Sao 666 ở 3 ô giữa biến thành Wildcard đa năng!"
+                  title="Bắt tay tạm thời (Đủ 4 Thần hoặc Hắc Quân Đoàn + 3 Thần Chaos): Xóa toàn bộ xung khắc Đại Cuộc Chơi, giảm 20% cái giá Chaos (trần Dịch Hạch +240%, Sóng Âm 105%), và Ngôi Sao Hỗn Mang ở 3 ô giữa biến thành Wildcard đa năng!"
                 >
                   ★ BẮT TAY TẠM THỜI
                 </span>
@@ -4499,7 +4522,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
               {!stats.chaosUndividedActive && stats.greatGameRivalries.length > 0 && (
                 <span
                   className="rounded bg-rose-950/75 px-1.5 py-0.5 text-[10px] font-bold text-rose-300 border border-rose-500/50"
-                  title="Đại Cuộc Chơi (The Great Game): Thần Hỗn Mang đối nghịch đang giảm 20% chỉ số Binh Chủng của nhau. Kích hoạt Abaddon, Horus + 3 Thần Chaos hoặc đủ 4 Thần để hóa giải!"
+                  title="Đại Cuộc Chơi (The Great Game): Thần Hỗn Mang đối nghịch đang giảm 20% chỉ số Binh Chủng của nhau. Kích hoạt Ngôi Sao Hỗn Mang, Hắc Quân Đoàn hoặc đủ 4 Thần Chaos để hóa giải!"
                 >
                   ⚔ -20%
                 </span>
@@ -4600,6 +4623,24 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
                   title={`Bầy Đàn Tyranids — Hố Sinh Khối: ${chaosState?.tyranidsBiomass ?? 0} SK (tốc độ ×${stats.tyranidsBiomassSpeedMult.toFixed(2)}) · Đột Biến ${stats.tyranidsAdaptationLevel}/4 [80: Nhân Bản ${stats.tyranidsCloneCount} ô (${Math.round(stats.tyranidsCloneChance * 100)}%) | 240: Bóng Tối Warp (-35% Boss) | 480: +6 SL & +6 Giáp/CD | 800: ×${stats.tyranidsApexMult.toFixed(2)} Đỉnh Cao] · -50% lãi suất & +10% phí gói lượt`}
                 >
                   🧬 {chaosState?.tyranidsBiomass ?? 0} SK · ĐB{stats.tyranidsAdaptationLevel}
+                </span>
+              )}
+              {stats.knightsTier > 0 && (
+                <span
+                  className="rounded px-1.5 py-0.5 text-[10px] font-mono-num font-bold border bg-amber-950/75 text-amber-200 border-amber-400/60"
+                  title={`Kỵ Sĩ Đế Chế — Chu kỳ giáng lâm 2×2: ${
+                    stats.knightsInterval <= 1
+                      ? 'Mỗi lượt (100%)'
+                      : `${(chaosState?.knightSpinCounter ?? 0) % stats.knightsInterval}/${stats.knightsInterval} lượt`
+                  } · Cộng Hưởng Titan +${Math.round(stats.knightsPatternBonus * 100)}%${
+                    stats.knightsCanCrush666 ? ' · Đè nát 3 Ngôi Sao' : ''
+                  }${stats.knightsRelicOnly ? ' · Chỉ Thánh Vật' : ''}`}
+                >
+                  ⚔{' '}
+                  {stats.knightsInterval <= 1
+                    ? '2×2 100%'
+                    : `${(chaosState?.knightSpinCounter ?? 0) % stats.knightsInterval}/${stats.knightsInterval}`}{' '}
+                  · +{Math.round(stats.knightsPatternBonus * 100)}%
                 </span>
               )}
               {stats.spinTaxRate > 0 && (
@@ -4718,14 +4759,24 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
                                 height: '33.333%',
                               }}
                             >
-                              <div
-                                className="h-3 w-full rounded-full"
-                                style={{
-                                  background:
-                                    'linear-gradient(90deg, transparent 0%, #FDE047 18%, #FFFFFF 50%, #F43F5E 82%, transparent 100%)',
-                                  boxShadow: '0 0 28px #F43F5E, 0 0 12px #FFFFFF',
-                                }}
-                              />
+                              <svg
+                                viewBox="0 0 400 44"
+                                preserveAspectRatio="none"
+                                className="h-10 w-full overflow-visible drop-shadow-[0_0_16px_rgba(56,189,248,0.9)]"
+                              >
+                                <path
+                                  d="M 0 22 Q 195 6 400 22 Q 195 38 0 22 Z"
+                                  fill="rgba(56,189,248,0.45)"
+                                />
+                                <path
+                                  d="M 10 22 Q 200 12 394 22 Q 200 32 10 22 Z"
+                                  fill="#67E8F9"
+                                />
+                                <path
+                                  d="M 24 22 Q 200 17 386 22 Q 200 27 24 22 Z"
+                                  fill="#FFFFFF"
+                                />
+                              </svg>
                             </div>
                           );
                         }
@@ -4923,8 +4974,30 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
                   isTurboMode={isTurboMode}
                 />
 
+                {/* Imperial Knights 2×2 Colossus Drop & Act 3 Titan Resonance Overlay */}
+                <KnightColossusOverlay
+                  block={!isSpinning ? knightColossusBlock : null}
+                  fx={!isSpinning ? knightColossusFx : null}
+                  spinFxStage={spinFxStage}
+                  activeMatch={
+                    spinFxStage === 'scoring' &&
+                    lastResult &&
+                    highlightedMatchIndex >= 0 &&
+                    highlightedMatchIndex < lastResult.matches.length
+                      ? lastResult.matches[highlightedMatchIndex]
+                      : null
+                  }
+                  blightedCells={chaosState?.blightedCells}
+                  fastMode={fastMode}
+                  isTurboMode={isTurboMode}
+                />
+
                 {/* Red Button Ignition Wave + Mechanicus Golden Cog Spark */}
-                <RedButtonIgnitionOverlay fx={redButtonIgnitionFx} />
+                <RedButtonIgnitionOverlay
+                  fx={redButtonIgnitionFx}
+                  fastMode={fastMode}
+                  isTurboMode={isTurboMode}
+                />
 
                 {/* Boss dice_chaos Tumbling Die Corner Badge */}
                 <BossChaosDieBadge
@@ -4954,6 +5027,8 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
                       locksBroken={lastResult.astraLocksBroken}
                       brokenLockCells={lastResult.astraBrokenLockCells}
                       seq={spinResultSeqRef.current}
+                      fastMode={fastMode}
+                      isTurboMode={isTurboMode}
                     />
                   )}
 
@@ -4965,6 +5040,8 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
                       row={lastResult.ultraOathRow}
                       isRerolling={isUltraOathReroll}
                       seq={spinResultSeqRef.current}
+                      fastMode={fastMode}
+                      isTurboMode={isTurboMode}
                     />
                   )}
 
@@ -4978,6 +5055,8 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
                       destroyedCells={lastResult.necronDestroyedCells ?? []}
                       payout={lastResult.necronLaserPayout ?? 0}
                       seq={spinResultSeqRef.current}
+                      fastMode={fastMode}
+                      isTurboMode={isTurboMode}
                     />
                   )}
 
@@ -4990,6 +5069,8 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
                       bonus={lastResult.custodesRadianceBonus ?? 0}
                       rate={lastResult.custodesRadianceRate ?? 0.35}
                       seq={spinResultSeqRef.current}
+                      fastMode={fastMode}
+                      isTurboMode={isTurboMode}
                     />
                   )}
 
@@ -4998,6 +5079,8 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
                   active={exterminatusBeamFx.active}
                   seq={exterminatusBeamFx.seq}
                   isOmega={exterminatusBeamFx.isOmega}
+                  fastMode={fastMode}
+                  isTurboMode={isTurboMode}
                 />
 
                 {/* 60fps Canvas 2D Pixel Particles (Bespoke Deity Hearts/Leaves/Ingots + Scoring Coins) */}
@@ -5209,11 +5292,35 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
                                   ? `Nâng cấp +1 bậc cho ${chaosFx.fluxLinks?.length ?? 0} ô · +15% thưởng lượt.`
                                   : chaosFx.kind === 'tzeentch_rearrange'
                                     ? 'Ma trận tái sắp xếp tối ưu đội hình.'
-                                    : '3 Ấn 6-6-6 giữa hóa biểu tượng vạn năng!'}
+                                    : '3 Ngôi Sao giữa hóa biểu tượng vạn năng!'}
                   </span>
                 </div>
                 <span className="font-pixel text-[10px] text-amber-300 shrink-0">
                   HỖN MANG!
+                </span>
+              </div>
+            ) : isKnightColossusDrop && knightColossusBlock ? (
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs animate-payout-punch">
+                <div className="flex items-center gap-2 min-w-0">
+                  <Sparkles className="h-4 w-4 shrink-0 text-amber-300" />
+                  <span className="font-display font-bold text-amber-200 shrink-0">
+                    {knightColossusBlock.isCanisRex
+                      ? 'Canis Rex · Kỵ Sĩ Giáng Lâm'
+                      : 'Kỵ Sĩ Đế Chế · Ô Khổng Lồ 2×2'}
+                  </span>
+                  <span className="text-stone-200 truncate">
+                    Đặt khối 2×2 {SYMBOLS[knightColossusBlock.symbolId]?.shortName ?? knightColossusBlock.symbolId} (+
+                    {Math.round(knightColossusBlock.bonusMult * 100)}% Cộng Hưởng Titan)
+                    {knightColossusBlock.brokenLockCells.length > 0
+                      ? ` · Phá ${knightColossusBlock.brokenLockCells.length} Xiềng`
+                      : ''}
+                    {knightColossusBlock.crushedSixCells.length > 0
+                      ? ` · Nghiền ${knightColossusBlock.crushedSixCells.length} Ngôi Sao`
+                      : ''}
+                  </span>
+                </div>
+                <span className="font-pixel text-[10px] text-amber-300 shrink-0">
+                  TITAN 2×2!
                 </span>
               </div>
             ) : isOrksSpinFx && orksFx ? (
@@ -5237,7 +5344,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
                   </span>
                   <span className="text-stone-200 truncate">
                     {orksFx.kind === 'misfire'
-                      ? 'Nòng súng bốc khói nổ ngược (-25% thưởng lượt này, đổi lại +3 WAAAGH!)...'
+                      ? 'Nòng súng bốc khói nổ ngược (-25% thưởng lượt này, bù +1 WAAAGH! khi có thưởng)...'
                       : `Nã ${orksFx.shots?.length ?? 0} phát đạn khắp bảng${
                           (orksFx.locksBroken ?? 0) > 0
                             ? ` · bắn vỡ ${orksFx.locksBroken} Khóa Trùm!`
@@ -5334,20 +5441,20 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
                         }`}
                       >
                         {spinFxStage === 'six_appear'
-                          ? '6 - 6 - 6'
+                          ? '3 NGÔI SAO'
                           : spinFxStage === 'six_reverse'
-                            ? 'PURIFIED 666'
+                            ? 'THANH TẨY'
                             : spinFxStage === 'six_coin'
                               ? (lastResult?.sixSixSixCoinDelta ?? 0) >= 0
-                                ? 'BONUS 666'
-                                : 'PENALTY 666'
+                                ? 'THƯỞNG SAO'
+                                : 'PHẠT SAO'
                               : spinFxStage === 'six_damage'
-                                ? 'IMPACT 666'
+                                ? 'TRỪNG PHẠT'
                                 : isMortarion666 && !lastResult?.reversed666
-                                  ? 'MIỄN 6-6-6'
+                                  ? 'MIỄN 3 SAO'
                                   : lastResult?.reversed666
-                                    ? 'PURIFIED 666'
-                                    : '6 - 6 - 6'}
+                                    ? 'THANH TẨY'
+                                    : '3 NGÔI SAO'}
                       </span>
                     </div>
                     <div
@@ -5359,9 +5466,9 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
                       }`}
                     >
                       {spinFxStage === 'six_appear'
-                        ? 'Ba Ấn 666 thẳng hàng ở trung tâm ma trận!'
+                        ? 'Ba Ngôi Sao thẳng hàng ở trung tâm ma trận!'
                         : spinFxStage === 'six_reverse'
-                          ? `Thanh tẩy ấn dị giáo 6-6-6${
+                          ? `Thanh tẩy 3 Ngôi Sao dị giáo${
                               (lastResult?.sixBonusTickets ?? 0) > 0
                                 ? ` · +${lastResult!.sixBonusTickets} Lệnh Ấn`
                                 : ''
@@ -5373,13 +5480,13 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
                             : spinFxStage === 'six_damage'
                               ? `Trừng phạt dị giáo: -${lastResult?.sixHpDamage ?? 0} sát thương lên Giáp/Sinh Lực`
                               : isMortarion666 && !lastResult?.reversed666
-                                ? `MORTARION MIỄN 6-6-6 · Miễn sát thương & nổ 3 Ô Dịch Hạch Tầng 7 · +${formatMoney(
+                                ? `MORTARION MIỄN 3 NGÔI SAO · Miễn sát thương & nổ 3 Ô Dịch Hạch Tầng 7 · +${formatMoney(
                                     lastResult?.nurgleMortarion666Burst ?? 0,
                                   )} Φ`
                                 : lastResult?.reversed666
-                                  ? `THANH TẨY 6-6-6 · ${
+                                  ? `THANH TẨY 3 NGÔI SAO · ${
                                       (lastResult.sixHpDamage ?? 0) > 0
-                                        ? `Mất -${lastResult.sixHpDamage} SL (giảm 50%)`
+                                        ? `Mất -${lastResult.sixHpDamage} SL (đã giảm)`
                                         : `Miễn -${stats.sixSixSixHpDamage} SL`
                                     } · +${formatMoney(
                                       Math.max(0, lastResult.sixSixSixCoinDelta ?? 0),
@@ -5525,7 +5632,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
                         ? `Trúng ${lastResult.matches.length} đội hình:`
                         : (lastResult.necronLaserPayout ?? 0) > 0
                           ? 'Tia Gauss Necron:'
-                          : 'Thưởng Ấn 666:'}
+                          : 'Thưởng Ngôi Sao:'}
                     </span>
                     <span className="text-stone-300 truncate">
                       {lastResult.matches
@@ -5536,7 +5643,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
                         ? ` +${lastResult.matches.length - 4}`
                         : ''}
                       {lastResult.sixBonusPayout > 0 &&
-                        ` · +${formatMoney(lastResult.sixBonusPayout)} Φ từ ${lastResult.sixCount} Ấn 666`}
+                        ` · +${formatMoney(lastResult.sixBonusPayout)} Φ từ ${lastResult.sixCount} Ngôi Sao`}
                       {(lastResult.necronLaserPayout ?? 0) > 0 &&
                         ` · Gauss +${formatMoney(lastResult.necronLaserPayout!)} Φ`}
                       {(lastResult.custodesRadianceBonus ?? 0) > 0 &&
@@ -5628,6 +5735,18 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
                       Nhân Bản {lastResult.tyranidsClonedCells!.length} ô
                     </span>
                   )}
+                  {lastResult.colossusBlock && (
+                    <span className="text-xs font-bold text-amber-300">
+                      ⚔ 2×2 {SYMBOLS[lastResult.colossusBlock.symbolId]?.shortName ?? lastResult.colossusBlock.symbolId} (+
+                      {Math.round(lastResult.colossusBlock.bonusMult * 100)}%)
+                      {lastResult.colossusBlock.brokenLockCells.length > 0
+                        ? ` · Phá ${lastResult.colossusBlock.brokenLockCells.length} Xiềng`
+                        : ''}
+                      {lastResult.colossusBlock.crushedSixCells.length > 0
+                        ? ` · Nghiền ${lastResult.colossusBlock.crushedSixCells.length} Sao`
+                        : ''}
+                    </span>
+                  )}
                   {lastResult.khorneAxeTriggered && (
                     <span className="text-xs font-bold text-red-400">
                       Rìu Khorne · Đầu Lâu Đỏ ({lastResult.khorneRedSkullValue ?? stats.khorneRedSkullBaseValue} Φ/ô)
@@ -5675,7 +5794,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
                     {lastResult.ambushFreeSpinRefunded
                       ? 'Trượt · Raven Guard hoàn +1 lượt quay.'
                       : lastResult.sixCount > 0
-                        ? `Xuất hiện ${lastResult.sixCount} Ấn 666 ở giữa`
+                        ? `Xuất hiện ${lastResult.sixCount} Ngôi Sao ở giữa`
                         : 'Không khớp đội hình nào'}
                     {lastResult.tributePointsGained > 0 &&
                       ` · +${lastResult.tributePointsGained} CP`}
@@ -5747,12 +5866,22 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
                   onClick={onPressRedButton}
                   disabled={!redButtonEnabled}
                   style={{ '--key-edge': redButtonEnabled ? '#7F1D1D' : '#292018' } as React.CSSProperties}
-                  className={`arcade-key-3d group flex items-center gap-2.5 rounded-xl border px-3.5 py-2 text-left whitespace-nowrap shrink-0 ${
+                  className={`relative arcade-key-3d group flex items-center gap-2.5 rounded-xl border px-3.5 py-2 text-left whitespace-nowrap shrink-0 ${
                     redButtonEnabled
-                      ? 'border-rose-300/70 bg-gradient-to-b from-red-600 via-red-700 to-rose-900 text-white shadow-[0_0_20px_rgba(220,38,38,0.45)] hover:brightness-110 cursor-pointer'
+                      ? deathwatchWarnings?.warnRedButton
+                        ? 'border-rose-400 bg-gradient-to-b from-red-600 via-red-700 to-rose-950 text-white ring-2 ring-rose-500/75 shadow-[0_0_20px_rgba(244,63,94,0.6)] hover:brightness-110 cursor-pointer'
+                        : 'border-rose-300/70 bg-gradient-to-b from-red-600 via-red-700 to-rose-900 text-white shadow-[0_0_20px_rgba(220,38,38,0.45)] hover:brightness-110 cursor-pointer'
                       : 'border-stone-700 bg-[#17120E] text-stone-500 cursor-not-allowed'
                   }`}
                 >
+                  {deathwatchWarnings?.warnRedButton && (
+                    <span
+                      title={deathwatchWarnings.warnRedButton}
+                      className="pointer-events-none absolute -top-2 -right-2 flex h-4 w-4 items-center justify-center rounded-full border border-rose-200 bg-rose-600 font-mono-num text-[10px] font-black text-white shadow"
+                    >
+                      !
+                    </span>
+                  )}
                   <span
                     className={`flex h-8 w-8 items-center justify-center rounded-full border-2 ${
                       redButtonEnabled
@@ -5788,16 +5917,16 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
                   content={
                     <div className="space-y-1.5 text-xs">
                       <div className="font-display font-bold text-amber-200 flex items-center justify-between">
-                        <span>Lá Chắn Thanh Tẩy · Khắc 6-6-6</span>
+                        <span>Lá Chắn Thanh Tẩy · Khắc 3 Ngôi Sao</span>
                         <span className="font-mono-num text-emerald-300">6 Lệnh Ấn</span>
                       </div>
                       <p className="text-[11px] text-stone-200 leading-relaxed">
                         Nghi thức khẩn cấp có sẵn cho <strong>mọi binh chủng</strong> từ Chiến Dịch 10+.
-                        Tiêu <strong>6 Lệnh Ấn</strong> để dựng Lá Chắn Thanh Tẩy chặn <strong>100% Ấn 666</strong> trong suốt Đợt hiện tại.
+                        Tiêu <strong>6 Lệnh Ấn</strong> để dựng Lá Chắn Thanh Tẩy chặn <strong>100% Ngôi Sao</strong> trong suốt Đợt hiện tại.
                       </p>
                       <div className="text-[10px] font-mono-num text-stone-400">
                         {sixShieldActive
-                          ? 'Trạng thái: Đợt này đã được thanh tẩy 100% khỏi 6-6-6.'
+                          ? 'Trạng thái: Đợt này đã được thanh tẩy 100% khỏi 3 Ngôi Sao.'
                           : !roundInProgress
                             ? 'Bắt đầu một Đợt để kích hoạt Lá Chắn Thanh Tẩy.'
                             : tickets < 6
@@ -5837,7 +5966,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
                     />
                     <div className="leading-tight">
                       <div className="font-display text-[11px] font-bold uppercase tracking-wide">
-                        {sixShieldActive ? 'Chắn 666' : 'Thanh Tẩy'}
+                        {sixShieldActive ? 'Chắn Sao' : 'Thanh Tẩy'}
                       </div>
                       <div className="font-mono-num text-[10px] opacity-90">
                         {sixShieldActive ? 'Đang bật' : '6 Ấn · 1 Đợt'}
@@ -5910,17 +6039,31 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
                     style={{
                       '--key-edge':
                         canStartPack && !isOutOfRounds && canAfford7
-                          ? '#92400E'
+                          ? deathwatchWarnings?.warnPack7
+                            ? '#9F1239'
+                            : '#92400E'
                           : '#261E17',
                     } as React.CSSProperties}
-                    className={`arcade-key-3d flex items-center gap-2.5 rounded-xl border-2 px-3.5 py-1.5 whitespace-nowrap shrink-0 transition-all ${
+                    className={`relative arcade-key-3d flex items-center gap-2.5 rounded-xl border-2 px-3.5 py-1.5 whitespace-nowrap shrink-0 transition-all ${
                       canStartPack && !isOutOfRounds && canAfford7
-                        ? `border-amber-300/90 bg-gradient-to-b from-amber-500/35 via-[#30210D] to-[#1A1308] text-amber-100 shadow-[0_0_18px_rgba(251,191,36,0.28)] hover:border-amber-200 hover:bg-amber-500/40 cursor-pointer ${
-                            nudgePackButtons ? 'ring-2 ring-amber-300 scale-[1.04]' : ''
-                          }`
+                        ? deathwatchWarnings?.warnPack7
+                          ? `border-rose-400 bg-gradient-to-b from-rose-900/60 via-[#2D1418] to-[#1A0D10] text-rose-100 ring-2 ring-rose-500/70 shadow-[0_0_18px_rgba(244,63,94,0.4)] hover:border-rose-300 cursor-pointer ${
+                              nudgePackButtons ? 'scale-[1.04]' : ''
+                            }`
+                          : `border-amber-300/90 bg-gradient-to-b from-amber-500/35 via-[#30210D] to-[#1A1308] text-amber-100 shadow-[0_0_18px_rgba(251,191,36,0.28)] hover:border-amber-200 hover:bg-amber-500/40 cursor-pointer ${
+                              nudgePackButtons ? 'ring-2 ring-amber-300 scale-[1.04]' : ''
+                            }`
                         : 'border-stone-700/70 bg-[#15110D] text-stone-500 opacity-60 cursor-not-allowed'
                     }`}
                   >
+                    {deathwatchWarnings?.warnPack7 && (
+                      <span
+                        title={deathwatchWarnings.warnPack7}
+                        className="pointer-events-none absolute -top-2 -right-2 flex h-4 w-4 items-center justify-center rounded-full border border-rose-200 bg-rose-600 font-mono-num text-[10px] font-black text-white shadow"
+                      >
+                        !
+                      </span>
+                    )}
                     <span className="font-pixel text-2xl leading-none text-amber-300 drop-shadow-[0_0_8px_rgba(251,191,36,0.65)]">
                       7
                     </span>
@@ -6059,6 +6202,11 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
                           Không đủ Throne xuất kích đợt [3]? Ứng 0 Φ để nhận{' '}
                           {5 + stats.bonusSpinsPerRound} lượt quay (0 Lệnh Ấn), nhưng Cống nạp Chiến Dịch này tăng thêm +18%.
                         </p>
+                        {deathwatchWarnings?.warnEmergency && (
+                          <div className="rounded border border-rose-500/70 bg-rose-950/75 px-2 py-1 text-[10.5px] font-semibold text-rose-200">
+                            ⚠ {deathwatchWarnings.warnEmergency}
+                          </div>
+                        )}
                       </div>
                     }
                   >
@@ -6066,9 +6214,18 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
                       type="button"
                       onClick={() => onStartRound(5, true)}
                       disabled={isSpinBusy}
-                      style={{ '--key-edge': '#78350F' } as React.CSSProperties}
-                      className="arcade-key-3d rounded-xl border-2 border-amber-400/80 bg-gradient-to-b from-amber-600 to-amber-800 px-3.5 py-2 text-xs font-bold text-amber-50 hover:brightness-110 cursor-pointer whitespace-nowrap shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
+                      style={{ '--key-edge': deathwatchWarnings?.warnEmergency ? '#9F1239' : '#78350F' } as React.CSSProperties}
+                      className={`relative arcade-key-3d rounded-xl border-2 px-3.5 py-2 text-xs font-bold text-amber-50 hover:brightness-110 cursor-pointer whitespace-nowrap shrink-0 disabled:opacity-50 disabled:cursor-not-allowed ${
+                        deathwatchWarnings?.warnEmergency
+                          ? 'border-rose-400 bg-gradient-to-b from-rose-700 to-rose-950 ring-2 ring-rose-500/70'
+                          : 'border-amber-400/80 bg-gradient-to-b from-amber-600 to-amber-800'
+                      }`}
                     >
+                      {deathwatchWarnings?.warnEmergency && (
+                        <span className="pointer-events-none absolute -top-2 -right-2 flex h-4 w-4 items-center justify-center rounded-full border border-rose-200 bg-rose-600 font-mono-num text-[10px] font-black text-white shadow">
+                          !
+                        </span>
+                      )}
                       Quân Nhu (5 lượt · 0 Φ)
                     </button>
                   </HologramAnchor>

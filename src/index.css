@@ -3876,5 +3876,211 @@
   animation: ultraRowRespinSweep 620ms cubic-bezier(0.25, 0.85, 0.35, 1) both;
 }
 
+/* 8. Imperial Knights (Kỵ Sĩ Đế Chế) 2×2 Colossus Drop — GPU-only transform & opacity */
+@keyframes knightColossusShadow {
+  0% {
+    opacity: 0.15;
+    transform: scale(0.65);
+  }
+  28% {
+    opacity: 0.62;
+    transform: scale(1);
+  }
+  44% {
+    opacity: 0.45;
+    transform: scale(1.04);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1);
+  }
+}
+
+@keyframes knightColossusBrackets {
+  0% {
+    opacity: 0;
+    transform: scale(1.24);
+  }
+  14% {
+    opacity: 1;
+    transform: scale(1.04);
+  }
+  28% {
+    opacity: 1;
+    transform: scale(0.98);
+  }
+  45% {
+    opacity: 0.9;
+    transform: scale(1.03);
+  }
+  72%, 100% {
+    opacity: 0;
+    transform: scale(1);
+  }
+}
+
+@keyframes knightColossusSlam {
+  0%, 24% {
+    opacity: 0;
+    transform: translate3d(0, -28%, 0) scale(2.05);
+  }
+  28% {
+    opacity: 0.95;
+    transform: translate3d(0, -28%, 0) scale(2.05);
+  }
+  40% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(0.95);
+  }
+  48% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1.02);
+  }
+  62%, 100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes knightColossusFlash {
+  0%, 36% {
+    opacity: 0;
+  }
+  39% {
+    opacity: 0.78;
+  }
+  44%, 100% {
+    opacity: 0;
+  }
+}
+
+@keyframes knightColossusSheen {
+  0%, 70% {
+    opacity: 0;
+    transform: translate3d(-40%, 0, 0) skewX(-22deg);
+  }
+  78% {
+    opacity: 0.85;
+  }
+  96% {
+    opacity: 0;
+    transform: translate3d(260%, 0, 0) skewX(-22deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(260%, 0, 0) skewX(-22deg);
+  }
+}
+
+@keyframes knightColossusBannerPop {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -10px, 0) scale(0.92);
+  }
+  22% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1.03);
+  }
+  36%, 100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes knightColossusScoringPulse {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1.035);
+    opacity: 1;
+  }
+}
+
+@keyframes knightColossusBeamPulse {
+  0%, 100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes knightColossusFadeIn {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+.knight-colossus-shadow {
+  animation: knightColossusShadow var(--knight-dur, 1100ms) ease-out both;
+  will-change: transform, opacity;
+}
+
+.knight-colossus-brackets {
+  animation: knightColossusBrackets var(--knight-dur, 1100ms) ease-out both;
+  will-change: transform, opacity;
+}
+
+.knight-colossus-slam {
+  animation: knightColossusSlam var(--knight-dur, 1100ms) cubic-bezier(0.22, 0.9, 0.28, 1) both;
+  will-change: transform, opacity;
+}
+
+.knight-colossus-flash {
+  animation: knightColossusFlash var(--knight-dur, 1100ms) linear both;
+  will-change: opacity;
+}
+
+.knight-colossus-sheen {
+  animation: knightColossusSheen var(--knight-dur, 1100ms) ease-out both;
+  will-change: transform, opacity;
+}
+
+.knight-colossus-banner {
+  animation: knightColossusBannerPop 340ms cubic-bezier(0.2, 0.9, 0.25, 1.08) both;
+  will-change: transform, opacity;
+}
+
+.knight-colossus-scoring-pulse {
+  animation: knightColossusScoringPulse 420ms ease-in-out infinite;
+  will-change: transform;
+}
+
+.knight-colossus-settled {
+  transform: scale(1);
+  opacity: 1;
+}
+
+.knight-colossus-beam {
+  animation: knightColossusBeamPulse 380ms ease-in-out infinite;
+  will-change: opacity;
+}
+
+.knight-colossus-chip {
+  animation: knightColossusFadeIn 180ms ease-out both;
+  will-change: opacity;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .knight-colossus-shadow,
+  .knight-colossus-brackets,
+  .knight-colossus-flash,
+  .knight-colossus-sheen {
+    display: none;
+  }
+  .knight-colossus-slam,
+  .knight-colossus-banner,
+  .knight-colossus-scoring-pulse,
+  .knight-colossus-beam {
+    animation: knightColossusFadeIn 180ms ease-out both;
+    transform: none;
+  }
+}
+
 
 

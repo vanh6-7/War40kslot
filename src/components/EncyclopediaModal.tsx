@@ -264,7 +264,7 @@ const BEAST_EVOLUTION_CODEX: Record<BeastId, BeastEvolutionCodexEntry[]> = {
         'Hấp thụ Ngôi Sao Hỗn Mang: biến ô đó thành biểu tượng giống hệt ô bên trái hoặc bên phải trước khi tính thưởng.',
         'Hấp thụ Đại Bàng Aquila: tích +1 tầng Plasma cho Đợt hiện tại.',
         'Lượt thường giải phóng 70% Throne, cất 30% vào Lò Tụ Plasma (miễn nhiễm 100% mất Throne từ 3 Ngôi Sao Hỗn Mang và thuế).',
-        'Lượt quay cuối của Đợt: xả toàn bộ Lò Tụ kèm hệ số nhân (0 tầng ×0.75 · 1 tầng ×1.00 · 2 tầng ×1.18 · 3 tầng ×1.35 · +0.07× mỗi tầng thêm, tối đa ×1.70).',
+        'Lượt quay cuối của Đợt: xả toàn bộ Lò Tụ kèm hệ số nhân (0 tầng ×0.65 · 1 tầng ×0.85 · 2 tầng ×1.00 · 3 tầng ×1.12 · +0.055× mỗi tầng thêm, tối đa ×1.40).',
       ],
     },
     {
@@ -287,14 +287,15 @@ const BEAST_EVOLUTION_CODEX: Record<BeastId, BeastEvolutionCodexEntry[]> = {
       iconKey: 'beast_dragon_fire',
       name: 'Cơ Long Hỏa Ngục',
       badge: 'MELTA HỎA NGỤC · AQUILA RỰC LỬA',
-      subtitle: 'Thiêu Cháy Ô Hóa Aquila Rực Lửa (+32% Giá Trị/Ô)',
+      subtitle: 'Thiêu Cháy Ô Hóa Aquila Rực Lửa (+24% Giá Trị/Ô)',
       accentHex: '#FB7185',
       borderClass: 'border-red-500/75',
       bgClass: 'from-red-950/80 via-[#250C0C] to-[#130808]',
       bullets: [
         'Hấp thụ Ngôi Sao Hỗn Mang: nung chảy ô đó thành Aquila Rực Lửa ngay trước khi tính thưởng và đốt 2 Sinh Lực.',
         'Hấp thụ Aquila: thiêu cháy 1 ô giá trị thấp nhất trên bảng thành Aquila Rực Lửa.',
-        'Aquila Rực Lửa ghép Đội hình chung với Đại Bàng Aquila thường và cộng thêm +32% giá trị Đội hình cho mỗi ô Aquila Rực Lửa góp mặt.',
+        'Aquila Rực Lửa ghép Đội hình chung với Đại Bàng Aquila thường và cộng thêm +24% giá trị Đội hình cho mỗi ô Aquila Rực Lửa góp mặt.',
+        'Giảm 75% lượng Throne mất khi rơi 3 Ngôi Sao Hỗn Mang (chỉ mất 25% và chịu sát thương Sinh Lực cố định).',
       ],
     },
   ],
@@ -1274,8 +1275,8 @@ export const EncyclopediaModal: React.FC<EncyclopediaModalProps> = ({
                         </li>
                         <li>
                           · <strong>Khi rơi 3 Ngôi Sao Hỗn Mang:</strong> Khi cả 3 ô giữa cùng hiện Ngôi Sao Hỗn Mang, bạn mất{' '}
-                          <strong className="text-red-400">10 + ⌊Chiến Dịch / 2⌋ Sinh Lực</strong>{' '}
-                          <span className="text-stone-400">(15 ở CD 10 → 36 ở CD 52)</span> và mất{' '}
+                          <strong className="text-red-400">10 + ⌊Chiến Dịch / 3⌋ Sinh Lực</strong>{' '}
+                          <span className="text-stone-400">(13 ở CD 10 → 27 ở CD 52)</span> và mất{' '}
                           <strong>số Throne vừa kiếm được trong đợt hiện tại</strong> (giữ nguyên số Throne đã tích
                           từ trước đợt). Nếu Sinh Lực còn &gt; 0, bạn tiếp tục các lượt quay còn lại trong đợt.
                         </li>
@@ -1408,8 +1409,8 @@ export const EncyclopediaModal: React.FC<EncyclopediaModalProps> = ({
                     <div className="font-bold text-red-300">2. Sát Thương 3 Ngôi Sao Hỗn Mang</div>
                     <p className="text-[11px] text-stone-300">
                       Mỗi lần 3 ô giữa rơi đúng <strong className="text-red-300">3 Ngôi Sao Hỗn Mang</strong>,
-                      bạn mất <strong className="font-mono-num text-red-200">10 + ⌊Chiến Dịch / 2⌋ Sinh Lực</strong>{' '}
-                      <span className="text-stone-400">(15 ở CD 10 → 36 ở CD 52)</span> và
+                      bạn mất <strong className="font-mono-num text-red-200">10 + ⌊Chiến Dịch / 3⌋ Sinh Lực</strong>{' '}
+                      <span className="text-stone-400">(13 ở CD 10 → 27 ở CD 52)</span> và
                       mất số Throne vừa thu được trong đợt hiện tại. Hiệu ứng{' '}
                       <strong className="text-emerald-300">Đảo Ngược Lời Nguyền</strong> miễn trừ sát
                       thương Sinh Lực này.
@@ -1421,6 +1422,7 @@ export const EncyclopediaModal: React.FC<EncyclopediaModalProps> = ({
                     <p className="text-[11px] text-stone-300">
                       <strong className="text-amber-200">Giáp</strong> (trần{' '}
                       <strong className="font-mono-num text-amber-200">40% Sinh Lực tối đa</strong>,
+                      nâng lên <strong className="font-mono-num text-amber-200">60%/75%/100%</strong> với Imperial Fists mốc 6/9/★12;
                       giảm <strong className="font-mono-num text-amber-200">50%</strong> khi sang
                       Chiến Dịch mới) hấp thụ sát thương từ <strong>3 Ngôi Sao Hỗn Mang</strong> và{' '}
                       <strong>Phạt Thiếu Cống</strong> trước khi trừ vào Sinh Lực. Thánh Tích mua bằng{' '}
@@ -2061,7 +2063,7 @@ export const EncyclopediaModal: React.FC<EncyclopediaModalProps> = ({
                     type="text"
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
-                    placeholder="Tìm Cổ Vật STC (666, XP, Ô Thánh Tích, Đội Hình...)"
+                    placeholder="Tìm Cổ Vật STC (Ngôi Sao, XP, Ô Thánh Tích, Đội Hình...)"
                     className="w-full rounded-lg border border-stone-700/80 bg-[#18130F] py-2 pl-9 pr-3 text-xs text-stone-100 placeholder:text-stone-500 focus:border-amber-400/60 focus:outline-none"
                   />
                 </div>

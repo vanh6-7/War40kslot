@@ -770,6 +770,14 @@ function pickDeityParticleVisual(
         upBoost: 90,
         swayAmp: 18,
       };
+    case 'knight_drop':
+      return {
+        kind: index % 3 === 0 ? 'bolt' : index % 2 === 0 ? 'spark' : 'orb',
+        color: index % 3 === 0 ? '#F59E0B' : index % 2 === 0 ? '#38BDF8' : '#EF4444',
+        gravity: 175,
+        upBoost: 120,
+        swayAmp: 10,
+      };
     default:
       return {
         kind: index % 2 === 0 ? 'star' : 'spark',

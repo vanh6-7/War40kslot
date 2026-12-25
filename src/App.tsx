@@ -19,6 +19,7 @@ import {
 } from './components/Modals';
 import { getSellRefund, RightRail } from './components/RightRail';
 import { HpDamageFxInfo, SlotMachine } from './components/SlotMachine';
+import { DeathwatchQuestModal } from './components/DeathwatchQuestModal';
 import {
   BeastFeedFlightOverlay,
   BeastFlightEvent,
@@ -93,6 +94,19 @@ import {
   createEmptyDeityProgress,
   evaluateDeityQuestStatus,
 } from './data/deities';
+import {
+  applyQuestReward,
+  createEmptyDeathwatchDeadlineFlags,
+  createEmptyDeathwatchState,
+  evaluateDeathwatchDeadlineEnd,
+  evaluateDeathwatchRestrictions,
+  evaluateDeathwatchSpin,
+  getDeathwatchActiveWarnings,
+  getQuestPenaltyHp,
+  normalizeDeathwatchState,
+  resetDeathwatchInRoundCounters,
+  rollDeathwatchOffers,
+} from './data/deathwatchQuests';
 import { isLShapePattern } from './data/patterns';
 import { SYMBOL_LIST, SYMBOLS } from './data/symbols';
 import { TRAITS } from './data/traits';
@@ -131,6 +145,7 @@ import {
 import {
   ActiveBeastSkillFx,
   ActiveChaosFx,
+  ActiveKnightColossusFx,
   ActiveMultBurstFx,
   ActiveOrksFx,
   ActiveTyranidsCloneFx,
@@ -142,9 +157,12 @@ import {
   BiologisAugmentBonus,
   BlackMarketBuffs,
   ChaosRunState,
+  ColossusBlockState,
   ContrabandWeaponState,
   CoreSymbolId,
   DeadlineRunStat,
+  DeathwatchQuestInstance,
+  DeathwatchState,
   DeityProgress,
   DragonEvolution,
   FrozenCell,
@@ -367,6 +385,26 @@ export default function App() {
   const [chaosState, setChaosState] = useState<ChaosRunState>(() =>
     createEmptyChaosState()
   );
+  // Deathwatch (Biệt Đội Tử Vệ) Quest State
+  const [deathwatchState, setDeathwatchState] = useState<DeathwatchState>(() =>
+    createEmptyDeathwatchState()
+  );
+  const deathwatchStateRef = useRef<DeathwatchState>(deathwatchState);
+  deathwatchStateRef.current = deathwatchState;
+  const [showDeathwatchModal, setShowDeathwatchModal] = useState(false);
+  const roundsUsedRef = useRef<number>(roundsUsed);
+  roundsUsedRef.current = roundsUsed;
+  const dwMetaRef = useRef({
+    deathwatchTier: 0,
+    deathwatchCanTier4: false,
+    deathwatchPenaltyReduction: 0,
+    deathwatchPenaltyImmunity: false,
+    deathwatchExtraTicketsByTier: [0, 0, 0, 0] as [number, number, number, number],
+    deathwatchSubQuestAvailable: false,
+    hasArtemis: false,
+    hasKraken: false,
+    hasSeal: false,
+  });
   const khorneTierRef = useRef<number>(0);
   const khorneForbidShieldRef = useRef<boolean>(false);
   const khorneHpLossBucketRef = useRef<number>(0);
@@ -393,6 +431,11 @@ export default function App() {
     useState<ActiveTyranidsCloneFx | null>(null);
   const [orksFx, setOrksFx] = useState<ActiveOrksFx | null>(null);
   const orksFxSeqRef = useRef<number>(0);
+  const [knightColossusBlock, setKnightColossusBlock] =
+    useState<ColossusBlockState | null>(null);
+  const [knightColossusFx, setKnightColossusFx] =
+    useState<ActiveKnightColossusFx | null>(null);
+  const knightColossusSeqRef = useRef<number>(0);
   const [chaosFx, setChaosFx] = useState<ActiveChaosFx | null>(null);
   const chaosFxSeqRef = useRef<number>(0);
   const [nurgleSpreadFx, setNurgleSpreadFx] = useState<ActiveChaosFx | null>(null);
@@ -450,6 +493,7 @@ export default function App() {
   const isWaitingToScore =
     !isSpinning &&
     (activeTimelineStep !== null ||
+      spinFxStage === 'knight_colossus_drop' ||
       spinFxStage === 'astra_artillery' ||
       spinFxStage === 'beast_eating' ||
       spinFxStage === 'beast_skill_charge' ||
@@ -798,6 +842,25 @@ export default function App() {
           bloodfuryHpLost: p.bloodfuryHpLost + actual,
         }));
       }
+      if (actual > 0 && deathwatchStateRef.current.activeQuests.length > 0) {
+        const curDw = deathwatchStateRef.current;
+        const nextFlags = {
+          ...curDw.deadlineFlags,
+          hpLostInDeadline: curDw.deadlineFlags.hpLostInDeadline + actual,
+        };
+        const restr = evaluateDeathwatchRestrictions(
+          curDw.activeQuests,
+          nextFlags,
+          roundsUsedRef.current
+        );
+        const updatedDw: DeathwatchState = {
+          ...curDw,
+          deadlineFlags: nextFlags,
+          activeQuests: restr.nextActive,
+        };
+        deathwatchStateRef.current = updatedDw;
+        setDeathwatchState(updatedDw);
+      }
       if (actual > 0 && !deferVisuals) {
         audioEngine.playBloodPact();
         if (label) {
@@ -926,6 +989,25 @@ export default function App() {
           bloodfuryHpLost: p.bloodfuryHpLost + actualHpLoss,
         }));
       }
+      if (actualHpLoss > 0 && deathwatchStateRef.current.activeQuests.length > 0) {
+        const curDw = deathwatchStateRef.current;
+        const nextFlags = {
+          ...curDw.deadlineFlags,
+          hpLostInDeadline: curDw.deadlineFlags.hpLostInDeadline + actualHpLoss,
+        };
+        const restr = evaluateDeathwatchRestrictions(
+          curDw.activeQuests,
+          nextFlags,
+          roundsUsedRef.current
+        );
+        const updatedDw: DeathwatchState = {
+          ...curDw,
+          deadlineFlags: nextFlags,
+          activeQuests: restr.nextActive,
+        };
+        deathwatchStateRef.current = updatedDw;
+        setDeathwatchState(updatedDw);
+      }
 
       if (shieldAbsorbed >= 2 && tyranidsTierRef.current > 0 && hasTyranidsCarnifexRef.current) {
         const carnifexBiomass = Math.max(
@@ -1035,6 +1117,7 @@ export default function App() {
         ambushSuppressDiagToggle,
         chaosState,
         biologisUpgradedAugments,
+        deathwatchState,
       }),
     [
       ownedCharms,
@@ -1064,8 +1147,26 @@ export default function App() {
       ambushSuppressDiagToggle,
       chaosState,
       biologisUpgradedAugments,
+      deathwatchState,
     ]
   );
+
+  const deathwatchWarnings = useMemo(
+    () => getDeathwatchActiveWarnings(deathwatchState),
+    [deathwatchState]
+  );
+
+  dwMetaRef.current = {
+    deathwatchTier: stats.deathwatchTier,
+    deathwatchCanTier4: stats.deathwatchCanTier4,
+    deathwatchPenaltyReduction: stats.deathwatchPenaltyReduction,
+    deathwatchPenaltyImmunity: stats.deathwatchPenaltyImmunity,
+    deathwatchExtraTicketsByTier: stats.deathwatchExtraTicketsByTier,
+    deathwatchSubQuestAvailable: stats.deathwatchSubQuestAvailable,
+    hasArtemis: unlockedDeities.includes('deathwatch'),
+    hasKraken: ownedCharms.some((c) => c.charmId === 'deathwatch_kraken_rounds'),
+    hasSeal: ownedCharms.some((c) => c.charmId === 'deathwatch_fortress_seal'),
+  };
 
   const maxHp = stats.maxHp;
   maxHpRef.current = stats.maxHp;
@@ -1286,6 +1387,12 @@ export default function App() {
 
       const revealTimer = window.setTimeout(() => {
         audioEngine.playRogueCoinResult(isHeads);
+        if (isHeads) {
+          recordCareerStats((s) => ({
+            ...s,
+            totalTycoonCoinHeads: (s.totalTycoonCoinHeads ?? 0) + 1,
+          }));
+        }
         if (isHeads && bonusCoins > 0) {
           setCoins((c) => c + bonusCoins);
           coinsRef.current += bonusCoins;
@@ -1306,8 +1413,387 @@ export default function App() {
 
       rogueCoinTimersRef.current = [revealTimer, hideTimer];
     },
+    [showToast, recordCareerStats]
+  );
+
+  const completeDeathwatchQuests = useCallback(
+    (
+      completedQuests: DeathwatchQuestInstance[],
+      baseState: DeathwatchState,
+      completedInRound: number
+    ): {
+      nextState: DeathwatchState;
+      toastText: string | null;
+      shieldPerDeadlineGain: number;
+    } => {
+      if (completedQuests.length === 0) {
+        return { nextState: baseState, toastText: null, shieldPerDeadlineGain: 0 };
+      }
+      const meta = dwMetaRef.current;
+      let nextPerm = {
+        ...baseState.permBonuses,
+        symbolValueAdds: { ...baseState.permBonuses.symbolValueAdds },
+      };
+      let totalImmediateTickets = 0;
+      let totalImmediateXp = 0;
+      let totalImmediateMaxHp = 0;
+      let tempFinalBonusAdd = 0;
+      let highTierCompleted = 0;
+      let highestTier: 1 | 2 | 3 | 4 = 1;
+      const summaries: string[] = [];
+
+      for (const q of completedQuests) {
+        const scalable =
+          q.reward.kind !== 'extra_slot' &&
+          q.reward.kind !== 'extra_spin' &&
+          q.reward.kind !== 'red_charge' &&
+          q.reward.kind !== 'tickets_now';
+        const artemisMult = meta.hasArtemis && q.tier >= 3 && scalable ? 2.0 : 1.0;
+        const sealMult = meta.hasSeal && completedInRound === 1 && scalable ? 1.3 : 1.0;
+        const rewardScale = artemisMult * sealMult;
+        const applied = applyQuestReward(nextPerm, q.reward, rewardScale);
+        nextPerm = applied.nextPermBonuses;
+        totalImmediateTickets +=
+          applied.immediateTickets + (meta.deathwatchExtraTicketsByTier[q.tier - 1] ?? 0);
+        if (meta.hasKraken && (q.tier === 1 || q.tier === 2)) {
+          totalImmediateTickets += 1;
+          totalImmediateXp += 1;
+        }
+        totalImmediateMaxHp += applied.immediateMaxHpGain;
+        if (meta.deathwatchTier >= 3) {
+          tempFinalBonusAdd += 0.15;
+          if (meta.deathwatchTier >= 5 && q.tier >= 3) {
+            tempFinalBonusAdd += 0.10;
+          }
+        }
+        if (q.tier >= 3) {
+          highTierCompleted += 1;
+        }
+        if (q.tier > highestTier) highestTier = q.tier;
+        summaries.push(`${q.name} (${applied.summary})`);
+      }
+
+      const shieldPerDeadlineGain = Math.max(
+        0,
+        nextPerm.shieldPerDeadline - baseState.permBonuses.shieldPerDeadline
+      );
+
+      let subQuestOffered = baseState.subQuestOffered;
+      const activeIds = new Set(baseState.activeQuests.map((q) => q.questId));
+      const hasRemainingOffer = baseState.offeredQuests.some((o) => !activeIds.has(o.questId));
+      let newlyUnlockedSubQuest = false;
+      if (
+        meta.deathwatchSubQuestAvailable &&
+        completedInRound === 1 &&
+        !subQuestOffered &&
+        baseState.activeQuests.length < 2 &&
+        hasRemainingOffer
+      ) {
+        subQuestOffered = true;
+        newlyUnlockedSubQuest = true;
+      }
+
+      const nextState: DeathwatchState = {
+        ...baseState,
+        permBonuses: nextPerm,
+        completedCount: baseState.completedCount + completedQuests.length,
+        completedHighTierCount: baseState.completedHighTierCount + highTierCompleted,
+        tempFinalBonus: Math.round((baseState.tempFinalBonus + tempFinalBonusAdd) * 100) / 100,
+        subQuestOffered,
+      };
+      deathwatchStateRef.current = nextState;
+      setDeathwatchState(nextState);
+
+      if (totalImmediateTickets > 0) {
+        setTickets((t) => t + totalImmediateTickets);
+      }
+      if (totalImmediateXp > 0) {
+        addXpWithLevelUp(totalImmediateXp);
+      }
+      if (totalImmediateMaxHp > 0) {
+        const nextHp = Math.min(
+          maxHpRef.current + totalImmediateMaxHp,
+          hpRef.current + totalImmediateMaxHp
+        );
+        hpRef.current = nextHp;
+        setHp(nextHp);
+      }
+
+      setDeityProgress((p) => ({
+        ...p,
+        deathwatchQuestsDone: (p.deathwatchQuestsDone ?? 0) + completedQuests.length,
+        deathwatchHighTierDone: (p.deathwatchHighTierDone ?? 0) + highTierCompleted,
+      }));
+
+      audioEngine.playDeathwatchComplete(highestTier);
+      const extras = [
+        totalImmediateTickets > 0 ? `+${totalImmediateTickets} Lệnh Ấn` : null,
+        totalImmediateXp > 0 ? `+${totalImmediateXp} XP` : null,
+        tempFinalBonusAdd > 0 ? `+${Math.round(tempFinalBonusAdd * 100)}% cuối CD này` : null,
+        newlyUnlockedSubQuest ? 'Mở khóa Nhiệm Vụ Phụ Đợt 1!' : null,
+      ]
+        .filter(Boolean)
+        .join(' · ');
+      const toastText = `★ HOÀN THÀNH THÁNH LỆNH: ${summaries.join('; ')}${extras ? ` · ${extras}` : ''}.`;
+      return { nextState, toastText, shieldPerDeadlineGain };
+    },
+    [addXpWithLevelUp]
+  );
+
+  const applyDeathwatchFailurePenalties = useCallback(
+    (
+      failedQuests: DeathwatchQuestInstance[]
+    ): { totalPenalty: number; shieldAbsorbed: number; actualHpLoss: number } => {
+      if (failedQuests.length === 0) {
+        return { totalPenalty: 0, shieldAbsorbed: 0, actualHpLoss: 0 };
+      }
+      const meta = dwMetaRef.current;
+      let totalPenalty = 0;
+      for (const q of failedQuests) {
+        totalPenalty += getQuestPenaltyHp(
+          q.tier,
+          meta.deathwatchTier,
+          meta.deathwatchPenaltyReduction,
+          meta.deathwatchPenaltyImmunity
+        );
+      }
+      if (totalPenalty <= 0) {
+        return { totalPenalty: 0, shieldAbsorbed: 0, actualHpLoss: 0 };
+      }
+
+      const prevShield = shieldRef.current;
+      const shieldAbsorbed = Math.min(prevShield, totalPenalty);
+      const remainingAfterShield = Math.max(0, totalPenalty - shieldAbsorbed);
+      const nextShield = prevShield - shieldAbsorbed;
+
+      const prevHp = hpRef.current;
+      // Non-lethal discipline penalty: ALWAYS clamped to min 1 HP!
+      const nextHp = Math.max(1, prevHp - remainingAfterShield);
+      const actualHpLoss = Math.max(0, prevHp - nextHp);
+
+      shieldRef.current = nextShield;
+      setShield(nextShield);
+      hpRef.current = nextHp;
+      setHp(nextHp);
+
+      if (prevShield > 0 && nextShield === 0 && shieldAbsorbed > 0) {
+        triggerShieldBreakFx(false);
+      }
+
+      if (actualHpLoss > 0) {
+        runTookHpDamageRef.current = true;
+        recordCareerStats((s) => ({
+          ...s,
+          totalHpLost: s.totalHpLost + actualHpLoss,
+          survivedAtOneHp: s.survivedAtOneHp || nextHp === 1,
+          survivedAtFiveHpOrLess: s.survivedAtFiveHpOrLess || (nextHp >= 1 && nextHp <= 3),
+        }));
+      }
+
+      hpDamageSeqRef.current += 1;
+      const seq = hpDamageSeqRef.current;
+      setHpDamageFx({
+        seq,
+        amount: actualHpLoss,
+        shieldAbsorbed,
+        source: 'debt',
+        label: `Phạt kỷ luật Biệt Đội Tử Vệ (-${totalPenalty} SL)`,
+        remainingHp: nextHp,
+        isLethal: false,
+      });
+      if (hpDamageTimerRef.current !== null) {
+        window.clearTimeout(hpDamageTimerRef.current);
+      }
+      hpDamageTimerRef.current = window.setTimeout(() => {
+        setHpDamageFx((cur) => (cur?.seq === seq ? null : cur));
+        hpDamageTimerRef.current = null;
+      }, 1450);
+
+      audioEngine.playDeathwatchFail();
+      return { totalPenalty, shieldAbsorbed, actualHpLoss };
+    },
+    [triggerShieldBreakFx, recordCareerStats]
+  );
+
+  const mutateDeathwatchFlags = useCallback(
+    (
+      updater: (flags: DeathwatchState['deadlineFlags']) => DeathwatchState['deadlineFlags'],
+      overrideRoundsUsed?: number
+    ) => {
+      const cur = deathwatchStateRef.current;
+      if (cur.activeQuests.length === 0) return;
+      const nextFlags = updater(cur.deadlineFlags);
+      const restr = evaluateDeathwatchRestrictions(
+        cur.activeQuests,
+        nextFlags,
+        overrideRoundsUsed ?? roundsUsedRef.current
+      );
+      const nextState: DeathwatchState = {
+        ...cur,
+        deadlineFlags: nextFlags,
+        activeQuests: restr.nextActive,
+      };
+      deathwatchStateRef.current = nextState;
+      setDeathwatchState(nextState);
+      if (restr.newlyFailed.length > 0) {
+        audioEngine.playDeathwatchFail();
+        showToast(
+          `Vi phạm kỷ luật Thánh Lệnh: "${restr.newlyFailed[0].name}" thất bại (phạt trừ SL cuối Chiến Dịch).`
+        );
+      }
+    },
     [showToast]
   );
+
+  const handleSelectDeathwatchQuests = useCallback(
+    (uids: string[]) => {
+      const cur = deathwatchStateRef.current;
+      const uidSet = new Set(uids);
+      const chosen = cur.offeredQuests.filter((q) => uidSet.has(q.uid));
+      if (chosen.length === 0) return;
+
+      const isSubPick = cur.subQuestOffered && !cur.subQuestClaimed && cur.activeQuests.length > 0;
+      const maxAllow = isSubPick ? 1 : Math.max(1, stats.deathwatchMaxActive);
+      const trimmed = chosen.slice(0, maxAllow);
+
+      const nextState: DeathwatchState = isSubPick
+        ? {
+            ...cur,
+            activeQuests: [...cur.activeQuests, trimmed[0]],
+            subQuestClaimed: true,
+          }
+        : {
+            ...cur,
+            activeQuests: trimmed,
+          };
+      deathwatchStateRef.current = nextState;
+      setDeathwatchState(nextState);
+      setShowDeathwatchModal(false);
+      audioEngine.playBuy();
+      showToast(
+        isSubPick
+          ? `Đã nhận Nhiệm Vụ Phụ: ${trimmed[0].name}.`
+          : `Đã nhận Thánh Lệnh: ${trimmed.map((q) => q.name).join(' & ')}.`
+      );
+    },
+    [stats.deathwatchMaxActive, showToast]
+  );
+
+  const handleRerollDeathwatchOffers = useCallback(() => {
+    const cur = deathwatchStateRef.current;
+    if (roundsUsed > 0 || roundInProgress || cur.activeQuests.length > 0) {
+      return;
+    }
+    const edictCharm = ownedCharms.find(
+      (c) => c.charmId === 'deathwatch_inquisitor_edict' && c.energy > 0
+    );
+    const useEdict = cur.rerollsLeft <= 0 && Boolean(edictCharm) && !stats.redButtonSealed;
+    if (cur.rerollsLeft <= 0 && !useEdict) {
+      return;
+    }
+    const rolled = rollDeathwatchOffers({
+      deadline,
+      roundsUsed: 0,
+      fourHorsemenActive: stats.fourHorsemenActive,
+      activeBoss,
+      hasRedButtonCharm: ownedCharms.some((c) => Boolean(CHARM_MAP[c.charmId]?.redButton)),
+      redButtonSealed: stats.redButtonSealed,
+      sixShieldLocked: roundBuffs.blockAllSixesThisRound || contrabandWeapons.silverBulletsActive,
+      contrabandBossBreaker: contrabandWeapons.bossBreakerActive,
+      hp: hpRef.current,
+      canTier4: stats.deathwatchCanTier4,
+      permBonuses: cur.permBonuses,
+      recentQuestIds: cur.recentQuestIds,
+      excludeQuestIds: cur.offeredQuests.map((o) => o.questId),
+    });
+    if (useEdict && edictCharm) {
+      setOwnedCharms((prev) =>
+        prev.map((oc) =>
+          oc.uid === edictCharm.uid ? { ...oc, energy: Math.max(0, oc.energy - 1) } : oc
+        )
+      );
+    }
+    const nextState: DeathwatchState = {
+      ...cur,
+      offeredQuests: rolled.offers,
+      recentQuestIds: rolled.nextRecentIds,
+      rerollsLeft: useEdict ? cur.rerollsLeft : Math.max(0, cur.rerollsLeft - 1),
+      deadlineRolledFor: deadline,
+    };
+    deathwatchStateRef.current = nextState;
+    setDeathwatchState(nextState);
+    audioEngine.playBuy();
+    showToast(
+      useEdict
+        ? 'Dụ Lệnh Thẩm Phán: Đã đổi lại miễn phí 4 Thánh Lệnh mới!'
+        : 'Hội Đồng Thánh Lệnh: Đã đổi lại 4 Thánh Lệnh mới.'
+    );
+  }, [
+    roundsUsed,
+    roundInProgress,
+    deadline,
+    stats.fourHorsemenActive,
+    stats.redButtonSealed,
+    stats.deathwatchCanTier4,
+    activeBoss,
+    ownedCharms,
+    roundBuffs.blockAllSixesThisRound,
+    contrabandWeapons.silverBulletsActive,
+    contrabandWeapons.bossBreakerActive,
+    showToast,
+  ]);
+
+  // Auto-roll 4 Deathwatch quest offers at the start of any deadline (before Round 1) when Deathwatch (2)+ is active
+  useEffect(() => {
+    if (
+      phase !== 'PLAYING' ||
+      stats.deathwatchTier < 1 ||
+      roundsUsed > 0 ||
+      roundInProgress ||
+      deathwatchState.deadlineRolledFor === deadline
+    ) {
+      return;
+    }
+    const cur = deathwatchStateRef.current;
+    const rolled = rollDeathwatchOffers({
+      deadline,
+      roundsUsed: 0,
+      fourHorsemenActive: stats.fourHorsemenActive,
+      activeBoss,
+      hasRedButtonCharm: ownedCharms.some((c) => Boolean(CHARM_MAP[c.charmId]?.redButton)),
+      redButtonSealed: stats.redButtonSealed,
+      sixShieldLocked: roundBuffs.blockAllSixesThisRound || contrabandWeapons.silverBulletsActive,
+      contrabandBossBreaker: contrabandWeapons.bossBreakerActive,
+      hp: hpRef.current,
+      canTier4: stats.deathwatchCanTier4,
+      permBonuses: cur.permBonuses,
+      recentQuestIds: cur.recentQuestIds,
+    });
+    const nextState: DeathwatchState = {
+      ...cur,
+      offeredQuests: rolled.offers,
+      recentQuestIds: rolled.nextRecentIds,
+      rerollsLeft: stats.deathwatchTier >= 2 ? 1 : 0,
+      deadlineRolledFor: deadline,
+    };
+    deathwatchStateRef.current = nextState;
+    setDeathwatchState(nextState);
+  }, [
+    phase,
+    stats.deathwatchTier,
+    stats.deathwatchCanTier4,
+    stats.fourHorsemenActive,
+    stats.redButtonSealed,
+    roundsUsed,
+    roundInProgress,
+    deadline,
+    deathwatchState.deadlineRolledFor,
+    activeBoss,
+    ownedCharms,
+    roundBuffs.blockAllSixesThisRound,
+    contrabandWeapons.silverBulletsActive,
+    contrabandWeapons.bossBreakerActive,
+  ]);
 
   const resetRunStates = useCallback(() => {
     clearAllTimers();
@@ -1409,6 +1895,10 @@ export default function App() {
     setPinnedDeityId(null);
     setBeastState(createEmptyBeastState());
     setChaosState(createEmptyChaosState());
+    const emptyDw = createEmptyDeathwatchState();
+    deathwatchStateRef.current = emptyDw;
+    setDeathwatchState(emptyDw);
+    setShowDeathwatchModal(false);
     khorneHpLossBucketRef.current = 0;
     setFrozenCells([]);
     setEatenCellsDisplay([]);
@@ -1419,6 +1909,8 @@ export default function App() {
     setBeastSkillFx(null);
     setTyranidsCloneFx(null);
     setOrksFx(null);
+    setKnightColossusBlock(null);
+    setKnightColossusFx(null);
     setChaosFx(null);
     setKhorneAxeJackpotVisual(false);
     setNurgleSpreadFx(null);
@@ -1525,7 +2017,10 @@ export default function App() {
     setPendingUpgradedAugmentSlot(snap.pendingUpgradedAugmentSlot ?? null);
     setPendingUpgradedAugmentBonus(snap.pendingUpgradedAugmentBonus ?? null);
     setPendingNextDeadline(snap.pendingNextDeadline ?? null);
-    setRoundBuffs(snap.roundBuffs ?? createEmptyRoundBuffs());
+    setRoundBuffs({
+      ...createEmptyRoundBuffs(),
+      ...(snap.roundBuffs ?? {}),
+    });
     setRedButtonUsedThisRound(Boolean(snap.redButtonUsedThisRound));
     setEmergencyCreditUses(snap.emergencyCreditUses ?? 0);
     setLastDeadlineWasEarly(Boolean(snap.lastDeadlineWasEarly));
@@ -1548,7 +2043,10 @@ export default function App() {
       ...(snap.blackMarketBuffs ?? {}),
       traitBonusCounts: snap.blackMarketBuffs?.traitBonusCounts ?? {},
     });
-    setContrabandWeapons(snap.contrabandWeapons ?? createEmptyContrabandWeapons());
+    setContrabandWeapons({
+      ...createEmptyContrabandWeapons(),
+      ...(snap.contrabandWeapons ?? {}),
+    });
     setBlessedSymbol(snap.blessedSymbol ?? 'clover');
     setDeityProgress({
       ...createEmptyDeityProgress(),
@@ -1558,15 +2056,30 @@ export default function App() {
     setFeaturedDeity(snap.featuredDeity ?? null);
     setPinnedDeityId(snap.pinnedDeityId ?? null);
     setAmbushSuppressDiagToggle(Boolean(snap.ambushSuppressDiagToggle));
-    setBeastState(snap.beastState ?? createEmptyBeastState());
+    setBeastState({
+      ...createEmptyBeastState(),
+      ...(snap.beastState ?? {}),
+    });
     setChaosState({
       ...createEmptyChaosState(),
       ...(snap.chaosState ?? {}),
     });
+    const restoredDw = normalizeDeathwatchState(snap.deathwatchState);
+    deathwatchStateRef.current = restoredDw;
+    setDeathwatchState(restoredDw);
+    setShowDeathwatchModal(false);
     khorneHpLossBucketRef.current = 0;
     setFrozenCells(snap.frozenCells ?? []);
     setEatenCellsDisplay([]);
     setPendingDragonEvolution(false);
+    setTyranidsCloneFx(null);
+    setOrksFx(null);
+    setKnightColossusBlock(null);
+    setKnightColossusFx(null);
+    setChaosFx(null);
+    setKhorneAxeJackpotVisual(false);
+    setNurgleSpreadFx(null);
+    setActiveTimelineStep(null);
     setLastFinishedRun(null);
 
     runStartedAtRef.current = snap.runStartedAt || Date.now();
@@ -1670,6 +2183,21 @@ export default function App() {
         tyranidsLeviathanRoundBonus: 0,
         tyranidsNornExtraClones: 0,
       }));
+      const prevDw = deathwatchStateRef.current;
+      const resetDwForDeadline: DeathwatchState = {
+        ...prevDw,
+        offeredQuests: [],
+        activeQuests: [],
+        rerollsLeft: 0,
+        tempFinalBonus: 0,
+        subQuestOffered: false,
+        subQuestClaimed: false,
+        deadlineRolledFor: 0,
+        deadlineFlags: createEmptyDeathwatchDeadlineFlags(),
+      };
+      deathwatchStateRef.current = resetDwForDeadline;
+      setDeathwatchState(resetDwForDeadline);
+      setShowDeathwatchModal(false);
       deadlineSpinsUsedRef.current = 0;
       deadlineCoinsEarnedRef.current = 0;
 
@@ -1790,6 +2318,31 @@ export default function App() {
           : prev.slaaneshEcstasy,
       }));
       audioEngine.playBuy();
+      if (deathwatchStateRef.current.activeQuests.length > 0) {
+        const nextRoundNum = roundsUsed + 1;
+        const resetInRound = resetDeathwatchInRoundCounters(deathwatchStateRef.current);
+        const nextFlags = {
+          ...resetInRound.deadlineFlags,
+          usedPack7:
+            resetInRound.deadlineFlags.usedPack7 || (!emergency && effectiveBaseSpins === 7),
+          usedEmergency: resetInRound.deadlineFlags.usedEmergency || emergency,
+          enteredRound3BelowHalfDebt:
+            resetInRound.deadlineFlags.enteredRound3BelowHalfDebt ||
+            (nextRoundNum === 3 && coins < deadlineConfig.debt * 0.5),
+        };
+        const restr = evaluateDeathwatchRestrictions(
+          resetInRound.activeQuests,
+          nextFlags,
+          nextRoundNum
+        );
+        const updatedDw: DeathwatchState = {
+          ...resetInRound,
+          deadlineFlags: nextFlags,
+          activeQuests: restr.nextActive,
+        };
+        deathwatchStateRef.current = updatedDw;
+        setDeathwatchState(updatedDw);
+      }
       showToast(
         emergency
           ? `Quân Nhu Khẩn Cấp: ${totalRoundSpins} lượt (0 Lệnh Ấn · +18% Cống nạp Chiến Dịch này).`
@@ -1803,6 +2356,7 @@ export default function App() {
       effectiveCost3Spins,
       effectiveCost7Spins,
       coins,
+      deadlineConfig.debt,
       stats.bonusSpinsPerRound,
       unlockedDeities,
       ownedCharms,
@@ -1928,6 +2482,8 @@ export default function App() {
     setBeastSkillFx(null);
     setTyranidsCloneFx(null);
     setOrksFx(null);
+    setKnightColossusBlock(null);
+    setKnightColossusFx(null);
     setChaosFx(null);
     setNurgleSpreadFx(null);
     setKhorneAxeJackpotVisual(false);
@@ -1969,16 +2525,24 @@ export default function App() {
       frozenCells,
       chaosState,
       ownedCharms.map((c) => c.charmId),
-      roundBuffs.orksShokkPending
+      roundBuffs.orksShokkPending,
+      roundBuffs.knightForcedNextDrop
     );
     const preGrid = result.preTransformGrid ?? result.grid;
     const settledGrid = result.grid;
 
-    if (roundBuffs.nextSpinLuckBonus > 0 || roundBuffs.orksShokkPending) {
+    if (
+      roundBuffs.nextSpinLuckBonus > 0 ||
+      roundBuffs.orksShokkPending ||
+      (roundBuffs.knightForcedNextDrop && !result.knightForcedPreserved)
+    ) {
       setRoundBuffs((prev) => ({
         ...prev,
         nextSpinLuckBonus: 0,
         orksShokkPending: false,
+        knightForcedNextDrop: result.knightForcedPreserved
+          ? prev.knightForcedNextDrop
+          : false,
       }));
     }
 
@@ -2118,6 +2682,10 @@ export default function App() {
         traitCountById('tyranids') >= 4
           ? (result.tyranidsBiomassGained ?? 0)
           : 0;
+      const knightsColossusAdd =
+        traitCountById('knights') >= 4
+          ? (result.colossusPatternHits ?? 0)
+          : 0;
 
       // Commit updated 4 Chaos Gods + Orks + Tyranids state from spin evaluation
       if (result.nextChaosState) {
@@ -2157,7 +2725,8 @@ export default function App() {
         nurgleBlightedAdd > 0 ||
         slaaneshEcstasyAdd > 0 ||
         orksDakkaAdd > 0 ||
-        tyranidsBiomassAdd > 0
+        tyranidsBiomassAdd > 0 ||
+        knightsColossusAdd > 0
       ) {
         setDeityProgress((prev) => ({
           ...prev,
@@ -2187,6 +2756,7 @@ export default function App() {
           slaaneshEcstasyTotal: (prev.slaaneshEcstasyTotal ?? 0) + slaaneshEcstasyAdd,
           orksDakkaFired: (prev.orksDakkaFired ?? 0) + orksDakkaAdd,
           tyranidsBiomassHarvested: (prev.tyranidsBiomassHarvested ?? 0) + tyranidsBiomassAdd,
+          knightsColossusHits: (prev.knightsColossusHits ?? 0) + knightsColossusAdd,
         }));
       }
 
@@ -2237,7 +2807,7 @@ export default function App() {
       let deferredFirePoisonHeal = 0;
       const deferredFireBurnLabel =
         (beastEv?.fireHpBurned ?? 0) > 0
-          ? `Cơ Long Hỏa Ngục thiêu -${beastEv!.fireHpBurned} Sinh Lực (hấp thụ Ấn 666 → Aquila)`
+          ? `Cơ Long Hỏa Ngục thiêu -${beastEv!.fireHpBurned} Sinh Lực (hấp thụ Ngôi Sao → Aquila)`
           : '';
       if ((beastEv?.fireHpBurned ?? 0) > 0) {
         deferredFireBurnLoss = spendHpDirect(
@@ -2332,14 +2902,14 @@ export default function App() {
             effective666Dmg > 0
               ? `Chịu ${effective666Dmg} sát thương (giảm ${reducedPct}%)`
               : 'Miễn sát thương Sinh Lực';
-          sixSixSixToast = `${hasLuciferDeity ? 'HORUS LUPERCAL ' : ''}THANH TẨY 6-6-6${dimNote} · ${archfiendDmgNote} & nhận ngay +${formatMoney(reversalGain)} Φ · +${result.sixBonusTickets} Lệnh Ấn.`;
+          sixSixSixToast = `${hasLuciferDeity ? 'HORUS LUPERCAL ' : ''}THANH TẨY 3 NGÔI SAO${dimNote} · ${archfiendDmgNote} & nhận ngay +${formatMoney(reversalGain)} Φ · +${result.sixBonusTickets} Lệnh Ấn.`;
         } else if ((result.nurgleMortarion666Burst ?? 0) > 0) {
           // Mortarion intercepts 6-6-6 -> converts 3 center cells to Stack-7 Blighted Cells & awards Plague Burst (zero wipe, zero HP damage!)
           const burst = result.nurgleMortarion666Burst!;
           sixSixSixCoinDelta = burst;
           spinNetDelta += burst;
           updatedRoundEarned += burst;
-          sixSixSixToast = `MORTARION DỊCH HẠCH 6-6-6! Chuyển 3 ô giữa thành Dịch Hạch Tầng 7 & bùng nổ +${formatMoney(burst)} Φ (miễn trừ mất Throne/SL).`;
+          sixSixSixToast = `MORTARION DỊCH HẠCH 3 NGÔI SAO! Chuyển 3 ô giữa thành Dịch Hạch Tầng 7 & bùng nổ +${formatMoney(burst)} Φ (miễn trừ mất Throne/SL).`;
         } else {
           // Plasma Drake's Tidal Pool release is 100% IMMUNE to 6-6-6 coin wipe!
           const immuneTidalRelease = beastEv?.tidalPoolReleased ?? 0;
@@ -2356,8 +2926,8 @@ export default function App() {
           updatedRoundEarned = Math.max(0, updatedRoundEarned - wipeAmount);
           sixSixSixToast =
             wipeAmount > 0
-              ? `6-6-6! Mất ${effective666Dmg} sát thương & mất ${formatMoney(wipeAmount)} Φ vừa quay trong đợt này.`
-              : `6-6-6! Chịu ${effective666Dmg} sát thương (lá chắn đã giữ toàn bộ Throne đợt này).`;
+              ? `3 Ngôi Sao! Mất ${effective666Dmg} sát thương & mất ${formatMoney(wipeAmount)} Φ vừa quay trong đợt này.`
+              : `3 Ngôi Sao! Chịu ${effective666Dmg} sát thương (lá chắn đã giữ toàn bộ Throne đợt này).`;
         }
       }
 
@@ -2369,6 +2939,29 @@ export default function App() {
 
       roundEarnedRef.current = updatedRoundEarned;
       setRoundEarnedCoins(updatedRoundEarned);
+
+      // Evaluate Deathwatch active quests on spin result
+      let dwSpinCompleteToast: string | null = null;
+      if (deathwatchStateRef.current.activeQuests.length > 0) {
+        const dwEval = evaluateDeathwatchSpin(deathwatchStateRef.current, {
+          result,
+          deadline,
+          debt: deadlineConfig.debt,
+          roundsUsed: currentRoundNumber,
+          roundEarnedCoinsAfter: updatedRoundEarned,
+          isBossDeadline: Boolean(activeBoss),
+        });
+        deathwatchStateRef.current = dwEval.nextState;
+        setDeathwatchState(dwEval.nextState);
+        if (dwEval.newlyCompleted.length > 0) {
+          const completedRes = completeDeathwatchQuests(
+            dwEval.newlyCompleted,
+            dwEval.nextState,
+            currentRoundNumber
+          );
+          dwSpinCompleteToast = completedRes.toastText;
+        }
+      }
 
       const projectedCoinsAfterSpin = Math.max(0, coinsRef.current + spinNetDelta);
       if (spinNetDelta !== 0) {
@@ -2398,7 +2991,7 @@ export default function App() {
       }
 
       // Ambush dry-spin streak tracking (always updated, with optional streak retention after burst!)
-      if (result.matches.length === 0) {
+      if (result.matches.length === 0 || result.ambushCountsAsDrySpin) {
         setDrySpinStreak((s) => s + 1);
       } else {
         if (stats.ambushKeepStreakRatio > 0) {
@@ -2511,12 +3104,66 @@ export default function App() {
             : s.beastFormsEvolved,
         totalOrksDakkaShots:
           (s.totalOrksDakkaShots ?? 0) + (result.orksDakkaShotsFired ?? 0),
+        totalOrksMisfires:
+          (s.totalOrksMisfires ?? 0) + (result.orksMisfireTriggered ? 1 : 0),
         totalTyranidsClonedCells:
           (s.totalTyranidsClonedCells ?? 0) + (result.tyranidsClonedCells?.length ?? 0),
         maxTyranidsBiomassReached: Math.max(
           s.maxTyranidsBiomassReached ?? 0,
           result.nextChaosState?.tyranidsBiomass ?? chaosState.tyranidsBiomass ?? 0
         ),
+        totalKhorneAxeSlams:
+          (s.totalKhorneAxeSlams ?? 0) + (result.khorneAxeTriggered ? 1 : 0),
+        totalKhorneLaughs:
+          (s.totalKhorneLaughs ?? 0) + (result.khorneLaughTriggered ? 1 : 0),
+        totalNurgleBlightedHits:
+          (s.totalNurgleBlightedHits ?? 0) + (result.nurgleBlightedActivatedCount ?? 0),
+        totalNurgleSevenFoldTriggers:
+          (s.totalNurgleSevenFoldTriggers ?? 0) +
+          ((result.nurgleSevenFoldMult ?? 1) > 1 ? 1 : 0),
+        totalSlaaneshEncores:
+          (s.totalSlaaneshEncores ?? 0) + (result.slaaneshEncoreCount ?? 0),
+        maxSlaaneshEcstasyReached: Math.max(
+          s.maxSlaaneshEcstasyReached ?? 0,
+          result.nextChaosState?.slaaneshEcstasy ?? chaosState.slaaneshEcstasy ?? 0
+        ),
+        totalTzeentchWarpFluxes:
+          (s.totalTzeentchWarpFluxes ?? 0) +
+          ((result.tzeentchWarpFluxCells?.length ?? 0) > 0 ? 1 : 0),
+        totalTzeentchRearranges:
+          (s.totalTzeentchRearranges ?? 0) + (result.tzeentchRearranged ? 1 : 0),
+        totalKnightColossusDrops:
+          (s.totalKnightColossusDrops ?? 0) + (result.colossusBlock ? 1 : 0),
+        totalKnightColossusPatterns:
+          (s.totalKnightColossusPatterns ?? 0) +
+          nonBonusMatches.filter((m) => m.isColossusBoosted).length,
+        totalKnightCrushedHazards:
+          (s.totalKnightCrushedHazards ?? 0) +
+          (result.colossusBlock?.brokenLockCells?.length ?? 0) +
+          (result.colossusBlock?.crushedSixCells?.length ?? 0),
+        totalKnightRelicDrops:
+          (s.totalKnightRelicDrops ?? 0) +
+          (result.colossusBlock &&
+          (result.colossusBlock.symbolId === 'seven' ||
+            result.colossusBlock.symbolId === 'diamond')
+            ? 1
+            : 0),
+        totalAstraArtilleryBarrages:
+          (s.totalAstraArtilleryBarrages ?? 0) +
+          ((result.astraArtilleryCols?.length ?? 0) > 0 ? 1 : 0),
+        totalCustodesRadiances:
+          (s.totalCustodesRadiances ?? 0) + (result.custodesRadianceTriggered ? 1 : 0),
+        totalNecronGaussSweeps:
+          (s.totalNecronGaussSweeps ?? 0) +
+          ((result.necronDestroyedCells?.length ?? 0) > 0 ? 1 : 0),
+        totalFortuneCrits:
+          (s.totalFortuneCrits ?? 0) + ((result.fortuneMultiplier ?? 1) > 1 ? 1 : 0),
+        totalUltraOathRerolls:
+          (s.totalUltraOathRerolls ?? 0) + (result.ultraOathRerollTriggered ? 1 : 0),
+        totalScholarBonusXpTriggers:
+          (s.totalScholarBonusXpTriggers ?? 0) +
+          (result.scholarLightningXpTriggered ? 1 : 0) +
+          (result.scholarWarpStealXpTriggered ? 1 : 0),
       }));
 
       const buildBeastSummaryToast = (): string | null => {
@@ -2531,7 +3178,7 @@ export default function App() {
           );
         }
         if (beastEv.waterMorphCells.length > 0) {
-          notes.push(`Thanh tẩy ${beastEv.waterMorphCells.length} ô Ấn 666`);
+          notes.push(`Thanh tẩy ${beastEv.waterMorphCells.length} ô Ngôi Sao`);
         }
         if (beastEv.tidalStacksGained > 0) {
           notes.push(`+${beastEv.tidalStacksGained} tầng Tụ Plasma`);
@@ -2672,9 +3319,9 @@ export default function App() {
             statusLabel:
               sixDelta > 0
                 ? result.reversed666
-                  ? 'THƯỞNG THANH TẨY 6-6-6'
+                  ? 'THƯỞNG THANH TẨY 3 NGÔI SAO'
                   : 'MORTARION DỊCH HẠCH'
-                : 'TỊCH THU ĐỢT 6-6-6',
+                : 'TỊCH THU ĐỢT 3 NGÔI SAO',
             statusSubtext:
               sixDelta > 0
                 ? `+${formatMoney(sixDelta)} Φ`
@@ -2812,6 +3459,52 @@ export default function App() {
           case 'ultra_oath_stamp': {
             audioEngine.playUltramarinesOath();
             if (step.lockedCellsAfter) setLockedCells(step.lockedCellsAfter);
+            break;
+          }
+          case 'knight_colossus_drop': {
+            const block = payload.colossusBlock as ColossusBlockState | undefined;
+            if (step.gridBefore) setGrid(step.gridBefore);
+            const durMs = pickMs(step.durationMs);
+            const delay = step.resolveDelayMs ? pickMs(step.resolveDelayMs) : 0;
+            if (block) {
+              const seq = (knightColossusSeqRef.current += 1);
+              setKnightColossusBlock(block);
+              setKnightColossusFx({
+                seq,
+                block,
+                phase: 'dropping',
+                durationMs: durMs,
+              });
+              audioEngine.playKnightColossusDrop(
+                block.brokenLockCells.length > 0,
+                block.crushedSixCells.length > 0,
+                delay / 1000
+              );
+            }
+            const resolveDrop = () => {
+              if (step.gridAfter) setGrid(step.gridAfter);
+              if (step.lockedCellsAfter) setLockedCells(step.lockedCellsAfter);
+              setShakeMachine(true);
+              scheduleTimer(
+                () => setShakeMachine(false),
+                isTurboMode ? 110 : fastMode ? 220 : 420
+              );
+              if (block) {
+                if (block.brokenLockCells.length > 0) {
+                  const bSeq = (brokenLockedSeqRef.current += 1);
+                  setBrokenLockedFx({ seq: bSeq, cells: block.brokenLockCells });
+                }
+                if (block.shieldGained > 0) {
+                  gainShield(block.shieldGained);
+                }
+                setKnightColossusFx((cur) => (cur ? { ...cur, phase: 'locked' } : null));
+              }
+            };
+            if (delay > 0) {
+              scheduleTimer(resolveDrop, delay);
+            } else {
+              resolveDrop();
+            }
             break;
           }
           case 'nurgle_spread': {
@@ -3076,8 +3769,8 @@ export default function App() {
               effective666Dmg,
               '666',
               result.reversed666
-                ? `Thanh tẩy 6-6-6 (giảm ${reducedPct}%: -${effective666Dmg} sát thương)`
-                : `Lời nguyền 6-6-6 (-${effective666Dmg} sát thương)`
+                ? `Thanh tẩy 3 Ngôi Sao (giảm ${reducedPct}%: -${effective666Dmg} sát thương)`
+                : `Lời nguyền 3 Ngôi Sao (-${effective666Dmg} sát thương)`
             );
             lastSixDmgRes = dmgRes;
             if (dmgRes.isLethal) {
@@ -3089,8 +3782,8 @@ export default function App() {
               });
               showToast(
                 result.reversed666
-                  ? `6-6-6 CHÍ MẠNG! Dù đã giảm ${reducedPct}% sát thương vẫn mất ${dmgRes.actualHpLoss} Sinh Lực — Sinh lực chạm 0/${maxHp}!`
-                  : `6-6-6 CHÍ MẠNG! Mất ${dmgRes.actualHpLoss} Sinh Lực — Sinh lực chạm 0/${maxHp}!`
+                  ? `3 NGÔI SAO CHÍ MẠNG! Dù đã giảm ${reducedPct}% sát thương vẫn mất ${dmgRes.actualHpLoss} Sinh Lực — Sinh lực chạm 0/${maxHp}!`
+                  : `3 NGÔI SAO CHÍ MẠNG! Mất ${dmgRes.actualHpLoss} Sinh Lực — Sinh lực chạm 0/${maxHp}!`
               );
             }
             break;
@@ -3123,6 +3816,9 @@ export default function App() {
               audioEngine.playChaosFx('slaanesh_encore');
             } else {
               audioEngine.playPatternHit(matchIdx, isBig, symId);
+              if (result.matches[matchIdx]?.isColossusBoosted) {
+                audioEngine.playKnightHitChime();
+              }
               if (
                 !firstMatchShakeDone &&
                 (result.matches.length >= 3 ||
@@ -3196,7 +3892,11 @@ export default function App() {
           }
           case 'mult_orks_misfire': {
             const seq = (orksFxSeqRef.current += 1);
-            setOrksFx({ seq, kind: 'misfire' });
+            setOrksFx({
+              seq,
+              kind: 'misfire',
+              hasPayout: payload.hasPayout !== undefined ? Boolean(payload.hasPayout) : true,
+            });
             audioEngine.playOrksMisfire();
             setShakeMachine(true);
             scheduleTimer(() => setShakeMachine(false), isTurboMode ? 100 : 210);
@@ -3295,7 +3995,7 @@ export default function App() {
                 : ' (lá chắn giữ toàn bộ Throne đợt)';
             const interestSuffix =
               interest > 0 ? ` · Lãi hết đợt +${formatMoney(interest)} Φ` : '';
-            showToast(`6-6-6! ${dmgText}${wipeSuffix}${interestSuffix}.`);
+            showToast(`3 Ngôi Sao! ${dmgText}${wipeSuffix}${interestSuffix}.`);
           }
           finalizeRoundEnd(false);
           return;
@@ -3328,6 +4028,10 @@ export default function App() {
           if (beastToast && !roundEnded) {
             showToast(beastToast);
           }
+        }
+
+        if (dwSpinCompleteToast) {
+          showToast(dwSpinCompleteToast);
         }
 
         finalizeRoundEnd(false);
@@ -3387,6 +4091,7 @@ export default function App() {
     chaosState,
     ownedCharms,
     triggerScholarXpFx,
+    completeDeathwatchQuests,
   ]);
 
   // Press Red Button (R) — compute all effects synchronously BEFORE setState (React 18/19 StrictMode safe)
@@ -3433,6 +4138,9 @@ export default function App() {
     let orksShokkTriggered = false;
     let orksWaaaghAdd = 0;
     let tyranidsNornTriggered = false;
+    let knightCounterAdd = 0;
+    let knightCastellanTriggered = false;
+    let dwEdictTriggered = false;
 
     const nextOwnedCharms = ownedCharms.map((oc) => {
       const def = CHARM_MAP[oc.charmId];
@@ -3551,6 +4259,15 @@ export default function App() {
           hpSacrifice += 6;
           tyranidsNornTriggered = true;
           break;
+        case 'knights_sacristan_edict':
+          knightCounterAdd += 1;
+          break;
+        case 'knights_castellan_core':
+          knightCastellanTriggered = true;
+          break;
+        case 'deathwatch_inquisitor_edict':
+          dwEdictTriggered = true;
+          break;
       }
       return { ...oc, energy: oc.energy - 1 };
     });
@@ -3583,6 +4300,7 @@ export default function App() {
         doomsdayForceMaxRoll: prev.doomsdayForceMaxRoll || doomsdayForceMax,
         redButtonActivationsThisRound: prev.redButtonActivationsThisRound + 1,
         orksShokkPending: prev.orksShokkPending || orksShokkTriggered,
+        knightForcedNextDrop: prev.knightForcedNextDrop || knightCastellanTriggered,
       };
     });
 
@@ -3625,7 +4343,8 @@ export default function App() {
       nurgleSeedCount > 0 ||
       slaaneshEcstasyAdd > 0 ||
       orksWaaaghAdd > 0 ||
-      tyranidsNornTriggered
+      tyranidsNornTriggered ||
+      knightCounterAdd > 0
     ) {
       setChaosState((prev) => {
         const nextBlighted = prev.blightedCells.map((c) => ({ ...c }));
@@ -3671,6 +4390,7 @@ export default function App() {
           tyranidsBiomass: (prev.tyranidsBiomass ?? 0) + tyranidsNornBiomass,
           tyranidsNornExtraClones:
             (prev.tyranidsNornExtraClones ?? 0) + (tyranidsNornTriggered ? 2 : 0),
+          knightSpinCounter: (prev.knightSpinCounter ?? 0) + knightCounterAdd,
         };
       });
     }
@@ -3686,6 +4406,50 @@ export default function App() {
     }
 
     setRedButtonUsedThisRound(true);
+
+    // Track Red Button use for Deathwatch restriction quests & handle deathwatch_inquisitor_edict +1 progress boost
+    let dwEdictBoostNote = '';
+    if (dwEdictTriggered && deathwatchStateRef.current.activeQuests.length > 0) {
+      const curDw = deathwatchStateRef.current;
+      const candidates = curDw.activeQuests
+        .filter((q) => q.status === 'active' && q.canBoostProgress)
+        .sort((a, b) => b.tier - a.tier);
+      const targetQ = candidates[0];
+      if (targetQ) {
+        const nextProgress = Math.min(targetQ.target, targetQ.progress + 1);
+        const nowDone = nextProgress >= targetQ.target;
+        const boostedQ: DeathwatchQuestInstance = {
+          ...targetQ,
+          progress: nextProgress,
+          status: nowDone ? 'completed' : 'active',
+          completedInRound: nowDone ? Math.max(1, currentRoundNumber) : targetQ.completedInRound,
+        };
+        const nextDwState: DeathwatchState = {
+          ...curDw,
+          activeQuests: curDw.activeQuests.map((q) => (q.uid === targetQ.uid ? boostedQ : q)),
+        };
+        deathwatchStateRef.current = nextDwState;
+        setDeathwatchState(nextDwState);
+        if (nowDone) {
+          const completedRes = completeDeathwatchQuests(
+            [boostedQ],
+            nextDwState,
+            Math.max(1, currentRoundNumber)
+          );
+          dwEdictBoostNote = ` · Dụ Lệnh hoàn tất "${targetQ.name}"!`;
+          if (completedRes.toastText) {
+            showToast(completedRes.toastText);
+          }
+        } else {
+          dwEdictBoostNote = ` · Dụ Lệnh +1 tiến độ "${targetQ.name}" (${nextProgress}/${targetQ.target})`;
+        }
+      }
+    }
+    mutateDeathwatchFlags((f) => ({
+      ...f,
+      redButtonUsesInDeadline: f.redButtonUsesInDeadline + 1,
+    }));
+
     recordCareerStats((s) => ({
       ...s,
       totalRedButtonPresses: s.totalRedButtonPresses + 1,
@@ -3723,12 +4487,13 @@ export default function App() {
     const xenosSuffix = xenosNote ? ` · ${xenosNote}` : '';
     showToast(
       skippedForHp.length > 0
-        ? `Kích hoạt Nút Khai Hỏa: ${activatedNames.join(', ')}${clockworkNote}${xenosSuffix} (bỏ qua ${skippedForHp.join(', ')} do không đủ Sinh Lực).`
-        : `Kích hoạt Nút Khai Hỏa: ${activatedNames.join(', ')}${clockworkNote}${xenosSuffix}.`
+        ? `Kích hoạt Nút Khai Hỏa: ${activatedNames.join(', ')}${clockworkNote}${xenosSuffix}${dwEdictBoostNote} (bỏ qua ${skippedForHp.join(', ')} do không đủ Sinh Lực).`
+        : `Kích hoạt Nút Khai Hỏa: ${activatedNames.join(', ')}${clockworkNote}${xenosSuffix}${dwEdictBoostNote}.`
     );
   }, [
     isSpinBusy,
     roundInProgress,
+    currentRoundNumber,
     stats.redButtonSealed,
     stats.activeTraits,
     stats.clockworkRedButtonBonus,
@@ -3747,6 +4512,8 @@ export default function App() {
     gainShield,
     showToast,
     recordCareerStats,
+    completeDeathwatchQuests,
+    mutateDeathwatchFlags,
   ]);
 
   // Universal 6-6-6 Tactical Counterplay: LÁ CHẮN THANH TẨY (6 Lệnh Ấn, Chiến Dịch >= 10, blocks 100% of Ấn 666 for current round)
@@ -3754,7 +4521,7 @@ export default function App() {
     const WARD_COST = 6;
     if (isSpinBusy || !roundInProgress || deadline < 10) return;
     if (roundBuffs.blockAllSixesThisRound || contrabandWeapons.silverBulletsActive) {
-      showToast('Đợt này đã có Lá Chắn chặn 100% Ấn 666 rồi.');
+      showToast('Đợt này đã có Lá Chắn chặn 100% Ngôi Sao rồi.');
       return;
     }
     if (tickets < WARD_COST) {
@@ -3765,7 +4532,7 @@ export default function App() {
     setRoundBuffs((prev) => ({ ...prev, blockAllSixesThisRound: true }));
     audioEngine.playBuy();
     showToast(
-      `Lá Chắn Thanh Tẩy (-${WARD_COST} Ấn): Chặn 100% ô Ấn 666 & lời nguyền 6-6-6 trong suốt đợt này!`
+      `Lá Chắn Thanh Tẩy (-${WARD_COST} Ấn): Chặn 100% ô Ngôi Sao & lời nguyền 3 Ngôi Sao trong suốt đợt này!`
     );
   }, [
     isSpinBusy,
@@ -3792,6 +4559,8 @@ export default function App() {
     setBeastSkillFx(null);
     setTyranidsCloneFx(null);
     setOrksFx(null);
+    setKnightColossusBlock(null);
+    setKnightColossusFx(null);
     setChaosFx(null);
     setKhorneAxeJackpotVisual(false);
     setNurgleSpreadFx(null);
@@ -3803,6 +4572,42 @@ export default function App() {
       roundsUsed,
       stats.extraEarlyPayoffTickets
     );
+
+    // Resolve remaining Deathwatch quests on payoff BEFORE entering next deadline
+    let dwPayoffNote = '';
+    let dwExtraShieldGrant = 0;
+    if (deathwatchStateRef.current.activeQuests.length > 0) {
+      const dwEnd = evaluateDeathwatchDeadlineEnd(deathwatchStateRef.current, {
+        paidDebtSuccessfully: true,
+        coinsBeforePayoff: coins,
+        debt: deadlineConfig.debt,
+        roundsUsed,
+        hp: hpRef.current,
+        maxHp,
+        isBossDeadline: Boolean(deadlineConfig.boss),
+      });
+      deathwatchStateRef.current = dwEnd.nextState;
+      setDeathwatchState(dwEnd.nextState);
+      const dwParts: string[] = [];
+      if (dwEnd.newlyCompleted.length > 0) {
+        const comp = completeDeathwatchQuests(dwEnd.newlyCompleted, dwEnd.nextState, roundsUsed);
+        dwExtraShieldGrant = comp.shieldPerDeadlineGain;
+        dwParts.push(`Hoàn thành ${dwEnd.newlyCompleted.length} Thánh Lệnh`);
+      }
+      if (dwEnd.failedQuests.length > 0) {
+        const pen = applyDeathwatchFailurePenalties(dwEnd.failedQuests);
+        if (pen.totalPenalty > 0) {
+          dwParts.push(
+            pen.actualHpLoss > 0
+              ? `Phạt Tử Vệ -${pen.actualHpLoss} SL`
+              : `Giáp đỡ trọn phạt Tử Vệ (${pen.shieldAbsorbed})`
+          );
+        }
+      }
+      if (dwParts.length > 0) {
+        dwPayoffNote = ` · ${dwParts.join(' · ')}`;
+      }
+    }
 
     // 1B. Ticket Flight Overlay for early payoff (Round 1 / Round 2)
     if (ticketReward > 0) {
@@ -4006,6 +4811,8 @@ export default function App() {
         wonRunNoDamage: s.wonRunNoDamage || !runTookHpDamageRef.current,
         wonRunNoUnpaidDebt: s.wonRunNoUnpaidDebt || !runHadUnpaidDebtRef.current,
         wonRunWithFourHorsemen: s.wonRunWithFourHorsemen || hasFourHorsemenActive,
+        wonRunWithChaosUndivided:
+          Boolean(s.wonRunWithChaosUndivided) || Boolean(stats.chaosUndividedActive),
         wonRunAtOneHp: s.wonRunAtOneHp || hpRef.current === 1,
         wonRunAtExact50Hp: s.wonRunAtExact50Hp || hpRef.current === 50,
       }));
@@ -4097,7 +4904,7 @@ export default function App() {
     showToast(
       `Hoàn Thành Chiến Dịch ${deadline} · +${ticketReward + bossTickets} Lệnh Ấn${
         wasEarly ? ' (Cống sớm)' : ''
-      } · +${xpGain} XP${healNote}${contrabandNote}${vaultNote}.`
+      } · +${xpGain} XP${healNote}${contrabandNote}${vaultNote}${dwPayoffNote}.`
     );
     if (bossTransitionDelayMs > 0) {
       scheduleTimer(() => {
@@ -4107,7 +4914,7 @@ export default function App() {
           nextDeadlineNum,
           updatedCharms,
           projectedLevel,
-          stats.shieldPerDeadline,
+          stats.shieldPerDeadline + dwExtraShieldGrant,
           undefined,
           true
         );
@@ -4117,7 +4924,7 @@ export default function App() {
         nextDeadlineNum,
         updatedCharms,
         projectedLevel,
-        stats.shieldPerDeadline,
+        stats.shieldPerDeadline + dwExtraShieldGrant,
         undefined,
         true
       );
@@ -4127,6 +4934,7 @@ export default function App() {
     roundsUsed,
     coins,
     deadlineConfig,
+    maxHp,
     clearAllTimers,
     scheduleTimer,
     stats.activeTraits,
@@ -4140,6 +4948,7 @@ export default function App() {
     stats.healOnPayoff,
     stats.shieldPerDeadline,
     stats.beastTamerActive,
+    stats.chaosUndividedActive,
     stats.alchemistTier,
     beastState.evolved,
     tributeClaimedThisDeadline,
@@ -4153,6 +4962,8 @@ export default function App() {
     showToast,
     recordCareerStats,
     isTurboMode,
+    completeDeathwatchQuests,
+    applyDeathwatchFailurePenalties,
   ]);
 
   // Select Augment
@@ -4173,6 +4984,8 @@ export default function App() {
       recordCareerStats((s) => ({
         ...s,
         totalAugmentsPicked: s.totalAugmentsPicked + 1,
+        totalBiologisUpgradedStcPicked:
+          (s.totalBiologisUpgradedStcPicked ?? 0) + (pickedUpgradedBonus ? 1 : 0),
         discoveredAugmentIds: s.discoveredAugmentIds.includes(aug.id)
           ? s.discoveredAugmentIds
           : [...s.discoveredAugmentIds, aug.id],
@@ -4431,7 +5244,7 @@ export default function App() {
             blockAllSixesThisRound: true,
             roundLuckBonus: prev.roundLuckBonus + 16,
           }));
-          showToast('Dùng Dầu Thánh Omnissiah: Chặn 100% Ấn 666 trong đợt & +16 Phúc Đức.');
+          showToast('Dùng Dầu Thánh Omnissiah: Chặn 100% Ngôi Sao Hỗn Mang trong đợt & +16 Phúc Đức.');
         } else if (def.id === 'vital_elixir') {
           const healed = healHp(28);
           const shielded = gainShield(8);
@@ -4450,6 +5263,13 @@ export default function App() {
           );
         }
         audioEngine.playCharmBuy(def.rarity);
+        const isHealOrShieldConsumable =
+          def.id === 'vital_elixir' || def.id === 'crimson_transfusion';
+        mutateDeathwatchFlags((f) => ({
+          ...f,
+          boughtConsumable: true,
+          boughtHealOrShield: f.boughtHealOrShield || isHealOrShieldConsumable,
+        }));
         recordCareerStats((s) => ({
           ...s,
           totalConsumablesBought: s.totalConsumablesBought + 1,
@@ -4508,6 +5328,21 @@ export default function App() {
           ? s.discoveredCharmIds
           : [...s.discoveredCharmIds, def.id],
       }));
+      const isHealOrShieldCharm = Boolean(
+        def.traits.includes('aegis') ||
+          def.id === 'bastion_plate' ||
+          def.id === 'aegis_prism' ||
+          def.id === 'celestial_bulwark' ||
+          def.id === 'nurgle_lantern_pestilence' ||
+          def.id === 'knights_ion_shield' ||
+          def.id === 'blood_chalice' ||
+          /Hồi\s*\+\d+|tạo\s*\+\d+\s*Giáp|\+\d+\s*Giáp/i.test(def.description)
+      );
+      mutateDeathwatchFlags((f) => ({
+        ...f,
+        boughtNonConsumable: true,
+        boughtHealOrShield: f.boughtHealOrShield || isHealOrShieldCharm,
+      }));
       audioEngine.playCharmBuy(def.rarity);
       showToast(
         def.isBeast
@@ -4531,6 +5366,7 @@ export default function App() {
       gainShield,
       showToast,
       recordCareerStats,
+      mutateDeathwatchFlags,
     ]
   );
 
@@ -4592,6 +5428,10 @@ export default function App() {
           (chaosState.tyranidsBiomass ?? 0) + tyranidsSellBiomass
         ),
       }));
+      mutateDeathwatchFlags((f) => ({
+        ...f,
+        soldCharm: true,
+      }));
       audioEngine.playCoinGain();
       const sellBonusNote = [
         orksSellWaaagh > 0 ? `+${orksSellWaaagh} WAAAGH!` : null,
@@ -4618,6 +5458,7 @@ export default function App() {
       chaosState.tyranidsBiomass,
       showToast,
       recordCareerStats,
+      mutateDeathwatchFlags,
     ]
   );
 
@@ -4699,6 +5540,10 @@ export default function App() {
       ...s,
       totalRerolls: s.totalRerolls + 1,
     }));
+    mutateDeathwatchFlags((f) => ({
+      ...f,
+      rerollsInDeadline: f.rerollsInDeadline + 1,
+    }));
     audioEngine.playBuy();
   }, [
     isSpinBusy,
@@ -4712,6 +5557,7 @@ export default function App() {
     stats.slaaneshMaxEcstasy,
     stats.activeTraits,
     recordCareerStats,
+    mutateDeathwatchFlags,
   ]);
 
   const handleBuyXpBulk = useCallback(
@@ -4759,6 +5605,10 @@ export default function App() {
         ...s,
         totalXpBuys: s.totalXpBuys + clicksDone,
       }));
+      mutateDeathwatchFlags((f) => ({
+        ...f,
+        xpBuysInDeadline: f.xpBuysInDeadline + clicksDone,
+      }));
 
       if (leveledUp) {
         audioEngine.playLevelUp();
@@ -4775,7 +5625,7 @@ export default function App() {
         audioEngine.playBuy();
       }
     },
-    [isSpinBusy, level, xp, coins, stats.xpCostDiscount, recordCareerStats, showToast]
+    [isSpinBusy, level, xp, coins, stats.xpCostDiscount, recordCareerStats, showToast, mutateDeathwatchFlags]
   );
 
   const handleBuyXp = useCallback(() => {
@@ -4926,9 +5776,9 @@ export default function App() {
       if (item.id === 'bm_overdrive' && contrabandWeapons.roundOverdriveActive) return;
       if (item.id === 'bm_boss_breaker' && contrabandWeapons.bossBreakerActive) return;
       if (item.id === 'bm_silver_bullets' && contrabandWeapons.silverBulletsActive) return;
-      if (item.id === 'bm_smuggled_map_symbol' && (blackMarketBuffs.smuggledMapSymbolPurchases ?? 0) >= 10) return;
-      if (item.id === 'bm_smuggled_map_pattern' && (blackMarketBuffs.smuggledMapPatternPurchases ?? 0) >= 10) return;
-      if (item.id === 'bm_smuggled_map_luck' && (blackMarketBuffs.smuggledMapLuckPurchases ?? 0) >= 10) return;
+      if (item.id === 'bm_smuggled_map_symbol' && (blackMarketBuffs.smuggledMapSymbolPurchases ?? 0) >= 7) return;
+      if (item.id === 'bm_smuggled_map_pattern' && (blackMarketBuffs.smuggledMapPatternPurchases ?? 0) >= 7) return;
+      if (item.id === 'bm_smuggled_map_luck' && (blackMarketBuffs.smuggledMapLuckPurchases ?? 0) >= 7) return;
       if (item.id === 'bm_iron_anchor' && blackMarketBuffs.anchorPurchases >= 3) return;
       if (item.id === 'bm_admiral_pact' && blackMarketBuffs.vaultPurchases >= 2) return;
       const totalTraitEmblemsBought = Object.values(
@@ -4971,6 +5821,7 @@ export default function App() {
           break;
         case 'bm_boss_breaker':
           setContrabandWeapons((prev) => ({ ...prev, bossBreakerActive: true }));
+          mutateDeathwatchFlags((f) => ({ ...f, usedBossBreaker: true }));
           break;
         case 'bm_silver_bullets':
           setContrabandWeapons((prev) => ({ ...prev, silverBulletsActive: true }));
@@ -5084,6 +5935,7 @@ export default function App() {
       maxSlots,
       showToast,
       recordCareerStats,
+      mutateDeathwatchFlags,
     ]
   );
 
@@ -5119,6 +5971,8 @@ export default function App() {
     setBeastSkillFx(null);
     setTyranidsCloneFx(null);
     setOrksFx(null);
+    setKnightColossusBlock(null);
+    setKnightColossusFx(null);
     setChaosFx(null);
     setKhorneAxeJackpotVisual(false);
     setNurgleSpreadFx(null);
@@ -5205,6 +6059,24 @@ export default function App() {
       ),
     }));
 
+    // Apply non-lethal Deathwatch failure penalty for active/failed quests when unpaid deadline resolves
+    if (deathwatchStateRef.current.activeQuests.length > 0) {
+      const dwEnd = evaluateDeathwatchDeadlineEnd(deathwatchStateRef.current, {
+        paidDebtSuccessfully: false,
+        coinsBeforePayoff: coins,
+        debt: deadlineConfig.debt,
+        roundsUsed,
+        hp: hpRef.current,
+        maxHp,
+        isBossDeadline: Boolean(deadlineConfig.boss),
+      });
+      deathwatchStateRef.current = dwEnd.nextState;
+      setDeathwatchState(dwEnd.nextState);
+      if (dwEnd.failedQuests.length > 0) {
+        applyDeathwatchFailurePenalties(dwEnd.failedQuests);
+      }
+    }
+
     // Survived with HP > 0: recharge Red Button charms and proceed
     const rechargeAmt = 1 + stats.redButtonBonusCharges;
     const updatedCharms = ownedCharms.map((oc) => {
@@ -5246,6 +6118,7 @@ export default function App() {
     roundsUsed,
     coins,
     deadlineConfig.debt,
+    deadlineConfig.boss,
     maxHp,
     stats.hpDamageReduction,
     stats.shieldPerDeadline,
@@ -5260,6 +6133,7 @@ export default function App() {
     level,
     showToast,
     recordCareerStats,
+    applyDeathwatchFailurePenalties,
   ]);
 
   const handleTogglePinDeity = useCallback(
@@ -5549,6 +6423,7 @@ export default function App() {
       (hasAllThreeHorsemen && !prev.ownedAllThreeHorsemen) ||
       (hasUniqueTrait && !prev.ownedUniqueCharm) ||
       (hasFourHorsemenMax && !prev.reachedFourHorsemenCapstone) ||
+      (Boolean(stats.chaosUndividedActive) && !prev.activatedChaosUndivided) ||
       missingCharms.length > 0 ||
       newCapstoneTraits.length > 0;
 
@@ -5575,6 +6450,8 @@ export default function App() {
       ownedUniqueCharm: s.ownedUniqueCharm || hasUniqueTrait,
       reachedFourHorsemenCapstone:
         s.reachedFourHorsemenCapstone || hasFourHorsemenMax,
+      activatedChaosUndivided:
+        Boolean(s.activatedChaosUndivided) || Boolean(stats.chaosUndividedActive),
       discoveredCharmIds:
         missingCharms.length > 0
           ? Array.from(new Set([...s.discoveredCharmIds, ...missingCharms]))
@@ -5596,6 +6473,7 @@ export default function App() {
     stats.patternMult,
     stats.activeTraits,
     stats.beastTamerActive,
+    stats.chaosUndividedActive,
     beastState.evolved,
     ownedCharms,
     recordCareerStats,
@@ -6088,6 +6966,7 @@ export default function App() {
       beastState,
       frozenCells,
       chaosState,
+      deathwatchState,
       runStartedAt: runStartedAtRef.current,
       runCoinsEarned: runCoinsEarnedRef.current,
       runWinningSpins: runWinningSpinsRef.current,
@@ -6157,6 +7036,7 @@ export default function App() {
       beastState,
       frozenCells,
       chaosState,
+      deathwatchState,
     ]
   );
 
@@ -6471,7 +7351,7 @@ export default function App() {
                   · <strong>Thiếu cống nạp cuối chiến dịch:</strong> Trừ % Sinh Lực theo % cống nạp còn thiếu.
                 </p>
                 <p className="text-[11px] text-stone-200 leading-relaxed">
-                  · <strong>6-6-6:</strong> Mất <strong>{stats.sixSixSixHpDamage} Sinh Lực</strong>{' '}
+                  · <strong>3 Ngôi Sao:</strong> Mất <strong>{stats.sixSixSixHpDamage} Sinh Lực</strong>{' '}
                   <span className="text-stone-400">({SIX_SIX_SIX_HP_DAMAGE} + ⌊Chiến Dịch/2⌋)</span>. <strong>Giáp</strong> hấp thụ sát thương trước.
                 </p>
                 {unpaidPreview.missingDebt > 0 && (
@@ -6793,6 +7673,11 @@ export default function App() {
             pulsingTraits={pulsingTraits}
             beastState={beastState}
             chaosState={chaosState}
+            deathwatchState={deathwatchState}
+            deathwatchWarnings={deathwatchWarnings}
+            onOpenDeathwatchModal={() => setShowDeathwatchModal(true)}
+            roundsUsed={roundsUsed}
+            roundInProgress={roundInProgress}
             ambushSuppressDiagToggle={ambushSuppressDiagToggle}
             onToggleAmbushDiag={() => setAmbushSuppressDiagToggle((v) => !v)}
             disabled={isSpinBusy}
@@ -6878,6 +7763,9 @@ export default function App() {
             khorneRedSkullValue={lastResult?.khorneRedSkullValue ?? stats.khorneRedSkullBaseValue}
             nurglePoisonHealSeq={nurglePoisonHealSeq}
             nurglePoisonHealAmount={nurglePoisonHealAmount}
+            knightColossusBlock={knightColossusBlock}
+            knightColossusFx={knightColossusFx}
+            deathwatchWarnings={deathwatchWarnings}
           />
         </div>
 
@@ -6909,6 +7797,7 @@ export default function App() {
             beastIdleCryFx={beastIdleCryFx}
             shopRollSeq={shopRollHighlight.seq}
             shopRollHighlightUids={shopRollHighlight.uids}
+            deathwatchWarnings={deathwatchWarnings}
           />
         </div>
       </main>
@@ -6964,6 +7853,28 @@ export default function App() {
       {/* Dragon Evolution Choice Modal (Rồng Con Lv.10) */}
       {pendingDragonEvolution && (
         <DragonEvolutionModal onSelect={handleSelectDragonEvolution} />
+      )}
+
+      {/* Deathwatch (Biệt Đội Tử Vệ) Hội Đồng Thánh Lệnh Modal */}
+      {showDeathwatchModal && (
+        <DeathwatchQuestModal
+          state={deathwatchState}
+          stats={stats}
+          deadline={deadline}
+          roundsUsed={roundsUsed}
+          roundInProgress={roundInProgress}
+          hasArtemis={unlockedDeities.includes('deathwatch')}
+          hasSeal={ownedCharms.some((c) => c.charmId === 'deathwatch_fortress_seal')}
+          edictFreeRerollReady={
+            !stats.redButtonSealed &&
+            ownedCharms.some(
+              (c) => c.charmId === 'deathwatch_inquisitor_edict' && c.energy > 0
+            )
+          }
+          onSelectQuests={handleSelectDeathwatchQuests}
+          onRerollOffers={handleRerollDeathwatchOffers}
+          onClose={() => setShowDeathwatchModal(false)}
+        />
       )}
 
       {/* Comprehensive Encyclopedia Modal */}

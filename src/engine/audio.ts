@@ -298,6 +298,8 @@ export function getEffectMusicCategory(traitId?: TraitId): EffectMusicCategory {
     case 'exorcist':
     case 'sovereign':
     case 'aegis':
+    case 'knights':
+    case 'deathwatch':
       return 'celestial';
     case 'orchard':
     case 'harmony':
@@ -2149,6 +2151,51 @@ class VaultAudioEngine {
         });
         break;
       }
+
+      case 'knights': {
+        // Kỵ Sĩ Đế Chế: Imperial Warhorn (D2 + A2 lowpass) -> thunderous Titan footsteps -> metallic anvil & heroic brass
+        this.playFilteredTone(73.42, 0.56, 'sawtooth', v(0.24), 0, {
+          midFreq: 73.42,
+          endFreq: 71.5,
+          filterType: 'lowpass',
+          filterFreq: 450,
+          filterEndFreq: 260,
+          filterQ: 1.8,
+        });
+        this.playFilteredTone(110, 0.56, 'sawtooth', v(0.20), 0.015, {
+          midFreq: 110,
+          endFreq: 108.5,
+          filterType: 'lowpass',
+          filterFreq: 450,
+          filterEndFreq: 280,
+          filterQ: 1.6,
+        });
+        this.playTraitDrum(0.16, v(0.32), 110, 34);
+        this.playTraitBell(620, 0.17, 0.44, v(0.16), 2.756);
+        this.playNoiseBurst(0.22, v(0.18), 0.16, 820, 'lowpass', 0.008, 1.2);
+        this.playTraitBrass([146.83, 220, 293.66, 440], 0.24, 0.62, v(0.18), 1650, 740);
+        break;
+      }
+
+      case 'deathwatch': {
+        // Biệt Đội Tử Vệ: Auspex tactical target-lock chirp -> dark Ceramite anvil hit -> silver-steel Inquisition brass
+        this.playFilteredTone(1320, 0.08, 'triangle', v(0.14), 0, {
+          endFreq: 1760,
+          filterType: 'bandpass',
+          filterFreq: 1800,
+          filterQ: 2.5,
+        });
+        this.playFilteredTone(1760, 0.09, 'triangle', v(0.14), 0.075, {
+          endFreq: 2093,
+          filterType: 'bandpass',
+          filterFreq: 2100,
+          filterQ: 2.5,
+        });
+        this.playTraitDrum(0.15, v(0.28), 124, 38);
+        this.playTraitBell(659.25, 0.16, 0.48, v(0.16), 2.41);
+        this.playTraitBrass([164.81, 246.94, 329.63, 493.88], 0.20, 0.58, v(0.18), 1750, 820);
+        break;
+      }
     }
 
     // === ESCALATION CODA: Makes Tier Upgrades & Capstone ★ genuinely unforgettable! ===
@@ -2165,6 +2212,52 @@ class VaultAudioEngine {
       this.playTraitChoir([293.66, 440, 587.33, 880], 0.58, 1.25, 0.14, true);
       this.playNoiseBurst(0.42, 0.16, 0.48, 1800, 'bandpass', 0.05, 1.2);
     }
+  }
+
+  /** Biệt Đội Tử Vệ: Quest completion fanfare (steel horn + victory bell scaled by Tier 1-4) */
+  public playDeathwatchComplete(tier: 1 | 2 | 3 | 4 = 1) {
+    this.duckBgm(tier >= 3 ? 720 : 520);
+    const scale = 0.85 + tier * 0.12;
+    const baseFreqs =
+      tier === 4
+        ? [220, 329.63, 440, 659.25, 880]
+        : tier === 3
+          ? [196, 293.66, 392, 587.33]
+          : tier === 2
+            ? [174.61, 261.63, 349.23, 523.25]
+            : [164.81, 246.94, 329.63];
+    this.playTraitDrum(0, 0.24 * scale, 128, 42);
+    this.playTraitBrass(baseFreqs, 0.04, 0.45 + tier * 0.08, 0.15 * scale, 1850, 920);
+    this.playTraitBell(tier >= 3 ? 880 : 659.25, 0.12, 0.55 + tier * 0.1, 0.14 * scale, 2.002);
+    if (tier >= 3) {
+      this.playTone(1046.5, 0.36, 'sine', 0.11 * scale, 0.24, undefined, 0.42);
+    }
+  }
+
+  /** Biệt Đội Tử Vệ: Quest failure discipline penalty (heavy low brass + tactical warning klaxon) */
+  public playDeathwatchFail() {
+    this.duckBgm(540);
+    this.playTraitDrum(0, 0.28, 92, 30);
+    this.playFilteredTone(130.81, 0.44, 'sawtooth', 0.2, 0.02, {
+      midFreq: 116.54,
+      endFreq: 98.0,
+      filterType: 'lowpass',
+      filterFreq: 520,
+      filterEndFreq: 210,
+      filterQ: 2.0,
+    });
+    this.playFilteredTone(311.13, 0.16, 'square', 0.09, 0.06, {
+      endFreq: 233.08,
+      filterType: 'bandpass',
+      filterFreq: 680,
+      filterQ: 3.0,
+    });
+    this.playFilteredTone(277.18, 0.22, 'square', 0.09, 0.24, {
+      endFreq: 185.0,
+      filterType: 'bandpass',
+      filterFreq: 540,
+      filterQ: 3.0,
+    });
   }
 
   /**
@@ -3817,6 +3910,61 @@ class VaultAudioEngine {
       this.playNoiseBurst(0.035, 0.07, i * 0.055, 2200, 'bandpass');
     }
     this.playTraitBrass([293.66, 440, 587.33], 0.24, 0.42, 0.13, 1600, 740);
+  }
+
+  /** Kỵ Sĩ Đế Chế: Imperial Warhorn + Titan 2x2 colossus slam + optional lock shatter / 666 purification */
+  playKnightColossusDrop(brokeLocks = false, crushedSixes = false, impactDelaySec = 0.22) {
+    if (this.muted) return;
+    const hitAt = Math.max(0.05, Math.min(0.45, impactDelaySec));
+    this.duckBgm(1050);
+
+    // 0ms: Low Imperial Warhorn (2 sawtooth oscillators D2 73.42Hz + A2 110Hz through 450Hz lowpass)
+    this.playFilteredTone(73.42, hitAt + 0.34, 'sawtooth', 0.21, 0, {
+      midFreq: 73.42,
+      endFreq: 70.5,
+      filterType: 'lowpass',
+      filterFreq: 450,
+      filterEndFreq: 240,
+      filterQ: 1.8,
+    });
+    this.playFilteredTone(110, hitAt + 0.32, 'sawtooth', 0.17, 0.012, {
+      midFreq: 110,
+      endFreq: 107.5,
+      filterType: 'lowpass',
+      filterFreq: 450,
+      filterEndFreq: 260,
+      filterQ: 1.6,
+    });
+
+    // Impact frame: Sub-bass Titan slam (110Hz -> 36Hz) + lowpass noise burst + metallic anvil clang
+    this.playTone(110, 0.38, 'sine', 0.32, hitAt, 36, 0.3);
+    this.playTraitDrum(hitAt, 0.30, 108, 34);
+    this.playNoiseBurst(0.26, 0.24, hitAt, 680, 'lowpass', 0.008, 1.1);
+    this.playTraitBell(587.33, hitAt + 0.01, 0.46, 0.16, 2.756);
+    this.playTone(1320, 0.14, 'triangle', 0.09, hitAt + 0.015, 760);
+
+    // Boss Lock broken under 2x2 colossus
+    if (brokeLocks) {
+      window.setTimeout(() => {
+        if (!this.muted) this.playChainLockShatter();
+      }, Math.round(hitAt * 1000) + 35);
+    }
+
+    // 666 Mark crushed: deep rumble explosion + short purifying golden bell chime
+    if (crushedSixes) {
+      this.playTone(84, 0.36, 'sawtooth', 0.18, hitAt + 0.05, 28);
+      this.playNoiseBurst(0.24, 0.18, hitAt + 0.06, 520, 'lowpass', 0.01, 1.3);
+      this.playTraitBell(880, hitAt + 0.14, 0.48, 0.14, 2.002);
+      this.playTone(1174.66, 0.32, 'sine', 0.09, hitAt + 0.18, 1178);
+    }
+  }
+
+  /** Kỵ Sĩ Đế Chế: Short resonant golden brass/bell chime on colossus-boosted pattern match_hit */
+  playKnightHitChime() {
+    if (this.muted) return;
+    this.playTraitBrass([293.66, 440, 587.33], 0, 0.22, 0.10, 1550, 720);
+    this.playTone(880, 0.20, 'triangle', 0.08, 0.02, 886);
+    this.playTone(1174.66, 0.16, 'sine', 0.055, 0.04, 1180);
   }
 }
 

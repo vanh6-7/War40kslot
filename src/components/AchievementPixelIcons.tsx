@@ -1,6 +1,8 @@
 import React from 'react';
 import { ACHIEVEMENT_SPRITES_A, type PixelSprite16 } from '../data/achievementSpritesA';
 import { ACHIEVEMENT_SPRITES_B } from '../data/achievementSpritesB';
+import { ACHIEVEMENT_SPRITES_DEITIES } from '../data/achievementSpritesDeities';
+import { ACHIEVEMENT_SPRITES_C } from '../data/achievementSpritesC';
 import { TRAIT_SPRITES } from '../data/traitSprites';
 
 const COLLECT_TRAIT_SPRITES: Record<string, PixelSprite16> = Object.fromEntries(
@@ -10,6 +12,8 @@ const COLLECT_TRAIT_SPRITES: Record<string, PixelSprite16> = Object.fromEntries(
 export const ACHIEVEMENT_SPRITE_MAP: Record<string, PixelSprite16> = {
   ...ACHIEVEMENT_SPRITES_A,
   ...ACHIEVEMENT_SPRITES_B,
+  ...ACHIEVEMENT_SPRITES_DEITIES,
+  ...ACHIEVEMENT_SPRITES_C,
   ...COLLECT_TRAIT_SPRITES,
 };
 

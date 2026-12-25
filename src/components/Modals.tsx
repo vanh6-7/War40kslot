@@ -292,7 +292,7 @@ export const BossIntroModal: React.FC<BossIntroModalProps> = ({
                 </span>
               </div>
               <div>
-                <span className="font-semibold text-red-400">Ấn 666 gốc: </span>
+                <span className="font-semibold text-red-400">Ngôi Sao gốc: </span>
                 <span className="font-mono-num font-bold text-red-200">
                   {baseSixChance}%
                 </span>
@@ -382,12 +382,12 @@ export const EndGameModal: React.FC<EndGameModalProps> = ({
   const hitRate = totalSpins > 0 ? Math.round((winningSpins / totalSpins) * 100) : 0;
   const defeatTitle =
     gameOverDetails?.reason === 'six_six_six'
-      ? 'Bị Nuốt Chửng Bởi Ấn 666'
+      ? 'Bị Nuốt Chửng Bởi 3 Ngôi Sao'
       : 'Sụp Đổ Trước Cống Nạp Đế Chế';
 
   const defeatSubtitle =
     gameOverDetails?.reason === 'six_six_six'
-      ? `Ô uế Hỗn Mang 6-6-6 (-${gameOverDetails.hpLoss} Sinh Lực) đã kết liễu bạn tại Chiến Dịch ${deadlineReached}.`
+      ? `Ô uế 3 Ngôi Sao Hỗn Mang (-${gameOverDetails.hpLoss} Sinh Lực) đã kết liễu bạn tại Chiến Dịch ${deadlineReached}.`
       : gameOverDetails?.missingPercentLabel
         ? `Thiếu ${gameOverDetails.missingPercentLabel} cống nạp và mất ${gameOverDetails.hpLoss} Sinh Lực, đưa Sinh Lực về 0/${maxHp} tại Chiến Dịch ${deadlineReached}.`
         : `Sinh Lực đã giảm về 0/${maxHp} tại Chiến Dịch ${deadlineReached}.`;
@@ -487,7 +487,7 @@ export const EndGameModal: React.FC<EndGameModalProps> = ({
             </div>
           </div>
           <div className="rounded-xl border border-stone-700/70 bg-[#0E0B09] p-2.5">
-            <div className="text-[10px] text-stone-400">Số lần 6-6-6 · Chặn Ấn 666</div>
+            <div className="text-[10px] text-stone-400">3 Ngôi Sao · Chặn Ngôi Sao</div>
             <div className="mt-0.5 font-mono-num text-sm font-bold text-red-300">
               {sixSixSixCount} · {sixBlockedCount}
             </div>
@@ -716,7 +716,7 @@ export const SixUnlockNoticeModal: React.FC<SixUnlockNoticeModalProps> = ({ onCl
           </div>
 
           <h2 className="mt-2 font-display text-2xl sm:text-3xl font-extrabold text-amber-50 tracking-wide">
-            ẤN 666 HỖN MANG ĐÃ XUẤT HIỆN
+            NGÔI SAO HỖN MANG ĐÃ XUẤT HIỆN
           </h2>
 
           <p className="mt-2 text-xs sm:text-sm text-red-200/90 leading-relaxed font-sans">
@@ -734,8 +734,8 @@ export const SixUnlockNoticeModal: React.FC<SixUnlockNoticeModalProps> = ({ onCl
               <span>Khởi điểm <strong>1.0%</strong> ở Chiến Dịch 10, tăng <strong>+0.45%</strong> mỗi chiến dịch.</span>
             </div>
             <div className="flex items-start gap-2.5">
-              <span className="font-mono-num font-bold text-red-400 shrink-0">✦ 6-6-6:</span>
-              <span>Cả 3 ô giữa cùng ra Ấn 666 sẽ mất <strong className="text-red-300">{getSixSixSixHpDamage(10)} Sinh Lực</strong> tại Chiến Dịch 10 <span className="text-red-200/80">({SIX_SIX_SIX_HP_DAMAGE} + ⌊Chiến Dịch / 2⌋, tăng dần mỗi 2 chiến dịch)</span> và <strong>mất toàn bộ Throne thu được trong đợt hiện tại</strong>.</span>
+              <span className="font-mono-num font-bold text-red-400 shrink-0">✦ 3 Ngôi Sao:</span>
+              <span>Cả 3 ô giữa cùng ra Ngôi Sao sẽ mất <strong className="text-red-300">{getSixSixSixHpDamage(10)} Sinh Lực</strong> tại Chiến Dịch 10 <span className="text-red-200/80">({SIX_SIX_SIX_HP_DAMAGE} + ⌊Chiến Dịch / 3⌋, tăng dần mỗi 3 chiến dịch)</span> và <strong>mất toàn bộ Throne thu được trong đợt hiện tại</strong>.</span>
             </div>
           </div>
 

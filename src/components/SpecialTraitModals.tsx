@@ -883,7 +883,7 @@ export const BlackMarketModal: React.FC<BlackMarketModalProps> = ({
             {buffs.sixRiskPenalty > 0 && (
               <>
                 <span>·</span>
-                <span className="text-red-400">+{buffs.sixRiskPenalty.toFixed(1)}% Ấn 666</span>
+                <span className="text-red-400">+{buffs.sixRiskPenalty.toFixed(1)}% Ngôi Sao</span>
               </>
             )}
             {traitEmblemEntries.map(([tId, n]) => (
@@ -948,7 +948,7 @@ export const DragonEvolutionModal: React.FC<DragonEvolutionModalProps> = ({ onSe
     {
       form: 'water',
       name: 'Cơ Long Plasma',
-      subtitle: 'Lò Tụ Plasma · Miễn Thuế & Ấn 666',
+      subtitle: 'Lò Tụ Plasma · Miễn Thuế & Ngôi Sao',
       iconKey: 'beast_dragon_water',
       accentHex: '#38BDF8',
       borderClass: 'border-sky-400/70 hover:border-sky-300',
@@ -956,10 +956,10 @@ export const DragonEvolutionModal: React.FC<DragonEvolutionModalProps> = ({ onSe
       badgeText: 'LÒ PLASMA · BỂ TÍCH NĂNG',
       icon: <Waves className="h-4 w-4 text-sky-300" />,
       bullets: [
-        'Hấp thụ Ấn 666: biến ô Ấn 666 thành biểu tượng giống hệt ô bên trái hoặc bên phải nó trước khi tính thưởng.',
+        'Hấp thụ Ngôi Sao: biến ô Ngôi Sao thành biểu tượng giống hệt ô bên trái hoặc bên phải nó trước khi tính thưởng.',
         'Hấp thụ Aquila: tích +1 tầng Plasma cho Đợt hiện tại.',
-        'Lượt thường giải phóng 70% Throne, 30% còn lại cất vào Lò Tụ Plasma (miễn nhiễm 100% mất Throne từ 6-6-6 và thuế!).',
-        'Lượt quay cuối của Đợt: xả toàn bộ Lò Tụ kèm hệ số nhân (0 tầng ×0.75 · 1 tầng ×1.00 · 2 tầng ×1.18 · 3 tầng ×1.35 · +0.07× mỗi tầng thêm, tối đa ×1.70).',
+        'Lượt thường giải phóng 70% Throne, 30% còn lại cất vào Lò Tụ Plasma (miễn nhiễm 100% mất Throne từ 3 Ngôi Sao và thuế!).',
+        'Lượt quay cuối của Đợt: xả toàn bộ Lò Tụ kèm hệ số nhân (0 tầng ×0.65 · 1 tầng ×0.85 · 2 tầng ×1.00 · 3 tầng ×1.12 · +0.055× mỗi tầng thêm, tối đa ×1.40).',
       ],
     },
     {
@@ -973,7 +973,7 @@ export const DragonEvolutionModal: React.FC<DragonEvolutionModalProps> = ({ onSe
       badgeText: 'TRƯỜNG STASIS · KHÓA Ô',
       icon: <Snowflake className="h-4 w-4 text-cyan-200" />,
       bullets: [
-        'Sau khi hấp thụ Aquila hoặc Ấn 666 ở lượt này, Cơ Long Hư Không đóng băng Stasis tối đa 1 ô mới của biểu tượng có trọng số cao nhất trên bảng (tối đa 2 ô cùng lúc, duy trì đến hết Đợt).',
+        'Sau khi hấp thụ Aquila hoặc Ngôi Sao ở lượt này, Cơ Long Hư Không đóng băng Stasis tối đa 1 ô mới của biểu tượng có trọng số cao nhất trên bảng (tối đa 2 ô cùng lúc, duy trì đến hết Đợt).',
         'Các ô bị khóa Stasis đứng yên nguyên vị trí sang lượt quay kế tiếp và cộng thêm +15% giá trị Đội hình cho mỗi ô góp mặt.',
         'Phối hợp cực mạnh với Adepta Sororitas, Astra Militarum hoặc Adeptus Custodes để đẩy trọng số biểu tượng chủ lực lên đỉnh.',
       ],
@@ -989,9 +989,10 @@ export const DragonEvolutionModal: React.FC<DragonEvolutionModalProps> = ({ onSe
       badgeText: 'MELTA HỎA NGỤC · AQUILA ĐỎ',
       icon: <Flame className="h-4 w-4 text-orange-300" />,
       bullets: [
-        'Hấp thụ Ấn 666: nung chảy ô Ấn 666 thành Aquila Rực Lửa ngay trước khi tính thưởng và đốt 2 Sinh Lực người chơi.',
+        'Hấp thụ Ngôi Sao: nung chảy ô Ngôi Sao thành Aquila Rực Lửa ngay trước khi tính thưởng và đốt 2 Sinh Lực người chơi.',
         'Hấp thụ Aquila: thiêu cháy 1 ô có giá trị thấp nhất trên bảng thành Aquila Rực Lửa.',
-        'Aquila Rực Lửa ghép Đội hình chung với Đại Bàng Aquila thường, đồng thời cộng thêm +32% giá trị Đội hình cho mỗi ô Aquila Rực Lửa góp mặt!',
+        'Aquila Rực Lửa ghép Đội hình chung với Đại Bàng Aquila thường, đồng thời cộng thêm +24% giá trị Đội hình cho mỗi ô Aquila Rực Lửa góp mặt!',
+        'Giảm 75% lượng Throne mất khi rơi 3 Ngôi Sao Hỗn Mang (chỉ mất 25% và chịu sát thương Sinh Lực cố định).',
       ],
     },
   ];

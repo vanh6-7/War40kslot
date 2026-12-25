@@ -28,14 +28,16 @@ import {
   ChaosRunState,
   ComputedStats,
   CoreSymbolId,
+  DeathwatchState,
   DeityProgress,
   Rarity,
   TraitId,
 } from '../types/game';
+import { DEATHWATCH_TIER_META, DeathwatchSoftWarnings } from '../data/deathwatchQuests';
 import { AugmentCoreIcon, SymbolSvg } from './SymbolIcons';
 import { TraitPixelAvatar } from './PixelAvatars';
 import { HologramAnchor } from './HologramPopover';
-import { ArrowUpCircle, Sparkles, Gift, Anchor, BookOpen, Lock, Crown, Cpu, Layers, Pin, PinOff, Target } from 'lucide-react';
+import { ArrowUpCircle, Sparkles, Gift, Anchor, BookOpen, Lock, Crown, Cpu, Layers, Pin, PinOff, Target, ScrollText, AlertTriangle } from 'lucide-react';
 
 interface LeftRailProps {
   level: number;
@@ -69,6 +71,11 @@ interface LeftRailProps {
   pulsingTraits?: Partial<Record<TraitId, number>>;
   beastState?: BeastState;
   chaosState?: ChaosRunState;
+  deathwatchState?: DeathwatchState;
+  deathwatchWarnings?: DeathwatchSoftWarnings;
+  onOpenDeathwatchModal?: () => void;
+  roundsUsed?: number;
+  roundInProgress?: boolean;
   ambushSuppressDiagToggle?: boolean;
   onToggleAmbushDiag?: () => void;
   disabled: boolean;
@@ -145,6 +152,11 @@ export const LeftRail: React.FC<LeftRailProps> = React.memo(({
   pulsingTraits = {},
   beastState,
   chaosState,
+  deathwatchState,
+  deathwatchWarnings,
+  onOpenDeathwatchModal,
+  roundsUsed = 0,
+  roundInProgress = false,
   ambushSuppressDiagToggle = false,
   onToggleAmbushDiag,
   disabled,
@@ -347,6 +359,19 @@ export const LeftRail: React.FC<LeftRailProps> = React.memo(({
   const showTributeCard = stats.tributeTier > 0 || tributePoints > 0;
   const showContrabandCard = stats.contrabandTier > 0 || blackCoins > 0;
   const showBlessedCard = stats.canChooseBlessedSymbol;
+  const showDeathwatchCard =
+    stats.deathwatchTier > 0 ||
+    (deathwatchState?.activeQuests.length ?? 0) > 0 ||
+    (deathwatchState?.completedCount ?? 0) > 0;
+  const dwCanPickInitial =
+    Boolean(deathwatchState) &&
+    (deathwatchState?.offeredQuests.length ?? 0) > 0 &&
+    (deathwatchState?.activeQuests.length ?? 0) === 0 &&
+    roundsUsed === 0 &&
+    !roundInProgress;
+  const dwCanPickSubQuest = Boolean(
+    deathwatchState?.subQuestOffered && !deathwatchState?.subQuestClaimed,
+  );
   const nextTributeGoal =
     TRIBUTE_TIERS.find((t) => tributePoints < t.points)?.points ??
     TRIBUTE_TIERS[TRIBUTE_TIERS.length - 1].points;
@@ -439,6 +464,12 @@ export const LeftRail: React.FC<LeftRailProps> = React.memo(({
           <span className="text-amber-300 font-semibold">Đã đạt Quân Hàm tối đa {MAX_LEVEL}/{MAX_LEVEL}</span>
         )}
       </div>
+      {deathwatchWarnings?.warnXpBuy && (
+        <div className="rounded border border-rose-500/65 bg-rose-950/70 px-2 py-1 text-[10.5px] font-semibold text-rose-200 flex items-center gap-1.5">
+          <AlertTriangle className="h-3.5 w-3.5 text-rose-400 shrink-0" />
+          <span>{deathwatchWarnings.warnXpBuy}</span>
+        </div>
+      )}
     </div>
   );
 
@@ -491,13 +522,20 @@ export const LeftRail: React.FC<LeftRailProps> = React.memo(({
                 data-xp-buy-btn="true"
                 onClick={onBuyXp}
                 disabled={!canBuyXp}
-                className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-bold transition-all duration-150 whitespace-nowrap shrink-0 ${
+                title={deathwatchWarnings?.warnXpBuy ?? 'Mua +4 XP (Phím F)'}
+                className={`relative inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-bold transition-all duration-150 whitespace-nowrap shrink-0 ${
                   canBuyXp
-                    ? 'border-amber-400/65 bg-gradient-to-b from-amber-500/30 to-amber-900/40 text-amber-200 hover:border-amber-300 hover:brightness-110 active:scale-[0.97] cursor-pointer'
+                    ? deathwatchWarnings?.warnXpBuy
+                      ? 'border-rose-400/90 bg-gradient-to-b from-rose-900/55 to-amber-950/60 text-rose-100 ring-1 ring-rose-500/60 hover:border-rose-300 hover:brightness-110 active:scale-[0.97] cursor-pointer'
+                      : 'border-amber-400/65 bg-gradient-to-b from-amber-500/30 to-amber-900/40 text-amber-200 hover:border-amber-300 hover:brightness-110 active:scale-[0.97] cursor-pointer'
                     : 'border-stone-700 bg-[#1B1512] text-stone-500 cursor-not-allowed'
                 }`}
               >
-                <ArrowUpCircle className="h-3.5 w-3.5" />
+                {deathwatchWarnings?.warnXpBuy ? (
+                  <AlertTriangle className="h-3.5 w-3.5 text-rose-400 shrink-0" />
+                ) : (
+                  <ArrowUpCircle className="h-3.5 w-3.5" />
+                )}
                 <span className="font-mono-num">+4 XP · {formatMoney(effectiveXpCost)} Φ</span>
               </button>
             ) : (
@@ -609,8 +647,8 @@ export const LeftRail: React.FC<LeftRailProps> = React.memo(({
         </section>
       </HologramAnchor>
 
-      {/* ── Active Special Trait Vaults (Adepta Sororitas, Hòm Thập Phân, Kho Mật & Raven Guard) ── */}
-      {(showBlessedCard || showTributeCard || showContrabandCard || stats.ambushCanSuppressDiag) && (
+      {/* ── Active Special Trait Vaults (Adepta Sororitas, Hòm Thập Phân, Kho Mật, Biệt Đội Tử Vệ & Raven Guard) ── */}
+      {(showBlessedCard || showTributeCard || showContrabandCard || showDeathwatchCard || stats.ambushCanSuppressDiag) && (
         <section className="space-y-2">
           {showBlessedCard && (
             <HologramAnchor
@@ -843,6 +881,147 @@ export const LeftRail: React.FC<LeftRailProps> = React.memo(({
             </HologramAnchor>
           )}
 
+          {showDeathwatchCard && deathwatchState && onOpenDeathwatchModal && (
+            <HologramAnchor
+              placement="right"
+              tone="crimson"
+              widthClass="w-80"
+              content={
+                <div className="space-y-1.5 text-xs">
+                  <div className="flex items-center justify-between gap-2 font-display font-bold text-slate-100 uppercase">
+                    <span>Hội Đồng Thánh Lệnh</span>
+                    <span className="font-mono-num text-[10px] text-amber-300">
+                      ×{stats.deathwatchPermMult.toFixed(2)} · {deathwatchState.completedCount} xong
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-stone-300 leading-relaxed">
+                    Chọn Thánh Lệnh đầu mỗi Chiến Dịch để tích lũy chỉ số vĩnh viễn. Thất bại bị trừ SL qua Giáp (không bao giờ chí tử).
+                  </p>
+                  {deathwatchState.activeQuests.length > 0 && (
+                    <div className="space-y-1 pt-1 border-t border-white/10">
+                      {deathwatchState.activeQuests.map((q) => (
+                        <div key={q.uid} className="rounded bg-black/45 px-2 py-1 text-[10.5px]">
+                          <div className="flex items-center justify-between gap-1 font-bold">
+                            <span style={{ color: DEATHWATCH_TIER_META[q.tier].accentHex }}>
+                              [{DEATHWATCH_TIER_META[q.tier].roman}] {q.name}
+                            </span>
+                            <span
+                              className={
+                                q.status === 'completed'
+                                  ? 'text-emerald-300'
+                                  : q.status === 'failed'
+                                    ? 'text-rose-400'
+                                    : 'text-amber-200'
+                              }
+                            >
+                              {q.status === 'completed'
+                                ? '✓'
+                                : q.status === 'failed'
+                                  ? '✕'
+                                  : `${q.progress}/${q.target}`}
+                            </span>
+                          </div>
+                          <div className="text-[10px] text-stone-400 leading-snug">{q.description}</div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              }
+            >
+              <div
+                className={`rounded-xl border p-2.5 transition-all ${
+                  dwCanPickInitial || dwCanPickSubQuest
+                    ? 'border-red-400/80 bg-gradient-to-b from-[#231215]/95 to-[#151114]/95 shadow-[0_0_16px_rgba(239,68,68,0.25)]'
+                    : 'border-slate-400/45 bg-[#151418]/95'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <ScrollText className="h-4 w-4 shrink-0 text-slate-200" />
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5 text-xs font-bold text-slate-100">
+                        <span className="truncate">Hội Đồng Thánh Lệnh</span>
+                      </div>
+                      <div className="font-mono-num text-[10.5px] text-slate-300">
+                        {deathwatchState.completedCount} xong · ×{stats.deathwatchPermMult.toFixed(2)}
+                      </div>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={onOpenDeathwatchModal}
+                    className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11px] font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                      dwCanPickInitial || dwCanPickSubQuest
+                        ? 'bg-red-600 text-white hover:bg-red-500 animate-pulse'
+                        : 'border border-slate-400/45 bg-[#1D1B21] text-slate-200 hover:bg-slate-800/70'
+                    }`}
+                  >
+                    {dwCanPickInitial
+                      ? `Chọn (${stats.deathwatchMaxActive}/4)`
+                      : dwCanPickSubQuest
+                        ? 'Nhận Phụ ★'
+                        : 'Xem Lệnh'}
+                  </button>
+                </div>
+
+                {deathwatchState.activeQuests.length > 0 && (
+                  <div className="mt-2 space-y-1.5">
+                    {deathwatchState.activeQuests.map((q) => {
+                      const tierMeta = DEATHWATCH_TIER_META[q.tier];
+                      const pct = Math.min(100, Math.round((q.progress / Math.max(1, q.target)) * 100));
+                      return (
+                        <div
+                          key={q.uid}
+                          onClick={onOpenDeathwatchModal}
+                          className="rounded-md border border-white/10 bg-black/45 px-2 py-1 cursor-pointer hover:border-slate-400/50"
+                        >
+                          <div className="flex items-center justify-between gap-1 text-[10px]">
+                            <span className="truncate font-semibold text-stone-200">
+                              <strong style={{ color: tierMeta.accentHex }}>
+                                [{tierMeta.roman}]
+                              </strong>{' '}
+                              {q.name}
+                            </span>
+                            <span
+                              className={`font-mono-num font-bold shrink-0 ${
+                                q.status === 'completed'
+                                  ? 'text-emerald-300'
+                                  : q.status === 'failed'
+                                    ? 'text-rose-400'
+                                    : 'text-amber-200'
+                              }`}
+                            >
+                              {q.status === 'completed'
+                                ? '✓'
+                                : q.status === 'failed'
+                                  ? '✕'
+                                  : `${q.progress}/${q.target}`}
+                            </span>
+                          </div>
+                          <div className="mt-1 h-1 w-full overflow-hidden rounded-full bg-black/60">
+                            <div
+                              className="h-full rounded-full transition-all duration-300"
+                              style={{
+                                width: `${q.status === 'completed' ? 100 : pct}%`,
+                                backgroundColor:
+                                  q.status === 'completed'
+                                    ? '#34D399'
+                                    : q.status === 'failed'
+                                      ? '#F43F5E'
+                                      : tierMeta.accentHex,
+                              }}
+                            />
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            </HologramAnchor>
+          )}
+
           {stats.ambushCanSuppressDiag && onToggleAmbushDiag && (
             <HologramAnchor
               placement="right"
@@ -1007,7 +1186,7 @@ export const LeftRail: React.FC<LeftRailProps> = React.memo(({
                           <div className="rounded border border-amber-400/45 bg-gradient-to-r from-amber-500/15 to-rose-950/55 px-2.5 py-1.5 text-[11px] text-amber-100 space-y-0.5">
                             <div className="font-bold text-amber-300">★ Hiệu lực đang kích hoạt:</div>
                             <div>• Xóa bỏ toàn bộ xung khắc Đại Cuộc Chơi (-20%)</div>
-                            <div>• Giảm 50% mọi cái giá bất lợi của Tứ Thần Hỗn Mang</div>
+                            <div>• Giảm 20% mọi cái giá bất lợi của Tứ Thần Hỗn Mang (trần Dịch Hạch +240% · Sóng Âm 105%)</div>
                             <div>• 3 Ngôi Sao Hỗn Mang hàng giữa biến thành ô Wildcard vạn năng</div>
                           </div>
                         )}
@@ -1056,7 +1235,7 @@ export const LeftRail: React.FC<LeftRailProps> = React.memo(({
                                 </span>
                               </div>
                               <div className="text-[10px] text-stone-400 font-sans">
-                                Sở hữu Hắc Quân Đoàn (archfiend) + ≥ 3 Thần Hỗn Mang để mở khóa.
+                                Sở hữu Hắc Quân Đoàn + ≥ 3 Thần Hỗn Mang để mở khóa.
                               </div>
                             </div>
                             <div
@@ -1081,7 +1260,7 @@ export const LeftRail: React.FC<LeftRailProps> = React.memo(({
                                 </span>
                               </div>
                               <div className="text-[10px] text-stone-400 font-sans">
-                                Kích hoạt Ngôi Sao Hỗn Mang (hex666) hoặc Hắc Quân Đoàn để xóa -20% xung khắc.
+                                Kích hoạt Ngôi Sao Hỗn Mang hoặc Hắc Quân Đoàn để xóa -20% xung khắc.
                               </div>
                             </div>
                           </div>
@@ -1125,7 +1304,7 @@ export const LeftRail: React.FC<LeftRailProps> = React.memo(({
                                   : 'border-stone-800 bg-black/30 text-stone-500'
                               }`}
                             >
-                              666 Ngôi Sao: {chaosHandshakeMeta.hex666Active ? '✓ Đã kích' : 'Chưa'}
+                              Ngôi Sao: {chaosHandshakeMeta.hex666Active ? '✓ Đã kích' : 'Chưa'}
                             </div>
                             <div
                               className={`rounded border px-1.5 py-0.5 text-center ${
@@ -1168,7 +1347,7 @@ export const LeftRail: React.FC<LeftRailProps> = React.memo(({
                             <div className="font-mono-num text-[10px] text-stone-400 truncate">
                               {chaosHandshakeMeta.active ? (
                                 <span className="text-rose-200/90">
-                                  Xóa xung khắc · -50% cái giá · 666 Wildcard
+                                  Xóa xung khắc · -50% cái giá · Sao Wildcard
                                 </span>
                               ) : (
                                 <span>
@@ -1276,7 +1455,7 @@ export const LeftRail: React.FC<LeftRailProps> = React.memo(({
                               ★ BẮT TAY TẠM THỜI:
                               <span className="block font-normal text-amber-200/95">
                                 • Xóa xung khắc giữa các Thần Hỗn Mang
-                                <br />• Giảm 50% cái giá bất lợi
+                                <br />• Giảm 20% cái giá bất lợi (trần Dịch Hạch +240%, Sóng Âm 105%)
                                 <br />• 3 Ngôi Sao Hỗn Mang giữa thành ô vạn năng
                               </span>
                             </div>
@@ -1285,14 +1464,14 @@ export const LeftRail: React.FC<LeftRailProps> = React.memo(({
                             ((item.trait.id === 'cursed' || item.trait.id === 'doomsday_dice') &&
                               stats.greatGameRivalries.includes('khorne_tzeentch')) && (
                               <div className="text-rose-300 leading-snug">
-                                ⚔ Xung khắc Khorne ↔ Tzeentch: -20% chỉ số Binh Chủng (hóa giải bằng Abaddon, Horus + 3 Thần hoặc đủ 4 Thần Chaos)
+                                ⚔ Xung khắc Khorne ↔ Tzeentch: -20% chỉ số Binh Chủng (hóa giải bằng Ngôi Sao Hỗn Mang, Hắc Quân Đoàn hoặc đủ 4 Thần Chaos)
                               </div>
                             )}
                           {!stats.chaosUndividedActive &&
                             ((item.trait.id === 'nurgle' || item.trait.id === 'slaanesh') &&
                               stats.greatGameRivalries.includes('nurgle_slaanesh')) && (
                               <div className="text-rose-300 leading-snug">
-                                ⚔ Xung khắc Nurgle ↔ Slaanesh: -20% chỉ số Binh Chủng (hóa giải bằng Abaddon, Horus + 3 Thần hoặc đủ 4 Thần Chaos)
+                                ⚔ Xung khắc Nurgle ↔ Slaanesh: -20% chỉ số Binh Chủng (hóa giải bằng Ngôi Sao Hỗn Mang, Hắc Quân Đoàn hoặc đủ 4 Thần Chaos)
                               </div>
                             )}
                           {item.trait.id === 'nurgle' && stats.nurgleTier > 0 && (
@@ -1387,6 +1566,72 @@ export const LeftRail: React.FC<LeftRailProps> = React.memo(({
                             {stats.tyranidsAdaptationLevel >= 2 ? '✓' : '○'} 240 Bóng Tối Warp ·{' '}
                             {stats.tyranidsAdaptationLevel >= 3 ? '✓' : '○'} 480 +6 SL/Giáp ·{' '}
                             {stats.tyranidsAdaptationLevel >= 4 ? '✓' : '○'} 800 Đỉnh Cao (×{stats.tyranidsApexMult.toFixed(2)})
+                          </div>
+                        </div>
+                      )}
+
+                      {item.trait.id === 'knights' && stats.knightsTier > 0 && (
+                        <div className="rounded border border-amber-400/45 bg-amber-950/40 px-2 py-1.5 font-mono-num text-[10px] text-amber-100 space-y-0.5">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-bold text-amber-200">
+                              ⚔ Chu kỳ giáng lâm:{' '}
+                              {stats.knightsInterval <= 1
+                                ? 'Mỗi lượt (100%)'
+                                : `${(chaosState?.knightSpinCounter ?? 0) % stats.knightsInterval}/${stats.knightsInterval} lượt`}
+                            </span>
+                            <span className="font-bold text-sky-300">
+                              Cộng Hưởng: +{Math.round(stats.knightsPatternBonus * 100)}%
+                            </span>
+                          </div>
+                          <div className="text-[9px] text-stone-300 leading-snug">
+                            {stats.knightsCanCrush666
+                              ? '✓ Đè nát 3 Ngôi Sao'
+                              : '○ Chưa đè 3 Ngôi Sao (mốc 6+ / Canis Rex)'}
+                            {stats.knightsRelicOnly ? ' · Chỉ Thánh Vật' : ''}
+                            {stats.knightsOddSpinChance > 0 && stats.knightsInterval > 1
+                              ? ` · +${Math.round(stats.knightsOddSpinChance * 100)}% lượt lẻ`
+                              : ''}
+                            {stats.knightsImperatorAura ? ' · Hào Quang Kề Cạnh' : ''}
+                          </div>
+                        </div>
+                      )}
+
+                      {item.trait.id === 'deathwatch' && deathwatchState && (
+                        <div className="rounded border border-slate-400/45 bg-slate-950/60 px-2 py-1.5 font-mono-num text-[10px] text-slate-100 space-y-0.5">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-bold text-slate-200">
+                              ⚔ Thánh Lệnh: {deathwatchState.completedCount} xong (III–IV: {deathwatchState.completedHighTierCount})
+                            </span>
+                            <span className="font-bold text-amber-300">
+                              ×{stats.deathwatchPermMult.toFixed(2)}
+                            </span>
+                          </div>
+                          <div className="text-[9.5px] text-amber-200 leading-snug">
+                            Vĩnh viễn:{' '}
+                            {(() => {
+                              const p = deathwatchState.permBonuses;
+                              const m = stats.deathwatchPermMult || 1;
+                              const parts: string[] = [];
+                              if (p.symMult > 0) parts.push(`+${(p.symMult * m).toFixed(2)}× KH`);
+                              if (p.patMult > 0) parts.push(`+${(p.patMult * m).toFixed(2)}× ĐH`);
+                              if (p.luck > 0) parts.push(`+${Math.round(p.luck * m)} PĐ`);
+                              if (p.finalMultBonus > 0) parts.push(`+${Math.round(p.finalMultBonus * m * 100)}% cuối`);
+                              if (p.bigPatternFlat > 0) parts.push(`+${(p.bigPatternFlat * m).toFixed(1)} Đại Trận`);
+                              if (p.maxHp > 0) parts.push(`+${p.maxHp} SL`);
+                              if (p.shieldPerDeadline > 0) parts.push(`+${p.shieldPerDeadline} Giáp/CD`);
+                              if (p.extraSlots > 0) parts.push(`+${p.extraSlots} Ô`);
+                              if (p.extraSpins > 0) parts.push(`+${p.extraSpins} Lượt`);
+                              if (p.extraRedCharges > 0) parts.push(`+${p.extraRedCharges} Sạc R`);
+                              return parts.length > 0 ? parts.join(' · ') : 'Chưa tích lũy';
+                            })()}
+                          </div>
+                          <div className="text-[9px] text-stone-300">
+                            {stats.deathwatchPenaltyImmunity
+                              ? '✓ Miễn 100% phạt thất bại'
+                              : `Giảm phạt: -${stats.deathwatchPenaltyReduction} SL`}
+                            {stats.deathwatchTempFinalBonus > 0
+                              ? ` · Thưởng tạm CD này: +${Math.round(stats.deathwatchTempFinalBonus * 100)}%`
+                              : ''}
                           </div>
                         </div>
                       )}
@@ -1617,6 +1862,11 @@ export const LeftRail: React.FC<LeftRailProps> = React.memo(({
                         ) : (
                           <>
                             <ReadableDescription text={deity.questDescription} compact className="text-[10.5px] text-stone-300" />
+                            {item.trait.id === 'deathwatch' && (
+                              <div className="font-mono-num text-[10px] text-amber-200/90">
+                                Tiến độ Bậc III/IV: <strong>{deityProgress.deathwatchHighTierDone}/3</strong>
+                              </div>
+                            )}
                             {!isDeityEverSummoned && (
                               <p className="text-[10px] italic text-stone-400">
                                 Quyền năng: <strong className="not-italic font-mono-num text-amber-300">?</strong> (Triệu hồi lần đầu để mở khóa)

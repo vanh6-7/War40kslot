@@ -698,6 +698,25 @@ export const TraitIcon: React.FC<{ traitId: TraitId; className?: string }> = ({
           <circle cx="12" cy="10" r="1.2" fill="currentColor" />
         </svg>
       );
+    case 'knights':
+      // Kỵ Sĩ Đế Chế — Questoris Imperial Knight Helm & Ion Shield Crest
+      return (
+        <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="1.9">
+          <path d="M12 2.5L19 6.5V13.5L12 21.5L5 13.5V6.5L12 2.5Z" fill="currentColor" fillOpacity="0.22" strokeLinejoin="round" />
+          <path d="M7.5 10.5H16.5" strokeWidth="2.2" strokeLinecap="round" />
+          <path d="M12 6V17.5" strokeLinecap="round" />
+          <path d="M8.5 14.5L10.5 15.5M15.5 14.5L13.5 15.5" strokeLinecap="round" />
+        </svg>
+      );
+    case 'deathwatch':
+      // Biệt Đội Tử Vệ — Deathwatch Inquisition =I= Rosette & Targeting Crosshair
+      return (
+        <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="1.9">
+          <path d="M7.5 4H16.5M7.5 20H16.5M12 4V20" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M6.5 9.5H17.5M6.5 14.5H17.5" strokeLinecap="round" />
+          <circle cx="12" cy="12" r="2.6" fill="currentColor" fillOpacity="0.32" />
+        </svg>
+      );
   }
 };
 

@@ -581,33 +581,70 @@ function drawCenterpiece(
     }
 
     case 'necron_monolith': {
-      // Horizontal emerald Gauss scan beam sweeping across viewport!
-      const scanY = -ch * 0.4 + t * ch * 0.8;
-      ctx.fillStyle = c.secondary;
-      ctx.globalAlpha = fade * 0.55;
-      ctx.fillRect(-cw * 0.5, scanY - 6, cw, 12);
-      ctx.fillStyle = '#FFFFFF';
-      ctx.globalAlpha = fade * 0.9;
-      ctx.fillRect(-cw * 0.5, scanY - 1.5, cw, 3);
+      // Multi-layered emerald Gauss Flayer scan beam + crackling lightning tendrils!
+      const scanY = -ch * 0.42 + t * ch * 0.84;
+      const beamHalfH = 26 * sc * (1 - t * 0.25);
+      const bg = ctx.createLinearGradient(0, scanY - beamHalfH, 0, scanY + beamHalfH);
+      bg.addColorStop(0, 'rgba(16,185,129,0)');
+      bg.addColorStop(0.32, 'rgba(16,185,129,0.52)');
+      bg.addColorStop(0.5, 'rgba(236,253,245,0.95)');
+      bg.addColorStop(0.68, 'rgba(16,185,129,0.52)');
+      bg.addColorStop(1, 'rgba(16,185,129,0)');
+      ctx.globalAlpha = fade * 0.92;
+      ctx.fillStyle = bg;
+      ctx.fillRect(-cw * 0.5, scanY - beamHalfH, cw, beamHalfH * 2);
 
-      // Ancient rotating Necron tri-ring obelisk glyph
-      ctx.globalAlpha = fade * 0.8;
+      // White-hot needle core
+      ctx.fillStyle = '#FFFFFF';
+      ctx.globalAlpha = fade;
+      ctx.fillRect(-cw * 0.5, scanY - 1.8, cw, 3.6);
+
+      // Crackling Necron Gauss lightning arc snapping along scan beam
+      ctx.save();
+      ctx.strokeStyle = '#6EE7B7';
+      ctx.lineWidth = 2.2;
+      ctx.shadowColor = '#10B981';
+      ctx.shadowBlur = 12;
+      ctx.globalAlpha = fade * 0.9;
+      ctx.beginPath();
+      const segs = 22;
+      for (let i = 0; i <= segs; i++) {
+        const u = i / segs;
+        const bx = -cw * 0.5 + u * cw;
+        const jitter =
+          i === 0 || i === segs
+            ? 0
+            : (Math.sin(i * 5.7 + Math.floor(t * 28) * 2.1) * 14 +
+                Math.cos(i * 11.3 - Math.floor(t * 28) * 1.7) * 7) *
+              sc;
+        if (i === 0) ctx.moveTo(bx, scanY + jitter);
+        else ctx.lineTo(bx, scanY + jitter);
+      }
+      ctx.stroke();
+      ctx.restore();
+
+      // Ancient rotating Necron tri-ring obelisk glyph with luminous emerald nodes
+      ctx.globalAlpha = fade * 0.85;
       for (let ring = 0; ring < 3; ring++) {
         ctx.save();
         ctx.rotate((ring % 2 === 0 ? 1 : -1) * t * (1.2 + ring * 0.4));
         const r = (70 + ring * 52) * sc * (0.55 + easeOut * 0.5);
-        ctx.strokeStyle = ring === 1 ? c.secondary : c.primary;
-        ctx.lineWidth = 3;
+        ctx.strokeStyle = ring === 1 ? '#6EE7B7' : c.primary;
+        ctx.lineWidth = ring === 1 ? 2.5 : 3.2;
         ctx.beginPath();
         ctx.arc(0, 0, r, 0.25, Math.PI * 1.75);
         ctx.stroke();
-        // Triangular glyph peak
+        // Triangular Triarch glyph peak
         ctx.beginPath();
-        ctx.moveTo(0, -r - 12);
-        ctx.lineTo(14, -r + 12);
-        ctx.lineTo(-14, -r + 12);
+        ctx.moveTo(0, -r - 14);
+        ctx.lineTo(15, -r + 12);
+        ctx.lineTo(-15, -r + 12);
         ctx.closePath();
         ctx.stroke();
+        ctx.fillStyle = '#ECFDF5';
+        ctx.beginPath();
+        ctx.arc(0, -r + 2, 3.2 * sc, 0, Math.PI * 2);
+        ctx.fill();
         ctx.restore();
       }
       break;
@@ -815,16 +852,65 @@ function drawCenterpiece(
     }
 
     case 'raven_shadow': {
-      // Triple razor-sharp orange lightning-claw slash marks cutting across dark shadow veil
-      const prog = Math.min(1, t * 3.8);
-      ctx.rotate(-0.42);
-      for (let i = -1; i <= 1; i++) {
-        const oy = i * 38 * sc;
-        const len = (240 + easeOut * 260) * sc * prog;
-        ctx.fillStyle = c.primary;
-        ctx.fillRect(-len * 0.6, oy - 5, len * 1.2, 10 * (1 - t * 0.45));
-        ctx.fillStyle = '#FFFBEB';
-        ctx.fillRect(-len * 0.5, oy - 1.5, len, 3);
+      // 4 curved razor-tapered Corax Lightning Claw energy slashes + crackling arcs
+      const prog = Math.min(1, t * 3.4);
+      const bladeSpread = [-48, -16, 16, 48];
+      ctx.rotate(-0.36);
+
+      for (let idx = 0; idx < bladeSpread.length; idx++) {
+        const localP = Math.max(0, Math.min(1, prog - idx * 0.06));
+        if (localP <= 0.02) continue;
+        const oy = bladeSpread[idx] * sc;
+        const halfLen = (230 + easeOut * 270) * sc * localP;
+        const bow = (18 + idx * 4) * sc;
+        const halfW = (idx === 1 || idx === 2 ? 12 : 9) * sc * (1 - t * 0.48);
+
+        // Outer electric cyan/amber crescent blade
+        const bg = ctx.createLinearGradient(-halfLen, oy, halfLen, oy);
+        bg.addColorStop(0, 'rgba(56,189,248,0)');
+        bg.addColorStop(0.28, '#38BDF8');
+        bg.addColorStop(0.68, c.primary);
+        bg.addColorStop(1, '#FFFFFF');
+
+        ctx.save();
+        ctx.shadowColor = idx % 2 === 0 ? '#38BDF8' : c.primary;
+        ctx.shadowBlur = 18;
+        ctx.globalAlpha = fade * 0.92;
+        ctx.fillStyle = bg;
+        ctx.beginPath();
+        ctx.moveTo(-halfLen, oy);
+        ctx.quadraticCurveTo(0, oy - bow - halfW, halfLen, oy);
+        ctx.quadraticCurveTo(0, oy - bow + halfW, -halfLen, oy);
+        ctx.closePath();
+        ctx.fill();
+
+        // White-hot razor spine
+        ctx.fillStyle = '#FFFFFF';
+        ctx.beginPath();
+        ctx.moveTo(-halfLen * 0.86, oy);
+        ctx.quadraticCurveTo(0, oy - bow - halfW * 0.3, halfLen * 0.96, oy);
+        ctx.quadraticCurveTo(0, oy - bow + halfW * 0.3, -halfLen * 0.86, oy);
+        ctx.closePath();
+        ctx.fill();
+
+        // Crackling cyan lightning edge
+        ctx.strokeStyle = '#BAE6FD';
+        ctx.lineWidth = 1.6;
+        ctx.globalAlpha = fade * 0.78;
+        ctx.beginPath();
+        for (let s = 0; s <= 12; s++) {
+          const u = s / 12;
+          const x = -halfLen * 0.8 + u * halfLen * 1.6;
+          const curveY = oy - Math.sin(u * Math.PI) * bow;
+          const jit =
+            s === 0 || s === 12
+              ? 0
+              : Math.sin(s * 6.3 + Math.floor(t * 24) + idx * 3.1) * 9 * sc;
+          if (s === 0) ctx.moveTo(x, curveY + jit);
+          else ctx.lineTo(x, curveY + jit);
+        }
+        ctx.stroke();
+        ctx.restore();
       }
       break;
     }
@@ -1210,6 +1296,69 @@ function drawCenterpiece(
         );
         ctx.stroke();
       }
+      break;
+    }
+    case 'knight_titan': {
+      // Orbital Titan descent beam + interlocking gold-crimson 2x2 colossus frame + cyan Ion Shield hex ring
+      const dropScale = 1.65 - easeOut * 0.65;
+      const beamW = (110 + (1 - easeOut) * 90) * sc;
+      const beamGrad = ctx.createLinearGradient(0, -320 * sc, 0, 220 * sc);
+      beamGrad.addColorStop(0, 'rgba(245, 158, 11, 0)');
+      beamGrad.addColorStop(0.45, 'rgba(245, 158, 11, 0.34)');
+      beamGrad.addColorStop(0.72, 'rgba(56, 189, 248, 0.28)');
+      beamGrad.addColorStop(1, 'rgba(239, 68, 68, 0)');
+      ctx.fillStyle = beamGrad;
+      ctx.fillRect(-beamW * 0.5, -320 * sc, beamW, 540 * sc);
+
+      // Expanding hexagonal Ion Shield wave
+      ctx.save();
+      ctx.rotate(t * 0.25);
+      const hexR = (90 + easeOut * 165) * sc;
+      ctx.beginPath();
+      for (let i = 0; i < 6; i++) {
+        const a = (Math.PI / 3) * i - Math.PI / 6;
+        const hx = Math.cos(a) * hexR;
+        const hy = Math.sin(a) * hexR;
+        if (i === 0) ctx.moveTo(hx, hy);
+        else ctx.lineTo(hx, hy);
+      }
+      ctx.closePath();
+      ctx.strokeStyle = c.secondary;
+      ctx.lineWidth = 4.5 * (1 - t * 0.45);
+      ctx.stroke();
+      ctx.restore();
+
+      // Locking 2x2 Imperial Knight armored square with 4 corner L-brackets & brass rivets
+      ctx.save();
+      ctx.scale(dropScale, dropScale);
+      const half = 92 * sc;
+      ctx.strokeStyle = c.primary;
+      ctx.lineWidth = 6;
+      ctx.strokeRect(-half, -half, half * 2, half * 2);
+      ctx.strokeStyle = '#EF4444';
+      ctx.lineWidth = 2.5;
+      ctx.strokeRect(-half + 10 * sc, -half + 10 * sc, (half - 10 * sc) * 2, (half - 10 * sc) * 2);
+
+      // Crosshairs dividing 2x2
+      ctx.strokeStyle = 'rgba(253, 224, 71, 0.55)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-half, 0);
+      ctx.lineTo(half, 0);
+      ctx.moveTo(0, -half);
+      ctx.lineTo(0, half);
+      ctx.stroke();
+
+      // 4 brass corner rivets
+      ctx.fillStyle = '#FDE047';
+      for (const sx of [-1, 1]) {
+        for (const sy of [-1, 1]) {
+          ctx.beginPath();
+          ctx.arc(sx * (half - 14 * sc), sy * (half - 14 * sc), 5 * sc, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      ctx.restore();
       break;
     }
   }
@@ -2094,6 +2243,80 @@ export const TraitActivationFxOverlay: React.FC<TraitActivationFxOverlayProps> =
               gravity: 420,
               color: i % 3 === 0 ? '#E879F9' : i % 3 === 1 ? '#A3E635' : '#C026D3',
               size: 24 + Math.random() * 12,
+            });
+          }
+          break;
+        }
+        case 'knights': {
+          spawnSalvoTracers(isCapstone ? 10 : 5, '#F59E0B', '#38BDF8', 'up');
+          rings.push({
+            x: vw * 0.5,
+            y: vh * 0.48,
+            radius: 26,
+            maxRadius: 510 * tierBoost,
+            life: 0,
+            maxLife: 0.9,
+            color: '#F59E0B',
+            shape: 'hex',
+          });
+          rings.push({
+            x: vw * 0.5,
+            y: vh * 0.48,
+            radius: 16,
+            maxRadius: 380 * tierBoost,
+            life: 0,
+            maxLife: 0.72,
+            color: '#38BDF8',
+            shape: 'circle',
+          });
+          for (let i = 0; i < count + 12; i++) {
+            const angle = (Math.PI * 2 * i) / (count + 12);
+            const speed = 250 + Math.random() * 360;
+            pushParticle(i % 3 === 0 ? 'crown' : i % 3 === 1 ? 'gear' : 'spark', {
+              x: vw * 0.5 + (Math.random() - 0.5) * 90,
+              y: vh * 0.48 + (Math.random() - 0.5) * 70,
+              vx: Math.cos(angle) * speed,
+              vy: Math.sin(angle) * speed - 110,
+              gravity: 440,
+              color: i % 3 === 0 ? '#F59E0B' : i % 3 === 1 ? '#EF4444' : '#38BDF8',
+              size: 24 + Math.random() * 12,
+            });
+          }
+          break;
+        }
+        case 'deathwatch': {
+          spawnSalvoTracers(isCapstone ? 10 : 5, '#CBD5E1', '#EF4444', 'side');
+          rings.push({
+            x: vw * 0.5,
+            y: vh * 0.48,
+            radius: 22,
+            maxRadius: 480 * tierBoost,
+            life: 0,
+            maxLife: 0.85,
+            color: '#CBD5E1',
+            shape: 'hex',
+          });
+          rings.push({
+            x: vw * 0.5,
+            y: vh * 0.48,
+            radius: 14,
+            maxRadius: 340 * tierBoost,
+            life: 0,
+            maxLife: 0.68,
+            color: '#EF4444',
+            shape: 'circle',
+          });
+          for (let i = 0; i < count + 10; i++) {
+            const angle = (Math.PI * 2 * i) / (count + 10);
+            const speed = 260 + Math.random() * 340;
+            pushParticle(i % 3 === 0 ? 'cross' : i % 3 === 1 ? 'blade' : 'spark', {
+              x: vw * 0.5 + (Math.random() - 0.5) * 80,
+              y: vh * 0.48 + (Math.random() - 0.5) * 60,
+              vx: Math.cos(angle) * speed,
+              vy: Math.sin(angle) * speed - 90,
+              gravity: 380,
+              color: i % 3 === 0 ? '#F8FAFC' : i % 3 === 1 ? '#EF4444' : '#94A3B8',
+              size: 22 + Math.random() * 11,
             });
           }
           break;

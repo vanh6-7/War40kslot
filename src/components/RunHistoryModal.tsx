@@ -522,7 +522,7 @@ export const RunHistoryModal: React.FC<RunHistoryModalProps> = ({
                           </div>
                         </div>
                         <div className="rounded-lg border border-stone-800 bg-[#15110E] p-2">
-                          <div className="text-[10px] text-stone-400">6-6-6 · Chặn Ấn 666</div>
+                          <div className="text-[10px] text-stone-400">3 Ngôi Sao · Chặn Sao</div>
                           <div className="font-bold text-red-300">
                             {entry.sixSixSixCount} · {entry.sixBlockedCount}
                           </div>
@@ -540,7 +540,7 @@ export const RunHistoryModal: React.FC<RunHistoryModalProps> = ({
                           Nguyên nhân thất trận:{' '}
                           <strong>
                             {entry.defeatReason === 'six_six_six'
-                              ? 'Ô uế Hỗn Mang 6-6-6'
+                              ? 'Lời nguyền 3 Ngôi Sao'
                               : `Thiếu cống nạp Chiến Dịch${entry.missingPercentLabel ? ` (${entry.missingPercentLabel})` : ''}`}
                           </strong>
                         </div>
