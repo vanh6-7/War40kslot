@@ -29,6 +29,77 @@ interface BulletHole {
   bornAt: number;
   isWaaagh: boolean;
   brokeLock: boolean;
+  angle: number;
+}
+
+interface ImpactWave {
+  x: number;
+  y: number;
+  r: number;
+  maxR: number;
+  life: number;
+  maxLife: number;
+  color: string;
+  lineWidth: number;
+}
+
+function drawMuzzleCone(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  dirX: number,
+  dirY: number,
+  length: number,
+  spread: number,
+  isWaaagh: boolean,
+  alpha: number,
+) {
+  const ang = Math.atan2(dirY, dirX);
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(ang);
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+
+  // Jagged fiery starburst muzzle flash spikes
+  const outerColor = isWaaagh ? '#84CC16' : '#F97316';
+  const midColor = isWaaagh ? '#D9F99D' : '#FACC15';
+
+  ctx.fillStyle = outerColor;
+  ctx.beginPath();
+  ctx.moveTo(-6, 0);
+  ctx.lineTo(length * 0.42, -spread * 0.85);
+  ctx.lineTo(length * 0.28, -spread * 0.34);
+  ctx.lineTo(length, -spread * 0.16);
+  ctx.lineTo(length * 0.78, 0);
+  ctx.lineTo(length, spread * 0.16);
+  ctx.lineTo(length * 0.28, spread * 0.34);
+  ctx.lineTo(length * 0.42, spread * 0.85);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = midColor;
+  ctx.beginPath();
+  ctx.moveTo(-3, 0);
+  ctx.lineTo(length * 0.32, -spread * 0.48);
+  ctx.lineTo(length * 0.2, -spread * 0.18);
+  ctx.lineTo(length * 0.72, 0);
+  ctx.lineTo(length * 0.2, spread * 0.18);
+  ctx.lineTo(length * 0.32, spread * 0.48);
+  ctx.closePath();
+  ctx.fill();
+
+  // Blinding incandescent core
+  const cg = ctx.createRadialGradient(4, 0, 2, 6, 0, spread * 1.15);
+  cg.addColorStop(0, 'rgba(255,255,255,1)');
+  cg.addColorStop(0.45, isWaaagh ? 'rgba(217,249,157,0.85)' : 'rgba(254,240,138,0.88)');
+  cg.addColorStop(1, 'rgba(249,115,22,0)');
+  ctx.fillStyle = cg;
+  ctx.beginPath();
+  ctx.arc(6, 0, spread * 1.15, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.restore();
 }
 
 function drawLightning(
@@ -50,7 +121,7 @@ function drawLightning(
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
   ctx.shadowColor = color;
-  ctx.shadowBlur = 12;
+  ctx.shadowBlur = 14;
   ctx.beginPath();
   ctx.moveTo(x0, y0);
   const dx = x1 - x0;
@@ -134,10 +205,10 @@ export const OrksFxOverlay: React.FC<OrksFxOverlayProps> = React.memo(
       const totalDurationMs =
         fx.kind === 'dakka'
           ? isTurboMode
-            ? shotCount * shotStepMs + 100
+            ? shotCount * shotStepMs + 115
             : fastMode
-              ? shotCount * shotStepMs + 240
-              : Math.max(1180, shotCount * shotStepMs + 420)
+              ? shotCount * shotStepMs + 270
+              : Math.max(1220, shotCount * shotStepMs + 460)
           : fx.kind === 'misfire'
             ? isTurboMode
               ? 180
@@ -152,9 +223,12 @@ export const OrksFxOverlay: React.FC<OrksFxOverlayProps> = React.memo(
 
       const particles: FxParticle[] = [];
       const holes: BulletHole[] = [];
+      const waves: ImpactWave[] = [];
       const spawnedShot = new Array<boolean>(shotCount).fill(false);
       let misfireBurstDone = false;
       let waaaghBurstDone = false;
+      let recoilX = 0;
+      let recoilY = 0;
 
       const startAt = performance.now();
       let prevAt = startAt;
@@ -168,85 +242,132 @@ export const OrksFxOverlay: React.FC<OrksFxOverlayProps> = React.memo(
         brokeLock: boolean,
         nowMs: number,
       ) => {
-        const ox = (Math.random() - 0.5) * 20;
-        const oy = (Math.random() - 0.5) * 16;
+        const ox = (Math.random() - 0.5) * 18;
+        const oy = (Math.random() - 0.5) * 14;
         const ix = x + ox;
         const iy = y + oy;
-        holes.push({ x: ix, y: iy, r: isWaaagh ? 7 : 5.5, bornAt: nowMs, isWaaagh, brokeLock });
+        holes.push({
+          x: ix,
+          y: iy,
+          r: isWaaagh ? 9.5 : 7.8,
+          bornAt: nowMs,
+          isWaaagh,
+          brokeLock,
+          angle: Math.random() * Math.PI * 2,
+        });
 
-        // Hot sparks flying outward
-        const sparkN = isWaaagh ? 12 : 8;
+        // Heavy gun recoil jolt kick
+        const kick = isWaaagh ? 5.8 : 4.2;
+        recoilX += (fromLeft ? 1 : -1) * kick;
+        recoilY += (Math.random() - 0.5) * kick * 1.1;
+
+        // Expanding heavy-caliber blast shockwave rings
+        waves.push({
+          x: ix,
+          y: iy,
+          r: 6,
+          maxR: brokeLock ? 66 : isWaaagh ? 58 : 46,
+          life: 0,
+          maxLife: isTurboMode ? 0.14 : 0.26,
+          color: brokeLock ? '#FB7185' : isWaaagh ? '#BEF264' : '#FACC15',
+          lineWidth: isWaaagh ? 4.8 : 3.8,
+        });
+        waves.push({
+          x: ix,
+          y: iy,
+          r: 4,
+          maxR: isWaaagh ? 38 : 30,
+          life: 0,
+          maxLife: isTurboMode ? 0.1 : 0.18,
+          color: '#FFFFFF',
+          lineWidth: 2.6,
+        });
+
+        // Explosive high-velocity hot metal sparks flying outward
+        const sparkN = isTurboMode ? 8 : isWaaagh ? 20 : 14;
         for (let i = 0; i < sparkN; i++) {
-          const ang = (Math.PI * 2 * i) / sparkN + (Math.random() - 0.5) * 0.5;
-          const spd = 95 + Math.random() * (isWaaagh ? 240 : 170);
+          const ang = (Math.PI * 2 * i) / sparkN + (Math.random() - 0.5) * 0.45;
+          const spd = 145 + Math.random() * (isWaaagh ? 320 : 250);
           particles.push({
             x: ix,
             y: iy,
             vx: Math.cos(ang) * spd,
-            vy: Math.sin(ang) * spd - 20,
-            size: 2 + Math.random() * 2.5,
+            vy: Math.sin(ang) * spd - 24,
+            size: 2.4 + Math.random() * 2.8,
             life: 0,
-            maxLife: 0.22 + Math.random() * 0.22,
-            color: i % 3 === 0 ? '#FFFFFF' : isWaaagh && i % 2 === 0 ? '#A3E635' : '#FACC15',
+            maxLife: 0.22 + Math.random() * 0.24,
+            color:
+              i % 4 === 0
+                ? '#FFFFFF'
+                : i % 3 === 0
+                  ? '#F97316'
+                  : isWaaagh && i % 2 === 0
+                    ? '#A3E635'
+                    : '#FACC15',
             kind: 'spark',
             angle: ang,
             spin: 0,
-            gravity: 160,
+            gravity: 210,
           });
         }
 
-        // Ejected spinning brass shell casing from gun side
-        const sideX = fromLeft ? 18 : width - 18;
-        const sideY = Math.max(24, Math.min(height - 24, iy + (Math.random() - 0.5) * 40));
-        particles.push({
-          x: sideX,
-          y: sideY,
-          vx: (fromLeft ? 1 : -1) * (45 + Math.random() * 75),
-          vy: -135 - Math.random() * 80,
-          size: 5,
-          life: 0,
-          maxLife: 0.55 + Math.random() * 0.2,
-          color: '#FBBF24',
-          kind: 'casing',
-          angle: Math.random() * Math.PI,
-          spin: (fromLeft ? 1 : -1) * (10 + Math.random() * 10),
-          gravity: 540,
-        });
+        // Twin heavy spinning brass autocannon casings ejecting from barrel side
+        const sideX = fromLeft ? 20 : width - 20;
+        const sideY = Math.max(24, Math.min(height - 24, iy + (Math.random() - 0.5) * 34));
+        const casingCount = isWaaagh ? 2 : 1;
+        for (let c = 0; c < casingCount; c++) {
+          particles.push({
+            x: sideX,
+            y: sideY + c * 6,
+            vx: (fromLeft ? 1 : -1) * (58 + Math.random() * 90),
+            vy: -155 - Math.random() * 95,
+            size: 6.4,
+            life: 0,
+            maxLife: 0.56 + Math.random() * 0.22,
+            color: c === 0 ? '#FBBF24' : '#F59E0B',
+            kind: 'casing',
+            angle: Math.random() * Math.PI,
+            spin: (fromLeft ? 1 : -1) * (12 + Math.random() * 12),
+            gravity: 560,
+          });
+        }
 
-        // Tiny cordite smoke puff
-        particles.push({
-          x: ix,
-          y: iy,
-          vx: (Math.random() - 0.5) * 28,
-          vy: -26 - Math.random() * 24,
-          size: 11 + Math.random() * 8,
-          life: 0,
-          maxLife: 0.42 + Math.random() * 0.25,
-          color: isWaaagh ? 'rgba(132, 204, 22, 0.55)' : 'rgba(214, 211, 209, 0.5)',
-          kind: 'smoke',
-          angle: 0,
-          spin: 0,
-          gravity: -18,
-        });
+        // Heavy gunsmoke & cordite blast clouds (impact + muzzle)
+        for (let s = 0; s < 2; s++) {
+          particles.push({
+            x: s === 0 ? ix : sideX,
+            y: s === 0 ? iy : sideY,
+            vx: s === 0 ? (Math.random() - 0.5) * 44 : (fromLeft ? 1 : -1) * (35 + Math.random() * 45),
+            vy: -28 - Math.random() * 34,
+            size: (s === 0 ? 15 : 18) + Math.random() * 10,
+            life: 0,
+            maxLife: 0.44 + Math.random() * 0.26,
+            color: isWaaagh ? 'rgba(132, 204, 22, 0.52)' : 'rgba(214, 211, 209, 0.54)',
+            kind: 'smoke',
+            angle: 0,
+            spin: 0,
+            gravity: -22,
+          });
+        }
 
         // Padlock shattered iron shards if shot broke a Boss Lock!
         if (brokeLock) {
-          for (let k = 0; k < 14; k++) {
-            const ang = (Math.PI * 2 * k) / 14 + (Math.random() - 0.5) * 0.35;
-            const spd = 110 + Math.random() * 185;
+          for (let k = 0; k < 18; k++) {
+            const ang = (Math.PI * 2 * k) / 18 + (Math.random() - 0.5) * 0.35;
+            const spd = 130 + Math.random() * 210;
             particles.push({
               x: ix,
               y: iy,
               vx: Math.cos(ang) * spd,
-              vy: Math.sin(ang) * spd - 65,
-              size: 4 + Math.random() * 4.5,
+              vy: Math.sin(ang) * spd - 75,
+              size: 4.5 + Math.random() * 5,
               life: 0,
-              maxLife: 0.48 + Math.random() * 0.25,
+              maxLife: 0.5 + Math.random() * 0.26,
               color: k % 3 === 0 ? '#FB7185' : k % 2 === 0 ? '#FDE047' : '#94A3B8',
               kind: 'lockShard',
               angle: Math.random() * Math.PI,
-              spin: (Math.random() - 0.5) * 16,
-              gravity: 420,
+              spin: (Math.random() - 0.5) * 18,
+              gravity: 440,
             });
           }
         }
@@ -334,105 +455,226 @@ export const OrksFxOverlay: React.FC<OrksFxOverlayProps> = React.memo(
         prevAt = now;
         const progress = Math.min(1, elapsedMs / Math.max(1, totalDurationMs));
 
+        // Smooth recoil spring decay
+        const decay = Math.pow(0.0005, dt);
+        recoilX *= decay;
+        recoilY *= decay;
+
         ctx.clearRect(0, 0, width, height);
+        ctx.save();
+        if (fx.kind === 'dakka' && (Math.abs(recoilX) > 0.1 || Math.abs(recoilY) > 0.1)) {
+          ctx.translate(recoilX, recoilY);
+        }
 
         if (fx.kind === 'dakka') {
           const isWaaagh = Boolean(fx.isWaaaghActive);
-          // Warm battlefield muzzle tint
+          // Warm battlefield muzzle illumination tint
           if (progress < 0.92) {
             ctx.fillStyle = isWaaagh
-              ? `rgba(22, 46, 8, ${(0.22 * (1 - progress * 0.65)).toFixed(3)})`
-              : `rgba(45, 28, 6, ${(0.18 * (1 - progress * 0.65)).toFixed(3)})`;
-            ctx.fillRect(0, 0, width, height);
+              ? `rgba(22, 46, 8, ${(0.24 * (1 - progress * 0.62)).toFixed(3)})`
+              : `rgba(52, 26, 6, ${(0.21 * (1 - progress * 0.62)).toFixed(3)})`;
+            ctx.fillRect(-10, -10, width + 20, height + 20);
           }
 
-          // Active tracer streaks + trigger impacts
+          // Active heavy-caliber tracer beams + muzzle blasts + trigger impacts
           for (let i = 0; i < shotCount; i++) {
             const shot = shots[i];
             const hitTime = i * shotStepMs + 35;
             const target = cellMap.get(`${shot.row}-${shot.col}`);
             if (!target) continue;
             const fromLeft = i % 2 === 0;
-            const gunX = fromLeft ? -12 : width + 12;
-            const gunY = height * (0.2 + ((i * 37) % 60) / 100);
+            const gunX = fromLeft ? -16 : width + 16;
+            const gunY = height * (0.18 + ((i * 37) % 64) / 100);
 
             if (!spawnedShot[i] && elapsedMs >= hitTime) {
               spawnedShot[i] = true;
               spawnImpact(target.x, target.y, fromLeft, shot.isWaaagh, shot.brokeLock, elapsedMs);
             }
 
-            // Draw blazing tracer line for ~115ms around impact
+            // Draw massive heavy-caliber autocannon tracer beam (~200ms window around impact)
             const delta = elapsedMs - hitTime;
-            if (delta >= -70 && delta <= 95) {
-              const alpha = delta < 0 ? 1 : Math.max(0, 1 - delta / 95);
+            if (delta >= -82 && delta <= 135) {
+              const travelP = delta < 0 ? Math.max(0.12, 1 + delta / 82) : 1;
+              const fadeAlpha = delta < 0 ? Math.min(1, 0.55 + travelP * 0.45) : Math.max(0, 1 - delta / 135);
+              const tipX = gunX + (target.x - gunX) * travelP;
+              const tipY = gunY + (target.y - gunY) * travelP;
+              // Tail races forward slightly after hit so the beam feels super kinetic
+              const tailP = delta > 20 ? Math.min(0.82, ((delta - 20) / 115) * 0.82) : 0;
+              const tailX = gunX + (target.x - gunX) * tailP;
+              const tailY = gunY + (target.y - gunY) * tailP;
+              const widthBoost = shot.brokeLock ? 1.24 : 1;
+
               ctx.save();
+              ctx.globalCompositeOperation = 'lighter';
               ctx.lineCap = 'round';
-              // Outer glow
+
+              // Layer 1: Wide blazing heat/blast outer corona
+              const outerGrad = ctx.createLinearGradient(tailX, tailY, tipX, tipY);
+              outerGrad.addColorStop(0, 'rgba(249, 115, 22, 0)');
+              outerGrad.addColorStop(
+                0.35,
+                shot.isWaaagh
+                  ? `rgba(132, 204, 22, ${(fadeAlpha * 0.65).toFixed(3)})`
+                  : `rgba(234, 88, 12, ${(fadeAlpha * 0.68).toFixed(3)})`
+              );
+              outerGrad.addColorStop(
+                1,
+                shot.isWaaagh
+                  ? `rgba(190, 242, 100, ${(fadeAlpha * 0.92).toFixed(3)})`
+                  : `rgba(250, 204, 21, ${(fadeAlpha * 0.92).toFixed(3)})`
+              );
+              ctx.strokeStyle = outerGrad;
+              ctx.lineWidth = (shot.isWaaagh ? 24 : 18.5) * widthBoost * (0.65 + fadeAlpha * 0.35);
+              ctx.shadowColor = shot.isWaaagh ? '#A3E635' : '#F97316';
+              ctx.shadowBlur = 22;
+              ctx.beginPath();
+              ctx.moveTo(tailX, tailY);
+              ctx.lineTo(tipX, tipY);
+              ctx.stroke();
+
+              // Layer 2: Thick incendiary molten-gold / WAAAGH-lime plasma shaft
+              ctx.shadowBlur = 12;
               ctx.strokeStyle = shot.isWaaagh
-                ? `rgba(163, 230, 53, ${(alpha * 0.78).toFixed(3)})`
-                : `rgba(249, 115, 22, ${(alpha * 0.72).toFixed(3)})`;
-              ctx.lineWidth = shot.isWaaagh ? 8.5 : 6;
-              ctx.shadowColor = shot.isWaaagh ? '#A3E635' : '#FACC15';
-              ctx.shadowBlur = 14;
+                ? `rgba(190, 242, 100, ${(fadeAlpha * 0.94).toFixed(3)})`
+                : `rgba(251, 191, 36, ${(fadeAlpha * 0.95).toFixed(3)})`;
+              ctx.lineWidth = (shot.isWaaagh ? 13.5 : 10.5) * widthBoost * (0.55 + fadeAlpha * 0.45);
               ctx.beginPath();
-              ctx.moveTo(gunX, gunY);
-              ctx.lineTo(target.x, target.y);
+              ctx.moveTo(tailX, tailY);
+              ctx.lineTo(tipX, tipY);
               ctx.stroke();
 
-              // White-hot tracer core
-              ctx.strokeStyle = `rgba(255, 253, 230, ${alpha.toFixed(3)})`;
-              ctx.lineWidth = shot.isWaaagh ? 3.2 : 2.2;
+              // Layer 3: Blinding incandescent white-hot heavy slug core
+              ctx.shadowBlur = 0;
+              ctx.strokeStyle = `rgba(255, 254, 240, ${Math.min(1, fadeAlpha * 1.1).toFixed(3)})`;
+              ctx.lineWidth = (shot.isWaaagh ? 6.2 : 4.8) * widthBoost * (0.5 + fadeAlpha * 0.5);
               ctx.beginPath();
-              ctx.moveTo(gunX, gunY);
-              ctx.lineTo(target.x, target.y);
+              ctx.moveTo(tailX, tailY);
+              ctx.lineTo(tipX, tipY);
               ctx.stroke();
+
+              // Layer 4: Heavy glowing warhead flare streaking at the tip
+              if (delta <= 32) {
+                const headR = (shot.isWaaagh ? 18 : 14) * widthBoost;
+                const hg = ctx.createRadialGradient(tipX, tipY, 2, tipX, tipY, headR);
+                hg.addColorStop(0, `rgba(255,255,255,${fadeAlpha.toFixed(3)})`);
+                hg.addColorStop(
+                  0.45,
+                  shot.isWaaagh
+                    ? `rgba(217,249,157,${(fadeAlpha * 0.9).toFixed(3)})`
+                    : `rgba(254,240,138,${(fadeAlpha * 0.9).toFixed(3)})`
+                );
+                hg.addColorStop(1, 'rgba(249,115,22,0)');
+                ctx.fillStyle = hg;
+                ctx.beginPath();
+                ctx.arc(tipX, tipY, headR, 0, Math.PI * 2);
+                ctx.fill();
+              }
               ctx.restore();
 
-              // Side muzzle flash starburst
-              const mx = fromLeft ? 8 : width - 8;
-              ctx.save();
-              const mg = ctx.createRadialGradient(mx, gunY, 2, mx, gunY, 28);
-              mg.addColorStop(0, `rgba(255,255,255,${alpha.toFixed(3)})`);
-              mg.addColorStop(0.45, shot.isWaaagh ? `rgba(190,242,100,${(alpha * 0.8).toFixed(3)})` : `rgba(250,204,21,${(alpha * 0.8).toFixed(3)})`);
-              mg.addColorStop(1, 'rgba(249,115,22,0)');
-              ctx.fillStyle = mg;
-              ctx.beginPath();
-              ctx.arc(mx, gunY, 28, 0, Math.PI * 2);
-              ctx.fill();
-              ctx.restore();
+              // Jagged heavy autocannon muzzle flash cone blasting from side edge
+              if (delta <= 75) {
+                const mx = fromLeft ? 4 : width - 4;
+                const muzzleA = delta < 0 ? 1 : Math.max(0, 1 - delta / 75);
+                drawMuzzleCone(
+                  ctx,
+                  mx,
+                  gunY,
+                  target.x - gunX,
+                  target.y - gunY,
+                  shot.isWaaagh ? 78 : 62,
+                  shot.isWaaagh ? 32 : 26,
+                  shot.isWaaagh,
+                  muzzleA,
+                );
+              }
 
-              // Occasional green lightning arc during WAAAGH! barrage
-              if (shot.isWaaagh && delta >= 0 && delta <= 65) {
-                drawLightning(ctx, gunX, gunY, target.x, target.y, 7, 14, '#BEF264', 2.2, alpha * 0.9);
+              // Twin jagged green-gold lightning arcs crackling along the beam during WAAAGH!
+              if (shot.isWaaagh && delta >= -20 && delta <= 85) {
+                drawLightning(ctx, tailX, tailY, tipX, tipY, 8, 18, '#D9F99D', 3.2, fadeAlpha * 0.92);
+                drawLightning(ctx, tailX, tailY, tipX, tipY, 6, 12, '#FEF08A', 1.8, fadeAlpha * 0.78);
               }
             }
           }
 
-          // Bullet crater flares & crosshair marks
+          // Expanding impact shockwave rings
+          for (let i = waves.length - 1; i >= 0; i--) {
+            const w = waves[i];
+            w.life += dt;
+            if (w.life >= w.maxLife) {
+              waves.splice(i, 1);
+              continue;
+            }
+            const t = w.life / w.maxLife;
+            const ease = 1 - Math.pow(1 - t, 3);
+            const curR = w.r + (w.maxR - w.r) * ease;
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.globalAlpha = Math.max(0, 1 - t);
+            ctx.strokeStyle = w.color;
+            ctx.lineWidth = w.lineWidth * (1 - t * 0.6);
+            ctx.beginPath();
+            ctx.arc(w.x, w.y, curR, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          // Heavy bullet crater flares & scorched impact marks
           for (const h of holes) {
             const age = Math.max(0, elapsedMs - h.bornAt);
-            const flash = Math.max(0, 1 - age / 140);
-            const fade = Math.max(0, 1 - age / 520);
+            const flash = Math.max(0, 1 - age / 175);
+            const fade = Math.max(0, 1 - age / 580);
             if (flash > 0.02) {
-              const fg = ctx.createRadialGradient(h.x, h.y, 2, h.x, h.y, 26 + (1 - flash) * 18);
-              fg.addColorStop(0, `rgba(255,255,255,${(flash * 0.9).toFixed(3)})`);
-              fg.addColorStop(0.45, h.brokeLock ? `rgba(251,113,133,${(flash * 0.8).toFixed(3)})` : h.isWaaagh ? `rgba(163,230,53,${(flash * 0.78).toFixed(3)})` : `rgba(250,204,21,${(flash * 0.75).toFixed(3)})`);
+              ctx.save();
+              ctx.globalCompositeOperation = 'lighter';
+              const blastR = (h.isWaaagh ? 44 : 36) + (1 - flash) * 24;
+              const fg = ctx.createRadialGradient(h.x, h.y, 2, h.x, h.y, blastR);
+              fg.addColorStop(0, `rgba(255,255,255,${Math.min(1, flash * 1.05).toFixed(3)})`);
+              fg.addColorStop(
+                0.38,
+                h.brokeLock
+                  ? `rgba(251,113,133,${(flash * 0.9).toFixed(3)})`
+                  : h.isWaaagh
+                    ? `rgba(190,242,100,${(flash * 0.88).toFixed(3)})`
+                    : `rgba(250,204,21,${(flash * 0.88).toFixed(3)})`
+              );
+              fg.addColorStop(
+                0.72,
+                h.isWaaagh
+                  ? `rgba(101,163,13,${(flash * 0.45).toFixed(3)})`
+                  : `rgba(234,88,12,${(flash * 0.5).toFixed(3)})`
+              );
               fg.addColorStop(1, 'rgba(249,115,22,0)');
               ctx.fillStyle = fg;
               ctx.beginPath();
-              ctx.arc(h.x, h.y, 26 + (1 - flash) * 18, 0, Math.PI * 2);
+              ctx.arc(h.x, h.y, blastR, 0, Math.PI * 2);
               ctx.fill();
+              ctx.restore();
             }
             if (fade > 0.05) {
               ctx.save();
               ctx.globalAlpha = fade;
-              ctx.fillStyle = '#0C0A09';
+              ctx.fillStyle = '#090706';
               ctx.beginPath();
               ctx.arc(h.x, h.y, h.r, 0, Math.PI * 2);
               ctx.fill();
               ctx.strokeStyle = h.brokeLock ? '#FB7185' : h.isWaaagh ? '#A3E635' : '#FACC15';
-              ctx.lineWidth = 1.6;
+              ctx.lineWidth = 2.2;
               ctx.stroke();
+
+              // Radial jagged scorch cracks around impact hole
+              ctx.strokeStyle = h.brokeLock
+                ? 'rgba(251, 113, 133, 0.8)'
+                : h.isWaaagh
+                  ? 'rgba(190, 242, 100, 0.78)'
+                  : 'rgba(251, 146, 60, 0.8)';
+              ctx.lineWidth = 1.4;
+              for (let c = 0; c < 5; c++) {
+                const a = h.angle + (Math.PI * 2 * c) / 5;
+                ctx.beginPath();
+                ctx.moveTo(h.x + Math.cos(a) * h.r, h.y + Math.sin(a) * h.r);
+                ctx.lineTo(h.x + Math.cos(a) * (h.r + 7.5), h.y + Math.sin(a) * (h.r + 7.5));
+                ctx.stroke();
+              }
               ctx.restore();
             }
           }
@@ -591,16 +833,31 @@ export const OrksFxOverlay: React.FC<OrksFxOverlayProps> = React.memo(
             ctx.closePath();
             ctx.fill();
           } else {
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.lineCap = 'round';
+            ctx.strokeStyle = p.color;
+            ctx.lineWidth = p.size * (1 - k * 0.4);
             ctx.shadowColor = p.color;
-            ctx.shadowBlur = 6;
+            ctx.shadowBlur = 8;
+            const tail = 0.028;
             ctx.beginPath();
-            ctx.arc(p.x, p.y, p.size * (1 - k * 0.35), 0, Math.PI * 2);
-            ctx.fill();
+            ctx.moveTo(p.x, p.y);
+            ctx.lineTo(p.x - p.vx * tail, p.y - p.vy * tail);
+            ctx.stroke();
+
+            ctx.strokeStyle = '#FFFFFF';
+            ctx.lineWidth = Math.max(0.8, p.size * 0.42);
+            ctx.beginPath();
+            ctx.moveTo(p.x, p.y);
+            ctx.lineTo(p.x - p.vx * (tail * 0.55), p.y - p.vy * (tail * 0.55));
+            ctx.stroke();
           }
           ctx.restore();
         }
 
-        if (elapsedMs < totalDurationMs + 80) {
+        ctx.restore();
+
+        if (elapsedMs < totalDurationMs + 100 || waves.length > 0) {
           rafId = requestAnimationFrame(render);
         }
       };

@@ -3641,9 +3641,12 @@ export default function App() {
               const shot = shots[shotIdx];
               scheduleTimer(() => {
                 audioEngine.playOrksDakkaShot(shot.isWaaagh, shot.brokeLock);
-                if (shot.brokeLock) {
+                if (shot.brokeLock || i === 0 || (shot.isWaaagh && i % 2 === 0)) {
                   setShakeMachine(true);
-                  scheduleTimer(() => setShakeMachine(false), 150);
+                  scheduleTimer(
+                    () => setShakeMachine(false),
+                    shot.brokeLock ? 175 : isTurboMode ? 70 : 120
+                  );
                 }
               }, shotIdx * shotStepMs + 30);
             }

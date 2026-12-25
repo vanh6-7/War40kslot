@@ -3414,24 +3414,89 @@ class VaultAudioEngine {
     this.playTone(587.33, 0.42, 'sine', 0.09, 0.09, 698.46, 0.3);
   }
 
-  /** Punchy Ork Shoota / Big Shoota tracer blast with brass casing clink & optional padlock shatter */
+  /** Heavy-caliber Ork Big Shoota / Deffgun autocannon blast with chest-thumping sub punch, gunpowder boom & brass casing ping */
   public playOrksDakkaShot(isWaaagh: boolean = false, brokeLock: boolean = false) {
     const ctx = this.ensureContext();
     if (!ctx || ctx.state !== 'running') return;
-    const jitter = 0.9 + Math.random() * 0.22;
-    // Heavy scrap-cannon low thump
-    this.playTone((isWaaagh ? 148 : 172) * jitter, isWaaagh ? 0.11 : 0.085, 'sawtooth', isWaaagh ? 0.2 : 0.16, 0, 42);
-    // Sharp jagged breech bark & muzzle crack
-    this.playNoiseBurst(isWaaagh ? 0.075 : 0.055, isWaaagh ? 0.22 : 0.17, 0, 1450 * jitter, 'bandpass');
-    this.playNoiseBurst(0.032, 0.12, 0.008, 3600 * jitter, 'highpass');
-    // Tiny flying brass casing ping
-    this.playTone(2350 * jitter, 0.045, 'sine', 0.038, 0.045 + Math.random() * 0.03, 1850 * jitter);
+    this.duckBgm(260);
+    const jitter = 0.92 + Math.random() * 0.16;
+
+    // 1. Chest-thumping sub-bass autocannon punch (120Hz -> 26Hz sine/triangle drop)
+    this.playTone(
+      (isWaaagh ? 132 : 118) * jitter,
+      isWaaagh ? 0.16 : 0.135,
+      'sine',
+      isWaaagh ? 0.42 : 0.36,
+      0,
+      isWaaagh ? 24 : 28
+    );
+    this.playTone(
+      (isWaaagh ? 168 : 152) * jitter,
+      isWaaagh ? 0.13 : 0.105,
+      'triangle',
+      isWaaagh ? 0.30 : 0.25,
+      0,
+      36
+    );
+
+    // 2. Brutal distorted Ork gun-breech mechanical slam & barrel growl
+    this.playTone(
+      (isWaaagh ? 215 : 192) * jitter,
+      isWaaagh ? 0.12 : 0.095,
+      'sawtooth',
+      isWaaagh ? 0.28 : 0.23,
+      0,
+      44
+    );
+    this.playTone(
+      (isWaaagh ? 345 : 310) * jitter,
+      0.048,
+      'square',
+      isWaaagh ? 0.16 : 0.13,
+      0,
+      82
+    );
+
+    // 3. Explosive low-mid gunpowder cannon boom + supersonic muzzle whip crack
+    this.playNoiseBurst(
+      isWaaagh ? 0.145 : 0.12,
+      isWaaagh ? 0.40 : 0.34,
+      0,
+      (isWaaagh ? 520 : 590) * jitter,
+      'lowpass'
+    );
+    this.playNoiseBurst(
+      isWaaagh ? 0.095 : 0.075,
+      isWaaagh ? 0.30 : 0.25,
+      0,
+      1580 * jitter,
+      'bandpass'
+    );
+    this.playNoiseBurst(
+      0.042,
+      isWaaagh ? 0.22 : 0.18,
+      0.005,
+      3400 * jitter,
+      'highpass'
+    );
+
+    // 4. Heavy spinning brass casing metallic clink
+    const clinkDelay = 0.048 + Math.random() * 0.025;
+    this.playTone(2480 * jitter, 0.05, 'sine', 0.052, clinkDelay, 1920 * jitter);
+    this.playTone(3120 * jitter, 0.036, 'triangle', 0.032, clinkDelay + 0.012, 2380 * jitter);
+
+    // 5. Overcharged WAAAGH! dual-barrel electric zap crackle
+    if (isWaaagh) {
+      this.playNoiseBurst(0.065, 0.20, 0.022, 4200 * jitter, 'highpass');
+      this.playTone(96 * jitter, 0.14, 'sawtooth', 0.18, 0.018, 32);
+    }
 
     if (brokeLock) {
       // Explosive iron chain/lock shatter crunch
-      this.playNoiseBurst(0.18, 0.24, 0.02, 2600, 'highpass');
-      this.playTone(520, 0.14, 'square', 0.14, 0.02, 160);
-      this.playTone(1180, 0.11, 'triangle', 0.1, 0.045, 420);
+      this.playTone(92, 0.22, 'sawtooth', 0.30, 0.015, 26);
+      this.playNoiseBurst(0.22, 0.32, 0.018, 2500, 'highpass');
+      this.playTone(540, 0.16, 'square', 0.18, 0.02, 150);
+      this.playTone(1240, 0.12, 'triangle', 0.14, 0.04, 410);
     }
   }
 
