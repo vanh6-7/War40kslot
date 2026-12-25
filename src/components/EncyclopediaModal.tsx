@@ -1270,8 +1270,8 @@ export const EncyclopediaModal: React.FC<EncyclopediaModalProps> = ({
                           · <strong>Tỉ lệ theo chiến dịch:</strong> Chiến Dịch 1–9 là{' '}
                           <strong className="font-mono-num">0%</strong>. Từ Chiến Dịch 10 bắt đầu ở{' '}
                           <strong className="font-mono-num text-red-400">1.0%</strong> mỗi ô giữa và tăng{' '}
-                          <strong className="font-mono-num">+0.45%</strong> mỗi chiến dịch (tối đa{' '}
-                          <strong className="font-mono-num">14.0%</strong> gốc).
+                          <strong className="font-mono-num">+0.55%</strong> mỗi chiến dịch (tối đa{' '}
+                          <strong className="font-mono-num">16.0%</strong> gốc).
                         </li>
                         <li>
                           · <strong>Khi rơi 3 Ngôi Sao Hỗn Mang:</strong> Khi cả 3 ô giữa cùng hiện Ngôi Sao Hỗn Mang, bạn mất{' '}

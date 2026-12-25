@@ -2395,6 +2395,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
       spinFxStage === 'six_damage');
   const isKnightColossusDrop = !isSpinning && spinFxStage === 'knight_colossus_drop';
   const isAstraArtillery = !isSpinning && spinFxStage === 'astra_artillery';
+  const isUltraOathStamp = !isSpinning && spinFxStage === 'ultra_oath_stamp';
   const isUltraOathReroll = !isSpinning && spinFxStage === 'ultra_oath_reroll';
   const isNecronGauss = !isSpinning && spinFxStage === 'necron_gauss';
   const isCustodesRadiance = !isSpinning && spinFxStage === 'custodes_radiance';
@@ -2410,6 +2411,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
     (activeTimelineStep !== null ||
       spinFxStage === 'knight_colossus_drop' ||
       spinFxStage === 'astra_artillery' ||
+      spinFxStage === 'ultra_oath_stamp' ||
       spinFxStage === 'beast_eating' ||
       spinFxStage === 'beast_skill_charge' ||
       spinFxStage === 'beast_skill_resolve' ||
@@ -5038,6 +5040,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
                   lastResult?.ultraOathRow !== undefined && (
                     <UltramarinesOathOverlay
                       row={lastResult.ultraOathRow}
+                      isStamping={isUltraOathStamp}
                       isRerolling={isUltraOathReroll}
                       seq={spinResultSeqRef.current}
                       fastMode={fastMode}
@@ -5168,6 +5171,21 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
                 </div>
                 <span className="font-pixel text-[10px] text-amber-300 shrink-0">
                   PHÁO BINH ×1.5!
+                </span>
+              </div>
+            ) : isUltraOathStamp && lastResult?.ultraOathRow !== undefined ? (
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs animate-payout-punch">
+                <div className="flex items-center gap-2 min-w-0">
+                  <Sparkles className="h-4 w-4 shrink-0 text-sky-300" />
+                  <span className="font-display font-bold text-sky-300 shrink-0">
+                    Ultramarines · Vòng Lam Ω
+                  </span>
+                  <span className="text-stone-200 truncate">
+                    Đóng dấu ấn Vòng Lam lên Hàng {lastResult.ultraOathRow + 1}: miễn Xiềng Xích Trùm & ×1.25 đội hình đi qua!
+                  </span>
+                </div>
+                <span className="font-pixel text-[10px] text-amber-300 shrink-0">
+                  ẤN VÒNG LAM Ω!
                 </span>
               </div>
             ) : isUltraOathReroll && lastResult?.ultraOathRow !== undefined ? (

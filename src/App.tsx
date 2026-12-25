@@ -495,6 +495,7 @@ export default function App() {
     (activeTimelineStep !== null ||
       spinFxStage === 'knight_colossus_drop' ||
       spinFxStage === 'astra_artillery' ||
+      spinFxStage === 'ultra_oath_stamp' ||
       spinFxStage === 'beast_eating' ||
       spinFxStage === 'beast_skill_charge' ||
       spinFxStage === 'beast_skill_resolve' ||
@@ -3458,7 +3459,17 @@ export default function App() {
           }
           case 'ultra_oath_stamp': {
             audioEngine.playUltramarinesOath();
-            if (step.lockedCellsAfter) setLockedCells(step.lockedCellsAfter);
+            const delay = step.resolveDelayMs ? pickMs(step.resolveDelayMs) : 0;
+            const applyStampImpact = () => {
+              if (step.lockedCellsAfter) setLockedCells(step.lockedCellsAfter);
+              setShakeMachine(true);
+              scheduleTimer(() => setShakeMachine(false), isTurboMode ? 75 : fastMode ? 140 : 210);
+            };
+            if (delay > 0) {
+              scheduleTimer(applyStampImpact, delay);
+            } else {
+              applyStampImpact();
+            }
             break;
           }
           case 'knight_colossus_drop': {

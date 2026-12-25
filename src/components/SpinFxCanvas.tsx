@@ -1002,9 +1002,6 @@ export const SpinFxCanvas: React.FC<SpinFxCanvasProps> = React.memo(({ burst }) 
 
   useEffect(() => {
     if (!burst) return;
-    const isReducedMotion =
-      typeof window !== 'undefined' &&
-      Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
 
     const canvas = canvasRef.current;
     const cw = canvas?.clientWidth || 600;
@@ -1023,7 +1020,7 @@ export const SpinFxCanvas: React.FC<SpinFxCanvasProps> = React.memo(({ burst }) 
             },
           ];
 
-    const densityScale = isReducedMotion ? 0.55 : 1;
+    const densityScale = 1;
 
     for (const layer of layers) {
       const origins =

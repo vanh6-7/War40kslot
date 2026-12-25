@@ -948,29 +948,113 @@ export const AstraArtilleryOverlay: React.FC<{
 };
 
 /* ============================================================================
- * 4. ULTRAMARINES (4+): PIXEL-ALIGNED OATH OF MOMENT (Ω) + 60FPS SWEEP CANVAS
+ * 4. ULTRAMARINES (4+): PIXEL-ALIGNED VÒNG LAM (Ω) STAMP + 60FPS SWEEP CANVAS
  * ============================================================================ */
+function drawUltimaCrest(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  radius: number,
+  alpha: number,
+  goldGlow = true
+) {
+  if (alpha <= 0.01) return;
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.globalAlpha = alpha;
+
+  // Outer Macragge cobalt ring
+  ctx.strokeStyle = '#38BDF8';
+  ctx.lineWidth = Math.max(1.8, radius * 0.13);
+  ctx.beginPath();
+  ctx.arc(0, 0, radius, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // Inner Auramite gold filigree ring
+  ctx.strokeStyle = goldGlow ? '#FCD34D' : '#93C5FD';
+  ctx.lineWidth = Math.max(1.1, radius * 0.065);
+  ctx.beginPath();
+  ctx.arc(0, 0, radius * 0.82, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // 12 Roman laurel ticks around perimeter
+  const tickCount = 12;
+  ctx.strokeStyle = 'rgba(253, 224, 71, 0.85)';
+  ctx.lineWidth = Math.max(1, radius * 0.055);
+  for (let i = 0; i < tickCount; i++) {
+    const a = (Math.PI * 2 * i) / tickCount;
+    ctx.beginPath();
+    ctx.moveTo(Math.cos(a) * radius * 0.86, Math.sin(a) * radius * 0.86);
+    ctx.lineTo(Math.cos(a) * radius * 1.04, Math.sin(a) * radius * 1.04);
+    ctx.stroke();
+  }
+
+  // Iconic crisp Ultima (Ω) glyph in center
+  ctx.fillStyle = '#F0F9FF';
+  ctx.shadowColor = 'rgba(56, 189, 248, 0.95)';
+  ctx.shadowBlur = Math.max(6, radius * 0.45);
+  ctx.font = `900 ${Math.round(radius * 1.08)}px Georgia, "Times New Roman", serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('Ω', 0, radius * 0.05);
+
+  ctx.restore();
+}
+
 export const UltramarinesOathOverlay: React.FC<{
   row: number;
+  isStamping?: boolean;
   isRerolling: boolean;
   seq: number;
   fastMode?: boolean;
   isTurboMode?: boolean;
-}> = ({ row, isRerolling, seq, fastMode = false, isTurboMode = false }) => {
+}> = ({
+  row,
+  isStamping = false,
+  isRerolling,
+  seq,
+  fastMode = false,
+  isTurboMode = false,
+}) => {
   const hostRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const [rowBounds, setRowBounds] = useState<{ top: number; height: number } | null>(null);
+  const [rowLayout, setRowLayout] = useState<{
+    top: number;
+    height: number;
+    cells: { left: number; width: number; cx: number; cy: number }[];
+  } | null>(null);
 
   useEffect(() => {
     const host = hostRef.current;
     if (!host) return;
     const syncRow = () => {
       const m = measureGrid(host);
-      const cell = m.cells[row]?.[0];
-      if (cell) {
-        setRowBounds({ top: cell.top, height: cell.height });
+      const rowCells = m.cells[row];
+      if (rowCells && rowCells.length > 0) {
+        setRowLayout({
+          top: rowCells[0].top,
+          height: rowCells[0].height,
+          cells: rowCells.map((c) => ({
+            left: c.left,
+            width: c.width,
+            cx: c.cx,
+            cy: c.cy,
+          })),
+        });
       } else {
-        setRowBounds({ top: (row / 3) * m.height, height: m.height / 3 });
+        const cw = m.width / 5;
+        const ch = m.height / 3;
+        const top = row * ch;
+        setRowLayout({
+          top,
+          height: ch,
+          cells: Array.from({ length: 5 }, (_, c) => ({
+            left: c * cw,
+            width: cw,
+            cx: c * cw + cw * 0.5,
+            cy: top + ch * 0.5,
+          })),
+        });
       }
     };
     syncRow();
@@ -979,9 +1063,9 @@ export const UltramarinesOathOverlay: React.FC<{
     return () => ro.disconnect();
   }, [row, seq]);
 
-  // 60fps Canvas Macragge Cobalt-Gold Holographic Shutter Sweep during Oath Re-Roll
+  // 60fps Canvas Engine: Beat-based Vòng Lam Ω Stamp Impact OR Holographic Re-Roll Sweep
   useEffect(() => {
-    if (!isRerolling) return;
+    if (!isStamping && !isRerolling) return;
     const host = hostRef.current;
     const canvas = canvasRef.current;
     if (!host || !canvas) return;
@@ -1004,23 +1088,354 @@ export const UltramarinesOathOverlay: React.FC<{
     const ro = new ResizeObserver(syncSize);
     ro.observe(host);
 
-    const cycleMs = isTurboMode ? 240 : fastMode ? 440 : 720;
-    const motes = Array.from({ length: 18 }, (_, i) => ({
-      u: i / 18,
-      yOff: Math.random(),
-      r: 1.3 + Math.random() * 1.8,
-      color: i % 3 === 0 ? '#FEF08A' : '#7DD3FC',
-    }));
-
+    const rng = mulberry32(seq * 2654435761 + row * 97 + (isRerolling ? 503 : 17));
     const startTs = performance.now();
+    let prevTs = startTs;
     let rafId = 0;
 
-    const render = (now: number) => {
+    if (isStamping && !isRerolling) {
+      // ── PHASE A: VÒNG LAM Ω BLUE RING SEAL STAMP ANIMATION ──
+      const totalMs = isTurboMode ? 175 : fastMode ? 390 : 780;
+      const impactP = 0.34;
+
+      interface StampSpark {
+        x: number;
+        y: number;
+        vx: number;
+        vy: number;
+        size: number;
+        life: number;
+        maxLife: number;
+        color: string;
+      }
+
+      const sparks: StampSpark[] = [];
+      const spawnedCols = [false, false, false, false, false];
+      let centerBurstSpawned = false;
+
+      const spawnCellSparks = (cx: number, cy: number, count: number, boost = 1) => {
+        for (let i = 0; i < count; i++) {
+          const ang = (Math.PI * 2 * i) / count + (rng() - 0.5) * 0.45;
+          const spd = (75 + rng() * 165) * boost;
+          sparks.push({
+            x: cx + Math.cos(ang) * 8,
+            y: cy + Math.sin(ang) * 8,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd,
+            size: 1.8 + rng() * 2.4,
+            life: 0,
+            maxLife: (isTurboMode ? 0.14 : fastMode ? 0.28 : 0.46) + rng() * 0.14,
+            color:
+              i % 4 === 0
+                ? '#FEF08A'
+                : i % 3 === 0
+                  ? '#FBBF24'
+                  : i % 2 === 0
+                    ? '#E0F2FE'
+                    : '#38BDF8',
+          });
+        }
+      };
+
+      const renderStamp = (now: number) => {
+        const dt = Math.min(0.05, Math.max(0.001, (now - prevTs) / 1000));
+        prevTs = now;
+        const elapsed = now - startTs;
+        const p = clamp01(elapsed / totalMs);
+
+        const rowCells = grid.cells[row] ?? [];
+        const firstCell = rowCells[0];
+        const midCell = rowCells[2];
+        const top = firstCell ? firstCell.top : (row / 3) * grid.height;
+        const h = firstCell ? firstCell.height : grid.height / 3;
+        const midX = midCell ? midCell.cx : grid.width * 0.5;
+        const midY = midCell ? midCell.cy : top + h * 0.5;
+
+        ctx.clearRect(0, 0, grid.width, grid.height);
+
+        // 1. Twin Cobalt-Gold Calibration Rails converging inward along top & bottom of marked row
+        const railP = easeOutCubic(clamp01(p / 0.36));
+        const railHalfW = grid.width * 0.5 * railP;
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        const railAlpha = p < 0.78 ? 0.92 : (1 - (p - 0.78) / 0.22) * 0.92;
+        ctx.strokeStyle = `rgba(56, 189, 248, ${railAlpha})`;
+        ctx.lineWidth = 2.4;
+        // Left & right converging top/bottom beams
+        ctx.beginPath();
+        ctx.moveTo(0, top + 1);
+        ctx.lineTo(railHalfW, top + 1);
+        ctx.moveTo(grid.width, top + 1);
+        ctx.lineTo(grid.width - railHalfW, top + 1);
+        ctx.moveTo(0, top + h - 1);
+        ctx.lineTo(railHalfW, top + h - 1);
+        ctx.moveTo(grid.width, top + h - 1);
+        ctx.lineTo(grid.width - railHalfW, top + h - 1);
+        ctx.stroke();
+
+        // Crisp golden graduation ruler ticks along rails
+        if (railP > 0.25) {
+          ctx.strokeStyle = `rgba(251, 191, 36, ${railAlpha * 0.72})`;
+          ctx.lineWidth = 1.2;
+          const ticks = 20;
+          for (let i = 1; i < ticks; i++) {
+            const tx = (i / ticks) * grid.width;
+            if (tx <= railHalfW || tx >= grid.width - railHalfW) {
+              const tickLen = i % 4 === 0 ? 7 : 4;
+              ctx.beginPath();
+              ctx.moveTo(tx, top + 1);
+              ctx.lineTo(tx, top + 1 + tickLen);
+              ctx.moveTo(tx, top + h - 1);
+              ctx.lineTo(tx, top + h - 1 - tickLen);
+              ctx.stroke();
+            }
+          }
+        }
+        ctx.restore();
+
+        // 2. Descending & Slamming Central Vòng Lam Ω Emblem (0 -> 0.72)
+        if (p < 0.85) {
+          const baseSealR = Math.min(h * 0.44, grid.width * 0.085);
+          if (p < impactP) {
+            const dp = easeOutCubic(p / impactP);
+            const scale = 2.35 - 1.35 * dp;
+            const rot = (1 - dp) * -0.55;
+            ctx.save();
+            ctx.translate(midX, midY);
+            ctx.rotate(rot);
+            ctx.scale(scale, scale);
+
+            // Outer translucent cobalt lock aura
+            const rg = ctx.createRadialGradient(0, 0, baseSealR * 0.2, 0, 0, baseSealR * 1.4);
+            rg.addColorStop(0, 'rgba(56, 189, 248, 0.35)');
+            rg.addColorStop(0.65, 'rgba(37, 99, 235, 0.22)');
+            rg.addColorStop(1, 'rgba(37, 99, 235, 0)');
+            ctx.fillStyle = rg;
+            ctx.beginPath();
+            ctx.arc(0, 0, baseSealR * 1.4, 0, Math.PI * 2);
+            ctx.fill();
+
+            drawUltimaCrest(ctx, 0, 0, baseSealR, clamp01(dp * 1.35));
+            ctx.restore();
+          } else {
+            const settleP = (p - impactP) / (0.85 - impactP);
+            const bounce =
+              settleP < 0.22
+                ? 0.88 + (settleP / 0.22) * 0.22
+                : 1.1 - Math.min(1, (settleP - 0.22) / 0.28) * 0.1;
+            const sealAlpha = settleP < 0.5 ? 1 : clamp01(1 - (settleP - 0.5) / 0.5);
+            ctx.save();
+            ctx.translate(midX, midY);
+            ctx.scale(bounce, bounce);
+            drawUltimaCrest(ctx, 0, 0, baseSealR, sealAlpha);
+            ctx.restore();
+          }
+        }
+
+        // 3. Impact Flash & Expanding Twin Cobalt-Gold Shockwaves + Row Surge
+        if (p >= impactP) {
+          if (!centerBurstSpawned) {
+            centerBurstSpawned = true;
+            spawnCellSparks(midX, midY, isTurboMode ? 12 : 24, 1.25);
+          }
+
+          const impP = clamp01((p - impactP) / (1 - impactP));
+
+          // Brief crisp sky-white impact flash across the marked row
+          if (impP < 0.28) {
+            const flashAlpha = (1 - impP / 0.28) * 0.58;
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            const fg = ctx.createRadialGradient(midX, midY, 6, midX, midY, grid.width * 0.52);
+            fg.addColorStop(0, `rgba(224, 242, 254, ${flashAlpha})`);
+            fg.addColorStop(0.45, `rgba(56, 189, 248, ${flashAlpha * 0.72})`);
+            fg.addColorStop(1, 'rgba(37, 99, 235, 0)');
+            ctx.fillStyle = fg;
+            ctx.fillRect(0, top, grid.width, h);
+            ctx.restore();
+          }
+
+          // Twin concentric impact shockwaves (Macragge Cobalt + Auramite Gold)
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          const wave1 = easeOutCubic(clamp01(impP / 0.65));
+          const wave2 = easeOutCubic(clamp01(impP / 0.52));
+          if (wave1 < 1) {
+            ctx.strokeStyle = `rgba(56, 189, 248, ${(1 - wave1) * 0.92})`;
+            ctx.lineWidth = Math.max(1.2, 4.5 * (1 - wave1));
+            ctx.beginPath();
+            ctx.arc(midX, midY, 16 + wave1 * Math.max(h * 1.45, grid.width * 0.34), 0, Math.PI * 2);
+            ctx.stroke();
+          }
+          if (wave2 < 1) {
+            ctx.strokeStyle = `rgba(251, 191, 36, ${(1 - wave2) * 0.85})`;
+            ctx.lineWidth = Math.max(1, 2.8 * (1 - wave2));
+            ctx.beginPath();
+            ctx.arc(midX, midY, 10 + wave2 * Math.max(h * 1.15, grid.width * 0.24), 0, Math.PI * 2);
+            ctx.stroke();
+          }
+
+          // Twin horizontal surge pulses shooting from center to left & right edges of row
+          const surgeP = easeOutCubic(clamp01(impP / 0.62));
+          if (surgeP < 1) {
+            const surgeAlpha = (1 - surgeP) * 0.9;
+            const leftX = midX - surgeP * midX;
+            const rightX = midX + surgeP * (grid.width - midX);
+            for (const sx of [leftX, rightX]) {
+              const sg = ctx.createLinearGradient(sx - 22, 0, sx + 22, 0);
+              sg.addColorStop(0, 'rgba(56, 189, 248, 0)');
+              sg.addColorStop(0.5, `rgba(224, 242, 254, ${surgeAlpha})`);
+              sg.addColorStop(1, 'rgba(56, 189, 248, 0)');
+              ctx.fillStyle = sg;
+              ctx.fillRect(sx - 22, top, 44, h);
+            }
+          }
+          ctx.restore();
+
+          // 4. Sequential 5-Cell Vòng Lam (Blue Ring) Stamp Cascade from center outward!
+          for (let c = 0; c < 5; c++) {
+            const distFromCenter = Math.abs(c - 2);
+            const cellStart = impactP + distFromCenter * 0.075;
+            if (p < cellStart) continue;
+
+            const cell = rowCells[c];
+            if (!cell) continue;
+
+            if (!spawnedCols[c]) {
+              spawnedCols[c] = true;
+              if (c !== 2) {
+                spawnCellSparks(cell.cx, cell.cy, isTurboMode ? 5 : 10, 0.85);
+              }
+            }
+
+            const cp = clamp01((p - cellStart) / 0.42);
+            const ce = easeOutCubic(cp);
+            const ringR = Math.min(cell.width, cell.height) * 0.39;
+            const stampScale = cp < 0.35 ? 1.48 - 0.52 * (cp / 0.35) : 0.96 + 0.04 * ((cp - 0.35) / 0.65);
+            const ringAlpha = cp < 0.65 ? 0.95 : 0.95 - ((cp - 0.65) / 0.35) * 0.45;
+
+            ctx.save();
+            ctx.translate(cell.cx, cell.cy);
+            ctx.scale(stampScale, stampScale);
+
+            // Soft Macragge sapphire radial halo inside ring
+            const halo = ctx.createRadialGradient(0, 0, ringR * 0.55, 0, 0, ringR * 1.12);
+            halo.addColorStop(0, 'rgba(37, 99, 235, 0)');
+            halo.addColorStop(0.75, `rgba(56, 189, 248, ${ringAlpha * 0.36})`);
+            halo.addColorStop(1, 'rgba(56, 189, 248, 0)');
+            ctx.fillStyle = halo;
+            ctx.beginPath();
+            ctx.arc(0, 0, ringR * 1.12, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Outer glowing Vòng Lam circle
+            ctx.strokeStyle = `rgba(56, 189, 248, ${ringAlpha})`;
+            ctx.lineWidth = 2.6;
+            ctx.beginPath();
+            ctx.arc(0, 0, ringR, 0, Math.PI * 2);
+            ctx.stroke();
+
+            // Inner dashed Auramite gold tactical ring
+            ctx.strokeStyle = `rgba(251, 191, 36, ${ringAlpha * 0.85})`;
+            ctx.lineWidth = 1.25;
+            ctx.setLineDash([5, 4]);
+            ctx.beginPath();
+            ctx.arc(0, 0, ringR * 0.84, ce * 0.6, Math.PI * 2 + ce * 0.6);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            // 4 golden cardinal compass pips around the Blue Ring
+            ctx.fillStyle = `rgba(254, 240, 138, ${ringAlpha})`;
+            for (let k = 0; k < 4; k++) {
+              const a = (Math.PI * 0.5) * k;
+              ctx.beginPath();
+              ctx.arc(Math.cos(a) * ringR, Math.sin(a) * ringR, 2.2, 0, Math.PI * 2);
+              ctx.fill();
+            }
+
+            // Crisp translucent Ω mark pulsing inside each cell right on stamp
+            const glyphAlpha = clamp01(1 - cp * 1.15) * 0.65;
+            if (glyphAlpha > 0.02) {
+              ctx.fillStyle = `rgba(224, 242, 254, ${glyphAlpha})`;
+              ctx.font = `900 ${Math.round(ringR * 0.9)}px Georgia, "Times New Roman", serif`;
+              ctx.textAlign = 'center';
+              ctx.textBaseline = 'middle';
+              ctx.fillText('Ω', 0, 1);
+            }
+
+            ctx.restore();
+
+            // Outward expanding ripple ring per cell
+            if (cp < 0.72) {
+              const rp = cp / 0.72;
+              ctx.save();
+              ctx.globalCompositeOperation = 'lighter';
+              ctx.strokeStyle = `rgba(125, 211, 252, ${(1 - rp) * 0.7})`;
+              ctx.lineWidth = 2 * (1 - rp);
+              ctx.beginPath();
+              ctx.arc(cell.cx, cell.cy, ringR * (1 + rp * 0.45), 0, Math.PI * 2);
+              ctx.stroke();
+              ctx.restore();
+            }
+          }
+        }
+
+        // 5. Kinetic Cobalt-Gold Sparks
+        for (let i = sparks.length - 1; i >= 0; i--) {
+          const sp = sparks[i];
+          sp.life += dt;
+          if (sp.life >= sp.maxLife) {
+            sparks.splice(i, 1);
+            continue;
+          }
+          sp.vx *= 0.94;
+          sp.vy *= 0.94;
+          sp.x += sp.vx * dt;
+          sp.y += sp.vy * dt;
+          const st = sp.life / sp.maxLife;
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.globalAlpha = 1 - st;
+          ctx.strokeStyle = sp.color;
+          ctx.lineWidth = sp.size * (1 - st * 0.45);
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(sp.x, sp.y);
+          ctx.lineTo(sp.x - sp.vx * 0.028, sp.y - sp.vy * 0.028);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        if (elapsed < totalMs + 120 || sparks.length > 0) {
+          rafId = window.requestAnimationFrame(renderStamp);
+        } else {
+          ctx.clearRect(0, 0, grid.width, grid.height);
+        }
+      };
+
+      rafId = window.requestAnimationFrame(renderStamp);
+      return () => {
+        window.cancelAnimationFrame(rafId);
+        ro.disconnect();
+      };
+    }
+
+    // ── PHASE B: HOLOGRAPHIC SHUTTER SWEEP + CELL RING PULSE DURING OATH RE-ROLL ──
+    const cycleMs = isTurboMode ? 240 : fastMode ? 440 : 720;
+    const motes = Array.from({ length: 24 }, (_, i) => ({
+      u: i / 24,
+      yOff: rng(),
+      r: 1.4 + rng() * 2.0,
+      color: i % 3 === 0 ? '#FEF08A' : i % 2 === 0 ? '#E0F2FE' : '#38BDF8',
+    }));
+
+    const renderReroll = (now: number) => {
       const elapsed = now - startTs;
       const p = (elapsed % cycleMs) / cycleMs;
-      const cell = grid.cells[row]?.[0];
-      const top = cell ? cell.top : (row / 3) * grid.height;
-      const h = cell ? cell.height : grid.height / 3;
+      const rowCells = grid.cells[row] ?? [];
+      const firstCell = rowCells[0];
+      const top = firstCell ? firstCell.top : (row / 3) * grid.height;
+      const h = firstCell ? firstCell.height : grid.height / 3;
 
       ctx.clearRect(0, 0, grid.width, grid.height);
       ctx.save();
@@ -1033,26 +1448,46 @@ export const UltramarinesOathOverlay: React.FC<{
       const sw = grid.width * 0.34;
       const sg = ctx.createLinearGradient(sweepX - sw, 0, sweepX + sw, 0);
       sg.addColorStop(0, 'rgba(56,189,248,0)');
-      sg.addColorStop(0.45, 'rgba(56,189,248,0.42)');
-      sg.addColorStop(0.54, 'rgba(224,242,254,0.88)');
-      sg.addColorStop(0.64, 'rgba(251,191,36,0.52)');
+      sg.addColorStop(0.42, 'rgba(56,189,248,0.44)');
+      sg.addColorStop(0.54, 'rgba(224,242,254,0.92)');
+      sg.addColorStop(0.64, 'rgba(251,191,36,0.58)');
       sg.addColorStop(1, 'rgba(56,189,248,0)');
       ctx.fillStyle = sg;
       ctx.fillRect(sweepX - sw, top, sw * 2, h);
 
       // Sharp leading holographic scanline
-      ctx.strokeStyle = 'rgba(224, 242, 254, 0.92)';
-      ctx.lineWidth = 2;
+      ctx.strokeStyle = 'rgba(224, 242, 254, 0.95)';
+      ctx.lineWidth = 2.4;
       ctx.beginPath();
       ctx.moveTo(sweepX + sw * 0.08, top);
       ctx.lineTo(sweepX + sw * 0.08, top + h);
       ctx.stroke();
 
+      // Ignite each cell's Vòng Lam ring as the shutter sweep crosses it!
+      for (const cell of rowCells) {
+        const dist = Math.abs(sweepX - cell.cx);
+        const prox = clamp01(1 - dist / (cell.width * 1.15));
+        if (prox > 0.05) {
+          const r = Math.min(cell.width, cell.height) * (0.35 + prox * 0.06);
+          ctx.strokeStyle = `rgba(125, 211, 252, ${prox * 0.9})`;
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.arc(cell.cx, cell.cy, r, 0, Math.PI * 2);
+          ctx.stroke();
+
+          ctx.strokeStyle = `rgba(253, 224, 71, ${prox * 0.72})`;
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.arc(cell.cx, cell.cy, r * 0.82, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+      }
+
       // Kinetic blue-gold dust trailing the sweep front
       for (const m of motes) {
-        const mx = sweepX - m.u * sw * 0.9;
-        const my = top + m.yOff * h + Math.sin(elapsed * 0.01 + m.u * 12) * 4;
-        ctx.globalAlpha = (1 - m.u) * 0.85;
+        const mx = sweepX - m.u * sw * 0.92;
+        const my = top + m.yOff * h + Math.sin(elapsed * 0.012 + m.u * 12) * 4.5;
+        ctx.globalAlpha = (1 - m.u) * 0.88;
         ctx.fillStyle = m.color;
         ctx.beginPath();
         ctx.arc(mx, my, m.r, 0, Math.PI * 2);
@@ -1060,15 +1495,15 @@ export const UltramarinesOathOverlay: React.FC<{
       }
 
       ctx.restore();
-      rafId = window.requestAnimationFrame(render);
+      rafId = window.requestAnimationFrame(renderReroll);
     };
 
-    rafId = window.requestAnimationFrame(render);
+    rafId = window.requestAnimationFrame(renderReroll);
     return () => {
       window.cancelAnimationFrame(rafId);
       ro.disconnect();
     };
-  }, [isRerolling, row, seq, fastMode, isTurboMode]);
+  }, [isStamping, isRerolling, row, seq, fastMode, isTurboMode]);
 
   return (
     <div
@@ -1077,43 +1512,97 @@ export const UltramarinesOathOverlay: React.FC<{
       className="pointer-events-none absolute inset-0 z-[37] overflow-hidden rounded-[6px]"
       aria-hidden="true"
     >
-      {/* Pixel-Aligned Macragge Cobalt-Gold Ω Row Frame */}
-      {rowBounds && (
+      {/* Pixel-Aligned Macragge Cobalt-Gold Vòng Lam Ω Row Frame */}
+      {rowLayout && (
         <div
-          className="absolute left-0 right-0 transition-all duration-200"
+          className={`absolute left-0 right-0 transition-all duration-200 ${
+            isStamping ? 'animate-ultra-oath-frame' : ''
+          }`}
           style={{
-            top: `${rowBounds.top}px`,
-            height: `${rowBounds.height}px`,
-            borderTop: '2px solid rgba(56, 189, 248, 0.88)',
-            borderBottom: '2px solid rgba(56, 189, 248, 0.88)',
+            top: `${rowLayout.top}px`,
+            height: `${rowLayout.height}px`,
+            borderTop: '2px solid rgba(56, 189, 248, 0.92)',
+            borderBottom: '2px solid rgba(56, 189, 248, 0.92)',
             boxShadow: isRerolling
-              ? 'inset 0 0 24px rgba(56,189,248,0.62), 0 0 20px rgba(37,99,235,0.75)'
-              : 'inset 0 0 12px rgba(56,189,248,0.26)',
+              ? 'inset 0 0 26px rgba(56,189,248,0.65), 0 0 22px rgba(37,99,235,0.8)'
+              : isStamping
+                ? 'inset 0 0 22px rgba(56,189,248,0.48), 0 0 18px rgba(37,99,235,0.65)'
+                : 'inset 0 0 14px rgba(56,189,248,0.28), 0 0 10px rgba(37,99,235,0.32)',
             background: isRerolling
-              ? 'linear-gradient(90deg, rgba(29,78,216,0.28) 0%, rgba(56,189,248,0.18) 50%, rgba(29,78,216,0.28) 100%)'
-              : 'linear-gradient(90deg, rgba(30,58,138,0.14) 0%, rgba(56,189,248,0.06) 50%, rgba(30,58,138,0.14) 100%)',
+              ? 'linear-gradient(90deg, rgba(29,78,216,0.3) 0%, rgba(56,189,248,0.2) 50%, rgba(29,78,216,0.3) 100%)'
+              : 'linear-gradient(90deg, rgba(30,58,138,0.18) 0%, rgba(56,189,248,0.08) 50%, rgba(30,58,138,0.18) 100%)',
           }}
         >
+          {/* Persistent Per-Cell Vòng Lam (Blue Ring) Reticle Halo on all 5 cells */}
+          {rowLayout.cells.map((cell, idx) => (
+            <div
+              key={idx}
+              className="pointer-events-none absolute top-0 bottom-0 flex items-center justify-center"
+              style={{ left: `${cell.left}px`, width: `${cell.width}px` }}
+            >
+              <svg
+                className="h-[82%] w-[82%] overflow-visible opacity-70"
+                viewBox="0 0 64 64"
+                fill="none"
+              >
+                {/* Segmented Blue Ring outer halo */}
+                <circle
+                  cx="32"
+                  cy="32"
+                  r="27"
+                  stroke="#38BDF8"
+                  strokeWidth="1.4"
+                  strokeDasharray="16 8 10 8"
+                  strokeOpacity="0.72"
+                />
+                {/* Fine Auramite gold accent arcs */}
+                <circle
+                  cx="32"
+                  cy="32"
+                  r="23.5"
+                  stroke="#FBBF24"
+                  strokeWidth="0.9"
+                  strokeDasharray="6 14"
+                  strokeOpacity="0.62"
+                />
+                {/* 4 crisp blue-ring tactical corner pips */}
+                <circle cx="32" cy="5" r="1.4" fill="#BAE6FD" />
+                <circle cx="59" cy="32" r="1.4" fill="#BAE6FD" />
+                <circle cx="32" cy="59" r="1.4" fill="#BAE6FD" />
+                <circle cx="5" cy="32" r="1.4" fill="#BAE6FD" />
+              </svg>
+            </div>
+          ))}
+
           {/* Left Ω Medallion Seal */}
-          <div className="absolute left-1.5 top-1/2 -translate-y-1/2 flex h-7 w-7 items-center justify-center rounded-full border-2 border-amber-300 bg-[#0A1838]/95 font-serif text-base font-black text-sky-200 shadow-[0_0_14px_rgba(56,189,248,0.82)]">
+          <div
+            className={`absolute left-1.5 top-1/2 flex h-7 w-7 items-center justify-center rounded-full border-2 border-amber-300 bg-[#0A1838]/95 font-serif text-base font-black text-sky-200 ${
+              isStamping ? 'animate-ultra-oath-stamp -translate-y-1/2' : 'animate-ultra-oath-seal'
+            }`}
+          >
             Ω
           </div>
-          {/* Right Oath Stencil Tag */}
-          <div className="absolute right-1.5 top-1 rounded-sm border border-sky-400/75 bg-[#0A1838]/92 px-1.5 py-0.5 font-mono text-[8.5px] font-black uppercase tracking-wider text-sky-200">
-            OATH Ω
+
+          {/* Right Vòng Lam Stencil Tag */}
+          <div className="absolute right-1.5 top-1 rounded-sm border border-sky-400/80 bg-[#0A1838]/94 px-1.5 py-0.5 font-mono text-[8.5px] font-black uppercase tracking-wider text-sky-200 shadow-[0_0_10px_rgba(56,189,248,0.45)]">
+            VÒNG LAM Ω · ×1.25
           </div>
         </div>
       )}
 
-      {isRerolling && <canvas ref={canvasRef} className="absolute inset-0 h-full w-full" />}
+      {(isStamping || isRerolling) && (
+        <canvas ref={canvasRef} className="absolute inset-0 h-full w-full z-10" />
+      )}
 
-      {isRerolling && (
+      {(isStamping || isRerolling) && (
         <div
-          className={`absolute left-1/2 -translate-x-1/2 whitespace-nowrap rounded border border-sky-300/90 bg-[#091736]/94 px-3 py-1 font-mono text-[10px] font-black uppercase tracking-[0.12em] text-amber-200 shadow-[0_6px_22px_rgba(0,0,0,0.88),0_0_20px_rgba(56,189,248,0.75)] ${
+          className={`animate-ultra-oath-banner absolute left-1/2 z-20 whitespace-nowrap rounded border border-sky-300/90 bg-[#091736]/95 px-3 py-1 font-mono text-[10px] font-black uppercase tracking-[0.12em] text-amber-200 shadow-[0_6px_22px_rgba(0,0,0,0.88),0_0_20px_rgba(56,189,248,0.78)] ${
             row === 0 ? 'bottom-1.5' : 'top-1.5'
           }`}
         >
-          Ω OATH OF MOMENT · TÁI QUAY HÀNG {row + 1} MIỄN PHÍ
+          {isRerolling
+            ? `Ω OATH OF MOMENT · TÁI QUAY HÀNG ${row + 1} MIỄN PHÍ`
+            : `Ω VÒNG LAM ULTRAMARINES · ĐÁNH DẤU HÀNG ${row + 1} (×1.25)`}
         </div>
       )}
     </div>

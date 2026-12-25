@@ -10,7 +10,7 @@ import { AugmentTier, BossDef, DeadlineConfig, LevelConfig } from '../types/game
 export const LEVEL_CONFIGS: LevelConfig[] = [
   { level: 1, slots: 2, xpToNext: 4, xpBuyCost: 24, odds: { common: 76, uncommon: 24, rare: 0, epic: 0, legendary: 0 } },
   { level: 2, slots: 3, xpToNext: 8, xpBuyCost: 60, odds: { common: 58, uncommon: 32, rare: 10, epic: 0, legendary: 0 } },
-  { level: 3, slots: 4, xpToNext: 24, xpBuyCost: 220, odds: { common: 42, uncommon: 36, rare: 22, epic: 0, legendary: 0 } },
+  { level: 3, slots: 4, xpToNext: 24, xpBuyCost: 250, odds: { common: 42, uncommon: 36, rare: 22, epic: 0, legendary: 0 } },
   { level: 4, slots: 5, xpToNext: 40, xpBuyCost: 750, odds: { common: 34, uncommon: 33, rare: 33, epic: 0, legendary: 0 } },
   { level: 5, slots: 6, xpToNext: 56, xpBuyCost: 2400, odds: { common: 33, uncommon: 33, rare: 32, epic: 2, legendary: 0 } },
   { level: 6, slots: 7, xpToNext: 80, xpBuyCost: 7500, odds: { common: 32, uncommon: 32, rare: 31, epic: 5, legendary: 0 } },
@@ -20,8 +20,8 @@ export const LEVEL_CONFIGS: LevelConfig[] = [
   { level: 10, slots: 11, xpToNext: 212, xpBuyCost: 1850000, odds: { common: 27, uncommon: 27, rare: 27, epic: 16, legendary: 3 } },
   { level: 11, slots: 12, xpToNext: 256, xpBuyCost: 4400000, odds: { common: 26, uncommon: 25, rare: 26, epic: 19, legendary: 4 } },
   { level: 12, slots: 13, xpToNext: 300, xpBuyCost: 9500000, odds: { common: 24, uncommon: 24, rare: 25, epic: 22, legendary: 5 } },
-  { level: 13, slots: 14, xpToNext: 400, xpBuyCost: 18000000, odds: { common: 23, uncommon: 22, rare: 24, epic: 24, legendary: 7 } },
-  { level: 14, slots: 15, xpToNext: 460, xpBuyCost: 36000000, odds: { common: 21, uncommon: 21, rare: 22, epic: 27, legendary: 9 } },
+  { level: 13, slots: 14, xpToNext: 444, xpBuyCost: 18000000, odds: { common: 23, uncommon: 22, rare: 24, epic: 24, legendary: 7 } },
+  { level: 14, slots: 15, xpToNext: 464, xpBuyCost: 36000000, odds: { common: 21, uncommon: 21, rare: 22, epic: 27, legendary: 9 } },
   { level: 15, slots: 16, xpToNext: 540, xpBuyCost: 53000000, odds: { common: 20, uncommon: 20, rare: 19, epic: 30, legendary: 11 } },
   { level: 16, slots: 17, xpToNext: 600, xpBuyCost: 93600000, odds: { common: 18, uncommon: 18, rare: 18, epic: 33, legendary: 13 } },
   { level: 17, slots: 18, xpToNext: 0, xpBuyCost: 0, odds: { common: 17, uncommon: 17, rare: 16, epic: 35, legendary: 15 } },
@@ -742,11 +742,11 @@ export function getAugmentTierForDeadline(deadlineCleared: number): AugmentTier 
  */
 const DEBT_TABLE: number[] = [
   60,             // D1  (~80% R1 early payoff + 14Φ buffer for D2 7-spin; 99.8% R2 clear)
-  230,            // D2
-  450,            // D3  (Boss 1)
-  1250,           // D4  (Boss 2)
-  2750,           // D5  (Boss 3)
-  5800,           // D6  (Boss 4)
+  250,            // D2
+  520,            // D3  (Boss 1)
+  1500,           // D4  (Boss 2)
+  3000,           // D5  (Boss 3)
+  6000,           // D6  (Boss 4)
   11000,          // D7  (Boss 5)
   20500,          // D8  (Boss 6)
   34000,          // D9  (Boss 7)
@@ -852,8 +852,8 @@ const SPIN_UNIT_COST_TABLE: number[] = [
 
 export function getBaseSixChance(deadline: number): number {
   if (deadline < 10) return 0;
-  const raw = 1.0 + (deadline - 10) * 0.45;
-  return Math.round(Math.min(14.0, raw) * 100) / 100;
+  const raw = 1.0 + (deadline - 10) * 0.55;
+  return Math.round(Math.min(16.0, raw) * 100) / 100;
 }
 
 export function getDeadlineConfig(deadline: number): DeadlineConfig {

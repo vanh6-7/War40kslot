@@ -601,6 +601,7 @@ export interface DeitySpinEffect {
 export type SpinFxStage =
   | 'idle'
   | 'astra_artillery'
+  | 'ultra_oath_stamp'
   | 'knight_colossus_drop'
   | 'beast_eating'
   | 'beast_skill_charge'

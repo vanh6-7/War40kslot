@@ -4953,11 +4953,15 @@ export function evaluateSpin(
       id: nextStepId('ultra_oath_stamp'),
       act: 1,
       kind: 'ultra_oath_stamp',
-      stage: 'idle',
+      stage: 'ultra_oath_stamp',
       lockedCellsAfter: postUltraLocks,
       debtCoinsAfter: baseCoinsAfterKhorne,
-      durationMs: { normal: 220, fast: 140, turbo: 60 },
-      blocking: false,
+      durationMs: { normal: 780, fast: 380, turbo: 165 },
+      resolveDelayMs: { normal: 290, fast: 140, turbo: 65 },
+      blocking: true,
+      bannerPriority: 3,
+      statusLabel: 'ULTRAMARINES · VÒNG LAM Ω',
+      statusSubtext: `Đóng dấu Vòng Lam Ω lên Hàng ${ultraOathRow + 1} · Miễn Xiềng Trùm · ×1.25 đội hình đi qua`,
       fxPayload: { row: ultraOathRow },
     });
   }
