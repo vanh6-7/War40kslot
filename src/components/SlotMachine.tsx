@@ -1301,6 +1301,7 @@ interface SlotReelCellsProps {
   frozenCellSet: Set<string>;
   beastEatenSet: Set<string>;
   blightedCellMap: Map<string, number>;
+  nurgleTier: number;
   orksDakkaMap: Map<string, number>;
   tyranidsClonedSet: Set<string>;
   chaosUndividedActive: boolean;
@@ -1345,6 +1346,7 @@ const SlotReelCells: React.FC<SlotReelCellsProps> = React.memo(({
   frozenCellSet,
   beastEatenSet,
   blightedCellMap,
+  nurgleTier,
   orksDakkaMap,
   tyranidsClonedSet,
   chaosUndividedActive,
@@ -1504,7 +1506,9 @@ const SlotReelCells: React.FC<SlotReelCellsProps> = React.memo(({
                                 : isBeastEaten
                                   ? 'border-lime-400/65 bg-[#102016] shadow-[inset_0_0_14px_rgba(163,230,53,0.22)]'
                                   : isBlightedCell
-                                    ? 'border-lime-500/80 border-dashed bg-[#101F0C] shadow-[inset_0_0_18px_rgba(132,204,22,0.32)]'
+                                    ? nurgleTier >= 3
+                                      ? 'border-lime-400/90 border-dashed bg-gradient-to-b from-[#17280B] via-[#121D0B] to-[#1D0B24] shadow-[inset_0_0_24px_rgba(132,204,22,0.5),inset_0_0_14px_rgba(126,34,206,0.42)] animate-nurgle-fester'
+                                      : 'border-lime-500/80 border-dashed bg-[#101F0C] shadow-[inset_0_0_18px_rgba(132,204,22,0.34)]'
                                     : isDakkaCell
                                       ? 'border-yellow-400/75 bg-[#1C1E0B] shadow-[inset_0_0_16px_rgba(163,230,53,0.28)]'
                                       : isTyranidsCloned
@@ -2134,13 +2138,58 @@ const SlotReelCells: React.FC<SlotReelCellsProps> = React.memo(({
               )}
 
               {isBlightedCell && !isColSpinning && (
-                <span
-                  className="pointer-events-none absolute top-0.5 right-1 inline-flex items-center rounded bg-lime-950/90 border border-lime-400/75 px-1 py-px text-[8px] font-mono-num font-bold text-lime-200 shadow-[0_0_8px_rgba(132,204,22,0.55)] z-10"
-                  aria-hidden="true"
-                  title={`Ô Dịch Hạch Nurgle (Tầng ${blightStacks}/7)`}
-                >
-                  ☢{blightStacks}
-                </span>
+                <>
+                  {/* Oozing Nurgle Slime Rim & Pustule Boils (grossly escalated at Tier 6+ / nurgleTier >= 3) */}
+                  <svg
+                    viewBox="0 0 100 100"
+                    preserveAspectRatio="none"
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 h-full w-full rounded-xl z-[6]"
+                  >
+                    {/* Top dripping acidic mucus curtains */}
+                    <path
+                      d={
+                        nurgleTier >= 3
+                          ? 'M0 0 H100 V9 C92 12 91 27 86 27 C81 27 82 11 73 10 C64 9 64 21 58 21 C52 21 53 10 42 11 C31 12 32 30 25 30 C18 30 20 12 11 11 C5 10 4 20 0 18 Z'
+                          : 'M0 0 H100 V6 C88 8 87 18 82 18 C77 18 78 8 66 7 C52 6 52 15 47 15 C42 15 42 7 28 8 C18 9 18 20 13 20 C8 20 9 8 0 8 Z'
+                      }
+                      fill={nurgleTier >= 3 ? 'rgba(132, 204, 22, 0.56)' : 'rgba(132, 204, 22, 0.36)'}
+                    />
+                    {nurgleTier >= 3 && (
+                      <>
+                        {/* Bottom gangrenous bruised-purple creeping rot & veins */}
+                        <path
+                          d="M0 100 H100 V88 C90 86 87 74 79 78 C71 82 68 92 56 91 C44 90 41 78 33 80 C25 82 22 93 12 90 C6 88 3 82 0 84 Z"
+                          fill="rgba(88, 28, 135, 0.52)"
+                        />
+                        {/* Swollen throbbing jaundiced yellow-pus carbuncle boils in corners */}
+                        <g className="animate-nurgle-boil">
+                          <circle cx="14" cy="86" r={blightStacks >= 4 ? '6.2' : '4.8'} fill="#3B0764" opacity="0.88" />
+                          <circle cx="14" cy="86" r={blightStacks >= 4 ? '4.5' : '3.4'} fill="#BEF264" />
+                          <circle cx="12.8" cy="84.8" r="1.4" fill="#FEFCE8" />
+                          <circle cx="24" cy="91" r="3.2" fill="#FEF08A" stroke="#365314" strokeWidth="0.9" />
+                          <circle cx="88" cy="88" r={blightStacks >= 5 ? '5.4' : '4'} fill="#4C1D95" opacity="0.85" />
+                          <circle cx="88" cy="88" r={blightStacks >= 5 ? '3.8' : '2.7'} fill="#FEF08A" />
+                          <circle cx="86.8" cy="86.8" r="1.1" fill="#FFFFFF" />
+                        </g>
+                        {/* Glossy pus droplet hanging from mucus drip */}
+                        <ellipse cx="25" cy="31" rx="2.4" ry="3.4" fill="#FEF08A" opacity="0.9" />
+                        <ellipse cx="86" cy="28" rx="2.1" ry="3" fill="#D9F99D" opacity="0.86" />
+                      </>
+                    )}
+                  </svg>
+                  <span
+                    className={`pointer-events-none absolute top-0.5 right-1 inline-flex items-center rounded px-1 py-px text-[8px] font-mono-num font-bold z-10 ${
+                      nurgleTier >= 3
+                        ? 'bg-[#1D0B24]/95 border border-lime-300/90 text-yellow-200 shadow-[0_0_12px_rgba(163,230,53,0.85),inset_0_0_6px_rgba(132,204,22,0.5)]'
+                        : 'bg-lime-950/90 border border-lime-400/75 text-lime-200 shadow-[0_0_8px_rgba(132,204,22,0.55)]'
+                    }`}
+                    aria-hidden="true"
+                    title={`Ô Dịch Hạch Nurgle (Tầng ${blightStacks}/7)`}
+                  >
+                    ☢{blightStacks}
+                  </span>
+                </>
               )}
 
               {chaosUndividedActive && isCenterSixZone && isSix && !isLocked && !isColSpinning && (
@@ -4733,6 +4782,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
                   frozenCellSet={frozenCellSet}
                   beastEatenSet={beastEatenSet}
                   blightedCellMap={blightedCellMap}
+                  nurgleTier={stats.nurgleTier}
                   orksDakkaMap={orksDakkaMap}
                   tyranidsClonedSet={tyranidsClonedSet}
                   chaosUndividedActive={stats.chaosUndividedActive}
@@ -5031,6 +5081,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
                 {/* Act 4: Raven Guard Lightning Claw Ambush & Aeldari Divination CRIT / Crack (1 at a time!) */}
                 <AmbushAeldariOverlay
                   ambushMult={multBurstFx?.kind === 'ambush' ? multBurstFx.ambushMult : 1}
+                  ambushTier={multBurstFx?.kind === 'ambush' ? multBurstFx.ambushTier : 0}
                   fortuneMult={multBurstFx?.kind === 'aeldari' ? multBurstFx.fortuneMult : undefined}
                   seq={multBurstFx?.seq ?? 0}
                   show={Boolean(multBurstFx) && isMultBurst}

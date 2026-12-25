@@ -1506,6 +1506,41 @@
   will-change: transform;
 }
 
+@keyframes nurgleFesterPulse {
+  0%, 100% {
+    filter: brightness(1) saturate(1);
+  }
+  50% {
+    filter: brightness(1.16) saturate(1.22);
+  }
+}
+
+@keyframes nurgleBoilThrob {
+  0%, 100% {
+    opacity: 0.85;
+    transform: scale(1);
+  }
+  45% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+  70% {
+    opacity: 0.92;
+    transform: scale(0.98);
+  }
+}
+
+.animate-nurgle-fester {
+  animation: nurgleFesterPulse 2.1s ease-in-out infinite;
+}
+
+.animate-nurgle-boil {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: nurgleBoilThrob 1.45s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
 .animate-hp-bar-hit {
   animation: hpBarHitJolt 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
   will-change: transform;

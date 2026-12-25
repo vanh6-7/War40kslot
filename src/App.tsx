@@ -3527,19 +3527,25 @@ export default function App() {
           }
           case 'nurgle_spread': {
             const cells = (payload.cells as PatternCoord[] | undefined) ?? [];
+            const nurgleLinks =
+              (payload.nurgleLinks as Array<{ from?: PatternCoord; to: PatternCoord }> | undefined) ??
+              undefined;
+            const nurgleTier = Number(payload.nurgleTier ?? 0);
             const suppressBanner = Boolean(payload.suppressBanner);
             const seq = (nurgleSpreadSeqRef.current += 1);
             setNurgleSpreadFx({
               seq,
               kind: 'nurgle_spread',
               cells,
+              nurgleLinks,
+              nurgleTier,
               count: cells.length,
               suppressBanner,
             });
-            audioEngine.playChaosFx('nurgle_spread');
+            audioEngine.playChaosFx('nurgle_spread', nurgleTier);
             scheduleTimer(() => {
               setNurgleSpreadFx((cur) => (cur && cur.seq === seq ? null : cur));
-            }, Math.max(120, pickMs(step.durationMs)));
+            }, Math.max(150, pickMs(step.durationMs)));
             break;
           }
 
@@ -3887,11 +3893,19 @@ export default function App() {
           // --- ACT 4: Bùng Nổ Hệ Số Tổng (Nối đuôi siêu nhanh 160–240ms/nhát) ---
           case 'mult_ambush': {
             const mult = Number(payload.multiplier ?? 1);
+            const ambushTier = Number(payload.ambushBreakpoint ?? 0);
+            const isEliteAmbush = Boolean(payload.isEliteAmbush) || ambushTier >= 6;
             const seq = (multBurstSeqRef.current += 1);
-            setMultBurstFx({ seq, kind: 'ambush', ambushMult: mult });
-            audioEngine.playAmbushSlash();
+            setMultBurstFx({ seq, kind: 'ambush', ambushMult: mult, ambushTier });
+            audioEngine.playAmbushSlash(isEliteAmbush);
             setShakeMachine(true);
-            scheduleTimer(() => setShakeMachine(false), isTurboMode ? 90 : 190);
+            if (isEliteAmbush && !isTurboMode) {
+              scheduleTimer(() => setShakeMachine(false), fastMode ? 110 : 180);
+              scheduleTimer(() => setShakeMachine(true), fastMode ? 140 : 260);
+              scheduleTimer(() => setShakeMachine(false), fastMode ? 280 : 520);
+            } else {
+              scheduleTimer(() => setShakeMachine(false), isTurboMode ? 110 : 190);
+            }
             break;
           }
           case 'mult_aeldari': {
@@ -3906,9 +3920,11 @@ export default function App() {
           case 'mult_slaanesh': {
             const chaosKind = payload.chaosKind as ActiveChaosFx['kind'];
             const multiplier = Number(payload.multiplier ?? 1);
+            const nurgleTier =
+              chaosKind === 'nurgle_sevenfold' ? Number(payload.nurgleTier ?? 5) : undefined;
             const seq = (chaosFxSeqRef.current += 1);
-            setChaosFx({ seq, kind: chaosKind, multiplier });
-            audioEngine.playChaosFx(chaosKind);
+            setChaosFx({ seq, kind: chaosKind, multiplier, nurgleTier });
+            audioEngine.playChaosFx(chaosKind, nurgleTier);
             break;
           }
           case 'mult_orks_misfire': {

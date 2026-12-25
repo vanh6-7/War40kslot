@@ -494,12 +494,21 @@ export const ExterminatusBeamOverlay: React.FC<{
  */
 export const AmbushAeldariOverlay: React.FC<{
   ambushMult: number;
+  ambushTier?: number;
   fortuneMult?: number;
   seq: number;
   show: boolean;
   fastMode?: boolean;
   isTurboMode?: boolean;
-}> = ({ ambushMult, fortuneMult, seq, show, fastMode = false, isTurboMode = false }) => {
+}> = ({
+  ambushMult,
+  ambushTier = 0,
+  fortuneMult,
+  seq,
+  show,
+  fastMode = false,
+  isTurboMode = false,
+}) => {
   if (!show) return null;
   const hasAmbush = ambushMult > 1.001;
   const hasFortuneCrit = fortuneMult !== undefined && fortuneMult > 1.001;
@@ -513,10 +522,11 @@ export const AmbushAeldariOverlay: React.FC<{
       className="pointer-events-none absolute inset-0 z-[35] overflow-hidden rounded-lg"
       aria-hidden="true"
     >
-      {/* 3A. Raven Guard: 60fps Canvas Corax Lightning Claw Ambush */}
+      {/* 3A. Raven Guard: 60fps Canvas Corax Lightning Claw Ambush (Prestige X-Cross at Tier 6+) */}
       {hasAmbush && (
         <RavenGuardFxCanvas
           ambushMult={ambushMult}
+          ambushTier={ambushTier}
           seq={seq}
           fastMode={fastMode}
           isTurboMode={isTurboMode}

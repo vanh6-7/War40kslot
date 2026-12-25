@@ -16,7 +16,7 @@ interface Particle {
   life: number;
   maxLife: number;
   color: string;
-  shape: 'dot' | 'shard' | 'petal' | 'bubble';
+  shape: 'dot' | 'shard' | 'petal' | 'bubble' | 'pus' | 'fly';
   angle: number;
   spin: number;
   gravity: number;
@@ -429,6 +429,399 @@ function drawMarkOfKhorne(
   ctx.restore();
 }
 
+function nurgleSeedRand(seed: number): number {
+  const x = Math.sin(seed * 127.1 + 311.7) * 43758.5453;
+  return x - Math.floor(x);
+}
+
+/** Writhing necrotic slime vein / fleshy umbilical rot tendril pumping pus bolus from source -> target */
+function drawNurgleSlimeTendril(
+  ctx: CanvasRenderingContext2D,
+  x0: number,
+  y0: number,
+  x1: number,
+  y1: number,
+  progress: number,
+  fade: number,
+  tSec: number,
+  seed: number,
+  isGrossTier6: boolean,
+) {
+  if (progress <= 0.01 || fade <= 0.01) return;
+  const reach = Math.min(1, progress);
+  const dx = x1 - x0;
+  const dy = y1 - y0;
+  const dist = Math.max(12, Math.hypot(dx, dy));
+  const nx = -dy / dist;
+  const ny = dx / dist;
+  const segs = 16;
+
+  const pts: Array<{ x: number; y: number }> = [];
+  for (let i = 0; i <= segs; i++) {
+    const u = (i / segs) * reach;
+    const wave =
+      Math.sin(u * Math.PI * 2.4 + tSec * 7.5 + seed) * (isGrossTier6 ? 13 : 8) * Math.sin(u * Math.PI) +
+      Math.cos(u * Math.PI * 5.2 - tSec * 5.1 + seed * 2.1) * (isGrossTier6 ? 4.5 : 2.5) * Math.sin(u * Math.PI);
+    pts.push({
+      x: x0 + dx * u + nx * wave,
+      y: y0 + dy * u + ny * wave,
+    });
+  }
+
+  ctx.save();
+  ctx.globalAlpha = Math.max(0, Math.min(1, fade));
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+
+  // Outer bruised-flesh / gangrene vein casing
+  ctx.beginPath();
+  pts.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
+  ctx.strokeStyle = isGrossTier6 ? 'rgba(59, 7, 100, 0.88)' : 'rgba(26, 46, 5, 0.82)';
+  ctx.lineWidth = isGrossTier6 ? 11.5 : 7;
+  ctx.shadowColor = isGrossTier6 ? '#65A30D' : '#84CC16';
+  ctx.shadowBlur = isGrossTier6 ? 14 : 8;
+  ctx.stroke();
+
+  // Mid diseased olive-bile fleshy core
+  ctx.strokeStyle = isGrossTier6 ? '#65A30D' : '#84CC16';
+  ctx.lineWidth = isGrossTier6 ? 6.2 : 3.8;
+  ctx.shadowBlur = 4;
+  ctx.stroke();
+
+  // Wet glistening pus specular streak along top of tendril
+  ctx.strokeStyle = isGrossTier6 ? 'rgba(254, 240, 138, 0.9)' : 'rgba(217, 249, 157, 0.85)';
+  ctx.lineWidth = isGrossTier6 ? 2.1 : 1.4;
+  ctx.stroke();
+
+  // Branching thin capillary rot-hairs
+  if (reach > 0.35) {
+    ctx.lineWidth = isGrossTier6 ? 2.2 : 1.3;
+    ctx.strokeStyle = isGrossTier6 ? 'rgba(132, 204, 22, 0.78)' : 'rgba(163, 230, 53, 0.65)';
+    for (let i = 3; i < segs - 2; i += isGrossTier6 ? 3 : 5) {
+      const p = pts[i];
+      const side = i % 2 === 0 ? 1 : -1;
+      const bLen = (isGrossTier6 ? 18 : 11) * (0.6 + nurgleSeedRand(seed + i * 3.7) * 0.6);
+      ctx.beginPath();
+      ctx.moveTo(p.x, p.y);
+      ctx.quadraticCurveTo(
+        p.x + nx * side * bLen * 0.65,
+        p.y + ny * side * bLen * 0.65,
+        p.x + nx * side * bLen + (dx / dist) * 6,
+        p.y + ny * side * bLen + (dy / dist) * 6,
+      );
+      ctx.stroke();
+    }
+  }
+
+  // Tier 6+: Visibly bulging pus bolus pumping peristaltically along the fleshy vein!
+  if (isGrossTier6 && reach > 0.25) {
+    const bolusT = (progress * 1.35) % 1;
+    const bIdx = Math.min(segs, Math.max(0, Math.floor(bolusT * segs)));
+    const bp = pts[bIdx];
+    const bR = 6.5 + Math.sin(tSec * 22 + seed) * 1.8;
+    const bg = ctx.createRadialGradient(bp.x - 1.5, bp.y - 1.5, 1, bp.x, bp.y, bR * 1.35);
+    bg.addColorStop(0, '#FEF9C3');
+    bg.addColorStop(0.55, '#BEF264');
+    bg.addColorStop(0.85, '#4D7C0F');
+    bg.addColorStop(1, 'rgba(59, 7, 100, 0.85)');
+    ctx.fillStyle = bg;
+    ctx.beginPath();
+    ctx.arc(bp.x, bp.y, bR, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  ctx.restore();
+}
+
+/** Swelling & violently rupturing Nurgle pus carbuncles, dripping mucus, and writhing rot larvae */
+function drawNurglePustuleCluster(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  cw: number,
+  ch: number,
+  p: number,
+  tSec: number,
+  seed: number,
+  isGrossTier6: boolean,
+) {
+  const minD = Math.min(cw, ch);
+  const env = p < 0.14 ? p / 0.14 : p > 0.78 ? Math.max(0, (1 - p) / 0.22) : 1;
+  if (env <= 0.01) return;
+
+  ctx.save();
+  ctx.globalAlpha = env;
+
+  // 1. Asymmetric oozing necrotic slime puddle beneath the boils
+  const poolR = minD * (0.28 + Math.min(0.42, p * 0.55));
+  const poolGrad = ctx.createRadialGradient(cx, cy, poolR * 0.08, cx, cy, poolR * 1.25);
+  if (isGrossTier6) {
+    poolGrad.addColorStop(0, 'rgba(217, 249, 157, 0.58)');
+    poolGrad.addColorStop(0.42, 'rgba(101, 163, 13, 0.52)');
+    poolGrad.addColorStop(0.75, 'rgba(74, 29, 98, 0.44)');
+    poolGrad.addColorStop(1, 'rgba(20, 35, 8, 0)');
+  } else {
+    poolGrad.addColorStop(0, 'rgba(217, 249, 157, 0.48)');
+    poolGrad.addColorStop(0.58, 'rgba(132, 204, 22, 0.36)');
+    poolGrad.addColorStop(1, 'rgba(54, 83, 20, 0)');
+  }
+  ctx.fillStyle = poolGrad;
+  ctx.beginPath();
+  const lobes = 12;
+  for (let i = 0; i <= lobes; i++) {
+    const ang = (Math.PI * 2 * i) / lobes;
+    const wobble =
+      1 +
+      0.22 * Math.sin(ang * 3 + seed) +
+      0.14 * Math.cos(ang * 5 - tSec * 4 + seed * 1.7);
+    const rx = cx + Math.cos(ang) * poolR * wobble;
+    const ry = cy + Math.sin(ang) * poolR * 0.88 * wobble;
+    if (i === 0) ctx.moveTo(rx, ry);
+    else ctx.lineTo(rx, ry);
+  }
+  ctx.closePath();
+  ctx.fill();
+
+  // 2. Classic 3-Lobe Mark of Nurgle rot ring etched in glowing mucus
+  const ringR = minD * (0.2 + p * 0.32);
+  ctx.save();
+  ctx.globalAlpha = env * (1 - p * 0.45);
+  ctx.strokeStyle = isGrossTier6 ? '#D9F99D' : '#A3E635';
+  ctx.lineWidth = isGrossTier6 ? 2.4 : 1.9;
+  ctx.shadowColor = '#84CC16';
+  ctx.shadowBlur = 10;
+  for (let i = 0; i < 3; i++) {
+    const a = (Math.PI * 2 * i) / 3 - Math.PI * 0.5 + tSec * 0.6;
+    ctx.beginPath();
+    ctx.arc(cx + Math.cos(a) * ringR * 0.48, cy + Math.sin(a) * ringR * 0.48, ringR * 0.38, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // 3. Clustered Swelling -> POPPING Pus Pustules / Carbuncles!
+  const boilCount = isGrossTier6 ? 7 : 4;
+  for (let b = 0; b < boilCount; b++) {
+    const ang = (Math.PI * 2 * b) / boilCount + nurgleSeedRand(seed + b * 9.1) * 0.7;
+    const dist = minD * (b === 0 ? 0.04 : 0.16 + nurgleSeedRand(seed + b * 4.3) * 0.24);
+    const bx = cx + Math.cos(ang) * dist;
+    const by = cy + Math.sin(ang) * dist * 0.86;
+    const maxR = (isGrossTier6 ? 7.5 : 5.5) + nurgleSeedRand(seed + b * 7.7) * (isGrossTier6 ? 6.5 : 4.2);
+    const popAt = 0.34 + (b % 4) * 0.095;
+
+    if (p < popAt) {
+      // Swelling glossy pus boil pulsating tightly right before bursting
+      const swellP = Math.min(1, p / popAt);
+      const throb = 1 + Math.sin(tSec * 24 + b * 2.1) * 0.1 * swellP;
+      const r = maxR * (0.3 + 0.75 * Math.pow(swellP, 0.65)) * throb;
+
+      // Bruised necrotic ring around base of boil
+      ctx.fillStyle = isGrossTier6 ? 'rgba(74, 29, 98, 0.85)' : 'rgba(54, 83, 20, 0.78)';
+      ctx.beginPath();
+      ctx.arc(bx, by, r * 1.28, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Jaundiced yellow-green pus dome
+      const bg = ctx.createRadialGradient(bx - r * 0.3, by - r * 0.3, r * 0.1, bx, by, r);
+      bg.addColorStop(0, '#FEFCE8');
+      bg.addColorStop(0.45, '#FEF08A');
+      bg.addColorStop(0.78, '#84CC16');
+      bg.addColorStop(1, isGrossTier6 ? '#3F6212' : '#365314');
+      ctx.fillStyle = bg;
+      ctx.beginPath();
+      ctx.arc(bx, by, r, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Wet glossy specular highlight
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.82)';
+      ctx.beginPath();
+      ctx.ellipse(bx - r * 0.28, by - r * 0.3, r * 0.28, r * 0.16, -0.5, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      // RUPTURED CRATER + STICKY SPLATTER RING!
+      const afterP = Math.min(1, (p - popAt) / 0.36);
+      const splashR = maxR * (1.1 + afterP * 1.65);
+      const splashAlpha = Math.max(0, 1 - afterP) * env;
+
+      // Open oozing dark bruised sore crater
+      ctx.fillStyle = isGrossTier6 ? 'rgba(46, 16, 66, 0.75)' : 'rgba(26, 46, 5, 0.65)';
+      ctx.beginPath();
+      ctx.arc(bx, by, maxR * 0.62, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(217, 249, 157, 0.75)';
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+
+      // Bursting pus splatter droplets & sticky mucus strings
+      if (splashAlpha > 0.02) {
+        ctx.save();
+        ctx.globalAlpha = splashAlpha;
+        ctx.strokeStyle = '#FEF08A';
+        ctx.fillStyle = '#BEF264';
+        ctx.lineWidth = isGrossTier6 ? 2.1 : 1.5;
+        const jets = isGrossTier6 ? 6 : 4;
+        for (let j = 0; j < jets; j++) {
+          const ja = (Math.PI * 2 * j) / jets + b * 0.8 + seed;
+          const jx = bx + Math.cos(ja) * splashR;
+          const jy = by + Math.sin(ja) * splashR;
+          ctx.beginPath();
+          ctx.moveTo(bx + Math.cos(ja) * maxR * 0.4, by + Math.sin(ja) * maxR * 0.4);
+          ctx.lineTo(jx, jy);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(jx, jy, 1.8 + (1 - afterP) * 2.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+    }
+  }
+
+  // 4. Heavy Viscous Dripping Slime Stalactites oozing down across the cell
+  const dripCount = isGrossTier6 ? 5 : 3;
+  for (let d = 0; d < dripCount; d++) {
+    const dxOff = ((d + 0.5) / dripCount - 0.5) * cw * 0.78;
+    const startY = cy - ch * 0.42;
+    const dripLen = ch * (0.2 + p * (isGrossTier6 ? 0.52 : 0.34)) * (0.65 + nurgleSeedRand(seed + d * 13.3) * 0.55);
+    const dripW = isGrossTier6 ? 3.2 : 2.2;
+    const x = cx + dxOff;
+
+    const dg = ctx.createLinearGradient(x, startY, x, startY + dripLen);
+    dg.addColorStop(0, 'rgba(77, 124, 15, 0.88)');
+    dg.addColorStop(0.65, 'rgba(163, 230, 53, 0.92)');
+    dg.addColorStop(1, 'rgba(254, 240, 138, 0.96)');
+    ctx.strokeStyle = dg;
+    ctx.lineWidth = dripW;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(x, startY);
+    ctx.lineTo(x + Math.sin(tSec * 6 + d) * 1.5, startY + dripLen);
+    ctx.stroke();
+
+    // Hanging heavy slime droplet at tip
+    ctx.fillStyle = '#ECFCCB';
+    ctx.beginPath();
+    ctx.ellipse(x + Math.sin(tSec * 6 + d) * 1.5, startY + dripLen + 1.5, dripW * 0.85, dripW * 1.25, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // 5. Tier 6+ ONLY: Writhing pale-cream rot larvae / maggots squirming out of the ruptured sores!
+  if (isGrossTier6 && p > 0.34 && p < 0.94) {
+    const wormEnv = p < 0.46 ? (p - 0.34) / 0.12 : p > 0.78 ? (0.94 - p) / 0.16 : 1;
+    ctx.save();
+    ctx.globalAlpha = wormEnv * 0.94;
+    for (let w = 0; w < 3; w++) {
+      const wa = (Math.PI * 2 * w) / 3 + seed * 1.3;
+      const crawlDist = minD * (0.08 + (p - 0.34) * 0.48);
+      const wx = cx + Math.cos(wa) * crawlDist;
+      const wy = cy + Math.sin(wa) * crawlDist * 0.85;
+      ctx.save();
+      ctx.translate(wx, wy);
+      ctx.rotate(wa + Math.sin(tSec * 16 + w * 2.4) * 0.38);
+      // 4 plump wriggling pale-cream segments
+      for (let seg = 0; seg < 4; seg++) {
+        const sx = (seg - 1.5) * 3.4;
+        const sy = Math.sin(tSec * 22 + seg * 1.4 + w) * 1.6;
+        const sr = seg === 0 || seg === 3 ? 1.7 : 2.3;
+        ctx.fillStyle = seg === 0 ? '#A16207' : '#FEF9C3';
+        ctx.strokeStyle = '#365314';
+        ctx.lineWidth = 0.75;
+        ctx.beginPath();
+        ctx.arc(sx, sy, sr, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  ctx.restore();
+}
+
+/** Tiny buzzing Nurgle Plague Fly with frantic fluttering wings */
+function drawNurglePlagueFly(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  angle: number,
+  wingPhase: number,
+  size: number,
+  alpha: number,
+) {
+  if (alpha <= 0.02) return;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(angle);
+  ctx.globalAlpha = alpha;
+
+  const flutter = 0.45 + Math.abs(Math.sin(wingPhase)) * 0.65;
+  // Translucent buzzing wings
+  ctx.fillStyle = 'rgba(217, 249, 157, 0.65)';
+  ctx.beginPath();
+  ctx.ellipse(-size * 0.2, -size * 0.85 * flutter, size * 0.95, size * 0.42 * flutter, -0.4, 0, Math.PI * 2);
+  ctx.ellipse(-size * 0.2, size * 0.85 * flutter, size * 0.95, size * 0.42 * flutter, 0.4, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Plump dark-obsidian iridescent green body
+  ctx.fillStyle = '#090D06';
+  ctx.strokeStyle = '#84CC16';
+  ctx.lineWidth = 0.8;
+  ctx.beginPath();
+  ctx.ellipse(0, 0, size * 0.9, size * 0.56, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Tiny sickly glowing compound eyes
+  ctx.fillStyle = '#FEF08A';
+  ctx.fillRect(size * 0.55, -size * 0.28, size * 0.28, size * 0.22);
+  ctx.fillRect(size * 0.55, size * 0.06, size * 0.28, size * 0.22);
+
+  ctx.restore();
+}
+
+/** Tier 6+ crawling necrotic purple-green flesh veins creeping in from all 4 board corners */
+function drawNurgleRotCornerVeins(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  alpha: number,
+  tSec: number,
+) {
+  if (alpha <= 0.01) return;
+  const corners = [
+    { x: 0, y: 0, dx: 1, dy: 1 },
+    { x: width, y: 0, dx: -1, dy: 1 },
+    { x: 0, y: height, dx: 1, dy: -1 },
+    { x: width, y: height, dx: -1, dy: -1 },
+  ];
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.lineCap = 'round';
+  corners.forEach((c, ci) => {
+    for (let v = 0; v < 3; v++) {
+      const len = Math.min(width, height) * (0.28 + v * 0.08);
+      const angOff = (v - 1) * 0.34;
+      const baseAng = Math.atan2(c.dy, c.dx) + angOff;
+      const ex = c.x + Math.cos(baseAng) * len;
+      const ey = c.y + Math.sin(baseAng) * len;
+      const mx = (c.x + ex) * 0.5 + Math.sin(tSec * 5 + ci * 2 + v) * 9;
+      const my = (c.y + ey) * 0.5 + Math.cos(tSec * 4.5 + ci + v * 2) * 9;
+
+      ctx.strokeStyle = 'rgba(59, 7, 100, 0.72)';
+      ctx.lineWidth = 6.5 - v * 1.4;
+      ctx.beginPath();
+      ctx.moveTo(c.x, c.y);
+      ctx.quadraticCurveTo(mx, my, ex, ey);
+      ctx.stroke();
+
+      ctx.strokeStyle = 'rgba(132, 204, 22, 0.68)';
+      ctx.lineWidth = 2.6 - v * 0.5;
+      ctx.stroke();
+    }
+  });
+  ctx.restore();
+}
+
 export const ChaosFxOverlay: React.FC<ChaosFxOverlayProps> = React.memo(
   ({ fx, fastMode = false, isTurboMode = false }) => {
     const containerRef = useRef<HTMLDivElement | null>(null);
@@ -485,26 +878,38 @@ export const ChaosFxOverlay: React.FC<ChaosFxOverlayProps> = React.memo(
           const k = `${c.row}-${c.col}`;
           if (!cellMap.has(k)) cellMap.set(k, measureCell(c.row, c.col, rect));
         }
+        if (fx.nurgleLinks) {
+          for (const link of fx.nurgleLinks) {
+            const tk = `${link.to.row}-${link.to.col}`;
+            if (!cellMap.has(tk)) cellMap.set(tk, measureCell(link.to.row, link.to.col, rect));
+            if (link.from) {
+              const fk = `${link.from.row}-${link.from.col}`;
+              if (!cellMap.has(fk)) cellMap.set(fk, measureCell(link.from.row, link.from.col, rect));
+            }
+          }
+        }
       };
 
       syncSize();
       const observer = new ResizeObserver(syncSize);
       observer.observe(container);
 
+      const isNurgleTier6 = (fx.nurgleTier ?? 0) >= 3;
       const isMajor =
         fx.kind === 'khorne_axe_slam' ||
         fx.kind === 'khorne_laugh' ||
         fx.kind === 'nurgle_sevenfold' ||
         fx.kind === 'slaanesh_perfection' ||
-        fx.kind === 'tzeentch_flux';
+        fx.kind === 'tzeentch_flux' ||
+        (fx.kind === 'nurgle_spread' && isNurgleTier6);
       const durationMs = isTurboMode
         ? fx.kind === 'khorne_axe_slam'
           ? 190
           : fx.kind === 'khorne_laugh'
             ? 160
             : isMajor
-              ? 145
-              : 110
+              ? 155
+              : 115
         : fastMode
           ? fx.kind === 'khorne_axe_slam'
             ? 520
@@ -517,9 +922,11 @@ export const ChaosFxOverlay: React.FC<ChaosFxOverlayProps> = React.memo(
             ? 1400
             : fx.kind === 'khorne_laugh'
               ? 1250
-              : isMajor
-                ? 1180
-                : 1140;
+              : fx.kind === 'nurgle_spread' && isNurgleTier6
+                ? 1440
+                : isMajor
+                  ? 1220
+                  : 1180;
       const lifeScale = isTurboMode ? 0.25 : fastMode ? 0.62 : 1.0;
 
       const particles: Particle[] = [];
@@ -620,28 +1027,58 @@ export const ChaosFxOverlay: React.FC<ChaosFxOverlayProps> = React.memo(
             });
           }
         } else if (fx.kind === 'nurgle_spread' || fx.kind === 'nurgle_sevenfold') {
+          const isGross = fx.kind === 'nurgle_sevenfold' || isNurgleTier6;
+          const targetCoords = fx.cells ?? [];
           const pts =
-            fx.kind === 'nurgle_spread' && cellMap.size > 0
-              ? Array.from(cellMap.values())
+            fx.kind === 'nurgle_spread' && targetCoords.length > 0
+              ? targetCoords
+                  .map((c) => cellMap.get(`${c.row}-${c.col}`))
+                  .filter((v): v is { x: number; y: number; w: number; h: number } => Boolean(v))
               : [{ x: cx, y: cy, w: width, h: height }];
+
           for (const pt of pts) {
-            const n = fx.kind === 'nurgle_sevenfold' ? 32 : 11;
-            for (let i = 0; i < n; i++) {
-              const ang = (Math.PI * 2 * i) / n + Math.random() * 0.4;
-              const spd = 45 + Math.random() * (fx.kind === 'nurgle_sevenfold' ? 190 : 105);
+            // Bursting viscous pus & slime droplets
+            const dropletCount = fx.kind === 'nurgle_sevenfold' ? 42 : isGross ? 24 : 14;
+            for (let i = 0; i < dropletCount; i++) {
+              const ang = (Math.PI * 2 * i) / dropletCount + Math.random() * 0.45;
+              const spd = 48 + Math.random() * (fx.kind === 'nurgle_sevenfold' ? 210 : isGross ? 155 : 108);
+              const pusPalette = isGross
+                ? ['#FEF08A', '#BEF264', '#84CC16', '#581C87', '#4D7C0F', '#D9F99D']
+                : ['#D9F99D', '#BEF264', '#84CC16', '#4D7C0F'];
               particles.push({
-                x: pt.x,
-                y: pt.y,
+                x: pt.x + (Math.random() - 0.5) * 14,
+                y: pt.y + (Math.random() - 0.5) * 14,
                 vx: Math.cos(ang) * spd,
-                vy: Math.sin(ang) * spd - 30,
-                size: 3 + Math.random() * 5.5,
+                vy: Math.sin(ang) * spd - (isGross ? 48 : 26),
+                size: (isGross ? 3.4 : 2.8) + Math.random() * (isGross ? 5.8 : 4.5),
                 life: 0,
-                maxLife: (0.48 + Math.random() * 0.32) * lifeScale,
-                color: i % 3 === 0 ? '#D9F99D' : i % 2 === 0 ? '#84CC16' : '#4D7C0F',
-                shape: 'bubble',
-                angle: 0,
-                spin: 0,
-                gravity: -45,
+                maxLife: (0.52 + Math.random() * 0.42) * lifeScale,
+                color: pusPalette[i % pusPalette.length],
+                shape: i % 3 === 0 ? 'pus' : 'bubble',
+                angle: ang,
+                spin: (Math.random() - 0.5) * 8,
+                gravity: i % 3 === 0 ? 185 : -36,
+              });
+            }
+
+            // Swarming Nurgle Plague Flies buzzing erratically around infected cells (extra dense at Tier 6+!)
+            const flyCount = fx.kind === 'nurgle_sevenfold' ? 18 : isGross ? 8 : 2;
+            for (let f = 0; f < flyCount; f++) {
+              const ang = Math.random() * Math.PI * 2;
+              const spd = 55 + Math.random() * 115;
+              particles.push({
+                x: pt.x + (Math.random() - 0.5) * (isGross ? 48 : 24),
+                y: pt.y + (Math.random() - 0.5) * (isGross ? 44 : 24),
+                vx: Math.cos(ang) * spd,
+                vy: Math.sin(ang) * spd,
+                size: (isGross ? 3.2 : 2.6) + Math.random() * 1.8,
+                life: 0,
+                maxLife: (0.72 + Math.random() * 0.45) * lifeScale,
+                color: '#84CC16',
+                shape: 'fly',
+                angle: ang,
+                spin: (Math.random() > 0.5 ? 1 : -1) * (6 + Math.random() * 7),
+                gravity: 0,
               });
             }
           }
@@ -763,52 +1200,102 @@ export const ChaosFxOverlay: React.FC<ChaosFxOverlayProps> = React.memo(
             ctx.restore();
           }
         } else if (fx.kind === 'nurgle_spread') {
-          // Bubbling toxic slime splash rings over newly blighted cells
-          const a = 1 - p * 0.85;
-          for (const c of cellMap.values()) {
-            const r = Math.min(c.w, c.h) * (0.2 + 0.52 * p);
-            const g = ctx.createRadialGradient(c.x, c.y, r * 0.1, c.x, c.y, r * 1.25);
-            g.addColorStop(0, `rgba(217, 249, 157, ${(0.5 * a).toFixed(3)})`);
-            g.addColorStop(0.6, `rgba(132, 204, 22, ${(0.35 * a).toFixed(3)})`);
-            g.addColorStop(1, 'rgba(54, 83, 20, 0)');
-            ctx.fillStyle = g;
-            ctx.beginPath();
-            ctx.arc(c.x, c.y, r * 1.25, 0, Math.PI * 2);
-            ctx.fill();
+          const env = p < 0.14 ? p / 0.14 : p > 0.78 ? Math.max(0, (1 - p) / 0.22) : 1;
 
-            ctx.save();
-            ctx.strokeStyle = `rgba(163, 230, 53, ${(0.9 * a).toFixed(3)})`;
-            ctx.lineWidth = 2.5;
-            ctx.setLineDash([7, 5]);
-            ctx.beginPath();
-            ctx.arc(c.x, c.y, r, 0, Math.PI * 2);
-            ctx.stroke();
-            ctx.restore();
+          // Tier 6+: Gangrenous bruised-purple & toxic vomit miasma fog + creeping corner flesh-veins!
+          if (isNurgleTier6) {
+            const mg = ctx.createRadialGradient(cx, cy, minDim * 0.18, cx, cy, Math.max(width, height) * 0.72);
+            mg.addColorStop(0, `rgba(132, 204, 22, ${(0.12 * env).toFixed(3)})`);
+            mg.addColorStop(0.55, `rgba(54, 83, 20, ${(0.28 * env).toFixed(3)})`);
+            mg.addColorStop(0.84, `rgba(59, 7, 100, ${(0.34 * env).toFixed(3)})`);
+            mg.addColorStop(1, `rgba(15, 24, 6, ${(0.56 * env).toFixed(3)})`);
+            ctx.fillStyle = mg;
+            ctx.fillRect(0, 0, width, height);
+            drawNurgleRotCornerVeins(ctx, width, height, env * 0.78, tSec);
           }
+
+          // 1. Crawling necrotic slime / fleshy umbilical tendrils from existing source -> newly infected cells
+          const links = fx.nurgleLinks ?? [];
+          links.forEach((link, idx) => {
+            if (!link.from) return;
+            const src = cellMap.get(`${link.from.row}-${link.from.col}`);
+            const dst = cellMap.get(`${link.to.row}-${link.to.col}`);
+            if (!src || !dst) return;
+            const tendrilReach = Math.min(1, p / 0.34);
+            const tendrilFade = p > 0.72 ? Math.max(0, (1 - p) / 0.28) : 1;
+            drawNurgleSlimeTendril(
+              ctx,
+              src.x,
+              src.y,
+              dst.x,
+              dst.y,
+              tendrilReach,
+              tendrilFade,
+              tSec,
+              fx.seq * 19 + idx * 13.7,
+              isNurgleTier6,
+            );
+          });
+
+          // 2. Swelling & rupturing yellow-green carbuncles, dripping mucus, and Tier 6+ writhing larvae
+          const targetCoords = fx.cells ?? [];
+          targetCoords.forEach((coord, idx) => {
+            const c = cellMap.get(`${coord.row}-${coord.col}`);
+            if (!c) return;
+            drawNurglePustuleCluster(
+              ctx,
+              c.x,
+              c.y,
+              c.w,
+              c.h,
+              p,
+              tSec,
+              fx.seq * 31 + idx * 17.3,
+              isNurgleTier6,
+            );
+          });
         } else if (fx.kind === 'nurgle_sevenfold') {
-          // Rotating 3-lobe Nurgle plague sigil + toxic miasma wave
+          // Grotesque festering 3-lobe Nurgle plague sigil + bruised necrotic rot fog & bursting boils
           const a = Math.sin(p * Math.PI);
-          const mg = ctx.createRadialGradient(cx, cy, 12, cx, cy, Math.max(width, height) * 0.65);
-          mg.addColorStop(0, `rgba(163, 230, 53, ${(0.32 * a).toFixed(3)})`);
-          mg.addColorStop(1, `rgba(20, 38, 10, ${(0.42 * a).toFixed(3)})`);
+          const mg = ctx.createRadialGradient(cx, cy, 12, cx, cy, Math.max(width, height) * 0.7);
+          mg.addColorStop(0, `rgba(190, 242, 100, ${(0.36 * a).toFixed(3)})`);
+          mg.addColorStop(0.55, `rgba(63, 98, 18, ${(0.42 * a).toFixed(3)})`);
+          mg.addColorStop(0.85, `rgba(59, 7, 100, ${(0.44 * a).toFixed(3)})`);
+          mg.addColorStop(1, `rgba(12, 22, 5, ${(0.64 * a).toFixed(3)})`);
           ctx.fillStyle = mg;
           ctx.fillRect(0, 0, width, height);
 
+          drawNurgleRotCornerVeins(ctx, width, height, a * 0.9, tSec);
+
           ctx.save();
           ctx.translate(cx, cy);
-          ctx.rotate(tSec * 1.2);
-          ctx.strokeStyle = `rgba(190, 242, 100, ${(0.92 * a).toFixed(3)})`;
-          ctx.lineWidth = 4;
-          ctx.shadowColor = '#84CC16';
-          ctx.shadowBlur = 16;
-          const lr = minDim * 0.22;
+          ctx.rotate(tSec * 1.15);
+          const lr = minDim * 0.24;
           for (let i = 0; i < 3; i++) {
             const ang = (Math.PI * 2 * i) / 3 - Math.PI * 0.5;
+            const lx = Math.cos(ang) * lr * 0.85;
+            const ly = Math.sin(ang) * lr * 0.85;
+
+            // Bruised fleshy ring
+            ctx.strokeStyle = `rgba(74, 29, 98, ${(0.88 * a).toFixed(3)})`;
+            ctx.lineWidth = 10;
             ctx.beginPath();
-            ctx.arc(Math.cos(ang) * lr * 0.85, Math.sin(ang) * lr * 0.85, lr * 0.65, 0, Math.PI * 2);
+            ctx.arc(lx, ly, lr * 0.66, 0, Math.PI * 2);
+            ctx.stroke();
+
+            // Glowing pustule-bile ring
+            ctx.strokeStyle = `rgba(217, 249, 157, ${(0.96 * a).toFixed(3)})`;
+            ctx.lineWidth = 4.2;
+            ctx.shadowColor = '#84CC16';
+            ctx.shadowBlur = 18;
+            ctx.beginPath();
+            ctx.arc(lx, ly, lr * 0.66, 0, Math.PI * 2);
             ctx.stroke();
           }
           ctx.restore();
+
+          // Center rupturing plague cluster on top of the sigil
+          drawNurglePustuleCluster(ctx, cx, cy, minDim * 0.72, minDim * 0.72, p, tSec, fx.seq * 47 + 7, true);
         } else if (fx.kind === 'khorne_laugh') {
           // Deep crimson-obsidian eclipse backdrop
           const env = Math.sin(Math.min(1, p * 1.05) * Math.PI);
@@ -1058,6 +1545,18 @@ export const ChaosFxOverlay: React.FC<ChaosFxOverlayProps> = React.memo(
           pt.life += dt;
           if (pt.life >= pt.maxLife) continue;
           const k = pt.life / pt.maxLife;
+          if (pt.shape === 'fly') {
+            // Erratic darting figure-8 insect trajectory
+            pt.angle += pt.spin * dt + Math.sin(tSec * 24 + i * 3.1) * 4.5 * dt;
+            const spd = Math.max(45, Math.hypot(pt.vx, pt.vy));
+            pt.vx = Math.cos(pt.angle) * spd;
+            pt.vy = Math.sin(pt.angle) * spd;
+            pt.x += pt.vx * dt;
+            pt.y += pt.vy * dt;
+            const flyAlpha = k < 0.12 ? k / 0.12 : Math.max(0, 1 - Math.pow((k - 0.12) / 0.88, 2));
+            drawNurglePlagueFly(ctx, pt.x, pt.y, pt.angle, tSec * 72 + i * 2.3, pt.size, flyAlpha);
+            continue;
+          }
           pt.x += pt.vx * dt;
           pt.y += pt.vy * dt;
           pt.vy += pt.gravity * dt;
@@ -1081,6 +1580,18 @@ export const ChaosFxOverlay: React.FC<ChaosFxOverlayProps> = React.memo(
             ctx.beginPath();
             ctx.ellipse(0, 0, pt.size * 1.25, pt.size * 0.48, 0, 0, Math.PI * 2);
             ctx.fill();
+          } else if (pt.shape === 'pus') {
+            // Glossy stretching viscous pus globule with dark rot outline
+            const spdNow = Math.hypot(pt.vx, pt.vy);
+            const stretch = 1 + Math.min(1.4, spdNow / 140);
+            ctx.translate(pt.x, pt.y);
+            ctx.rotate(Math.atan2(pt.vy, pt.vx));
+            ctx.strokeStyle = 'rgba(26, 46, 5, 0.72)';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.ellipse(0, 0, pt.size * 0.75 * stretch, pt.size * 0.62, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
           } else {
             ctx.beginPath();
             ctx.arc(pt.x, pt.y, pt.size * (pt.shape === 'bubble' ? 0.8 + k * 0.55 : 1 - k * 0.35), 0, Math.PI * 2);

@@ -4782,6 +4782,7 @@ export function evaluateSpin(
   // --- NURGLE BLIGHTED CELLS EVOLUTION PHASE (Grow + Seed + Spread) ---
   let nurgleSpreadNewCount = 0;
   const nurgleSpreadCells: PatternCoord[] = [];
+  const nurgleSpreadLinks: Array<{ from?: PatternCoord; to: PatternCoord }> = [];
   if (stats.nurgleTier > 0 || nextChaosState.blightedCells.length > 0) {
     const blightGrid = new Int8Array(15);
     for (let i = 0; i < nextChaosState.blightedCells.length; i++) {
@@ -4801,6 +4802,25 @@ export function evaluateSpin(
       }
     }
 
+    const findSpreadOrigin = (targetIdx: number): PatternCoord | undefined => {
+      if (existingIndices.length === 0) return undefined;
+      const tr = (targetIdx / 5) | 0;
+      const tc = targetIdx % 5;
+      let bestIdx = existingIndices[0];
+      let bestDist = 999;
+      for (let i = 0; i < existingIndices.length; i++) {
+        const srcIdx = existingIndices[i];
+        const sr = (srcIdx / 5) | 0;
+        const sc = srcIdx % 5;
+        const dist = Math.abs(tr - sr) + Math.abs(tc - sc);
+        if (dist < bestDist) {
+          bestDist = dist;
+          bestIdx = srcIdx;
+        }
+      }
+      return { row: (bestIdx / 5) | 0, col: bestIdx % 5 };
+    };
+
     const maxCells = Math.max(currentBlightCount, stats.nurgleMaxCells);
     if (stats.nurgleTier > 0) {
       // Seed 1 new random unblighted cell per spin
@@ -4813,7 +4833,9 @@ export function evaluateSpin(
           const pick = unblighted[(Math.random() * unblighted.length) | 0];
           blightGrid[pick] = 1;
           currentBlightCount += 1;
-          nurgleSpreadCells.push({ row: (pick / 5) | 0, col: pick % 5 });
+          const targetCoord = { row: (pick / 5) | 0, col: pick % 5 };
+          nurgleSpreadCells.push(targetCoord);
+          nurgleSpreadLinks.push({ from: findSpreadOrigin(pick), to: targetCoord });
         }
       }
 
@@ -4836,11 +4858,13 @@ export function evaluateSpin(
           blightGrid[pick] = 1;
           currentBlightCount += 1;
           nurgleSpreadNewCount += 1;
-          nurgleSpreadCells.push({ row: (pick / 5) | 0, col: pick % 5 });
+          const targetCoord = { row: (pick / 5) | 0, col: pick % 5 };
+          nurgleSpreadCells.push(targetCoord);
+          nurgleSpreadLinks.push({ from: findSpreadOrigin(pick), to: targetCoord });
         }
       }
 
-      // Chuông Tử Khí 666: seed +1 random blighted cell when any 666 appears
+      // Chuông Tử Khí: seed +1 random blighted cell when any Chaos Star appears
       if (hasCharm('nurgle_rot_bell') && sixCount > 0 && currentBlightCount < maxCells) {
         const unblighted: number[] = [];
         for (let idx = 0; idx < 15; idx++) {
@@ -4850,6 +4874,9 @@ export function evaluateSpin(
           const pick = unblighted[(Math.random() * unblighted.length) | 0];
           blightGrid[pick] = 1;
           currentBlightCount += 1;
+          const targetCoord = { row: (pick / 5) | 0, col: pick % 5 };
+          nurgleSpreadCells.push(targetCoord);
+          nurgleSpreadLinks.push({ from: findSpreadOrigin(pick), to: targetCoord });
         }
       }
     }
@@ -4992,16 +5019,21 @@ export function evaluateSpin(
     lastBoardSnapshot = postColossusGrid;
   }
   if (nurgleSpreadCells.length > 0) {
+    const isGrossTier6 = stats.nurgleTier >= 3;
     timeline.push({
       id: nextStepId('nurgle_spread'),
       act: 1,
       kind: 'nurgle_spread',
       stage: 'idle',
       debtCoinsAfter: baseCoinsAfterKhorne,
-      durationMs: { normal: 1200, fast: 200, turbo: 90 },
+      durationMs: isGrossTier6
+        ? { normal: 1480, fast: 460, turbo: 160 }
+        : { normal: 1220, fast: 340, turbo: 120 },
       blocking: false,
       fxPayload: {
         cells: nurgleSpreadCells,
+        nurgleLinks: nurgleSpreadLinks,
+        nurgleTier: stats.nurgleTier,
         count: nurgleSpreadCells.length,
         suppressBanner: true,
       },
@@ -8210,13 +8242,26 @@ export function evaluateSpin(
   const act4Items: Act4Item[] = [];
   if (!triggered666 || matches.length > 0) {
     if (matches.length > 0 && ambushBurstMultiplier > 1.001) {
+      const ambushBreakpoint =
+        stats.activeTraits.find((t) => t.trait.id === 'ambush')?.activeBreakpoint ??
+        (stats.ambushCanSuppressDiag ? 6 : 2);
+      const isEliteAmbush = ambushBreakpoint >= 6 || stats.ambushCanSuppressDiag;
+      const multText = ambushBurstMultiplier.toFixed(2).replace(/\.00$/, '');
       act4Items.push({
         kind: 'mult_ambush',
         factor: ambushBurstMultiplier,
-        label: `PHỤC KÍCH ×${ambushBurstMultiplier.toFixed(2).replace(/\.00$/, '')}`,
-        subtext: `Raven Guard tung đòn phục kích nhân ×${ambushBurstMultiplier.toFixed(2)}!`,
-        durationMs: { normal: 1200, fast: 380, turbo: 160 },
-        fxPayload: { multiplier: ambushBurstMultiplier },
+        label: isEliteAmbush ? `ẨN SÁT PHỤC KÍCH ×${multText}` : `PHỤC KÍCH ×${multText}`,
+        subtext: isEliteAmbush
+          ? `Raven Guard (Mốc ${Math.max(6, ambushBreakpoint)}) tung Song Trảo Ẩn Sát nhân ×${ambushBurstMultiplier.toFixed(2)}!`
+          : `Raven Guard tung đòn phục kích nhân ×${ambushBurstMultiplier.toFixed(2)}!`,
+        durationMs: isEliteAmbush
+          ? { normal: 1440, fast: 520, turbo: 200 }
+          : { normal: 1200, fast: 380, turbo: 160 },
+        fxPayload: {
+          multiplier: ambushBurstMultiplier,
+          ambushBreakpoint,
+          isEliteAmbush,
+        },
       });
     }
     if (matches.length > 0 && fortuneRoll !== undefined && Math.abs(fortuneRoll - 1) > 0.001) {
@@ -8240,8 +8285,12 @@ export function evaluateSpin(
         factor: nurgleSevenFoldMult,
         label: `THẤT TRÙNG ×${nurgleSevenFoldMult.toFixed(2)}`,
         subtext: `Nurgle ≥7 ô dịch hạch nhân ×${nurgleSevenFoldMult.toFixed(2)}!`,
-        durationMs: { normal: 1200, fast: 380, turbo: 160 },
-        fxPayload: { chaosKind: 'nurgle_sevenfold', multiplier: nurgleSevenFoldMult },
+        durationMs: { normal: 1250, fast: 400, turbo: 165 },
+        fxPayload: {
+          chaosKind: 'nurgle_sevenfold',
+          multiplier: nurgleSevenFoldMult,
+          nurgleTier: stats.nurgleTier,
+        },
       });
     }
     if (slaaneshPerfectionMult > 1.001 && grossPayout > 0) {

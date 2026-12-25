@@ -3722,11 +3722,17 @@ class VaultAudioEngine {
       | 'slaanesh_encore'
       | 'slaanesh_perfection'
       | 'chaos_undivided',
+    tier: number = 0,
   ) {
+    if (this.muted || this.sfxVolume <= 0.001) return;
     const ctx = this.ensureContext();
     if (!ctx || ctx.state !== 'running') return;
+    const isGrossNurgle = kind === 'nurgle_spread' && tier >= 3;
     this.duckBgm(
-      kind === 'khorne_axe_slam' || kind === 'khorne_laugh' || kind === 'nurgle_sevenfold'
+      kind === 'khorne_axe_slam' ||
+        kind === 'khorne_laugh' ||
+        kind === 'nurgle_sevenfold' ||
+        isGrossNurgle
         ? 1250
         : 880,
     );
@@ -3753,22 +3759,95 @@ class VaultAudioEngine {
         break;
       }
       case 'nurgle_spread': {
-        // Wet bubbling plague spore pops & low noxious hiss
-        this.playNoiseBurst(0.26, 0.11, 0, 640, 'bandpass');
-        this.playTone(110, 0.22, 'sine', 0.16, 0, 62);
-        [0.04, 0.14, 0.24].forEach((t, i) => {
-          this.playTone(190 + i * 55, 0.09, 'sine', 0.13, t, 360 + i * 75);
-          this.playNoiseBurst(0.05, 0.08, t + 0.015, 1100 + i * 240, 'bandpass');
+        // 1. Wet viscous mucus squelch + bubbling cauldron gurgle
+        this.playNoiseBurst(isGrossNurgle ? 0.34 : 0.26, isGrossNurgle ? 0.16 : 0.12, 0, 580, 'bandpass');
+        this.playTone(isGrossNurgle ? 92 : 110, isGrossNurgle ? 0.34 : 0.22, 'sine', isGrossNurgle ? 0.21 : 0.16, 0, 46);
+
+        // 2. Swelling -> wet POPPING pustule bursts
+        const popOffsets = isGrossNurgle ? [0.04, 0.12, 0.21, 0.3, 0.41] : [0.04, 0.14, 0.24];
+        popOffsets.forEach((t, i) => {
+          this.playTone(165 + i * 48, 0.095, 'sine', isGrossNurgle ? 0.16 : 0.13, t, 420 + i * 75);
+          this.playNoiseBurst(0.06, isGrossNurgle ? 0.13 : 0.09, t + 0.015, 1050 + i * 260, 'bandpass');
         });
+
+        // 3. Tier 6+ Bio-Horror: Sweeping wet flesh-squelch + buzzing Nurgle Plague Fly swarm!
+        if (isGrossNurgle) {
+          try {
+            const now = ctx.currentTime;
+            // Sticky high-Q sweeping mucus-rip squelch
+            const bufLen = Math.floor(ctx.sampleRate * 0.42);
+            const buf = ctx.createBuffer(1, bufLen, ctx.sampleRate);
+            const data = buf.getChannelData(0);
+            for (let i = 0; i < bufLen; i++) {
+              data[i] = (Math.random() * 2 - 1) * (1 - i / bufLen);
+            }
+            const noise = ctx.createBufferSource();
+            noise.buffer = buf;
+            const squelchFilter = ctx.createBiquadFilter();
+            squelchFilter.type = 'bandpass';
+            squelchFilter.Q.setValueAtTime(6.8, now);
+            squelchFilter.frequency.setValueAtTime(220, now);
+            squelchFilter.frequency.exponentialRampToValueAtTime(1180, now + 0.14);
+            squelchFilter.frequency.exponentialRampToValueAtTime(260, now + 0.38);
+
+            const squelchGain = ctx.createGain();
+            const sv = Math.max(0.0001, 0.22 * this.sfxVolume);
+            squelchGain.gain.setValueAtTime(0.0001, now);
+            squelchGain.gain.linearRampToValueAtTime(sv, now + 0.03);
+            squelchGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.4);
+            noise.connect(squelchFilter);
+            squelchFilter.connect(squelchGain);
+            squelchGain.connect(ctx.destination);
+            noise.start(now);
+
+            // Detuned insectoid Plague Fly Swarm buzz (narrow nasal bandpass)
+            const fly1 = ctx.createOscillator();
+            const fly2 = ctx.createOscillator();
+            const flyFilter = ctx.createBiquadFilter();
+            const flyGain = ctx.createGain();
+            fly1.type = 'sawtooth';
+            fly2.type = 'sawtooth';
+            fly1.frequency.setValueAtTime(188, now + 0.08);
+            fly1.frequency.linearRampToValueAtTime(224, now + 0.36);
+            fly1.frequency.linearRampToValueAtTime(172, now + 0.72);
+            fly2.frequency.setValueAtTime(199, now + 0.08);
+            fly2.frequency.linearRampToValueAtTime(237, now + 0.38);
+            fly2.frequency.linearRampToValueAtTime(181, now + 0.72);
+
+            flyFilter.type = 'bandpass';
+            flyFilter.frequency.setValueAtTime(1750, now + 0.08);
+            flyFilter.Q.setValueAtTime(4.5, now + 0.08);
+
+            const fv = Math.max(0.0001, 0.085 * this.sfxVolume);
+            flyGain.gain.setValueAtTime(0.0001, now + 0.08);
+            flyGain.gain.linearRampToValueAtTime(fv, now + 0.18);
+            flyGain.gain.linearRampToValueAtTime(fv * 0.85, now + 0.52);
+            flyGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.74);
+
+            fly1.connect(flyFilter);
+            fly2.connect(flyFilter);
+            flyFilter.connect(flyGain);
+            flyGain.connect(ctx.destination);
+            fly1.start(now + 0.08);
+            fly2.start(now + 0.08);
+            fly1.stop(now + 0.78);
+            fly2.stop(now + 0.78);
+          } catch {
+            // Safe fallback
+          }
+        }
         break;
       }
       case 'nurgle_sevenfold': {
-        // Deep tolling plague bell (7th chord resonance) + billowing toxic surge
-        this.playTone(73.42, 0.85, 'sawtooth', 0.22, 0, 65.41, 0.36);
-        this.playTone(146.83, 0.72, 'triangle', 0.18, 0.02, 138.6, 0.38);
+        // Deep tolling plague bell (7th chord resonance) + billowing wet toxic surge + pustule pops
+        this.playTone(73.42, 0.88, 'sawtooth', 0.22, 0, 62.0, 0.36);
+        this.playTone(146.83, 0.76, 'triangle', 0.18, 0.02, 136.0, 0.38);
         this.playTone(220.0, 0.65, 'sine', 0.13, 0.04, 207.65);
-        this.playNoiseBurst(0.45, 0.16, 0.05, 580, 'lowpass');
-        this.playNoiseBurst(0.28, 0.11, 0.2, 1450, 'bandpass');
+        this.playNoiseBurst(0.48, 0.18, 0.04, 560, 'lowpass');
+        this.playNoiseBurst(0.32, 0.14, 0.16, 1380, 'bandpass');
+        [0.08, 0.18, 0.29, 0.42].forEach((t, i) => {
+          this.playTone(180 + i * 55, 0.09, 'sine', 0.14, t, 460 + i * 70);
+        });
         break;
       }
       case 'khorne_laugh': {
@@ -3890,16 +3969,50 @@ class VaultAudioEngine {
     });
   }
 
-  /** 3 razor-sharp Raven Guard Lightning Claw slashes */
-  playAmbushSlash() {
-    if (this.muted) return;
-    [0, 0.065, 0.13].forEach((offset, idx) => {
-      const startFreq = 1650 + idx * 240;
-      this.playTone(startFreq, 0.13, 'sawtooth', 0.11, offset, 280 + idx * 60, 0.32);
-      this.playNoiseBurst(0.11, 0.18, offset, 3600 + idx * 500, 'highpass');
+  /** Razor-sharp Raven Guard Lightning Claw slashes (upgrades to Shadow-Step Twin X-Cross Execution at Tier 6+) */
+  playAmbushSlash(isElite: boolean = false) {
+    if (this.muted || this.sfxVolume <= 0.001) return;
+
+    if (!isElite) {
+      [0, 0.065, 0.13].forEach((offset, idx) => {
+        const startFreq = 1650 + idx * 240;
+        this.playTone(startFreq, 0.13, 'sawtooth', 0.11, offset, 280 + idx * 60, 0.32);
+        this.playNoiseBurst(0.11, 0.18, offset, 3600 + idx * 500, 'highpass');
+      });
+      // Crisp lethal impact punch
+      this.playTone(118, 0.24, 'triangle', 0.2, 0.16, 48);
+      return;
+    }
+
+    // ── TIER 6+ ẨN SÁT PHỤC KÍCH: SHADOW-STEP ECLIPSE & TWIN X-CROSS EXECUTION ──
+    this.duckBgm(1300);
+
+    // 1. Deep shadow-step eclipse vacuum whoosh as the raven wings unfurl
+    this.playNoiseBurst(0.22, 0.18, 0, 520, 'bandpass');
+    this.playTone(145, 0.26, 'sine', 0.2, 0, 44, 0.3);
+
+    // 2. Volley 1: Three razor steel-plasma diagonal slashes
+    [0.035, 0.085, 0.135].forEach((offset, idx) => {
+      const startFreq = 1820 + idx * 280;
+      this.playTone(startFreq, 0.14, 'sawtooth', 0.12, offset, 320 + idx * 70, 0.3);
+      this.playNoiseBurst(0.11, 0.2, offset, 4100 + idx * 550, 'highpass');
     });
-    // Crisp lethal impact punch
-    this.playTone(118, 0.24, 'triangle', 0.2, 0.16, 48);
+
+    // 3. Volley 2: Counter-Cross X-Execution slashes (higher harmonic shimmer!)
+    [0.24, 0.285, 0.33, 0.37].forEach((offset, idx) => {
+      const startFreq = 2250 + idx * 310;
+      this.playTone(startFreq, 0.16, 'sawtooth', 0.13, offset, 440 + idx * 80, 0.28);
+      this.playTone(startFreq * 1.5, 0.12, 'triangle', 0.065, offset, 680 + idx * 90, 0.2);
+      this.playNoiseBurst(0.12, 0.22, offset, 4800 + idx * 600, 'highpass');
+    });
+
+    // 4. Center X-intersection sub-bass detonation + crystalline assassin blade-sheathe chime
+    this.playTone(118, 0.36, 'sine', 0.28, 0.31, 32, 0.25);
+    this.playTone(164.81, 0.28, 'triangle', 0.18, 0.31, 55, 0.2);
+    // Razor-clean moonlight steel ring (C#6 -> G#6 -> C#7)
+    this.playTone(1108.73, 0.42, 'sine', 0.085, 0.34, 1114, 0.18);
+    this.playTone(1661.22, 0.46, 'sine', 0.075, 0.38, 1672, 0.16);
+    this.playTone(2217.46, 0.52, 'triangle', 0.055, 0.42, 2226, 0.15);
   }
 
   /** Aeldari Divination: violet-gold rune thunder (CRIT) or pale frosted crystal crack (miss) */

@@ -697,12 +697,19 @@ export interface TzeentchFluxLink {
   newSymbolId: CoreSymbolId;
 }
 
+export interface NurgleSpreadLink {
+  from?: PatternCoord;
+  to: PatternCoord;
+}
+
 export interface ActiveChaosFx {
   seq: number;
   kind: ChaosFxKind;
   phase?: 'charge' | 'resolve';
   cells?: PatternCoord[];
   fluxLinks?: TzeentchFluxLink[];
+  nurgleLinks?: NurgleSpreadLink[];
+  nurgleTier?: number;
   multiplier?: number;
   count?: number;
   coinDrain?: number;
@@ -789,6 +796,7 @@ export interface ActiveMultBurstFx {
   seq: number;
   kind: 'ambush' | 'aeldari';
   ambushMult: number;
+  ambushTier?: number;
   fortuneMult?: number;
 }
 
