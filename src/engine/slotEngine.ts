@@ -2591,21 +2591,28 @@ export function computeStats(ctx: StatsContext): ComputedStats {
     switch (augId) {
       case 'silver_extra_slot':
         extraCharmSlots += 1;
+        maxHp -= 25;
+        spinTaxRate += 0.14;
+        xpCostDiscount -= 0.25;
+        rerollDiscount -= 0.25;
         break;
       case 'silver_fast_learner':
-        xpCostDiscount += 0.18;
+        xpCostDiscount += 0.15;
         break;
       case 'silver_ticket_windfall':
         extraEarlyPayoffTickets += 1;
+        symbolMult += 0.35;
         break;
       case 'silver_pattern_polish':
-        patternMult += 0.20;
-        patternValues.hor_l += 0.2;
-        patternValues.diag += 0.2;
+        patternMult += 0.55;
+        symbolMult += 0.35;
+        patternValues.hor_l += 0.5;
+        patternValues.diag += 0.5;
         break;
       case 'silver_lucky_charm_core':
-        luck += 5;
-        symbolMult += 0.15;
+        luck += 10;
+        symbolMult += 0.50;
+        patternMult += 0.40;
         break;
       case 'silver_spare_gears':
         bonusSpinsPerRound += 1;
@@ -2614,106 +2621,128 @@ export function computeStats(ctx: StatsContext): ComputedStats {
       case 'silver_six_ward':
         sixNonBlockProb *= 1 - 0.25;
         sixWipeReduction += 0.30;
+        symbolMult += 0.45;
+        luck += 6;
         break;
       case 'silver_six_tribute':
-        symbolMult += 0.25;
-        sixPayoutPerSymbol += Math.max(25, Math.round(deadlineDebt * 0.001));
+        symbolMult += 0.55;
+        patternMult += 0.45;
+        sixPayoutPerSymbol += Math.max(35, Math.round(deadlineDebt * 0.0015));
         break;
       case 'silver_art_of_waiting':
-        ambushBurstPerDry += 0.30;
+        ambushBurstPerDry += 0.35;
         ambushDryFreeSpinChance += 0.20;
+        symbolMult += 0.45;
+        patternMult += 0.35;
         break;
       case 'silver_smuggler_stash':
         tributePointMultiplier += 0.20;
+        symbolMult += 0.40;
         break;
       case 'silver_blessed_omen':
-        symbolWeights[blessedSymbol] += 10;
+        symbolWeights[blessedSymbol] += 7;
         symbolValues[blessedSymbol] += 2;
-        symbolMult += 0.25;
+        symbolMult += 0.40;
         break;
       case 'gold_compound_vault':
         endOfRoundInterestRate += 0.05;
         endOfRoundInterestCap = Math.max(endOfRoundInterestCap, 8000, Math.round(deadlineDebt * 0.05));
+        symbolMult += 1.40;
+        patternMult += 1.10;
         break;
       case 'gold_kaleidoscope':
-        patternMult += 1.25;
-        patternValues.v_shape += 1.0;
-        patternValues.inv_v += 1.0;
-        patternValues.zig += 1.0;
-        patternValues.zag += 1.0;
-        patternValues.cross += 1.0;
+        patternMult += 1.80;
+        symbolMult += 1.20;
+        patternValues.v_shape += 1.5;
+        patternValues.inv_v += 1.5;
+        patternValues.zig += 1.5;
+        patternValues.zag += 1.5;
+        patternValues.cross += 1.5;
         break;
       case 'gold_seven_reactor':
-        symbolValues.seven += 5;
-        symbolValues.diamond += 5;
+        symbolValues.seven += 6;
+        symbolValues.diamond += 6;
         symbolWeights.seven += 6;
         symbolWeights.diamond += 6;
-        symbolMult += 1.00;
+        symbolMult += 1.50;
+        patternMult += 1.20;
         break;
       case 'gold_overclocked_lever':
         bonusSpinsPerRound += 2;
-        luck += 10;
+        luck += 14;
+        symbolMult += 1.00;
         break;
       case 'gold_shop_vip':
-        rerollDiscount += 0.35;
+        rerollDiscount += 0.30;
         extraCharmSlots += 1;
-        sellRefundBonus += 0.5;
+        sellRefundBonus += 0.40;
+        spinTaxRate += 0.08;
         break;
       case 'gold_altar_of_six':
         if (deadline >= 10) sixChancePercent += 2.5;
-        symbolMult += 1.50;
-        patternMult += 1.20;
-        sixWipeReduction += 0.35;
+        symbolMult += 2.20;
+        patternMult += 1.80;
+        sixWipeReduction += 0.40;
         break;
       case 'gold_holy_exorcism':
         sixNonBlockProb *= 1 - 0.40;
-        symbolMult += 1.0;
-        luck += 12;
+        symbolMult += 1.70;
+        patternMult += 1.35;
+        luck += 16;
         break;
       case 'gold_academy_grant':
         xpCostDiscount += 0.22;
-        symbolMult += level * 0.15;
+        symbolMult += level * 0.22;
+        patternMult += level * 0.18;
         break;
       case 'gold_storm_coiler':
         ambushSuppressHorS = true;
         ambushKeepStreakRatio = Math.max(ambushKeepStreakRatio, 0.30);
-        ambushBurstPerDry += 0.55;
+        ambushBurstPerDry += 0.65;
+        symbolMult += 1.40;
+        patternMult += 1.10;
         break;
       case 'gold_grand_harmony':
-        symbolMult += activeTraitCount * 0.50;
-        patternMult += activeTraitCount * 0.40;
+        symbolMult += activeTraitCount * 0.60;
+        patternMult += activeTraitCount * 0.48;
         tributePointMultiplier += activeTraitCount * 0.05;
         break;
       case 'gold_divine_favor':
-        symbolWeights[blessedSymbol] += 16;
+        symbolWeights[blessedSymbol] += 14;
         symbolValues[blessedSymbol] += 5;
         symbolMult += 1.50;
         patternMult += 1.20;
         break;
       case 'prismatic_clover_singularity':
-        symbolMult += 4.00;
-        patternMult += 3.20;
-        luck += 28;
+        symbolMult += 6.20;
+        patternMult += 5.00;
+        luck += 36;
+        externalFinalMult *= 1.10;
         break;
       case 'prismatic_golden_expansion':
-        extraCharmSlots += 2;
+        extraCharmSlots += 1;
+        symbolMult += 2.50;
+        patternMult += 2.00;
         break;
       case 'prismatic_grand_architect':
-        patternMult += 3.80;
-        patternValues.eye += 3.5;
-        patternValues.wings += 3.5;
-        patternValues.frame += 3.5;
-        patternValues.jackpot += 3.5;
+        patternMult += 5.50;
+        symbolMult += 4.00;
+        patternValues.eye += 4.5;
+        patternValues.wings += 4.5;
+        patternValues.frame += 4.5;
+        patternValues.jackpot += 4.5;
         break;
       case 'prismatic_devils_bargain':
-        symbolMult += 6.50;
-        patternMult += 5.20;
-        spinTaxRate += 0.25;
+        symbolMult += 10.0;
+        patternMult += 8.0;
+        externalFinalMult *= 1.28;
+        spinTaxRate += 0.20;
         break;
       case 'prismatic_infinite_wheel':
         bonusSpinsPerRound += 3;
-        luck += 22;
-        symbolMult += 3.00;
+        luck += 26;
+        symbolMult += 4.20;
+        patternMult += 3.40;
         break;
       case 'prismatic_omni_synergy':
         symbolMult += 3.40;
@@ -2721,7 +2750,8 @@ export function computeStats(ctx: StatsContext): ComputedStats {
         break;
       case 'prismatic_fate_reversal':
         if (deadline >= 10) sixChancePercent += 3.5;
-        symbolMult += 3.60;
+        symbolMult += 4.60;
+        patternMult += 3.60;
         reverse666 = true;
         full666DamageImmunity = true;
         break;
@@ -2731,43 +2761,51 @@ export function computeStats(ctx: StatsContext): ComputedStats {
         sixWipeReduction += 0.65;
         break;
       case 'prismatic_level13_ascension':
-        symbolMult += level * 0.45;
-        patternMult += level * 0.36;
+        symbolMult += level * 0.60;
+        patternMult += level * 0.48;
         break;
       case 'prismatic_black_armada':
         contrabandDiscount += 0.35;
         contrabandPerWinTokens += 6;
+        symbolMult += 3.80;
+        patternMult += 3.00;
         break;
       case 'prismatic_tribute_overflow':
         tributePointMultiplier *= 1.65;
-        patternMult += 3.80;
+        symbolMult += 4.20;
+        patternMult += 4.20;
         break;
       case 'silver_merchant_ledger':
-        vaultCarryoverRatio += 0.08;
-        rerollDiscount += 0.14;
+        vaultCarryoverRatio += 0.10;
+        rerollDiscount += 0.16;
+        symbolMult += 0.40;
         break;
       case 'silver_fruit_fertilizer':
         symbolValues.lemon += 2;
         symbolValues.cherry += 2;
         symbolValues.clover += 2;
-        symbolWeights.clover += 5;
-        symbolMult += 0.25;
+        symbolWeights.clover += 6;
+        symbolMult += 0.50;
+        patternMult += 0.40;
         break;
       case 'silver_doom_die_shard':
-        patternValues.frame += 4.0;
-        patternValues.jackpot += 4.0;
-        patternMult += 0.40;
+        patternValues.frame += 5.0;
+        patternValues.jackpot += 5.0;
+        patternMult += 0.65;
+        symbolMult += 0.45;
         doomsdayMinFace += 1;
         break;
       case 'silver_crimson_battery':
         redButtonBonusCharges += 1;
-        symbolMult += 0.25;
+        symbolMult += 0.60;
+        patternMult += 0.48;
         break;
       case 'gold_vault_monopoly':
-        vaultCarryoverRatio += 0.14;
+        vaultCarryoverRatio += 0.16;
         endOfRoundInterestRate += 0.06;
         endOfRoundInterestCap = Math.max(endOfRoundInterestCap, 8000, Math.round(deadlineDebt * 0.04));
-        symbolMult += 1.00;
+        symbolMult += 1.60;
+        patternMult += 1.30;
         break;
       case 'gold_chaos_dice_forge':
         if (doomsdayDiceCount > 0 || unlockedDeitySet.has('doomsday_dice')) {
@@ -2775,35 +2813,40 @@ export function computeStats(ctx: StatsContext): ComputedStats {
         }
         doomsdayExtraCells += 1;
         patternValues.jackpot += 10.0;
-        patternMult += 1.20;
+        patternMult += 1.80;
+        symbolMult += 1.40;
         break;
       case 'gold_ticket_mint':
         extraEarlyPayoffTickets += 2;
         extraTicketOnBigPatternChance += 0.14;
+        symbolMult += 1.10;
+        patternMult += 0.90;
         break;
       case 'gold_treasure_vault':
         symbolValues.bell += 6;
         symbolValues.diamond += 6;
         symbolValues.chest += 6;
         symbolValues.seven += 6;
-        symbolMult += 1.20;
-        luck += 10;
+        symbolMult += 1.60;
+        patternMult += 1.25;
+        luck += 12;
         break;
       case 'gold_chronos_sprint':
         bonusSpinsPerRound += 2;
-        patternMult += 1.30;
-        sellRefundBonus += 0.18;
+        patternMult += 1.70;
+        symbolMult += 1.35;
+        sellRefundBonus += 0.25;
         break;
       case 'prismatic_deity_herald':
-        externalFinalMult *= unlockedDeitySet.size > 0 ? 1.20 : 1.0;
-        luck += 30;
+        externalFinalMult *= unlockedDeitySet.size > 0 ? 1.15 : 1.0;
+        luck += 24;
         extraCharmSlots += 1;
         break;
       case 'prismatic_miracle_clover':
-        symbolValues.clover += 12;
+        symbolValues.clover += 14;
         symbolWeights.clover += 24;
-        symbolMult += 4.60;
-        patternMult += 3.70;
+        symbolMult += 5.40;
+        patternMult += 4.40;
         luck += 34;
         break;
       case 'prismatic_apocalypse_engine':
@@ -2815,13 +2858,15 @@ export function computeStats(ctx: StatsContext): ComputedStats {
         doomsdayJackpotBonus += 0.18;
         patternValues.jackpot += 18.0;
         patternMult += 3.80;
+        symbolMult += 3.50;
         break;
       case 'prismatic_eternal_treasury':
         vaultCarryoverRatio += 0.20;
         endOfRoundInterestRate += 0.12;
         endOfRoundInterestCap = Math.max(endOfRoundInterestCap, 60000, Math.round(deadlineDebt * 0.065));
         rerollDiscount += 0.30;
-        symbolMult += 3.60;
+        symbolMult += 4.50;
+        patternMult += 3.60;
         break;
       case 'prismatic_skyfall_patterns':
         for (const pid of [
@@ -2829,17 +2874,17 @@ export function computeStats(ctx: StatsContext): ComputedStats {
         ] as PatternId[]) {
           patternValues[pid] = Math.round(patternValues[pid] * 1.20 * 10) / 10;
         }
-        patternMult += 4.20;
+        patternMult += 4.50;
         break;
       case 'prismatic_mythic_forge': {
-        extraCharmSlots += 2;
+        extraCharmSlots += 1;
         let legendaryCount = 0;
         for (let i = 0; i < ownedCharms.length; i++) {
           const def = CHARM_MAP[ownedCharms[i].charmId];
           if (def?.rarity === 'legendary') legendaryCount += 1;
         }
-        symbolMult += legendaryCount * 1.80;
-        patternMult += legendaryCount * 1.45;
+        symbolMult += legendaryCount * 2.20;
+        patternMult += legendaryCount * 1.75;
         break;
       }
       case 'prismatic_golden_harvest':
@@ -2852,15 +2897,16 @@ export function computeStats(ctx: StatsContext): ComputedStats {
         break;
       case 'prismatic_void_breaker':
         hasVoidBreakerAugment = true;
-        externalFinalMult *= 1.10;
+        externalFinalMult *= 1.14;
         bonusSpinsPerRound += 2;
+        symbolMult += 2.50;
         luck += 22;
         break;
       case 'prismatic_lucky_resonance':
-        luck += 50;
+        luck += 55;
         fortuneCritChanceBonus += 0.12;
-        patternMult += 3.80;
-        symbolMult += 3.20;
+        patternMult += 4.80;
+        symbolMult += 4.20;
         break;
       case 'prismatic_red_overdrive':
         redButtonBonusCharges += 4;
@@ -2875,29 +2921,33 @@ export function computeStats(ctx: StatsContext): ComputedStats {
         symbolMult += 3.60;
         break;
       case 'prismatic_chaos_crown':
-        symbolMult += 4.50;
-        patternMult += 4.50;
-        luck += 34;
+        symbolMult += 3.40;
+        patternMult += 3.40;
+        luck += 24;
         extraCharmSlots += 1;
-        bonusSpinsPerRound += 2;
+        bonusSpinsPerRound += 1;
+        spinTaxRate += 0.08;
         break;
       case 'silver_iron_ward':
         maxHp += 15;
         shieldPerDeadline += 6;
+        symbolMult += 0.40;
+        patternMult += 0.32;
         break;
       case 'silver_blood_dividend':
-        bfCharmSymPer10 += 0.25;
+        bfCharmSymPer10 += 0.35;
         break;
       case 'silver_vital_spring':
         healOnPayoff += 5;
-        aegisCharmPatPer10 += 0.14;
+        aegisCharmPatPer10 += 0.20;
+        symbolMult += 0.35;
         break;
       case 'silver_beast_treat':
         beastSpitCoinsMult *= 1.15;
         beastXpBonusFlat += 1;
         beastPerEatSymScale += 0.003;
         beastPerEatPatScale += 0.002;
-        symbolMult += 0.35;
+        symbolMult += 0.50;
         break;
       case 'gold_aegis_fortress':
         maxHp += 30;
@@ -2915,22 +2965,22 @@ export function computeStats(ctx: StatsContext): ComputedStats {
       case 'gold_blood_market_vip':
         hpCostDiscount += 0.35;
         extraCharmSlots += 1;
-        symbolMult += 1.25;
+        maxHp -= 10;
+        symbolMult += 1.40;
         break;
       case 'gold_beast_symbiosis':
-        extraCharmSlots += 1;
-        beastXpMult += 0.25;
+        beastXpMult += 0.30;
         beastSpitCoinsMult *= 1.25;
-        beastPerLvSymScale += 0.40;
-        beastPerLvPatScale += 0.32;
+        beastPerLvSymScale += 0.45;
+        beastPerLvPatScale += 0.36;
         beastPerLvLuckScale += 2;
         break;
       case 'prismatic_immortal_citadel':
         maxHp += 45;
         hpDamageReduction += 0.18;
         shieldPerDeadline += 10;
-        aegisCharmSymPer10 += 0.45;
-        aegisCharmPatPer10 += 0.36;
+        aegisCharmSymPer10 += 0.55;
+        aegisCharmPatPer10 += 0.44;
         break;
       case 'prismatic_crimson_ascension':
         bfCharmSymPer10 += 1.15;
@@ -2939,9 +2989,10 @@ export function computeStats(ctx: StatsContext): ComputedStats {
         hasPrismaticCrimsonAscension = true;
         break;
       case 'prismatic_soul_forged_vault':
-        maxHp -= 20;
-        healOnPayoff += 8;
-        shieldPerDeadline += 8;
+        maxHp -= 30;
+        spinTaxRate += 0.10;
+        healOnPayoff += 6;
+        shieldPerDeadline += 6;
         symbolMult += 3.60;
         patternMult += 2.90;
         extraCharmSlots += 2;
@@ -3588,8 +3639,8 @@ export function computeStats(ctx: StatsContext): ComputedStats {
   if (hasVoidBreakerAugment) {
     spinTaxRate *= 0.55;
   }
-  xpCostDiscount = Math.min(0.75, xpCostDiscount);
-  rerollDiscount = Math.min(0.75, rerollDiscount);
+  xpCostDiscount = Math.max(-0.50, Math.min(0.75, xpCostDiscount));
+  rerollDiscount = Math.max(-0.50, Math.min(0.75, rerollDiscount));
   hpCostDiscount = Math.min(0.75, hpCostDiscount);
   hpDamageReduction = Math.min(0.75, hpDamageReduction);
   contrabandDiscount = Math.min(0.75, contrabandDiscount);

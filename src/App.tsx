@@ -5004,34 +5004,34 @@ export default function App() {
       let addedRedCharges = 0;
 
       if (aug.id === 'silver_extra_slot') {
-        setTickets((t) => t + 1);
+        extraMaxHpDelta = -25;
       } else if (aug.id === 'silver_fast_learner') {
-        bonusXp = 12;
+        bonusXp = 14;
       } else if (aug.id === 'silver_ticket_windfall') {
         setTickets((t) => t + 3);
       } else if (aug.id === 'silver_merchant_ledger') {
-        setCoins((c) => c + 200);
-        coinsRef.current += 200;
-      } else if (aug.id === 'gold_compound_vault') {
         setCoins((c) => c + 300);
         coinsRef.current += 300;
+      } else if (aug.id === 'gold_compound_vault') {
+        setCoins((c) => c + 500);
+        coinsRef.current += 500;
       } else if (aug.id === 'gold_overclocked_lever') {
-        setTickets((t) => t + 2);
+        setTickets((t) => t + 3);
       } else if (aug.id === 'gold_ticket_mint') {
         setTickets((t) => t + 5);
       } else if (aug.id === 'gold_academy_grant') {
-        bonusXp = 20;
+        bonusXp = 24;
       } else if (aug.id === 'prismatic_golden_expansion') {
-        setTickets((t) => t + 6);
-        bonusXp = 35;
+        setTickets((t) => t + 7);
+        bonusXp = 45;
       } else if (aug.id === 'prismatic_level13_ascension') {
-        bonusXp = 50;
+        bonusXp = 55;
       } else if (aug.id === 'prismatic_mythic_forge') {
-        setTickets((t) => t + 8);
+        setTickets((t) => t + 6);
       } else if (aug.id === 'silver_smuggler_stash') {
-        setBlackCoins((b) => b + 100);
+        setBlackCoins((b) => b + 45);
       } else if (aug.id === 'prismatic_black_armada') {
-        setBlackCoins((b) => b + 80);
+        setBlackCoins((b) => b + 140);
       } else if (aug.id === 'prismatic_tribute_overflow') {
         setTributePoints((p) => p + 180);
         const tributeCount =
@@ -5055,7 +5055,8 @@ export default function App() {
         extraMaxHpDelta = 30;
         extraDeadlineShield = 10;
       } else if (aug.id === 'gold_blood_market_vip') {
-        instantHeal = 20;
+        extraMaxHpDelta = -10;
+        spendHpDirect(15, 'Quyền Miễn Trừ Dị Giáo (-15 SL)');
       } else if (aug.id === 'prismatic_immortal_citadel') {
         extraMaxHpDelta = 45;
         fullHeal = true;
@@ -5068,8 +5069,8 @@ export default function App() {
         }
         instantShield = 18;
       } else if (aug.id === 'prismatic_soul_forged_vault') {
-        extraMaxHpDelta = -20;
-        extraDeadlineShield = 8;
+        extraMaxHpDelta = -30;
+        extraDeadlineShield = 6;
         setTickets((t) => t + 5);
       } else if (aug.id === 'silver_crimson_battery') {
         addedRedCharges = 1;
@@ -5078,7 +5079,9 @@ export default function App() {
       }
 
       const nextMaxHpCap = Math.max(25, maxHpRef.current + extraMaxHpDelta);
-      const nextMaxShieldCap = Math.max(20, Math.round(nextMaxHpCap * 0.40));
+      const shieldCapRatio =
+        stats.maxHp > 0 ? Math.max(0.40, stats.maxShield / stats.maxHp) : 0.40;
+      const nextMaxShieldCap = Math.max(20, Math.round(nextMaxHpCap * shieldCapRatio));
       if (hpRef.current > nextMaxHpCap) {
         hpRef.current = nextMaxHpCap;
         setHp(nextMaxHpCap);
@@ -5137,6 +5140,8 @@ export default function App() {
       stats.redButtonBonusCharges,
       stats.shieldPerDeadline,
       stats.activeTraits,
+      stats.maxHp,
+      stats.maxShield,
       spendHpDirect,
       healHp,
       gainShield,
