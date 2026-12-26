@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AchievementToastQueue } from './components/AchievementToastQueue';
 import {
   AchievementsModal,
@@ -81,11 +81,13 @@ import {
   ScholarXpFxEvent,
   ScholarXpFxOverlay,
 } from './components/FactionMechanicsVfx';
+import { AUGMENT_MAP } from './data/augments';
 import { BLACK_MARKET_ITEMS, CHARMS, CHARM_MAP } from './data/charms';
 import {
   FINAL_CAMPAIGN_DEADLINE,
   getDeadlineConfig,
   getEarlyPayoffTicketReward,
+  getEffectiveXpBuyCost,
   getLevelConfig,
   MAX_LEVEL,
   TOTAL_BOSSES,
@@ -110,7 +112,7 @@ import {
   rollDeathwatchOffers,
 } from './data/deathwatchQuests';
 import { isLShapePattern } from './data/patterns';
-import { SYMBOL_LIST, SYMBOLS } from './data/symbols';
+import { SYMBOLS } from './data/symbols';
 import { TRAITS } from './data/traits';
 import {
   audioEngine,
@@ -411,10 +413,10 @@ export default function App() {
   });
   const khorneTierRef = useRef<number>(0);
   const khorneForbidShieldRef = useRef<boolean>(false);
-  const khorneHpLossBucketRef = useRef<number>(0);
   const nurglePoisonedHpRef = useRef<boolean>(false);
+  const nurglePoisonHealOnHitRef = useRef<number>(4);
   const [nurglePoisonHealSeq, setNurglePoisonHealSeq] = useState<number>(0);
-  const [nurglePoisonHealAmount, setNurglePoisonHealAmount] = useState<number>(5);
+  const [nurglePoisonHealAmount, setNurglePoisonHealAmount] = useState<number>(4);
   const lastDeferredPoisonHealRef = useRef<number>(0);
   const tyranidsTierRef = useRef<number>(0);
   const tyranidsBiomassSpeedMultRef = useRef<number>(1);
@@ -429,7 +431,6 @@ export default function App() {
     accentHex: string;
   }>({ seq: 0, xp: 0, accentHex: '#A3E635' });
   const [beastFlightFx, setBeastFlightFx] = useState<BeastFlightEvent | null>(null);
-  const [beastFeedingFlightActive, setBeastFeedingFlightActive] = useState(false);
   const [beastSkillFx, setBeastSkillFx] = useState<ActiveBeastSkillFx | null>(null);
   const [silverBulletFx, setSilverBulletFx] = useState<ActiveSilverBulletFx | null>(null);
   const silverBulletSeqRef = useRef<number>(0);
@@ -729,10 +730,6 @@ export default function App() {
     setAchievementToastQueue((prev) => (prev.length > 0 ? prev.slice(1) : prev));
   }, []);
 
-  const addKhorneSkulls = useCallback((_delta: number) => {
-    // Legacy skull counter replaced by Khorne 8-spin cycle (Laugh at 7, Axe Slam Red Skull Jackpot at 8)
-  }, []);
-
   const triggerShieldBreakFx = useCallback((isKhorne: boolean, skullsGained?: number) => {
     audioEngine.playShieldShatter(isKhorne);
     const nextSeq = (shieldBreakSeqRef.current += 1);
@@ -770,7 +767,7 @@ export default function App() {
       audioEngine.playShieldGain();
     }
     return actual;
-  }, [addKhorneSkulls, triggerShieldBreakFx]);
+  }, [triggerShieldBreakFx]);
 
   const healHp = useCallback(
     (rawAmount: number, capOverride?: number): number => {
@@ -813,7 +810,7 @@ export default function App() {
       setHp(next);
       if (actual > 0) {
         if (!bypassPoisonHeal && nurglePoisonedHpRef.current) {
-          const healed = Math.max(0, Math.min(5, actual - 1, maxHpRef.current - next));
+          const healed = Math.max(0, Math.min(nurglePoisonHealOnHitRef.current, actual - 1, maxHpRef.current - next));
           if (healed > 0) {
             const regenHp = next + healed;
             hpRef.current = regenHp;
@@ -835,14 +832,6 @@ export default function App() {
           survivedAtOneHp: s.survivedAtOneHp || finalHp === 1,
           survivedAtFiveHpOrLess: s.survivedAtFiveHpOrLess || (finalHp >= 1 && finalHp <= 3),
         }));
-      }
-      if (actual > 0 && khorneTierRef.current > 0) {
-        khorneHpLossBucketRef.current += actual;
-        const skullsFromHp = Math.floor(khorneHpLossBucketRef.current / 10);
-        if (skullsFromHp > 0) {
-          khorneHpLossBucketRef.current %= 10;
-          addKhorneSkulls(skullsFromHp);
-        }
       }
       if (actual > 0 && (bloodfuryCountRef.current >= 4 || forceTrackBloodfury)) {
         setDeityProgress((p) => ({
@@ -894,7 +883,7 @@ export default function App() {
       }
       return actual;
     },
-    [recordCareerStats, addKhorneSkulls]
+    [recordCareerStats]
   );
 
   const playDeferredHpBurnFx = useCallback((actualLoss: number, label: string, poisonHealAmt = 0) => {
@@ -958,7 +947,7 @@ export default function App() {
         const fullBlock = actualHpLoss === 0 && shieldAbsorbed > 0;
         if (actualHpLoss > 0) {
           if (!isLethal && nurglePoisonedHpRef.current) {
-            const healed = Math.max(0, Math.min(5, actualHpLoss - 1, maxHpRef.current - nextHp));
+            const healed = Math.max(0, Math.min(nurglePoisonHealOnHitRef.current, actualHpLoss - 1, maxHpRef.current - nextHp));
             if (healed > 0) {
               const regenHp = nextHp + healed;
               hpRef.current = regenHp;
@@ -980,15 +969,6 @@ export default function App() {
           survivedAtFiveHpOrLess:
             s.survivedAtFiveHpOrLess || (!isLethal && finalHp >= 1 && finalHp <= 3),
         }));
-      }
-
-      if (actualHpLoss > 0 && khorneTierRef.current > 0) {
-        khorneHpLossBucketRef.current += actualHpLoss;
-        const skullsFromHp = Math.floor(khorneHpLossBucketRef.current / 10);
-        if (skullsFromHp > 0) {
-          khorneHpLossBucketRef.current %= 10;
-          addKhorneSkulls(skullsFromHp);
-        }
       }
 
       if (actualHpLoss > 0 && bloodfuryCountRef.current >= 4) {
@@ -1076,7 +1056,7 @@ export default function App() {
 
       return { nextHp: hpRef.current, nextShield, actualHpLoss, shieldAbsorbed, isLethal };
     },
-    [scheduleTimer, recordCareerStats, addKhorneSkulls, triggerShieldBreakFx]
+    [scheduleTimer, recordCareerStats, triggerShieldBreakFx]
   );
 
   const showToast = useCallback((msg: string) => {
@@ -1190,6 +1170,7 @@ export default function App() {
   khorneTierRef.current = stats.khorneTier;
   khorneForbidShieldRef.current = stats.khorneForbidShield;
   nurglePoisonedHpRef.current = stats.nurglePoisonedHpActive;
+  nurglePoisonHealOnHitRef.current = stats.nurglePoisonHealOnHit;
   tyranidsTierRef.current = stats.tyranidsTier;
   tyranidsBiomassSpeedMultRef.current = stats.tyranidsBiomassSpeedMult;
   tyranidsCountRef.current =
@@ -1217,7 +1198,7 @@ export default function App() {
       shieldRef.current = stats.maxShield;
       setShield(stats.maxShield);
     }
-  }, [stats.maxHp, stats.maxShield, stats.khorneForbidShield, shield, addKhorneSkulls, triggerShieldBreakFx]);
+  }, [stats.maxHp, stats.maxShield, stats.khorneForbidShield, shield, triggerShieldBreakFx]);
 
   const levelCfg = useMemo(() => getLevelConfig(level), [level]);
   const maxSlots = levelCfg.slots + stats.extraCharmSlots;
@@ -1347,8 +1328,8 @@ export default function App() {
       if (leveledUp) {
         audioEngine.playLevelUp();
         showToast(
-          startLv < 8 && curLv >= 8
-            ? 'Đạt Quân Hàm 8 · Mở khóa Thánh Tích Hoàng Kim (1%).'
+          startLv < 9 && curLv >= 9
+            ? 'Đạt Quân Hàm 9 · Mở khóa Thánh Tích Hoàng Kim (1%).'
             : startLv < 5 && curLv >= 5
               ? 'Đạt Quân Hàm 5 · Mở khóa Thánh Tích Thánh Chế (2%).'
               : startLv < 2 && curLv >= 2
@@ -1914,14 +1895,13 @@ export default function App() {
     deathwatchStateRef.current = emptyDw;
     setDeathwatchState(emptyDw);
     setShowDeathwatchModal(false);
-    khorneHpLossBucketRef.current = 0;
     setFrozenCells([]);
     setEatenCellsDisplay([]);
     setPendingDragonEvolution(false);
     setBeastChompFx({ seq: 0, xp: 0, accentHex: '#A3E635' });
     setBeastFlightFx(null);
-    setBeastFeedingFlightActive(false);
     setBeastSkillFx(null);
+    setSilverBulletFx(null);
     setTyranidsCloneFx(null);
     setOrksFx(null);
     setKnightColossusBlock(null);
@@ -2015,12 +1995,13 @@ export default function App() {
     setKhorneAxeJackpotVisual(false);
     sixReversalsThisRoundRef.current = 0;
     sixReversalCoinsThisRoundRef.current = 0;
-    setOwnedCharms(snap.ownedCharms ?? []);
-    setShopSlots(snap.shopSlots ?? rollShop(snap.level, snap.ownedCharms ?? []));
+    const validOwnedCharms = (snap.ownedCharms ?? []).filter((c) => Boolean(CHARM_MAP[c.charmId]));
+    setOwnedCharms(validOwnedCharms);
+    setShopSlots(snap.shopSlots ?? rollShop(snap.level, validOwnedCharms));
     setShopLocked(Boolean(snap.shopLocked));
     setRerollsThisDeadline(snap.rerollsThisDeadline ?? 0);
-    setAugmentIds(snap.augmentIds ?? []);
-    setAugmentChoices(snap.augmentChoices ?? []);
+    setAugmentIds((snap.augmentIds ?? []).filter((id) => Boolean(AUGMENT_MAP[id])));
+    setAugmentChoices((snap.augmentChoices ?? []).filter((c) => Boolean(AUGMENT_MAP[c.id])));
     setAugmentRerolled(snap.augmentRerolled ?? [false, false, false]);
     setAugmentRerollsLeft(
       snap.augmentRerollsLeft ??
@@ -2083,10 +2064,12 @@ export default function App() {
     deathwatchStateRef.current = restoredDw;
     setDeathwatchState(restoredDw);
     setShowDeathwatchModal(false);
-    khorneHpLossBucketRef.current = 0;
     setFrozenCells(snap.frozenCells ?? []);
     setEatenCellsDisplay([]);
     setPendingDragonEvolution(false);
+    setBeastFlightFx(null);
+    setBeastSkillFx(null);
+    setSilverBulletFx(null);
     setTyranidsCloneFx(null);
     setOrksFx(null);
     setKnightColossusBlock(null);
@@ -2095,6 +2078,9 @@ export default function App() {
     setKhorneAxeJackpotVisual(false);
     setNurgleSpreadFx(null);
     setActiveTimelineStep(null);
+    setMultBurstFx(null);
+    setExterminatusBeamFx({ active: false, seq: 0, isOmega: false });
+    setSideHarvestChipFx(null);
     setLastFinishedRun(null);
 
     runStartedAtRef.current = snap.runStartedAt || Date.now();
@@ -2483,8 +2469,6 @@ export default function App() {
     if (isSpinBusy || !roundInProgress || spinsLeft <= 0 || pendingDragonEvolution) return;
 
     clearAllTimers();
-    setOrksFx(null);
-    setShakeMachine(false);
     audioEngine.stopJackpotSfx();
     setIsSpinning(true);
     setSpinFxStage('idle');
@@ -2493,7 +2477,6 @@ export default function App() {
     setHighlightedMatchIndex(-1);
     setShakeMachine(false);
     setBeastFlightFx(null);
-    setBeastFeedingFlightActive(false);
     setBeastSkillFx(null);
     setSilverBulletFx(null);
     setTyranidsCloneFx(null);
@@ -3463,7 +3446,7 @@ export default function App() {
               audioEngine.playChainLockShatter();
               const nextSeq = (brokenLockedSeqRef.current += 1);
               setBrokenLockedFx({ seq: nextSeq, cells: broken });
-              window.setTimeout(() => {
+              scheduleTimer(() => {
                 setBrokenLockedFx((cur) => (cur.seq === nextSeq ? { ...cur, cells: [] } : cur));
               }, isTurboMode ? 320 : fastMode ? 520 : 1080);
               setShakeMachine(true);
@@ -3497,7 +3480,7 @@ export default function App() {
               if (broken.length > 0) {
                 const nextSeq = (brokenLockedSeqRef.current += 1);
                 setBrokenLockedFx({ seq: nextSeq, cells: broken });
-                window.setTimeout(() => {
+                scheduleTimer(() => {
                   setBrokenLockedFx((cur) => (cur.seq === nextSeq ? { ...cur, cells: [] } : cur));
                 }, isTurboMode ? 320 : fastMode ? 520 : 1080);
               }
@@ -3755,7 +3738,6 @@ export default function App() {
             const timings = getBeastEatTimings(flightItems.length, fastMode, isTurboMode);
 
             setEatenCellsDisplay(eatenCells);
-            setBeastFeedingFlightActive(true);
             setBeastFlightFx((prev) => ({
               seq: (prev?.seq ?? 0) + 1,
               items: flightItems,
@@ -3778,7 +3760,6 @@ export default function App() {
             }, timings.arrivalMs);
 
             scheduleTimer(() => {
-              setBeastFeedingFlightActive(false);
               setBeastFlightFx(null);
             }, Math.min(timings.totalPhaseMs, pickMs(step.durationMs)));
             break;
@@ -4033,7 +4014,7 @@ export default function App() {
                 shieldGained: shG > 0 ? shG : undefined,
                 taxDeducted: txD > 0 ? txD : undefined,
               });
-              window.setTimeout(() => {
+              scheduleTimer(() => {
                 setSideHarvestChipFx((cur) => (cur && cur.seq === seq ? null : cur));
               }, 1450);
             }
@@ -4084,7 +4065,6 @@ export default function App() {
 
       const finishSpinSettled = () => {
         clearCenterOverlays();
-        setBeastFeedingFlightActive(false);
         setBeastFlightFx(null);
         setShakeMachine(false);
         setActiveTimelineStep(null);
@@ -4703,8 +4683,8 @@ export default function App() {
     setActivePreEffectIndex(-1);
     setEatenCellsDisplay([]);
     setBeastFlightFx(null);
-    setBeastFeedingFlightActive(false);
     setBeastSkillFx(null);
+    setSilverBulletFx(null);
     setTyranidsCloneFx(null);
     setOrksFx(null);
     setKnightColossusBlock(null);
@@ -4715,6 +4695,7 @@ export default function App() {
     setActiveTimelineStep(null);
     setMultBurstFx(null);
     setExterminatusBeamFx((prev) => (prev.active ? { ...prev, active: false } : prev));
+    setSideHarvestChipFx(null);
     const wasEarly = roundsUsed < 3;
     const ticketReward = getEarlyPayoffTicketReward(
       roundsUsed,
@@ -5722,17 +5703,20 @@ export default function App() {
       let curLv = level;
       let curXp = xp;
       let remCoins = coins;
+      let curBuysInDeadline =
+        deathwatchStateRef.current.deadlineFlags.xpBuysInDeadline;
       let clicksDone = 0;
       let leveledUp = false;
 
       for (let i = 0; i < maxClicks && curLv < MAX_LEVEL; i++) {
-        const cfg = getLevelConfig(curLv);
-        const clickCost = Math.max(
-          1,
-          Math.round(cfg.xpBuyCost * (1 - stats.xpCostDiscount))
+        const clickCost = getEffectiveXpBuyCost(
+          curLv,
+          stats.xpCostDiscount,
+          curBuysInDeadline
         );
         if (remCoins < clickCost) break;
         remCoins -= clickCost;
+        curBuysInDeadline += 1;
         curXp += 4;
         clicksDone += 1;
 
@@ -5769,8 +5753,8 @@ export default function App() {
       if (leveledUp) {
         audioEngine.playLevelUp();
         showToast(
-          level < 8 && curLv >= 8
-            ? 'Đạt Quân Hàm 8 · Mở khóa Thánh Tích Hoàng Kim!'
+          level < 9 && curLv >= 9
+            ? 'Đạt Quân Hàm 9 · Mở khóa Thánh Tích Hoàng Kim!'
             : level < 5 && curLv >= 5
               ? 'Đạt Quân Hàm 5 · Mở khóa Thánh Tích Thánh Chế!'
               : level < 2 && curLv >= 2
@@ -6129,8 +6113,8 @@ export default function App() {
     setActivePreEffectIndex(-1);
     setEatenCellsDisplay([]);
     setBeastFlightFx(null);
-    setBeastFeedingFlightActive(false);
     setBeastSkillFx(null);
+    setSilverBulletFx(null);
     setTyranidsCloneFx(null);
     setOrksFx(null);
     setKnightColossusBlock(null);
@@ -6141,6 +6125,7 @@ export default function App() {
     setActiveTimelineStep(null);
     setMultBurstFx(null);
     setExterminatusBeamFx((prev) => (prev.active ? { ...prev, active: false } : prev));
+    setSideHarvestChipFx(null);
 
     const penalty = calculateUnpaidDebtHpLoss(
       coins,
@@ -7514,7 +7499,7 @@ export default function App() {
                 </p>
                 <p className="text-[11px] text-stone-200 leading-relaxed">
                   · <strong>3 Ngôi Sao:</strong> Mất <strong>{stats.sixSixSixHpDamage} Sinh Lực</strong>{' '}
-                  <span className="text-stone-400">({SIX_SIX_SIX_HP_DAMAGE} + ⌊Chiến Dịch/2⌋)</span>. <strong>Giáp</strong> hấp thụ sát thương trước.
+                  <span className="text-stone-400">({SIX_SIX_SIX_HP_DAMAGE} + ⌊Chiến Dịch/4⌋)</span>. <strong>Giáp</strong> hấp thụ sát thương trước.
                 </p>
                 {unpaidPreview.missingDebt > 0 && (
                   <p className="rounded bg-red-950/60 border border-red-500/35 px-2 py-1 text-[11px] font-mono-num text-red-200">
@@ -7902,7 +7887,6 @@ export default function App() {
             beastState={beastState}
             frozenCells={frozenCells}
             eatenCells={eatenCellsDisplay}
-            beastFeedingFlightActive={beastFeedingFlightActive}
             beastSkillFx={beastSkillFx}
             tyranidsCloneFx={tyranidsCloneFx}
             orksFx={orksFx}

@@ -115,7 +115,7 @@ export const BLACK_MARKET_ITEMS: BlackMarketItemDef[] = [
   {
     id: 'bm_silver_bullets',
     name: 'Đạn Psycannon Bạc',
-    cost: 150,
+    cost: 360,
     requiredTier: 2,
     category: 'tactical',
     description: 'Dùng trong 1 Chiến Dịch: Chặn 100% Ngôi Sao Hỗn Mang trong Chiến Dịch này, mỗi Ngôi Sao bị bắn hạ thưởng ngược +6 Lệnh Đen.',
@@ -1335,7 +1335,7 @@ export const CHARMS: CharmDef[] = [
     traits: ['beast_tamer'],
     isBeast: true,
     description:
-      'Chiến Hồn (chỉ mang tối đa 1 đơn vị). Trước khi tính tiền thưởng sau mỗi lượt quay, Cơ Long Đúc Lò nuốt chửng Đại Bàng Aquila và Ngôi Sao Hỗn Mang nếu chúng không thuộc đội hình nào (không nuốt khi đủ 3 Ngôi Sao) để nhả một phần Throne, tăng sức mạnh và nhận +11 XP mỗi ô. Đạt Cấp 10 (2.250 XP) chọn 1 trong 3 dạng Cơ Long nâng cấp.',
+      'Chiến Hồn (chỉ mang tối đa 1 đơn vị). Trước khi tính tiền thưởng sau mỗi lượt quay, Cơ Long Đúc Lò nuốt chửng Đại Bàng Aquila và Ngôi Sao Hỗn Mang nếu chúng không thuộc đội hình nào (không nuốt khi đủ 3 Ngôi Sao) để nhả một phần Throne, tăng sức mạnh và nhận +11 XP mỗi ô. Nội tại Vảy Lò Rèn: giảm 20% sát thương Sinh Lực & +6 Giáp mỗi Chiến Dịch (lên 28% & +12 Giáp khi Thăng Hoa). Đạt Cấp 10 (2.250 XP) chọn 1 trong 3 dạng Cơ Long nâng cấp.',
     iconKey: 'beast_dragon',
   },
 
@@ -1830,8 +1830,6 @@ export const CHARMS: CharmDef[] = [
     iconKey: 'dw_seal',
   },
 ];
-
-export const BEAST_CHARM_IDS = ['beast_deer', 'beast_cat', 'beast_dragon'] as const;
 
 export const CHARM_MAP: Record<string, CharmDef> = Object.fromEntries(
   CHARMS.map((charm) => [charm.id, charm])

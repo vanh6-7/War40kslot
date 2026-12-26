@@ -10,7 +10,6 @@ import {
   line,
   px,
   rect,
-  sellipse,
   shline,
   sline,
   spx,

@@ -1275,8 +1275,8 @@ export const EncyclopediaModal: React.FC<EncyclopediaModalProps> = ({
                         </li>
                         <li>
                           · <strong>Khi rơi 3 Ngôi Sao Hỗn Mang:</strong> Khi cả 3 ô giữa cùng hiện Ngôi Sao Hỗn Mang, bạn mất{' '}
-                          <strong className="text-red-400">10 + ⌊Chiến Dịch / 3⌋ Sinh Lực</strong>{' '}
-                          <span className="text-stone-400">(13 ở CD 10 → 27 ở CD 52)</span> và mất{' '}
+                          <strong className="text-red-400">10 + ⌊Chiến Dịch / 4⌋ Sinh Lực</strong>{' '}
+                          <span className="text-stone-400">(12 ở CD 10 → 23 ở CD 52)</span> và mất{' '}
                           <strong>số Throne vừa kiếm được trong đợt hiện tại</strong> (giữ nguyên số Throne đã tích
                           từ trước đợt). Nếu Sinh Lực còn &gt; 0, bạn tiếp tục các lượt quay còn lại trong đợt.
                         </li>
@@ -1409,11 +1409,11 @@ export const EncyclopediaModal: React.FC<EncyclopediaModalProps> = ({
                     <div className="font-bold text-red-300">2. Sát Thương 3 Ngôi Sao Hỗn Mang</div>
                     <p className="text-[11px] text-stone-300">
                       Mỗi lần 3 ô giữa rơi đúng <strong className="text-red-300">3 Ngôi Sao Hỗn Mang</strong>,
-                      bạn mất <strong className="font-mono-num text-red-200">10 + ⌊Chiến Dịch / 3⌋ Sinh Lực</strong>{' '}
-                      <span className="text-stone-400">(13 ở CD 10 → 27 ở CD 52)</span> và
+                      bạn mất <strong className="font-mono-num text-red-200">10 + ⌊Chiến Dịch / 4⌋ Sinh Lực</strong>{' '}
+                      <span className="text-stone-400">(12 ở CD 10 → 23 ở CD 52)</span> và
                       mất số Throne vừa thu được trong đợt hiện tại. Hiệu ứng{' '}
-                      <strong className="text-emerald-300">Đảo Ngược Lời Nguyền</strong> miễn trừ sát
-                      thương Sinh Lực này.
+                      <strong className="text-emerald-300">Đảo Ngược Lời Nguyền</strong> giảm 45–55% sát
+                      thương Sinh Lực này (miễn 100% ở ★12 hoặc khi có Abaddon).
                     </p>
                   </div>
 
@@ -2187,7 +2187,12 @@ export const EncyclopediaModal: React.FC<EncyclopediaModalProps> = ({
                   })}
                 </div>
               ) : (
-                <div className="overflow-x-auto rounded-xl border border-stone-800 bg-[#18130F]">
+                <div className="space-y-2.5">
+                  <div className="rounded-xl border border-amber-500/25 bg-[#1B140E] px-3.5 py-2 text-xs text-stone-300">
+                    Thánh Tích <strong className="text-amber-300">Hoàng Kim</strong> chỉ bắt đầu xuất hiện từ{' '}
+                    <strong className="text-amber-200">Quân Hàm 9 (1%)</strong>. Mỗi Chiến Dịch có hạn mức mua XP giá chuẩn (4/6/8/9 lần theo bậc Quân Hàm), vượt hạn mức sẽ tính phụ phí tăng tốc ×2.5 mỗi lần và tự reset ở Chiến Dịch kế tiếp.
+                  </div>
+                  <div className="overflow-x-auto rounded-xl border border-stone-800 bg-[#18130F]">
                   <table className="w-full text-left text-xs">
                     <thead>
                       <tr className="border-b border-stone-800 bg-[#110D0A] text-stone-400">
@@ -2253,6 +2258,7 @@ export const EncyclopediaModal: React.FC<EncyclopediaModalProps> = ({
                       })}
                     </tbody>
                   </table>
+                  </div>
                 </div>
               )}
             </div>

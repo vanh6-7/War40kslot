@@ -869,10 +869,6 @@ export const DEATHWATCH_QUEST_DEFS: DeathwatchQuestDef[] = [
   },
 ];
 
-export const DEATHWATCH_QUEST_MAP: Record<string, DeathwatchQuestDef> = Object.fromEntries(
-  DEATHWATCH_QUEST_DEFS.map((q) => [q.id, q]),
-);
-
 export function isQuestEligible(
   def: DeathwatchQuestDef,
   ctx: DeathwatchEligibilityContext,

@@ -17,7 +17,6 @@ import {
 import { CharmPixelAvatar, TraitPixelAvatar } from './PixelAvatars';
 import { TributeChestIcon } from './SymbolIcons';
 import {
-  Anchor,
   Gift,
   Lock,
   Sparkles,

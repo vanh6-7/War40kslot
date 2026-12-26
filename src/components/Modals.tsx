@@ -735,7 +735,7 @@ export const SixUnlockNoticeModal: React.FC<SixUnlockNoticeModalProps> = ({ onCl
             </div>
             <div className="flex items-start gap-2.5">
               <span className="font-mono-num font-bold text-red-400 shrink-0">✦ 3 Ngôi Sao:</span>
-              <span>Cả 3 ô giữa cùng ra Ngôi Sao sẽ mất <strong className="text-red-300">{getSixSixSixHpDamage(10)} Sinh Lực</strong> tại Chiến Dịch 10 <span className="text-red-200/80">({SIX_SIX_SIX_HP_DAMAGE} + ⌊Chiến Dịch / 3⌋, tăng dần mỗi 3 chiến dịch)</span> và <strong>mất toàn bộ Throne thu được trong đợt hiện tại</strong>.</span>
+              <span>Cả 3 ô giữa cùng ra Ngôi Sao sẽ mất <strong className="text-red-300">{getSixSixSixHpDamage(10)} Sinh Lực</strong> tại Chiến Dịch 10 <span className="text-red-200/80">({SIX_SIX_SIX_HP_DAMAGE} + ⌊Chiến Dịch / 4⌋, tăng dần mỗi 4 chiến dịch)</span> và <strong>mất toàn bộ Throne thu được trong đợt hiện tại</strong>.</span>
             </div>
           </div>
 

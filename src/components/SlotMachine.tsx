@@ -154,7 +154,6 @@ interface SlotMachineProps {
   beastState?: BeastState;
   frozenCells?: FrozenCell[];
   eatenCells?: PatternCoord[];
-  beastFeedingFlightActive?: boolean;
   beastSkillFx?: ActiveBeastSkillFx | null;
   tyranidsCloneFx?: ActiveTyranidsCloneFx | null;
   orksFx?: ActiveOrksFx | null;
@@ -2691,7 +2690,6 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
   beastState,
   frozenCells = [],
   eatenCells = [],
-  beastFeedingFlightActive = false,
   beastSkillFx = null,
   tyranidsCloneFx = null,
   orksFx = null,
@@ -2713,7 +2711,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
   khorneAxeJackpotActive = false,
   khorneRedSkullValue = 0,
   nurglePoisonHealSeq = 0,
-  nurglePoisonHealAmount = 5,
+  nurglePoisonHealAmount = 4,
   knightColossusBlock = null,
   knightColossusFx = null,
   deathwatchWarnings,
@@ -4333,7 +4331,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
                 </p>
                 <p className="text-[11px] leading-relaxed text-stone-200">
                   · <strong>3 Ngôi Sao:</strong> Mất <strong className="text-rose-300">{stats.sixSixSixHpDamage} Sinh Lực</strong>{' '}
-                  <span className="text-stone-400">({SIX_SIX_SIX_HP_DAMAGE} + ⌊Chiến Dịch/2⌋{stats.hpDamageReduction > 0 ? `, đã giảm ${Math.round(stats.hpDamageReduction * 100)}%` : ''})</span>. <strong>Giáp</strong> hấp thụ sát thương trước.
+                  <span className="text-stone-400">({SIX_SIX_SIX_HP_DAMAGE} + ⌊Chiến Dịch/4⌋{stats.hpDamageReduction > 0 ? `, đã giảm ${Math.round(stats.hpDamageReduction * 100)}%` : ''})</span>. <strong>Giáp</strong> hấp thụ sát thương trước.
                 </p>
                 {unpaidPenalty.missingDebt > 0 ? (
                   <div className="rounded-lg border border-rose-500/40 bg-rose-950/60 px-2.5 py-1.5 font-mono-num text-[11px] text-rose-200">
@@ -4996,7 +4994,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
                       ? 'bg-fuchsia-600/40 text-fuchsia-100 border-amber-300/80 shadow-[0_0_10px_rgba(192,38,211,0.65)]'
                       : 'bg-fuchsia-950/75 text-fuchsia-200 border-fuchsia-400/55'
                   }`}
-                  title={`Bầy Đàn Tyranids — Hố Sinh Khối: ${chaosState?.tyranidsBiomass ?? 0} SK (tốc độ ×${stats.tyranidsBiomassSpeedMult.toFixed(2)}) · Đột Biến ${stats.tyranidsAdaptationLevel}/4 [80: Nhân Bản ${stats.tyranidsCloneCount} ô (${Math.round(stats.tyranidsCloneChance * 100)}%) | 240: Bóng Tối Warp (-35% Boss) | 480: +6 SL & +6 Giáp/CD | 800: ×${stats.tyranidsApexMult.toFixed(2)} Đỉnh Cao] · -50% lãi suất & +10% phí gói lượt`}
+                  title={`Bầy Đàn Tyranids — Hố Sinh Khối: ${chaosState?.tyranidsBiomass ?? 0} SK (tốc độ ×${stats.tyranidsBiomassSpeedMult.toFixed(2)}) · Đột Biến ${stats.tyranidsAdaptationLevel}/4 [80: Nhân Bản ${stats.tyranidsCloneCount} ô (${Math.round(stats.tyranidsCloneChance * 100)}%) | 240: Bóng Tối Warp (-35% Boss) | 480: +4 SL & +4 Giáp/CD | 800: ×${stats.tyranidsApexMult.toFixed(2)} Đỉnh Cao] · -50% lãi suất & +10% phí gói lượt`}
                 >
                   🧬 {chaosState?.tyranidsBiomass ?? 0} SK · ĐB{stats.tyranidsAdaptationLevel}
                 </span>
@@ -5571,7 +5569,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
                     Ultramarines · Vòng Lam Ω
                   </span>
                   <span className="text-stone-200 truncate">
-                    Đóng dấu ấn Vòng Lam lên Hàng {lastResult.ultraOathRow + 1}: miễn Xiềng Xích Trùm & ×1.25 đội hình đi qua!
+                    Đóng dấu ấn Vòng Lam lên Hàng {lastResult.ultraOathRow + 1}: miễn Xiềng Xích Trùm & ×1.35 đội hình đi qua!
                   </span>
                 </div>
                 <span className="font-pixel text-[10px] text-amber-300 shrink-0">

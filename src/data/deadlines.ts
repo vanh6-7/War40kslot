@@ -2,31 +2,62 @@ import { AugmentTier, BossDef, DeadlineConfig, LevelConfig } from '../types/game
 
 /**
  * Hardcore Level 1..17 Progression Curve:
- * - Total XP needed Lv.1 -> Lv.17 = 2,616 XP (~447 passive XP across D1..D51 + ~2,169 bought XP)
- * - Legendary charms unlock at Level 8 (1%), where both XP thresholds and XP buy costs
- *   steepen progressively so players cannot rush high levels & Legendaries too early.
+ * - Total XP needed Lv.1 -> Lv.17 = 2,408 XP (~479 passive XP across D1..D52 + bought XP)
+ * - Target pacing (sensible shopping + >=2x 7-spin rounds/CD):
+ *   Level 9 at ~CD 20 (unlocks Legendary charms), Level 14 at ~CD 35, Level 17 MAX at ~CD 45.
+ * - Per-deadline XP surge pricing prevents single-deadline snowball level leaps.
  * - Max odds at Level 17: 35% Epic, 15% Legendary (18 base charm slots).
  */
 export const LEVEL_CONFIGS: LevelConfig[] = [
-  { level: 1, slots: 2, xpToNext: 4, xpBuyCost: 24, odds: { common: 76, uncommon: 24, rare: 0, epic: 0, legendary: 0 } },
-  { level: 2, slots: 3, xpToNext: 8, xpBuyCost: 60, odds: { common: 58, uncommon: 32, rare: 10, epic: 0, legendary: 0 } },
-  { level: 3, slots: 4, xpToNext: 24, xpBuyCost: 250, odds: { common: 42, uncommon: 36, rare: 22, epic: 0, legendary: 0 } },
-  { level: 4, slots: 5, xpToNext: 44, xpBuyCost: 750, odds: { common: 34, uncommon: 33, rare: 33, epic: 0, legendary: 0 } },
-  { level: 5, slots: 6, xpToNext: 68, xpBuyCost: 2400, odds: { common: 33, uncommon: 33, rare: 32, epic: 2, legendary: 0 } },
-  { level: 6, slots: 7, xpToNext: 88, xpBuyCost: 8000, odds: { common: 32, uncommon: 32, rare: 31, epic: 5, legendary: 0 } },
-  { level: 7, slots: 8, xpToNext: 140, xpBuyCost: 50000, odds: { common: 31, uncommon: 31, rare: 30, epic: 8, legendary: 0 } },
-  { level: 8, slots: 9, xpToNext: 180, xpBuyCost: 200000, odds: { common: 30, uncommon: 29, rare: 29, epic: 11, legendary: 1 } },
-  { level: 9, slots: 10, xpToNext: 200, xpBuyCost: 550000, odds: { common: 29, uncommon: 28, rare: 28, epic: 13, legendary: 2 } },
-  { level: 10, slots: 11, xpToNext: 212, xpBuyCost: 1850000, odds: { common: 27, uncommon: 27, rare: 27, epic: 16, legendary: 3 } },
-  { level: 11, slots: 12, xpToNext: 256, xpBuyCost: 4400000, odds: { common: 26, uncommon: 25, rare: 26, epic: 19, legendary: 4 } },
-  { level: 12, slots: 13, xpToNext: 300, xpBuyCost: 9500000, odds: { common: 24, uncommon: 24, rare: 25, epic: 22, legendary: 5 } },
-  { level: 13, slots: 14, xpToNext: 444, xpBuyCost: 18000000, odds: { common: 23, uncommon: 22, rare: 24, epic: 24, legendary: 7 } },
-  { level: 14, slots: 15, xpToNext: 464, xpBuyCost: 36000000, odds: { common: 21, uncommon: 21, rare: 22, epic: 27, legendary: 9 } },
-  { level: 15, slots: 16, xpToNext: 540, xpBuyCost: 53000000, odds: { common: 20, uncommon: 20, rare: 19, epic: 30, legendary: 11 } },
-  { level: 16, slots: 17, xpToNext: 600, xpBuyCost: 93600000, odds: { common: 18, uncommon: 18, rare: 18, epic: 33, legendary: 13 } },
+  { level: 1, slots: 2, xpToNext: 20, xpBuyCost: 14, odds: { common: 76, uncommon: 24, rare: 0, epic: 0, legendary: 0 } },
+  { level: 2, slots: 3, xpToNext: 44, xpBuyCost: 48, odds: { common: 58, uncommon: 32, rare: 10, epic: 0, legendary: 0 } },
+  { level: 3, slots: 4, xpToNext: 70, xpBuyCost: 160, odds: { common: 42, uncommon: 36, rare: 22, epic: 0, legendary: 0 } },
+  { level: 4, slots: 5, xpToNext: 98, xpBuyCost: 520, odds: { common: 34, uncommon: 33, rare: 33, epic: 0, legendary: 0 } },
+  { level: 5, slots: 6, xpToNext: 116, xpBuyCost: 1850, odds: { common: 33, uncommon: 33, rare: 32, epic: 2, legendary: 0 } },
+  { level: 6, slots: 7, xpToNext: 130, xpBuyCost: 6600, odds: { common: 32, uncommon: 32, rare: 31, epic: 5, legendary: 0 } },
+  { level: 7, slots: 8, xpToNext: 146, xpBuyCost: 22000, odds: { common: 31, uncommon: 31, rare: 30, epic: 8, legendary: 0 } },
+  { level: 8, slots: 9, xpToNext: 160, xpBuyCost: 68000, odds: { common: 30, uncommon: 30, rare: 29, epic: 11, legendary: 0 } },
+  { level: 9, slots: 10, xpToNext: 176, xpBuyCost: 170000, odds: { common: 29, uncommon: 28, rare: 29, epic: 13, legendary: 1 } },
+  { level: 10, slots: 11, xpToNext: 184, xpBuyCost: 400000, odds: { common: 27, uncommon: 27, rare: 28, epic: 16, legendary: 2 } },
+  { level: 11, slots: 12, xpToNext: 192, xpBuyCost: 950000, odds: { common: 26, uncommon: 25, rare: 27, epic: 19, legendary: 3 } },
+  { level: 12, slots: 13, xpToNext: 196, xpBuyCost: 2050000, odds: { common: 24, uncommon: 24, rare: 26, epic: 22, legendary: 4 } },
+  { level: 13, slots: 14, xpToNext: 204, xpBuyCost: 4000000, odds: { common: 23, uncommon: 22, rare: 25, epic: 24, legendary: 6 } },
+  { level: 14, slots: 15, xpToNext: 216, xpBuyCost: 7500000, odds: { common: 21, uncommon: 21, rare: 23, epic: 27, legendary: 8 } },
+  { level: 15, slots: 16, xpToNext: 224, xpBuyCost: 14500000, odds: { common: 20, uncommon: 20, rare: 20, epic: 30, legendary: 10 } },
+  { level: 16, slots: 17, xpToNext: 232, xpBuyCost: 28000000, odds: { common: 18, uncommon: 18, rare: 19, epic: 33, legendary: 12 } },
   { level: 17, slots: 18, xpToNext: 0, xpBuyCost: 0, odds: { common: 17, uncommon: 17, rare: 16, epic: 35, legendary: 15 } },
 ];
 export const MAX_LEVEL = LEVEL_CONFIGS.length;
+
+/**
+ * Per-Deadline XP Surge Pricing ("Thuế Tăng Tốc Quân Hàm"):
+ * Keeps normal sensible leveling smooth while forbidding extreme single-deadline level leaps.
+ */
+export function getXpSurgeFreeClicks(level: number): number {
+  if (level <= 4) return 4;
+  if (level <= 8) return 6;
+  if (level <= 13) return 8;
+  return 9;
+}
+
+export function getXpSurgeMultiplier(xpBuysInDeadline: number, level: number): number {
+  const freeClicks = getXpSurgeFreeClicks(level);
+  if (xpBuysInDeadline < freeClicks) return 1;
+  const excess = xpBuysInDeadline - freeClicks;
+  return Math.min(100_000_000, Math.pow(2.5, excess));
+}
+
+export function getEffectiveXpBuyCost(
+  level: number,
+  xpCostDiscount: number,
+  xpBuysInDeadline: number = 0
+): number {
+  const cfg = getLevelConfig(level);
+  if (cfg.xpBuyCost <= 0) return 0;
+  const baseAfterDiscount = cfg.xpBuyCost * (1 - xpCostDiscount);
+  const surge = getXpSurgeMultiplier(xpBuysInDeadline, level);
+  return Math.max(1, Math.round(baseAfterDiscount * surge));
+}
 
 export const BOSS_LIST: BossDef[] = [
   // ACT I: CHIẾN TUYẾN CADIA (Trùm 1-6 · Chiến Dịch 3-8)
@@ -741,113 +772,113 @@ export function getAugmentTierForDeadline(deadlineCleared: number): AugmentTier 
  * - Phase 4 (D48–D52): Ultra-high-stakes endgame climax culminating at 18.0B Boss #50.
  */
 const DEBT_TABLE: number[] = [
-  60,             // D1  (~80% R1 early payoff + 14Φ buffer for D2 7-spin; 99.8% R2 clear)
-  250,            // D2
-  520,            // D3  (Boss 1)
-  1500,           // D4  (Boss 2)
-  3000,           // D5  (Boss 3)
-  6000,           // D6  (Boss 4)
-  11000,          // D7  (Boss 5)
-  20500,          // D8  (Boss 6)
-  34000,          // D9  (Boss 7)
-  90000,          // D10 (Boss 8 — Mở Số 6)
-  190000,         // D11 (Boss 9)
-  390000,         // D12 (Boss 10)
-  780000,         // D13 (Boss 11)
-  1350000,        // D14 (Boss 12)
-  2100000,        // D15 (Boss 13)
-  3100000,        // D16 (Boss 14)
-  4500000,        // D17 (Boss 15)
-  6200000,        // D18 (Boss 16)
-  10500000,       // D19 (Boss 17)
-  16500000,       // D20 (Boss 18)
-  23000000,       // D21 (Boss 19)
-  32000000,       // D22 (Boss 20)
-  46000000,       // D23 (Boss 21)
-  66000000,       // D24 (Boss 22)
-  94000000,       // D25 (Boss 23)
-  130000000,      // D26 (Boss 24)
-  175000000,      // D27 (Boss 25)
-  235000000,      // D28 (Boss 26)
-  305000000,      // D29 (Boss 27)
-  385000000,      // D30 (Boss 28)
-  470000000,      // D31 (Boss 29)
-  560000000,      // D32 (Boss 30)
-  640000000,      // D33 (Boss 31)
-  730000000,      // D34 (Boss 32)
-  830000000,      // D35 (Boss 33)
-  960000000,      // D36 (Boss 34)
-  1150000000,     // D37 (Boss 35)
-  1400000000,     // D38 (Boss 36)
-  1700000000,     // D39 (Boss 37)
-  2100000000,     // D40 (Boss 38)
-  2600000000,     // D41 (Boss 39)
-  3200000000,     // D42 (Boss 40)
-  3850000000,     // D43 (Boss 41)
-  4600000000,     // D44 (Boss 42)
-  5500000000,     // D45 (Boss 43)
-  6500000000,     // D46 (Boss 44)
-  7600000000,     // D47 (Boss 45)
-  8800000000,     // D48 (Boss 46)
-  10800000000,    // D49 (Boss 47)
-  13000000000,    // D50 (Boss 48)
-  15400000000,    // D51 (Boss 49)
-  18000000000,    // D52 (Boss 50 — Final Boss!)
+  50,             // D1
+  150,            // D2
+  350,            // D3  (Boss 1)
+  740,            // D4  (Boss 2)
+  1450,           // D5  (Boss 3)
+  2700,           // D6  (Boss 4)
+  4800,           // D7  (Boss 5)
+  8000,           // D8  (Boss 6)
+  13200,          // D9  (Boss 7)
+  22000,          // D10 (Boss 8 — Mở Ngôi Sao)
+  36500,          // D11 (Boss 9)
+  60000,          // D12 (Boss 10)
+  98000,          // D13 (Boss 11)
+  155000,         // D14 (Boss 12)
+  238000,         // D15 (Boss 13)
+  355000,         // D16 (Boss 14)
+  520000,         // D17 (Boss 15)
+  750000,         // D18 (Boss 16)
+  1060000,        // D19 (Boss 17)
+  1500000,        // D20 (Boss 18 — Lv.9 Mở Hoàng Kim!)
+  2100000,        // D21 (Boss 19)
+  2900000,        // D22 (Boss 20)
+  4000000,        // D23 (Boss 21)
+  5450000,        // D24 (Boss 22)
+  7400000,        // D25 (Boss 23)
+  10000000,       // D26 (Boss 24)
+  13400000,       // D27 (Boss 25)
+  17600000,       // D28 (Boss 26)
+  23000000,       // D29 (Boss 27)
+  29800000,       // D30 (Boss 28)
+  38000000,       // D31 (Boss 29)
+  48000000,       // D32 (Boss 30)
+  59000000,       // D33 (Boss 31)
+  71500000,       // D34 (Boss 32)
+  86000000,       // D35 (Boss 33 — Lv.14!)
+  106000000,      // D36 (Boss 34)
+  132000000,      // D37 (Boss 35)
+  168000000,      // D38 (Boss 36)
+  212000000,      // D39 (Boss 37)
+  268000000,      // D40 (Boss 38)
+  338000000,      // D41 (Boss 39)
+  422000000,      // D42 (Boss 40)
+  520000000,      // D43 (Boss 41)
+  630000000,      // D44 (Boss 42)
+  760000000,      // D45 (Boss 43 — Lv.17 MAX!)
+  960000000,      // D46 (Boss 44)
+  1220000000,     // D47 (Boss 45)
+  1550000000,     // D48 (Boss 46)
+  1960000000,     // D49 (Boss 47)
+  2440000000,     // D50 (Boss 48)
+  2980000000,     // D51 (Boss 49)
+  3600000000,     // D52 (Boss 50 — Final Boss!)
 ];
 
 const SPIN_UNIT_COST_TABLE: number[] = [
   1,              // D1  (3 / 7)
   2,              // D2  (6 / 14)
-  5,              // D3  (15 / 35)
-  10,             // D4  (30 / 70)
-  20,             // D5  (60 / 140)
-  45,             // D6  (135 / 315)
-  85,             // D7  (255 / 595)
-  175,            // D8  (525 / 1.2K)
-  380,            // D9
-  950,            // D10
-  2100,           // D11
-  4300,           // D12
-  8600,           // D13
-  15000,          // D14
-  24000,          // D15
-  35000,          // D16
-  52000,          // D17
-  72000,          // D18
-  120000,         // D19
-  190000,         // D20
-  270000,         // D21
-  380000,         // D22
-  550000,         // D23
-  790000,         // D24
-  1120000,        // D25
-  1550000,        // D26
-  2100000,        // D27
-  2800000,        // D28
-  3650000,        // D29
-  4600000,        // D30
-  5600000,        // D31
-  6600000,        // D32
-  7500000,        // D33
-  8600000,        // D34
-  9800000,        // D35
-  11200000,       // D36
-  13400000,       // D37
-  16200000,       // D38
-  19500000,       // D39
-  24000000,       // D40
-  29500000,       // D41
-  36000000,       // D42
-  43000000,       // D43
-  51500000,       // D44
-  61000000,       // D45
-  72000000,       // D46
-  84000000,       // D47
-  98000000,       // D48
-  120000000,      // D49
-  144000000,      // D50
-  170000000,      // D51
-  198000000,      // D52 (594M / 1.386B)
+  4,              // D3  (12 / 28)
+  7,              // D4  (21 / 49)
+  12,             // D5  (36 / 84)
+  22,             // D6  (66 / 154)
+  40,             // D7  (120 / 280)
+  68,             // D8  (204 / 476)
+  115,            // D9
+  195,            // D10
+  330,            // D11
+  545,            // D12
+  900,            // D13
+  1450,           // D14
+  2250,           // D15
+  3450,           // D16
+  5100,           // D17
+  7400,           // D18
+  10500,          // D19
+  15000,          // D20
+  21000,          // D21
+  29500,          // D22
+  41000,          // D23
+  57000,          // D24
+  78000,          // D25
+  108000,         // D26
+  146000,         // D27
+  192000,         // D28
+  252000,         // D29
+  328000,         // D30
+  420000,         // D31
+  530000,         // D32
+  650000,         // D33
+  790000,         // D34
+  950000,         // D35
+  1180000,        // D36
+  1480000,        // D37
+  1880000,        // D38
+  2380000,        // D39
+  3000000,        // D40
+  3800000,        // D41
+  4750000,        // D42
+  5850000,        // D43
+  7100000,        // D44
+  8500000,        // D45
+  10800000,       // D46
+  13800000,       // D47
+  17500000,       // D48
+  22000000,       // D49
+  27500000,       // D50
+  33500000,       // D51
+  40500000,       // D52
 ];
 
 export function getBaseSixChance(deadline: number): number {

@@ -1585,7 +1585,7 @@ export const UltramarinesOathOverlay: React.FC<{
 
           {/* Right Vòng Lam Stencil Tag */}
           <div className="absolute right-1.5 top-1 rounded-sm border border-sky-400/80 bg-[#0A1838]/94 px-1.5 py-0.5 font-mono text-[8.5px] font-black uppercase tracking-wider text-sky-200 shadow-[0_0_10px_rgba(56,189,248,0.45)]">
-            VÒNG LAM Ω · ×1.25
+            VÒNG LAM Ω · ×1.35
           </div>
         </div>
       )}
@@ -1602,7 +1602,7 @@ export const UltramarinesOathOverlay: React.FC<{
         >
           {isRerolling
             ? `Ω OATH OF MOMENT · TÁI QUAY HÀNG ${row + 1} MIỄN PHÍ`
-            : `Ω VÒNG LAM ULTRAMARINES · ĐÁNH DẤU HÀNG ${row + 1} (×1.25)`}
+            : `Ω VÒNG LAM ULTRAMARINES · ĐÁNH DẤU HÀNG ${row + 1} (×1.35)`}
         </div>
       )}
     </div>

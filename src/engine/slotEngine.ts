@@ -36,7 +36,6 @@ import {
   BeastSpinEvent,
   DragonEvolution,
   FrozenCell,
-  ActiveBeastSkillFx,
   BlightedCell,
   ChaosRunState,
   DakkaCell,
@@ -130,7 +129,7 @@ export function getSixSixSixHpDamage(
   deadline: number,
   hpDamageReduction = 0
 ): number {
-  const sixHpDmg = SIX_SIX_SIX_HP_DAMAGE + Math.floor(deadline / 3);
+  const sixHpDmg = SIX_SIX_SIX_HP_DAMAGE + Math.floor(deadline / 4);
   if (hpDamageReduction > 0) {
     return Math.max(
       1,
@@ -143,7 +142,6 @@ export function getSixSixSixHpDamage(
 export const BEAST_MAX_BASE_LEVEL = 10;
 export const BEAST_DEITY_MAX_LEVEL = 20;
 export const BEAST_XP_PER_LEVEL = 250;
-export const BEAST_XP_GROWTH_MULT = 1.0;
 
 export function createEmptyRoundBuffs(): ActiveRoundBuffs {
   return {
@@ -349,21 +347,6 @@ const MULTI_TIER_TRAITS: TraitId[] = [
   'knights',
   'deathwatch',
 ];
-
-export const TOTAL_UNIQUE_CHARMS_BY_TRAIT: Record<TraitId, number> = (() => {
-  const counts = {} as Record<TraitId, number>;
-  for (let i = 0; i < TRAIT_LIST.length; i++) {
-    counts[TRAIT_LIST[i].id] = 0;
-  }
-  for (let i = 0; i < CHARMS.length; i++) {
-    const c = CHARMS[i];
-    if (c.consumable) continue;
-    for (let j = 0; j < c.traits.length; j++) {
-      counts[c.traits[j]] = (counts[c.traits[j]] ?? 0) + 1;
-    }
-  }
-  return counts;
-})();
 
 export function computeStats(ctx: StatsContext): ComputedStats {
   const {
@@ -671,7 +654,7 @@ export function computeStats(ctx: StatsContext): ComputedStats {
   let beastPerLvLuckScale = 0;
   let beastOvercapLevels = 0;
   let beastOvercapFinalMult = 1.0;
-  const beastMaxEatStacks = beastState?.beastId === 'beast_dragon' ? 160 : 800;
+  const beastMaxEatStacks = beastState?.beastId === 'beast_dragon' ? 170 : 800;
 
   // 4 Chaos Gods + Great Game + Mark of Chaos Undivided
   const khorneActive = getTraitTier('cursed') >= 0;
@@ -902,17 +885,22 @@ export function computeStats(ctx: StatsContext): ComputedStats {
 
   const clockworkTier = getTraitTier('clockwork');
   if (clockworkTier === 0) {
-    bonusSpinsPerRound += 1; redButtonBonusCharges += 1; symbolMult += 0.46; patternMult += 0.36;
+    bonusSpinsPerRound += 1; redButtonBonusCharges += 1; symbolMult += 0.55; patternMult += 0.44;
   } else if (clockworkTier === 1) {
-    bonusSpinsPerRound += 2; redButtonBonusCharges += 2; clockworkRedButtonBonus = 0.16; symbolMult += 3.20; patternMult += 2.56; luck += 14;
+    bonusSpinsPerRound += 2; redButtonBonusCharges += 2; clockworkRedButtonBonus = 0.16; symbolMult += 3.25; patternMult += 2.60; luck += 14;
+    shieldPerDeadline += 5;
   } else if (clockworkTier === 2) {
-    bonusSpinsPerRound += 3; redButtonBonusCharges += 2; clockworkRedButtonBonus = 0.28; symbolMult += 11.5; patternMult += 9.20; luck += 28; traitFinalBonus += 1.60;
+    bonusSpinsPerRound += 3; redButtonBonusCharges += 2; clockworkRedButtonBonus = 0.28; symbolMult += 11.2; patternMult += 8.96; luck += 27; traitFinalBonus += 1.65;
+    shieldPerDeadline += 8; hpDamageReduction += 0.10;
   } else if (clockworkTier === 3) {
-    bonusSpinsPerRound += 4; redButtonBonusCharges += 3; clockworkRedButtonBonus = 0.40; symbolMult += 26.0; patternMult += 20.8; luck += 46; traitFinalBonus += 3.80;
+    bonusSpinsPerRound += 4; redButtonBonusCharges += 3; clockworkRedButtonBonus = 0.40; symbolMult += 25.5; patternMult += 20.4; luck += 45; traitFinalBonus += 3.75;
+    shieldPerDeadline += 12; hpDamageReduction += 0.15;
   } else if (clockworkTier === 4) {
-    bonusSpinsPerRound += 6; redButtonBonusCharges += 4; clockworkRedButtonBonus = 0.55; symbolMult += 48.0; patternMult += 38.4; luck += 68; traitFinalBonus += 7.20;
+    bonusSpinsPerRound += 6; redButtonBonusCharges += 4; clockworkRedButtonBonus = 0.55; symbolMult += 46.0; patternMult += 36.8; luck += 67; traitFinalBonus += 7.00;
+    shieldPerDeadline += 16; hpDamageReduction += 0.20;
   } else if (clockworkTier >= 5) {
-    bonusSpinsPerRound += 8; redButtonBonusCharges += 5; clockworkRedButtonBonus = 0.65; symbolMult += 82.0; patternMult += 65.6; luck += 90; traitFinalBonus += 11.5;
+    bonusSpinsPerRound += 8; redButtonBonusCharges += 5; clockworkRedButtonBonus = 0.65; symbolMult += 78.0; patternMult += 62.4; luck += 89; traitFinalBonus += 11.2;
+    shieldPerDeadline += 22; hpDamageReduction += 0.25;
   }
   if (clockworkRedButtonBonus > 0 && roundBuffs.redButtonActivationsThisRound > 0) {
     const rbCap = clockworkTier >= 5 ? 2.65 : clockworkTier >= 4 ? 2.45 : 2.25;
@@ -1012,215 +1000,224 @@ export function computeStats(ctx: StatsContext): ComputedStats {
   const cursedTier = getTraitTier('cursed');
   if (cursedTier >= 0) {
     khorneTier = cursedTier + 1;
-    const redSkullTable = [2, 4, 7, 11, 16, 22];
+    const redSkullTable = [2, 5, 8, 13, 18, 24];
     khorneRedSkullBaseValue = redSkullTable[Math.min(redSkullTable.length - 1, cursedTier)];
   }
   if (cursedTier === 0) {
-    symbolMult += 0.90 * ktRivalryMult; patternMult += 0.72 * ktRivalryMult; spinTaxRate += 0.08 * chaosTradeoffFactor;
+    symbolMult += 1.05 * ktRivalryMult; patternMult += 0.84 * ktRivalryMult; spinTaxRate += 0.07 * chaosTradeoffFactor;
   } else if (cursedTier === 1) {
-    symbolMult += 3.20 * ktRivalryMult; patternMult += 2.56 * ktRivalryMult; luck += Math.round(18 * ktRivalryMult); spinTaxRate += 0.12 * chaosTradeoffFactor;
+    symbolMult += 4.40 * ktRivalryMult; patternMult += 3.52 * ktRivalryMult; luck += Math.round(18 * ktRivalryMult); spinTaxRate += 0.10 * chaosTradeoffFactor; traitFinalBonus += 0.35 * ktRivalryMult;
   } else if (cursedTier === 2) {
-    symbolMult += 15.5 * ktRivalryMult; patternMult += 12.4 * ktRivalryMult; luck += Math.round(34 * ktRivalryMult); spinTaxRate += 0.15 * chaosTradeoffFactor; traitFinalBonus += 1.8 * ktRivalryMult;
+    symbolMult += 16.5 * ktRivalryMult; patternMult += 13.2 * ktRivalryMult; luck += Math.round(35 * ktRivalryMult); spinTaxRate += 0.13 * chaosTradeoffFactor; hpDamageReduction += 0.10; traitFinalBonus += 1.90 * ktRivalryMult;
   } else if (cursedTier === 3) {
-    symbolMult += 38.0 * ktRivalryMult; patternMult += 30.4 * ktRivalryMult; luck += Math.round(56 * ktRivalryMult); spinTaxRate += 0.18 * chaosTradeoffFactor; traitFinalBonus += 4.0 * ktRivalryMult;
+    symbolMult += 38.0 * ktRivalryMult; patternMult += 30.4 * ktRivalryMult; luck += Math.round(58 * ktRivalryMult); spinTaxRate += 0.15 * chaosTradeoffFactor; hpDamageReduction += 0.16; traitFinalBonus += 4.20 * ktRivalryMult;
     symbolValues.bell += 4; symbolValues.diamond += 4; symbolValues.chest += 4; symbolValues.seven += 4;
   } else if (cursedTier === 4) {
-    symbolMult += 74.0 * ktRivalryMult; patternMult += 59.2 * ktRivalryMult; luck += Math.round(86 * ktRivalryMult); spinTaxRate += 0.18 * chaosTradeoffFactor; hpDamageReduction += 0.18; traitFinalBonus += 8.6 * ktRivalryMult;
+    symbolMult += 72.0 * ktRivalryMult; patternMult += 57.6 * ktRivalryMult; luck += Math.round(86 * ktRivalryMult); spinTaxRate += 0.17 * chaosTradeoffFactor; hpDamageReduction += 0.24; traitFinalBonus += 8.60 * ktRivalryMult;
     symbolValues.bell += 8; symbolValues.diamond += 8; symbolValues.chest += 8; symbolValues.seven += 8;
     if (!greatGameRivalries.includes('khorne_tzeentch')) externalFinalMult *= 1.22;
   } else if (cursedTier >= 5) {
-    symbolMult += 95.0 * ktRivalryMult; patternMult += 76.0 * ktRivalryMult; luck += Math.round(116 * ktRivalryMult); spinTaxRate += 0.22 * chaosTradeoffFactor; hpDamageReduction += 0.30; traitFinalBonus += 12.5 * ktRivalryMult;
+    symbolMult += 104.0 * ktRivalryMult; patternMult += 83.2 * ktRivalryMult; luck += Math.round(118 * ktRivalryMult); spinTaxRate += 0.20 * chaosTradeoffFactor; hpDamageReduction += 0.32; traitFinalBonus += 12.8 * ktRivalryMult;
     symbolValues.bell += 14; symbolValues.diamond += 14; symbolValues.chest += 14; symbolValues.seven += 14;
-    if (!greatGameRivalries.includes('khorne_tzeentch')) externalFinalMult *= 1.42;
+    if (!greatGameRivalries.includes('khorne_tzeentch')) externalFinalMult *= 1.40;
   }
 
   const hex666Tier = getTraitTier('hex666');
   if (hex666Tier === 0) {
-    symbolMult += 1.76 + Math.min(50, sixSeenTotal) * 0.06;
-    patternMult += 1.40;
-    luck += 10;
+    symbolMult += 1.50 + Math.min(50, sixSeenTotal) * 0.06;
+    patternMult += 1.20;
+    luck += 9;
     sixWipeReduction += 0.35;
-    sixPayoutPerSymbol += Math.max(20, Math.round(deadlineDebt * 0.0016));
+    sixPayoutPerSymbol += Math.max(20, Math.round(deadlineDebt * 0.0015));
   } else if (hex666Tier === 1) {
-    if (deadline >= 10) sixChancePercent += 1.6;
-    symbolMult += 6.0 + Math.min(50, sixSeenTotal) * 0.14;
-    patternMult += 4.8 + Math.min(50, sixSeenTotal) * 0.11;
-    luck += 21;
-    sixWipeReduction += 0.60;
-    sixPayoutPerSymbol += Math.max(48, Math.round(deadlineDebt * 0.004));
-    traitFinalBonus += 0.8;
+    if (deadline >= 10) sixChancePercent += 1.8;
+    symbolMult += 5.40 + Math.min(50, sixSeenTotal) * 0.14;
+    patternMult += 4.32 + Math.min(50, sixSeenTotal) * 0.11;
+    luck += 20;
+    sixWipeReduction += 0.62;
+    sixPayoutPerSymbol += Math.max(54, Math.round(deadlineDebt * 0.0040));
+    traitFinalBonus += 0.65;
   } else if (hex666Tier === 2) {
-    if (deadline >= 10) sixChancePercent += 3.0;
-    symbolMult += 18.0 + Math.min(50, sixSeenTotal) * 0.26;
-    patternMult += 14.4 + Math.min(50, sixSeenTotal) * 0.21;
-    luck += 42;
+    if (deadline >= 10) sixChancePercent += 3.2;
+    symbolMult += 16.5 + Math.min(50, sixSeenTotal) * 0.23;
+    patternMult += 13.2 + Math.min(50, sixSeenTotal) * 0.18;
+    luck += 36;
+    reverse666 = true;
+    sixReversedDamageReduction = Math.max(sixReversedDamageReduction, 0.45);
+    sixPayoutPerSymbol += Math.max(140, Math.round(deadlineDebt * 0.0095));
+    traitFinalBonus += 1.95;
+  } else if (hex666Tier === 3) {
+    if (deadline >= 10) sixChancePercent += 4.5;
+    symbolMult += 30.0 + Math.min(50, sixSeenTotal) * 0.30;
+    patternMult += 24.0 + Math.min(50, sixSeenTotal) * 0.24;
+    luck += 50;
+    reverse666 = true;
+    sixReversedDamageReduction = Math.max(sixReversedDamageReduction, 0.50);
+    sixPayoutPerSymbol += Math.max(280, Math.round(deadlineDebt * 0.015));
+    traitFinalBonus += 3.60;
+  } else if (hex666Tier === 4) {
+    if (deadline >= 10) sixChancePercent += 5.8;
+    symbolMult += 43.0 + Math.min(50, sixSeenTotal) * 0.36;
+    patternMult += 34.4 + Math.min(50, sixSeenTotal) * 0.28;
+    luck += 62;
     reverse666 = true;
     sixReversedDamageReduction = Math.max(sixReversedDamageReduction, 0.55);
-    sixPayoutPerSymbol += Math.max(140, Math.round(deadlineDebt * 0.01));
-    traitFinalBonus += 2.0;
-  } else if (hex666Tier === 3) {
-    if (deadline >= 10) sixChancePercent += 4.2;
-    symbolMult += 34.0 + Math.min(50, sixSeenTotal) * 0.36;
-    patternMult += 27.2 + Math.min(50, sixSeenTotal) * 0.29;
-    luck += 60;
-    reverse666 = true;
-    sixReversedDamageReduction = Math.max(sixReversedDamageReduction, 0.60);
-    sixPayoutPerSymbol += Math.max(280, Math.round(deadlineDebt * 0.016));
-    traitFinalBonus += 3.8;
-  } else if (hex666Tier === 4) {
-    if (deadline >= 10) sixChancePercent += 5.5;
-    symbolMult += 44.0 + Math.min(50, sixSeenTotal) * 0.38;
-    patternMult += 35.2 + Math.min(50, sixSeenTotal) * 0.30;
-    luck += 68;
-    reverse666 = true;
-    sixReversedDamageReduction = Math.max(sixReversedDamageReduction, 0.65);
-    sixPayoutPerSymbol += Math.max(500, Math.round(deadlineDebt * 0.020));
-    traitFinalBonus += 4.8;
+    sixPayoutPerSymbol += Math.max(500, Math.round(deadlineDebt * 0.019));
+    traitFinalBonus += 5.00;
   } else if (hex666Tier >= 5) {
-    if (deadline >= 10) sixChancePercent += 7.0;
-    symbolMult += 62.0 + Math.min(50, sixSeenTotal) * 0.45;
-    patternMult += 49.6 + Math.min(50, sixSeenTotal) * 0.36;
-    luck += 84;
+    if (deadline >= 10) sixChancePercent += 7.5;
+    symbolMult += 62.0 + Math.min(50, sixSeenTotal) * 0.42;
+    patternMult += 49.6 + Math.min(50, sixSeenTotal) * 0.34;
+    luck += 78;
     reverse666 = true;
     full666DamageImmunity = true;
-    sixPayoutPerSymbol += Math.max(900, Math.round(deadlineDebt * 0.025));
-    traitFinalBonus += 7.8;
+    sixPayoutPerSymbol += Math.max(850, Math.round(deadlineDebt * 0.025));
+    traitFinalBonus += 7.80;
   }
 
   const scholarTier = getTraitTier('scholar');
   if (scholarTier === 0) {
-    xpCostDiscount += 0.12; xpBonusPerDeadline += 2;
-    symbolMult += 1.0 + level * 0.16; patternMult += 0.8 + level * 0.12;
+    xpCostDiscount += 0.08; xpBonusPerDeadline += 1;
+    symbolMult += 1.45 + level * 0.20; patternMult += 1.16 + level * 0.16; luck += 6;
   } else if (scholarTier === 1) {
-    xpCostDiscount += 0.24; xpBonusPerDeadline += 3;
-    symbolMult += 4.0 + level * 0.45; patternMult += 3.2 + level * 0.36; luck += level * 1.5;
+    xpCostDiscount += 0.14; xpBonusPerDeadline += 2;
+    symbolMult += 5.10 + level * 0.50; patternMult += 4.08 + level * 0.40; luck += 9 + level * 1.6; traitFinalBonus += 0.35;
   } else if (scholarTier === 2) {
-    xpCostDiscount += 0.38; xpBonusPerDeadline += 6;
-    symbolMult += 14.0 + level * 1.15; patternMult += 11.2 + level * 0.92; luck += level * 2.8; traitFinalBonus += 2.2 + Math.max(0, level - 8) * 0.28;
+    xpCostDiscount += 0.20; xpBonusPerDeadline += 4;
+    symbolMult += 15.5 + level * 1.12; patternMult += 12.4 + level * 0.90; luck += 13 + level * 2.8; traitFinalBonus += 2.20 + Math.max(0, level - 8) * 0.26;
   } else if (scholarTier === 3) {
-    xpCostDiscount += 0.48; xpBonusPerDeadline += 9;
-    symbolMult += 26.0 + level * 1.70; patternMult += 20.8 + level * 1.36; luck += level * 3.8; traitFinalBonus += 4.6 + Math.max(0, level - 8) * 0.45;
+    xpCostDiscount += 0.26; xpBonusPerDeadline += 6;
+    symbolMult += 26.0 + level * 1.62; patternMult += 20.8 + level * 1.30; luck += 14 + level * 3.6; traitFinalBonus += 4.50 + Math.max(0, level - 8) * 0.42;
     const schVal = Math.round(level * 0.6);
     for (let i = 0; i < SYMBOL_LIST.length; i++) { symbolValues[SYMBOL_LIST[i].id] += schVal; }
   } else if (scholarTier >= 4) {
-    xpCostDiscount += 0.60; xpBonusPerDeadline += 14;
-    symbolMult += 48.0 + level * 2.00; patternMult += 38.4 + level * 1.60; luck += level * 5.6; traitFinalBonus += 10.5 + Math.max(0, level - 8) * 0.40;
-    const schVal = Math.round(level * 1.1);
+    xpCostDiscount += 0.32; xpBonusPerDeadline += 8;
+    symbolMult += 47.0 + level * 1.92; patternMult += 37.6 + level * 1.54; luck += 16 + level * 5.4; traitFinalBonus += 9.80 + Math.max(0, level - 8) * 0.38;
+    const schVal = Math.round(level * 1.05);
     for (let i = 0; i < SYMBOL_LIST.length; i++) { symbolValues[SYMBOL_LIST[i].id] += schVal; }
   }
 
   const alchemistTier = getTraitTier('alchemist');
   if (alchemistTier === 0) {
-    symbolMult += 0.8 + augmentIds.length * 0.30; patternMult += 0.64 + augmentIds.length * 0.24;
+    symbolMult += 1.30 + augmentIds.length * 0.40; patternMult += 1.04 + augmentIds.length * 0.32; luck += 5;
   } else if (alchemistTier === 1) {
-    symbolMult += 3.0 + augmentIds.length * 0.75; patternMult += 2.4 + augmentIds.length * 0.60; luck += 6 + augmentIds.length * 2;
+    symbolMult += 4.40 + augmentIds.length * 0.96; patternMult += 3.52 + augmentIds.length * 0.77; luck += 11 + augmentIds.length * 2.2; traitFinalBonus += 0.32;
   } else if (alchemistTier === 2) {
-    symbolMult += 8.5 + augmentIds.length * 1.35; patternMult += 6.8 + augmentIds.length * 1.08; luck += 14 + augmentIds.length * 3;
+    symbolMult += 11.4 + augmentIds.length * 1.60; patternMult += 9.12 + augmentIds.length * 1.28; luck += 19 + augmentIds.length * 3.0;
     for (let i = 0; i < SYMBOL_LIST.length; i++) { symbolValues[SYMBOL_LIST[i].id] += 3; }
-    traitFinalBonus += 1.4;
+    traitFinalBonus += 1.68;
   } else if (alchemistTier === 3) {
-    symbolMult += 17.0 + augmentIds.length * 2.20; patternMult += 13.6 + augmentIds.length * 1.76; luck += 23 + augmentIds.length * 3.6;
+    symbolMult += 19.8 + augmentIds.length * 2.25; patternMult += 15.84 + augmentIds.length * 1.80; luck += 27 + augmentIds.length * 3.6;
     for (let i = 0; i < SYMBOL_LIST.length; i++) { symbolValues[SYMBOL_LIST[i].id] += 6; }
-    traitFinalBonus += 3.0;
+    traitFinalBonus += 3.30;
   } else if (alchemistTier === 4) {
-    symbolMult += 27.0 + augmentIds.length * 3.20; patternMult += 21.6 + augmentIds.length * 2.56; luck += 34 + augmentIds.length * 4.0;
+    symbolMult += 28.5 + augmentIds.length * 3.00; patternMult += 22.8 + augmentIds.length * 2.40; luck += 35 + augmentIds.length * 3.9;
     for (let i = 0; i < SYMBOL_LIST.length; i++) { symbolValues[SYMBOL_LIST[i].id] += 10; }
-    traitFinalBonus += 5.0;
+    traitFinalBonus += 5.10;
   } else if (alchemistTier >= 5) {
-    symbolMult += 36.0 + augmentIds.length * 3.70; patternMult += 28.8 + augmentIds.length * 2.96; luck += 44 + augmentIds.length * 4.2;
-    for (let i = 0; i < SYMBOL_LIST.length; i++) { symbolValues[SYMBOL_LIST[i].id] += 15; }
-    traitFinalBonus += 8.4;
+    symbolMult += 37.0 + augmentIds.length * 3.55; patternMult += 29.6 + augmentIds.length * 2.84; luck += 45 + augmentIds.length * 4.1;
+    for (let i = 0; i < SYMBOL_LIST.length; i++) { symbolValues[SYMBOL_LIST[i].id] += 14; }
+    traitFinalBonus += 8.30;
   }
 
   const ambushTier = getTraitTier('ambush');
   if (ambushTier === 0) {
     ambushSuppressHorS = true;
-    ambushLuckPerDry += 8;
-    ambushBurstPerDry += 0.45;
-    ambushBurstCap = 4.6;
-    symbolMult += 0.8;
-    patternMult += 0.64;
+    ambushLuckPerDry += 10;
+    ambushBurstPerDry += 0.50;
+    ambushBurstCap = 4.8;
+    symbolMult += 1.05;
+    patternMult += 0.84;
   } else if (ambushTier === 1) {
     ambushSuppressHorS = true;
-    ambushLuckPerDry += 14;
-    ambushBurstPerDry += 0.90;
-    ambushBurstCap = 6.5;
-    ambushDryFreeSpinChance += 0.24;
-    symbolMult += 4.0;
-    patternMult += 3.2;
+    ambushLuckPerDry += 16;
+    ambushBurstPerDry += 0.95;
+    ambushBurstCap = 6.2;
+    ambushDryFreeSpinChance += 0.25;
+    symbolMult += 4.80;
+    patternMult += 3.84;
+    traitFinalBonus += 0.30;
   } else if (ambushTier === 2) {
     ambushSuppressHorS = true;
     ambushCanSuppressDiag = true;
     ambushSuppressDiag = ambushSuppressDiagToggle;
-    ambushLuckPerDry += 22;
-    ambushBurstPerDry += 1.50;
-    ambushBurstCap = 8.0;
-    ambushDryFreeSpinChance += 0.35;
-    ambushKeepStreakRatio = Math.max(ambushKeepStreakRatio, 0.25);
-    symbolMult += 13.0;
-    patternMult += 10.4;
-    traitFinalBonus += 1.6;
+    ambushLuckPerDry += 24;
+    ambushBurstPerDry += 1.55;
+    ambushBurstCap = 7.6;
+    ambushDryFreeSpinChance += 0.33;
+    ambushKeepStreakRatio = Math.max(ambushKeepStreakRatio, 0.30);
+    symbolMult += 14.8;
+    patternMult += 11.84;
+    traitFinalBonus += 1.80;
   } else if (ambushTier === 3) {
     ambushSuppressHorS = true;
     ambushCanSuppressDiag = true;
     ambushSuppressDiag = ambushSuppressDiagToggle;
     ambushLuckPerDry += 32;
-    ambushBurstPerDry += 2.10;
-    ambushBurstCap = 10.0;
-    ambushDryFreeSpinChance += 0.45;
-    ambushKeepStreakRatio = Math.max(ambushKeepStreakRatio, 0.30);
-    symbolMult += 38.0;
-    patternMult += 30.4;
-    traitFinalBonus += 6.8;
+    ambushBurstPerDry += 2.05;
+    ambushBurstCap = 9.2;
+    ambushDryFreeSpinChance += 0.42;
+    ambushKeepStreakRatio = Math.max(ambushKeepStreakRatio, 0.35);
+    symbolMult += 34.0;
+    patternMult += 27.2;
+    traitFinalBonus += 5.60;
   } else if (ambushTier >= 4) {
     ambushSuppressHorS = true;
     ambushCanSuppressDiag = true;
     ambushSuppressDiag = ambushSuppressDiagToggle;
-    ambushLuckPerDry += 44;
-    ambushBurstPerDry += 2.75;
-    ambushBurstCap = 12.0;
-    ambushDryFreeSpinChance += 0.52;
-    ambushKeepStreakRatio = Math.max(ambushKeepStreakRatio, 0.35);
+    ambushLuckPerDry += 42;
+    ambushBurstPerDry += 2.65;
+    ambushBurstCap = 11.0;
+    ambushDryFreeSpinChance += 0.50;
+    ambushKeepStreakRatio = Math.max(ambushKeepStreakRatio, 0.40);
     symbolMult += 54.0;
     patternMult += 43.2;
-    traitFinalBonus += 12.0;
+    traitFinalBonus += 10.8;
     for (let i = 0; i < SYMBOL_LIST.length; i++) { symbolValues[SYMBOL_LIST[i].id] += 6; }
   }
 
   const harmonyTier = getTraitTier('harmony');
-  const harmonyCappedTraits = Math.min(7, activeTraitCount);
+  const harmonyCappedTraits = Math.min(9, activeTraitCount);
   if (harmonyTier === 0) {
-    symbolMult += 0.60 + harmonyCappedTraits * 0.40;
-    patternMult += 0.48 + harmonyCappedTraits * 0.32;
-    luck += harmonyCappedTraits * 2;
+    symbolMult += 1.35 + harmonyCappedTraits * 0.65;
+    patternMult += 1.08 + harmonyCappedTraits * 0.52;
+    luck += harmonyCappedTraits * 3.5;
   } else if (harmonyTier === 1) {
-    symbolMult += 2.50 + harmonyCappedTraits * 0.90;
-    patternMult += 2.00 + harmonyCappedTraits * 0.72;
-    luck += harmonyCappedTraits * 3;
+    symbolMult += 5.20 + harmonyCappedTraits * 1.85;
+    patternMult += 4.16 + harmonyCappedTraits * 1.48;
+    luck += 12 + harmonyCappedTraits * 5;
+    shieldPerDeadline += 4;
+    traitFinalBonus += 0.55 + harmonyCappedTraits * 0.10;
+    for (let i = 0; i < SYMBOL_LIST.length; i++) { symbolValues[SYMBOL_LIST[i].id] += 1; }
   } else if (harmonyTier === 2) {
-    symbolMult += 9.50 + harmonyCappedTraits * 2.20;
-    patternMult += 7.60 + harmonyCappedTraits * 1.76;
-    luck += 14 + harmonyCappedTraits * 6;
-    traitFinalBonus += 0.95 + harmonyCappedTraits * 0.14;
-  } else if (harmonyTier === 3) {
-    symbolMult += 23.0 + harmonyCappedTraits * 4.40;
-    patternMult += 18.4 + harmonyCappedTraits * 3.52;
-    luck += 20 + harmonyCappedTraits * 8;
-    traitFinalBonus += 2.80 + harmonyCappedTraits * 0.34;
+    symbolMult += 16.5 + harmonyCappedTraits * 4.00;
+    patternMult += 13.2 + harmonyCappedTraits * 3.20;
+    luck += 20 + harmonyCappedTraits * 7.5;
+    shieldPerDeadline += 8;
+    traitFinalBonus += 2.00 + harmonyCappedTraits * 0.28;
     for (let i = 0; i < SYMBOL_LIST.length; i++) { symbolValues[SYMBOL_LIST[i].id] += 3; }
-  } else if (harmonyTier === 4) {
-    symbolMult += 28.0 + harmonyCappedTraits * 5.20;
-    patternMult += 22.4 + harmonyCappedTraits * 4.16;
-    luck += 22 + harmonyCappedTraits * 8;
-    traitFinalBonus += 5.00 + harmonyCappedTraits * 0.45;
+  } else if (harmonyTier === 3) {
+    symbolMult += 35.0 + harmonyCappedTraits * 6.80;
+    patternMult += 28.0 + harmonyCappedTraits * 5.44;
+    luck += 28 + harmonyCappedTraits * 9.5;
+    shieldPerDeadline += 12; hpDamageReduction += 0.10;
+    traitFinalBonus += 4.40 + harmonyCappedTraits * 0.52;
     for (let i = 0; i < SYMBOL_LIST.length; i++) { symbolValues[SYMBOL_LIST[i].id] += 6; }
-  } else if (harmonyTier >= 5) {
-    symbolMult += 45.0 + harmonyCappedTraits * 7.00;
-    patternMult += 36.0 + harmonyCappedTraits * 5.60;
-    luck += 28 + harmonyCappedTraits * 10;
-    traitFinalBonus += 9.20 + harmonyCappedTraits * 0.65;
+  } else if (harmonyTier === 4) {
+    symbolMult += 50.0 + harmonyCappedTraits * 8.60;
+    patternMult += 40.0 + harmonyCappedTraits * 6.88;
+    luck += 34 + harmonyCappedTraits * 10.5;
+    shieldPerDeadline += 16; hpDamageReduction += 0.12;
+    traitFinalBonus += 7.20 + harmonyCappedTraits * 0.65;
     for (let i = 0; i < SYMBOL_LIST.length; i++) { symbolValues[SYMBOL_LIST[i].id] += 10; }
-    if (activeTraitCount >= 5) externalFinalMult *= 1.28;
+  } else if (harmonyTier >= 5) {
+    symbolMult += 72.0 + harmonyCappedTraits * 11.00;
+    patternMult += 57.6 + harmonyCappedTraits * 8.80;
+    luck += 42 + harmonyCappedTraits * 12.5;
+    shieldPerDeadline += 22; hpDamageReduction += 0.15;
+    traitFinalBonus += 12.00 + harmonyCappedTraits * 0.85;
+    for (let i = 0; i < SYMBOL_LIST.length; i++) { symbolValues[SYMBOL_LIST[i].id] += 14; }
+    if (activeTraitCount >= 5) externalFinalMult *= 1.40;
   }
 
   const tributeTierIdx = getTraitTier('tribute');
@@ -1278,23 +1275,23 @@ export function computeStats(ctx: StatsContext): ComputedStats {
 
   const contrabandTierIdx = getTraitTier('contraband');
   if (contrabandTierIdx === 0) {
-    contrabandTier = 1; symbolMult += 1.1; patternMult += 0.88;
+    contrabandTier = 1; symbolMult += 1.30; patternMult += 1.04;
     contrabandPerWinTokens += 1; contrabandPerBigPatternTokens += 1; contrabandEndRoundTokens += 3;
     contrabandBossKillTokens += 8; contrabandEarlyPayoffTokens += 6;
   } else if (contrabandTierIdx === 1) {
-    contrabandTier = 2; contrabandDiscount += 0.18; symbolMult += 5.0; patternMult += 4.0; luck += 14;
+    contrabandTier = 2; contrabandDiscount += 0.16; symbolMult += 5.40; patternMult += 4.32; luck += 15; traitFinalBonus += 0.45;
     contrabandPerWinTokens += 2; contrabandPerBigPatternTokens += 2; contrabandEndRoundTokens += 5;
     contrabandBossKillTokens += 14; contrabandEarlyPayoffTokens += 12;
   } else if (contrabandTierIdx === 2) {
-    contrabandTier = 3; contrabandDiscount += 0.28; symbolMult += 15.0; patternMult += 12.0; luck += 26; traitFinalBonus += 1.6;
+    contrabandTier = 3; contrabandDiscount += 0.24; symbolMult += 16.0; patternMult += 12.8; luck += 28; traitFinalBonus += 2.00;
     contrabandPerWinTokens += 3; contrabandPerBigPatternTokens += 4; contrabandEndRoundTokens += 8;
     contrabandBossKillTokens += 22; contrabandEarlyPayoffTokens += 20;
   } else if (contrabandTierIdx === 3) {
-    contrabandTier = 4; contrabandDiscount += 0.3; symbolMult += 26.0; patternMult += 20.8; luck += 36; traitFinalBonus += 3.4;
+    contrabandTier = 4; contrabandDiscount += 0.28; symbolMult += 29.0; patternMult += 23.2; luck += 40; traitFinalBonus += 4.00;
     contrabandPerWinTokens += 5; contrabandPerBigPatternTokens += 6; contrabandEndRoundTokens += 14;
     contrabandBossKillTokens += 34; contrabandEarlyPayoffTokens += 30;
   } else if (contrabandTierIdx >= 4) {
-    contrabandTier = 5; contrabandDiscount += 0.40; symbolMult += 68.0; patternMult += 54.4; luck += 68; traitFinalBonus += 8.5;
+    contrabandTier = 5; contrabandDiscount += 0.36; symbolMult += 68.0; patternMult += 54.4; luck += 66; traitFinalBonus += 9.00;
     contrabandPerWinTokens += 7; contrabandPerBigPatternTokens += 9; contrabandEndRoundTokens += 20;
     contrabandBossKillTokens += 48; contrabandEarlyPayoffTokens += 40;
   }
@@ -1328,13 +1325,13 @@ export function computeStats(ctx: StatsContext): ComputedStats {
 
   const doomsdayTierIdx = getTraitTier('doomsday_dice');
   if (doomsdayTierIdx === 0) {
-    doomsdayDiceTier = 1; doomsdayDiceCount = 1; symbolMult += 0.70 * ktRivalryMult; patternMult += 0.55 * ktRivalryMult; luck += Math.round(6 * ktRivalryMult); patternValues.jackpot += 6.0;
+    doomsdayDiceTier = 1; doomsdayDiceCount = 1; symbolMult += 1.50 * ktRivalryMult; patternMult += 1.20 * ktRivalryMult; luck += Math.round(10 * ktRivalryMult); patternValues.jackpot += 5.0;
   } else if (doomsdayTierIdx === 1) {
-    doomsdayDiceTier = 2; doomsdayDiceCount = 1; doomsdayExtraCells += 1; symbolMult += 4.20 * ktRivalryMult; patternMult += 3.40 * ktRivalryMult; luck += Math.round(14 * ktRivalryMult); traitFinalBonus += 0.65 * ktRivalryMult; patternValues.jackpot += 12.0; doomsdayJackpotBonus += 0.18;
+    doomsdayDiceTier = 2; doomsdayDiceCount = 1; doomsdayExtraCells += 1; symbolMult += 5.20 * ktRivalryMult; patternMult += 4.16 * ktRivalryMult; luck += Math.round(20 * ktRivalryMult); traitFinalBonus += 1.10 * ktRivalryMult; patternValues.jackpot += 10.0; doomsdayJackpotBonus += 0.14;
   } else if (doomsdayTierIdx === 2) {
-    doomsdayDiceTier = 3; doomsdayDiceCount = 2; symbolMult += 14.0 * ktRivalryMult; patternMult += 11.2 * ktRivalryMult; luck += Math.round(18 * ktRivalryMult); traitFinalBonus += 3.4 * ktRivalryMult; patternValues.jackpot += 18.0; doomsdayJackpotBonus += 0.18;
+    doomsdayDiceTier = 3; doomsdayDiceCount = 2; symbolMult += 14.5 * ktRivalryMult; patternMult += 11.6 * ktRivalryMult; luck += Math.round(30 * ktRivalryMult); traitFinalBonus += 3.00 * ktRivalryMult; patternValues.jackpot += 15.0; doomsdayJackpotBonus += 0.16;
   } else if (doomsdayTierIdx >= 3) {
-    doomsdayDiceTier = 4; doomsdayDiceCount = 2; doomsdayMinFace = Math.max(doomsdayMinFace, 2); symbolMult += 42.0 * ktRivalryMult; patternMult += 34.0 * ktRivalryMult; luck += Math.round(50 * ktRivalryMult); traitFinalBonus += 10.0 * ktRivalryMult; patternValues.jackpot += 28.0; doomsdayJackpotBonus += 0.35;
+    doomsdayDiceTier = 4; doomsdayDiceCount = 2; doomsdayMinFace = Math.max(doomsdayMinFace, 2); symbolMult += 35.0 * ktRivalryMult; patternMult += 28.0 * ktRivalryMult; luck += Math.round(52 * ktRivalryMult); traitFinalBonus += 8.00 * ktRivalryMult; patternValues.jackpot += 24.0; doomsdayJackpotBonus += 0.28;
   }
 
   const nurgleTierIdx = getTraitTier('nurgle');
@@ -1342,27 +1339,27 @@ export function computeStats(ctx: StatsContext): ComputedStats {
     nurgleTier = nurgleTierIdx + 1;
     nurgleSlowStartPenalty = 0.15 * chaosTradeoffFactor;
     if (nurgleTierIdx === 0) {
-      nurgleMaxCells = 4; nurglePerStackBonus = 0.04; nurgleBlightCap = 1.0; nurgleSpreadCount = 0; nurgleEndRoundHeal = 0; hpDamageReduction += 0.12;
-      symbolMult += 0.72 * nsRivalryMult; patternMult += 0.60 * nsRivalryMult;
+      nurgleMaxCells = 4; nurglePerStackBonus = 0.045; nurgleBlightCap = 1.00; nurgleSpreadCount = 0; nurgleEndRoundHeal = 0; hpDamageReduction += 0.12;
+      symbolMult += 0.85 * nsRivalryMult; patternMult += 0.68 * nsRivalryMult;
     } else if (nurgleTierIdx === 1) {
-      nurgleMaxCells = 7; nurglePerStackBonus = 0.075; nurgleBlightCap = 1.75; nurgleSpreadCount = 1; nurgleEndRoundHeal = 4; hpDamageReduction += 0.17;
-      nurglePoisonedHpActive = true; nurglePoisonHealOnHit = 5;
-      symbolMult += 1.80 * nsRivalryMult; patternMult += 1.50 * nsRivalryMult;
+      nurgleMaxCells = 7; nurglePerStackBonus = 0.075; nurgleBlightCap = 1.60; nurgleSpreadCount = 1; nurgleEndRoundHeal = 3; hpDamageReduction += 0.15;
+      nurglePoisonedHpActive = true; nurglePoisonHealOnHit = 4;
+      symbolMult += 2.30 * nsRivalryMult; patternMult += 1.84 * nsRivalryMult;
     } else if (nurgleTierIdx === 2) {
-      nurgleMaxCells = 11; nurglePerStackBonus = 0.10; nurgleBlightCap = 2.5; nurgleSpreadCount = 1; nurgleEndRoundHeal = 6; hpDamageReduction += 0.22;
-      nurglePoisonedHpActive = true; nurglePoisonHealOnHit = 5;
-      symbolMult += 3.84 * nsRivalryMult; patternMult += 3.12 * nsRivalryMult; traitFinalBonus += 1.44 * nsRivalryMult;
+      nurgleMaxCells = 11; nurglePerStackBonus = 0.095; nurgleBlightCap = 2.30; nurgleSpreadCount = 1; nurgleEndRoundHeal = 5; hpDamageReduction += 0.19;
+      nurglePoisonedHpActive = true; nurglePoisonHealOnHit = 4;
+      symbolMult += 4.90 * nsRivalryMult; patternMult += 3.92 * nsRivalryMult; traitFinalBonus += 1.50 * nsRivalryMult;
     } else if (nurgleTierIdx === 3) {
-      nurgleMaxCells = 13; nurglePerStackBonus = 0.12; nurgleBlightCap = 3.25; nurgleSpreadCount = 2; nurgleEndRoundHeal = 8; hpDamageReduction += 0.26;
-      nurglePoisonedHpActive = true; nurglePoisonHealOnHit = 5;
-      symbolMult += 7.20 * nsRivalryMult; patternMult += 6.00 * nsRivalryMult; traitFinalBonus += 6.50 * nsRivalryMult;
+      nurgleMaxCells = 13; nurglePerStackBonus = 0.110; nurgleBlightCap = 2.90; nurgleSpreadCount = 2; nurgleEndRoundHeal = 6; hpDamageReduction += 0.23;
+      nurglePoisonedHpActive = true; nurglePoisonHealOnHit = 4;
+      symbolMult += 8.80 * nsRivalryMult; patternMult += 7.04 * nsRivalryMult; traitFinalBonus += 5.60 * nsRivalryMult;
     } else {
-      nurgleMaxCells = 15; nurglePerStackBonus = 0.14; nurgleBlightCap = 3.5; nurgleSpreadCount = 2; nurgleEndRoundHeal = 10; hpDamageReduction += 0.30;
-      nurglePoisonedHpActive = true; nurglePoisonHealOnHit = 5;
-      symbolMult += 10.50 * nsRivalryMult; patternMult += 8.80 * nsRivalryMult; traitFinalBonus += 10.8 * nsRivalryMult;
+      nurgleMaxCells = 15; nurglePerStackBonus = 0.130; nurgleBlightCap = 3.30; nurgleSpreadCount = 2; nurgleEndRoundHeal = 8; hpDamageReduction += 0.27;
+      nurglePoisonedHpActive = true; nurglePoisonHealOnHit = 4;
+      symbolMult += 12.8 * nsRivalryMult; patternMult += 10.24 * nsRivalryMult; traitFinalBonus += 9.80 * nsRivalryMult;
     }
     if (chaosUndividedActive) {
-      nurgleBlightCap = Math.min(nurgleBlightCap, 2.4);
+      nurgleBlightCap = Math.min(nurgleBlightCap, 2.20);
     }
   }
 
@@ -1392,25 +1389,25 @@ export function computeStats(ctx: StatsContext): ComputedStats {
   if (orksTierIdx >= 0) {
     orksTier = orksTierIdx + 1;
     if (orksTierIdx === 0) {
-      orksDakkaCount = 2; orksDakkaBonus = 0.25; orksLockBreakChance = 0.60;
-      orksWaaaghDuration = 2; orksWaaaghMult = 1.35; orksMisfireChance = 0.18;
-      symbolMult += 0.85; patternMult += 0.72;
+      orksDakkaCount = 2; orksDakkaBonus = 0.28; orksLockBreakChance = 0.65;
+      orksWaaaghDuration = 2; orksWaaaghMult = 1.40; orksMisfireChance = 0.14;
+      symbolMult += 1.45; patternMult += 1.16;
     } else if (orksTierIdx === 1) {
-      orksDakkaCount = 3; orksDakkaBonus = 0.32; orksLockBreakChance = 0.60;
-      orksWaaaghDuration = 2; orksWaaaghMult = 1.50; orksMisfireChance = 0.18;
-      symbolMult += 2.60; patternMult += 1.95; luck += 12;
+      orksDakkaCount = 3; orksDakkaBonus = 0.35; orksLockBreakChance = 0.65;
+      orksWaaaghDuration = 2; orksWaaaghMult = 1.56; orksMisfireChance = 0.14;
+      symbolMult += 4.60; patternMult += 3.68; luck += 16; maxHp += 10; traitFinalBonus += 0.35;
     } else if (orksTierIdx === 2) {
-      orksDakkaCount = 4; orksDakkaBonus = 0.38; orksLockBreakChance = 1.00;
-      orksWaaaghDuration = 2; orksWaaaghMult = 1.65; orksMisfireChance = 0.12;
-      symbolMult += 7.50; patternMult += 6.00; luck += 24; traitFinalBonus += 1.50;
+      orksDakkaCount = 4; orksDakkaBonus = 0.40; orksLockBreakChance = 1.00;
+      orksWaaaghDuration = 2; orksWaaaghMult = 1.70; orksMisfireChance = 0.08;
+      symbolMult += 12.5; patternMult += 10.0; luck += 30; maxHp += 18; traitFinalBonus += 2.35;
     } else if (orksTierIdx === 3) {
-      orksDakkaCount = 5; orksDakkaBonus = 0.40; orksLockBreakChance = 1.00;
-      orksWaaaghDuration = 2; orksWaaaghMult = 1.70; orksMisfireChance = 0.12;
-      symbolMult += 16.5; patternMult += 13.2; luck += 42; traitFinalBonus += 4.60;
+      orksDakkaCount = 5; orksDakkaBonus = 0.42; orksLockBreakChance = 1.00;
+      orksWaaaghDuration = 2; orksWaaaghMult = 1.76; orksMisfireChance = 0.08;
+      symbolMult += 26.0; patternMult += 20.8; luck += 48; maxHp += 28; traitFinalBonus += 5.90;
     } else {
-      orksDakkaCount = 6; orksDakkaBonus = 0.42; orksLockBreakChance = 1.00;
-      orksWaaaghDuration = 3; orksWaaaghMult = 1.78; orksMisfireChance = 0.12;
-      symbolMult += 33.0; patternMult += 26.4; luck += 64; traitFinalBonus += 8.80;
+      orksDakkaCount = 6; orksDakkaBonus = 0.45; orksLockBreakChance = 1.00;
+      orksWaaaghDuration = 3; orksWaaaghMult = 1.84; orksMisfireChance = 0.08;
+      symbolMult += 48.0; patternMult += 38.4; luck += 70; maxHp += 40; traitFinalBonus += 10.8;
     }
   }
 
@@ -1419,24 +1416,24 @@ export function computeStats(ctx: StatsContext): ComputedStats {
     tyranidsTier = tyranidsTierIdx + 1;
     if (tyranidsTierIdx === 0) {
       tyranidsBiomassSpeedMult = 1.0; tyranidsCloneCount = 0; tyranidsCloneChance = 0;
-      tyranidsBiomassCap = 20; tyranidsSymPer25 = 0.12; tyranidsPatPer25 = 0.10;
-      symbolMult += 0.75; patternMult += 0.60;
+      tyranidsBiomassCap = 16; tyranidsSymPer25 = 0.09; tyranidsPatPer25 = 0.07;
+      symbolMult += 0.85; patternMult += 0.68;
     } else if (tyranidsTierIdx === 1) {
-      tyranidsBiomassSpeedMult = 1.40; tyranidsCloneCount = 1; tyranidsCloneChance = 0.65;
-      tyranidsBiomassCap = 28; tyranidsSymPer25 = 0.24; tyranidsPatPer25 = 0.20;
-      symbolMult += 2.20; patternMult += 1.80; luck += 10;
+      tyranidsBiomassSpeedMult = 1.30; tyranidsCloneCount = 1; tyranidsCloneChance = 0.55;
+      tyranidsBiomassCap = 22; tyranidsSymPer25 = 0.16; tyranidsPatPer25 = 0.13;
+      symbolMult += 2.40; patternMult += 1.92; luck += 10; traitFinalBonus += 0.15;
     } else if (tyranidsTierIdx === 2) {
-      tyranidsBiomassSpeedMult = 1.85; tyranidsCloneCount = 2; tyranidsCloneChance = 0.85;
-      tyranidsBiomassCap = 36; tyranidsSymPer25 = 0.45; tyranidsPatPer25 = 0.36;
-      symbolMult += 7.50; patternMult += 6.00; luck += 22; traitFinalBonus += 1.20;
+      tyranidsBiomassSpeedMult = 1.65; tyranidsCloneCount = 2; tyranidsCloneChance = 0.68;
+      tyranidsBiomassCap = 28; tyranidsSymPer25 = 0.25; tyranidsPatPer25 = 0.20;
+      symbolMult += 6.60; patternMult += 5.28; luck += 18; traitFinalBonus += 1.00;
     } else if (tyranidsTierIdx === 3) {
-      tyranidsBiomassSpeedMult = 2.20; tyranidsCloneCount = 2; tyranidsCloneChance = 0.95;
-      tyranidsBiomassCap = 44; tyranidsSymPer25 = 0.80; tyranidsPatPer25 = 0.64;
-      symbolMult += 16.0; patternMult += 12.8; luck += 38; traitFinalBonus += 4.00;
+      tyranidsBiomassSpeedMult = 2.00; tyranidsCloneCount = 2; tyranidsCloneChance = 0.82;
+      tyranidsBiomassCap = 34; tyranidsSymPer25 = 0.40; tyranidsPatPer25 = 0.32;
+      symbolMult += 13.8; patternMult += 11.04; luck += 32; traitFinalBonus += 3.00;
     } else {
-      tyranidsBiomassSpeedMult = 3.00; tyranidsCloneCount = 3; tyranidsCloneChance = 1.00;
-      tyranidsBiomassCap = 50; tyranidsSymPer25 = 0.75; tyranidsPatPer25 = 0.60;
-      symbolMult += 31.0; patternMult += 24.8; luck += 64; traitFinalBonus += 7.80;
+      tyranidsBiomassSpeedMult = 2.60; tyranidsCloneCount = 3; tyranidsCloneChance = 0.95;
+      tyranidsBiomassCap = 42; tyranidsSymPer25 = 0.50; tyranidsPatPer25 = 0.40;
+      symbolMult += 25.5; patternMult += 20.4; luck += 50; traitFinalBonus += 6.40;
     }
     const skStacks = Math.min(tyranidsBiomassCap, Math.floor(tyranidsBiomass / 25));
     if (skStacks > 0) {
@@ -1449,50 +1446,58 @@ export function computeStats(ctx: StatsContext): ComputedStats {
   const knightsTierIdx = getTraitTier('knights');
   if (knightsTierIdx >= 0) {
     knightsTier = knightsTierIdx + 1;
-    knightsSmallPatternPenalty = 0.15;
+    knightsSmallPatternPenalty = 0.10;
     if (knightsTierIdx === 0) {
-      knightsInterval = 4;
-      knightsOddSpinChance = 0;
-      knightsPatternBonus = 0.25;
-      symbolMult += 0.60;
-      patternMult += 0.50;
-    } else if (knightsTierIdx === 1) {
       knightsInterval = 3;
       knightsOddSpinChance = 0;
-      knightsPatternBonus = 0.40;
-      symbolMult += 2.20;
-      patternMult += 1.80;
-      luck += 10;
-      shieldPerDeadline += 6;
-    } else if (knightsTierIdx === 2) {
+      knightsPatternBonus = 0.35;
+      symbolMult += 1.30;
+      patternMult += 1.04;
+    } else if (knightsTierIdx === 1) {
       knightsInterval = 2;
       knightsOddSpinChance = 0;
-      knightsPatternBonus = 0.60;
+      knightsPatternBonus = 0.55;
+      symbolMult += 4.80;
+      patternMult += 3.84;
+      luck += 16;
+      shieldPerDeadline += 8;
+      traitFinalBonus += 0.35;
+      for (let i = 0; i < SYMBOL_LIST.length; i++) { symbolValues[SYMBOL_LIST[i].id] += 2; }
+    } else if (knightsTierIdx === 2) {
+      knightsInterval = 2;
+      knightsOddSpinChance = 0.35;
+      knightsPatternBonus = 0.85;
       knightsCanCrush666 = true;
-      symbolMult += 6.50;
-      patternMult += 5.20;
-      luck += 20;
-      traitFinalBonus += 1.10;
+      symbolMult += 13.5;
+      patternMult += 10.8;
+      luck += 28;
+      shieldPerDeadline += 12;
+      traitFinalBonus += 2.10;
+      for (let i = 0; i < SYMBOL_LIST.length; i++) { symbolValues[SYMBOL_LIST[i].id] += 4; }
     } else if (knightsTierIdx === 3) {
       knightsInterval = 2;
-      knightsOddSpinChance = 0.50;
-      knightsPatternBonus = 0.85;
+      knightsOddSpinChance = 0.65;
+      knightsPatternBonus = 1.20;
       knightsRelicOnly = true;
       knightsCanCrush666 = true;
-      symbolMult += 16.0;
-      patternMult += 13.0;
-      luck += 36;
-      traitFinalBonus += 3.20;
+      symbolMult += 28.0;
+      patternMult += 22.4;
+      luck += 46;
+      shieldPerDeadline += 16;
+      traitFinalBonus += 5.20;
+      for (let i = 0; i < SYMBOL_LIST.length; i++) { symbolValues[SYMBOL_LIST[i].id] += 7; }
     } else {
       knightsInterval = 1;
       knightsOddSpinChance = 1.0;
-      knightsPatternBonus = 1.10;
+      knightsPatternBonus = 1.50;
       knightsRelicOnly = true;
       knightsCanCrush666 = true;
-      symbolMult += 34.0;
-      patternMult += 27.0;
-      luck += 56;
-      traitFinalBonus += 7.50;
+      symbolMult += 54.0;
+      patternMult += 43.2;
+      luck += 70;
+      shieldPerDeadline += 22;
+      traitFinalBonus += 10.2;
+      for (let i = 0; i < SYMBOL_LIST.length; i++) { symbolValues[SYMBOL_LIST[i].id] += 11; }
     }
   }
 
@@ -1562,13 +1567,13 @@ export function computeStats(ctx: StatsContext): ComputedStats {
     if (aegisTierIdx === 0) {
       shieldPerDeadline += 5; shieldPerRound += 1; luck += 6;
     } else if (aegisTierIdx === 1) {
-      baseMaxHp += 10; shieldPerDeadline += 9; shieldPerRound += 2;
+      baseMaxHp += 10; shieldPerDeadline += 9; shieldPerRound += 2; traitFinalBonus += 0.28;
     } else if (aegisTierIdx === 2) {
-      baseMaxHp += 20; shieldPerDeadline += 14; shieldPerRound += 3; traitFinalBonus += 1.2;
+      baseMaxHp += 20; shieldPerDeadline += 14; shieldPerRound += 3; traitFinalBonus += 1.55;
     } else if (aegisTierIdx === 3) {
-      baseMaxHp += 32; shieldPerDeadline += 20; shieldPerRound += 4; traitFinalBonus += 4.8;
+      baseMaxHp += 32; shieldPerDeadline += 20; shieldPerRound += 4; traitFinalBonus += 5.20;
     } else {
-      baseMaxHp += 50; shieldPerDeadline += 28; shieldPerRound += 6; hpDamageReduction += 0.15; traitFinalBonus += 9.4;
+      baseMaxHp += 50; shieldPerDeadline += 28; shieldPerRound += 6; hpDamageReduction += 0.15; traitFinalBonus += 10.0;
     }
     maxHp += baseMaxHp;
   }
@@ -1578,18 +1583,22 @@ export function computeStats(ctx: StatsContext): ComputedStats {
     bloodfuryTier = bloodfuryTierIdx + 1;
     if (bloodfuryTierIdx === 0) {
       maxHp += 16;
-      symbolMult += 0.25;
+      symbolMult += 0.60; patternMult += 0.48;
     } else if (bloodfuryTierIdx === 1) {
-      maxHp += 24;
+      maxHp += 26;
+      symbolMult += 2.30; patternMult += 1.84; luck += 10;
     } else if (bloodfuryTierIdx === 2) {
-      maxHp += 36;
-      traitFinalBonus += 1.45;
+      maxHp += 40;
+      symbolMult += 7.50; patternMult += 6.00; luck += 20;
+      traitFinalBonus += 1.20;
     } else if (bloodfuryTierIdx === 3) {
-      maxHp += 52;
-      traitFinalBonus += 4.20;
+      maxHp += 56;
+      symbolMult += 18.5; patternMult += 14.8; luck += 34;
+      traitFinalBonus += 3.60;
     } else if (bloodfuryTierIdx >= 4) {
-      maxHp += 70;
-      traitFinalBonus += 8.5;
+      maxHp += 76;
+      symbolMult += 36.0; patternMult += 28.8; luck += 52;
+      traitFinalBonus += 7.60;
     }
   }
 
@@ -1615,17 +1624,19 @@ export function computeStats(ctx: StatsContext): ComputedStats {
   if (getTraitTier('beast_tamer') >= 0) {
     beastTamerActive = true;
     if (beastState?.beastId === 'beast_dragon') {
-      beastPerEatSymScale += 0.028;
-      beastPerEatPatScale += 0.022;
-      beastPerLvSymScale += 0.12;
-      beastPerLvPatScale += 0.10;
-      beastPerLvLuckScale += 1;
-    } else {
-      beastPerEatSymScale += 0.008;
-      beastPerEatPatScale += 0.006;
+      beastPerEatSymScale += 0.036;
+      beastPerEatPatScale += 0.029;
       beastPerLvSymScale += 0.32;
-      beastPerLvPatScale += 0.26;
-      beastPerLvLuckScale += 2;
+      beastPerLvPatScale += 0.25;
+      beastPerLvLuckScale += 2.2;
+      hpDamageReduction += beastState.evolved ? 0.28 : 0.20;
+      shieldPerDeadline += beastState.evolved ? 12 : 6;
+    } else {
+      beastPerEatSymScale += 0.011;
+      beastPerEatPatScale += 0.009;
+      beastPerLvSymScale += 0.38;
+      beastPerLvPatScale += 0.30;
+      beastPerLvLuckScale += 2.5;
     }
   }
 
@@ -3078,14 +3089,14 @@ export function computeStats(ctx: StatsContext): ComputedStats {
     const isDragon = beastState.beastId === 'beast_dragon';
     const cappedEatStacks = Math.min(beastMaxEatStacks, beastState.eatStatStacks);
     const baseSym = isDragon
-      ? beastState.evolved ? 0.5 : 0.0
-      : beastState.evolved ? 2.4 : 0.5;
+      ? beastState.evolved ? 2.8 : 0.90
+      : beastState.evolved ? 2.9 : 0.95;
     const basePat = isDragon
-      ? beastState.evolved ? 0.4 : 0.0
-      : beastState.evolved ? 1.8 : 0.4;
+      ? beastState.evolved ? 2.2 : 0.72
+      : beastState.evolved ? 2.3 : 0.75;
     const baseLuck = isDragon
-      ? beastState.evolved ? 3 : 0
-      : beastState.evolved ? 14 : 4;
+      ? beastState.evolved ? 14 : 5
+      : beastState.evolved ? 14 : 5;
 
     beastBonusSymMult =
       Math.round(
@@ -3106,8 +3117,8 @@ export function computeStats(ctx: StatsContext): ComputedStats {
     symbolMult += beastBonusSymMult;
     patternMult += beastBonusPatMult;
     luck += beastBonusLuck;
-    if (!isDragon && beastState.evolved) {
-      traitFinalBonus += 0.5;
+    if (beastState.evolved) {
+      traitFinalBonus += isDragon ? 0.55 : 0.65;
     }
 
     if (beastState.permanentCloverBonus > 0) {
@@ -3311,23 +3322,23 @@ export function computeStats(ctx: StatsContext): ComputedStats {
   const aegisHpCap = aegisTierIdx >= 3 ? 32 : 20;
   const aegisHpStacks = Math.min(aegisHpCap, currentHpTens);
   if (aegisTierIdx === 0) {
-    aegisCurrentHpBonusSym += aegisHpStacks * 0.16;
-    aegisCurrentHpBonusPat += aegisHpStacks * 0.13;
+    aegisCurrentHpBonusSym += aegisHpStacks * 0.18;
+    aegisCurrentHpBonusPat += aegisHpStacks * 0.14;
   } else if (aegisTierIdx === 1) {
-    aegisCurrentHpBonusSym += aegisHpStacks * 0.50;
-    aegisCurrentHpBonusPat += aegisHpStacks * 0.40;
-    luck += aegisHpStacks * 1.4;
+    aegisCurrentHpBonusSym += aegisHpStacks * 0.54;
+    aegisCurrentHpBonusPat += aegisHpStacks * 0.43;
+    luck += aegisHpStacks * 1.5;
   } else if (aegisTierIdx === 2) {
-    aegisCurrentHpBonusSym += aegisHpStacks * 1.25;
-    aegisCurrentHpBonusPat += aegisHpStacks * 1.00;
-    luck += aegisHpStacks * 2.2;
+    aegisCurrentHpBonusSym += aegisHpStacks * 1.35;
+    aegisCurrentHpBonusPat += aegisHpStacks * 1.08;
+    luck += aegisHpStacks * 2.4;
   } else if (aegisTierIdx === 3) {
-    aegisCurrentHpBonusSym += aegisHpStacks * 3.20;
-    aegisCurrentHpBonusPat += aegisHpStacks * 2.56;
-    luck += aegisHpStacks * 3.6;
+    aegisCurrentHpBonusSym += aegisHpStacks * 3.25;
+    aegisCurrentHpBonusPat += aegisHpStacks * 2.60;
+    luck += aegisHpStacks * 3.7;
   } else if (aegisTierIdx >= 4) {
-    aegisCurrentHpBonusSym += aegisHpStacks * 5.00;
-    aegisCurrentHpBonusPat += aegisHpStacks * 4.00;
+    aegisCurrentHpBonusSym += aegisHpStacks * 5.10;
+    aegisCurrentHpBonusPat += aegisHpStacks * 4.08;
     luck += aegisHpStacks * 5.2;
   }
   if (aegisTierIdx >= 0) {
@@ -3338,19 +3349,19 @@ export function computeStats(ctx: StatsContext): ComputedStats {
     const aegisShieldCap = aegisTierIdx >= 3 ? 25 : 15;
     const aegisShieldStacks = Math.min(aegisShieldCap, Math.floor(effectiveShield / 10));
     if (aegisShieldStacks > 0) {
-      const shieldSymTable = [0.10, 0.28, 0.65, 1.40, 2.20];
+      const shieldSymTable = [0.12, 0.30, 0.68, 1.40, 2.25];
       const sPer10 = shieldSymTable[Math.min(shieldSymTable.length - 1, aegisTierIdx)];
       aegisCurrentHpBonusSym += aegisShieldStacks * sPer10;
       aegisCurrentHpBonusPat += aegisShieldStacks * sPer10 * 0.8;
     }
-    if (aegisTierIdx >= 3 && effectiveShield >= 25) {
-      const shieldValBonus = Math.min(10, Math.floor(effectiveShield / 25));
+    if (aegisTierIdx >= 3 && effectiveShield >= 20) {
+      const shieldValBonus = Math.min(12, Math.floor(effectiveShield / 20));
       for (let i = 0; i < SYMBOL_LIST.length; i++) {
         symbolValues[SYMBOL_LIST[i].id] += shieldValBonus;
       }
     }
     if (aegisTierIdx >= 4 && effectiveShield >= 100) {
-      externalFinalMult *= 1.35;
+      externalFinalMult *= 1.36;
     }
   }
   // Anti-double-dip: Aegis HP scaling drops to 50% effectiveness when HP <= 50%
@@ -3361,37 +3372,43 @@ export function computeStats(ctx: StatsContext): ComputedStats {
 
   const bfTraitStacks = Math.min(14, missingHpTens);
   if (bloodfuryTierIdx === 0) {
-    bloodfuryMissingHpBonusSym += bfTraitStacks * 0.22;
-    bloodfuryMissingHpBonusPat += bfTraitStacks * 0.18;
-    luck += bfTraitStacks * 1.26;
+    bloodfuryMissingHpBonusSym += bfTraitStacks * 0.26;
+    bloodfuryMissingHpBonusPat += bfTraitStacks * 0.21;
+    luck += bfTraitStacks * 1.4;
   } else if (bloodfuryTierIdx === 1) {
-    bloodfuryMissingHpBonusSym += bfTraitStacks * 0.63;
-    bloodfuryMissingHpBonusPat += bfTraitStacks * 0.50;
-    luck += bfTraitStacks * 2.4;
-    if (hpRatio <= 0.6) bonusSpinsPerRound += 1;
+    bloodfuryMissingHpBonusSym += bfTraitStacks * 0.78;
+    bloodfuryMissingHpBonusPat += bfTraitStacks * 0.62;
+    luck += bfTraitStacks * 2.6;
+    if (hpRatio <= 0.65) {
+      bonusSpinsPerRound += 1;
+      hpDamageReduction += 0.10;
+    }
   } else if (bloodfuryTierIdx === 2) {
-    bloodfuryMissingHpBonusSym += bfTraitStacks * 1.70;
-    bloodfuryMissingHpBonusPat += bfTraitStacks * 1.36;
+    bloodfuryMissingHpBonusSym += bfTraitStacks * 1.90;
+    bloodfuryMissingHpBonusPat += bfTraitStacks * 1.52;
     luck += bfTraitStacks * 5.0;
-    if (hpRatio <= 0.4) {
-      externalFinalMult *= 1.10;
+    if (hpRatio <= 0.50) {
+      externalFinalMult *= 1.15;
+      hpDamageReduction += 0.15;
       for (let i = 0; i < SYMBOL_LIST.length; i++) { symbolValues[SYMBOL_LIST[i].id] += 4; }
     }
   } else if (bloodfuryTierIdx === 3) {
-    bloodfuryMissingHpBonusSym += bfTraitStacks * 4.10;
-    bloodfuryMissingHpBonusPat += bfTraitStacks * 3.28;
-    luck += bfTraitStacks * 9.2;
-    if (hpRatio <= 0.4) {
-      externalFinalMult *= 1.22;
+    bloodfuryMissingHpBonusSym += bfTraitStacks * 4.20;
+    bloodfuryMissingHpBonusPat += bfTraitStacks * 3.36;
+    luck += bfTraitStacks * 8.8;
+    if (hpRatio <= 0.50) {
+      externalFinalMult *= 1.26;
+      hpDamageReduction += 0.20;
       for (let i = 0; i < SYMBOL_LIST.length; i++) { symbolValues[SYMBOL_LIST[i].id] += 8; }
     }
   } else if (bloodfuryTierIdx >= 4) {
     bloodfuryMissingHpBonusSym += bfTraitStacks * 6.50;
     bloodfuryMissingHpBonusPat += bfTraitStacks * 5.20;
-    luck += bfTraitStacks * 13.5;
-    if (hpRatio <= 0.4) {
-      externalFinalMult *= 1.50;
-      for (let i = 0; i < SYMBOL_LIST.length; i++) { symbolValues[SYMBOL_LIST[i].id] += 15; }
+    luck += bfTraitStacks * 13.0;
+    if (hpRatio <= 0.50) {
+      externalFinalMult *= 1.48;
+      hpDamageReduction += 0.26;
+      for (let i = 0; i < SYMBOL_LIST.length; i++) { symbolValues[SYMBOL_LIST[i].id] += 14; }
     }
   }
   const bfCharmStacks = Math.min(10, missingHpTens);
@@ -3467,17 +3484,17 @@ export function computeStats(ctx: StatsContext): ComputedStats {
     }
 
     if (adapt3) {
-      healOnPayoff += 6;
-      shieldPerDeadline += 6;
+      healOnPayoff += 4;
+      shieldPerDeadline += 4;
     }
 
     if (adapt4) {
-      tyranidsApexMult = hasSwarmlord ? 1.30 : 1.18;
+      tyranidsApexMult = hasSwarmlord ? 1.25 : 1.15;
       externalFinalMult *= tyranidsApexMult;
       const over800Stacks = Math.min(10, Math.floor((tyranidsBiomass - 800) / 100));
       if (over800Stacks > 0) {
-        symbolMult += over800Stacks * 2.0;
-        patternMult += over800Stacks * 1.6;
+        symbolMult += over800Stacks * 1.6;
+        patternMult += over800Stacks * 1.2;
       }
     }
 
@@ -3663,7 +3680,7 @@ export function computeStats(ctx: StatsContext): ComputedStats {
   if (hasVoidBreakerAugment) {
     spinTaxRate *= 0.55;
   }
-  xpCostDiscount = Math.max(-0.50, Math.min(0.75, xpCostDiscount));
+  xpCostDiscount = Math.max(-0.50, Math.min(0.35, xpCostDiscount));
   rerollDiscount = Math.max(-0.50, Math.min(0.75, rerollDiscount));
   hpCostDiscount = Math.min(0.75, hpCostDiscount);
   hpDamageReduction = Math.min(0.75, hpDamageReduction);
@@ -4294,7 +4311,6 @@ export function evaluateSpin(
   const ownedCharmSet = ownedCharmIds.length > 0 ? new Set(ownedCharmIds) : null;
   const hasCharm = (id: string) => (ownedCharmSet ? ownedCharmSet.has(id) : false);
   const deityEffects: DeitySpinEffect[] = [];
-  const beastEv: BeastSpinEvent | undefined = undefined;
 
   const baseChaos = createEmptyChaosState();
   const nextChaosState: ChaosRunState = chaosState
@@ -5224,7 +5240,9 @@ export function evaluateSpin(
       eligibleIndices[j] = tmp;
     }
 
-    const toConvert = Math.min(9, convertBudget, eligibleIndices.length);
+    const doomsdayTierMaxCells =
+      stats.doomsdayDiceTier >= 4 ? 8 : stats.doomsdayDiceTier === 3 ? 7 : stats.doomsdayDiceTier === 2 ? 5 : 4;
+    const toConvert = Math.min(doomsdayTierMaxCells, convertBudget, eligibleIndices.length);
     const converted: PatternCoord[] = [];
     for (let i = 0; i < toConvert; i++) {
       const cellIdx = eligibleIndices[i];
@@ -6619,7 +6637,7 @@ export function evaluateSpin(
     let needsDragonChoice = false;
 
     if (actualFedCount > 0) {
-      const maxEatCap = bId === 'beast_dragon' ? 160 : 800;
+      const maxEatCap = bId === 'beast_dragon' ? 170 : 800;
       nextBeastState.totalEaten += actualFedCount;
       nextBeastState.eatStatStacks = Math.min(
         maxEatCap,
@@ -7437,12 +7455,12 @@ export function evaluateSpin(
         if (frozenBonusMult > 0) {
           patVal = Math.round(patVal * (1 + frozenBonusMult) * 100) / 100;
         }
-        // Ultramarines Oath of Moment Ω Row: x1.25 for any pattern passing through ultraOathRow
+        // Ultramarines Oath of Moment Ω Row: x1.35 for any pattern passing through ultraOathRow
         if (
           ultraOathRow !== undefined &&
           inst.cells.some((c) => c.row === ultraOathRow)
         ) {
-          patVal = Math.round(patVal * 1.25 * 100) / 100;
+          patVal = Math.round(patVal * 1.35 * 100) / 100;
         }
         const blightCap = stats.nurgleBlightCap;
         const blightBonus =
@@ -7451,7 +7469,7 @@ export function evaluateSpin(
             : 0;
         const dakkaBonus =
           dakkaStackSum > 0 && stats.orksDakkaBonus > 0
-            ? Math.min(2.6, dakkaStackSum * stats.orksDakkaBonus + badMoonsDakkaHits * 0.15)
+            ? Math.min(1.85, dakkaStackSum * stats.orksDakkaBonus + badMoonsDakkaHits * 0.15)
             : 0;
         if (blightBonus > 0 || dakkaBonus > 0) {
           patVal = Math.round(patVal * (1 + blightBonus + dakkaBonus) * 100) / 100;

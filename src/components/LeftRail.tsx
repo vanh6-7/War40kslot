@@ -1,7 +1,13 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AUGMENT_MAP, AUGMENT_TIER_META } from '../data/augments';
 import { RARITY_META, TRIBUTE_TIERS } from '../data/charms';
-import { getLevelConfig, MAX_LEVEL } from '../data/deadlines';
+import {
+  getEffectiveXpBuyCost,
+  getLevelConfig,
+  getXpSurgeFreeClicks,
+  getXpSurgeMultiplier,
+  MAX_LEVEL,
+} from '../data/deadlines';
 import { DEITIES, evaluateDeityQuestStatus, maskDeityNamesInText } from '../data/deities';
 import { SYMBOL_LIST, SYMBOLS } from '../data/symbols';
 import { TRAITS } from '../data/traits';
@@ -37,7 +43,7 @@ import { DEATHWATCH_TIER_META, DeathwatchSoftWarnings } from '../data/deathwatch
 import { AugmentCoreIcon, SymbolSvg } from './SymbolIcons';
 import { TraitPixelAvatar } from './PixelAvatars';
 import { HologramAnchor } from './HologramPopover';
-import { ArrowUpCircle, Sparkles, Gift, Anchor, BookOpen, Lock, Crown, Cpu, Layers, Pin, PinOff, Target, ScrollText, AlertTriangle } from 'lucide-react';
+import { ArrowUpCircle, Gift, Anchor, BookOpen, Lock, Crown, Cpu, Layers, Pin, PinOff, Target, ScrollText, AlertTriangle } from 'lucide-react';
 
 interface LeftRailProps {
   level: number;
@@ -88,7 +94,7 @@ const RARITY_UNLOCK_HINT: Record<Rarity, string> = {
   uncommon: 'QH 1+',
   rare: 'QH 2+',
   epic: 'QH 5+',
-  legendary: 'QH 8+',
+  legendary: 'QH 9+',
 };
 
 const ChaosEightStarIcon: React.FC<{
@@ -182,7 +188,7 @@ export const LeftRail: React.FC<LeftRailProps> = React.memo(({
     let unlockedLabel: string | null = null;
     if (prev < 17 && level >= 17) {
       unlockedLabel = '★ MỞ KHÓA QUÂN HÀM TỐI ĐA!';
-    } else if (prev < 8 && level >= 8) {
+    } else if (prev < 9 && level >= 9) {
       unlockedLabel = '★ MỞ KHÓA HOÀNG KIM!';
     } else if (prev < 5 && level >= 5) {
       unlockedLabel = '★ MỞ KHÓA THÁNH CHẾ!';
@@ -224,23 +230,31 @@ export const LeftRail: React.FC<LeftRailProps> = React.memo(({
   const levelCfg = getLevelConfig(level);
   const nextLevelCfg = level < MAX_LEVEL ? getLevelConfig(level + 1) : null;
   const isMaxLevel = level >= MAX_LEVEL;
-  const effectiveXpCost = Math.max(
-    1,
-    Math.round(levelCfg.xpBuyCost * (1 - stats.xpCostDiscount)),
-  );
+  const xpBuysInDeadline = deathwatchState?.deadlineFlags.xpBuysInDeadline ?? 0;
+  const xpSurgeFreeClicks = getXpSurgeFreeClicks(level);
+  const xpSurgeMult = getXpSurgeMultiplier(xpBuysInDeadline, level);
+  const effectiveXpCost = isMaxLevel
+    ? 0
+    : getEffectiveXpBuyCost(level, stats.xpCostDiscount, xpBuysInDeadline);
   const canBuyXp = !isMaxLevel && !disabled && coins >= effectiveXpCost;
   const clicksToNextLevel = isMaxLevel
     ? 0
     : Math.max(1, Math.ceil((levelCfg.xpToNext - xp) / 4));
-  const costToNextLevel = clicksToNextLevel * effectiveXpCost;
+  const costToNextLevel = useMemo(() => {
+    if (isMaxLevel) return 0;
+    let total = 0;
+    for (let i = 0; i < clicksToNextLevel; i++) {
+      total += getEffectiveXpBuyCost(level, stats.xpCostDiscount, xpBuysInDeadline + i);
+    }
+    return total;
+  }, [isMaxLevel, clicksToNextLevel, level, stats.xpCostDiscount, xpBuysInDeadline]);
   const cost5Clicks = useMemo(() => {
     if (isMaxLevel) return 0;
     let total = 0;
     let simLv = level;
     let simXp = xp;
     for (let i = 0; i < 5 && simLv < MAX_LEVEL; i++) {
-      const cfg = getLevelConfig(simLv);
-      total += Math.max(1, Math.round(cfg.xpBuyCost * (1 - stats.xpCostDiscount)));
+      total += getEffectiveXpBuyCost(simLv, stats.xpCostDiscount, xpBuysInDeadline + i);
       simXp += 4;
       while (simLv < MAX_LEVEL && simXp >= getLevelConfig(simLv).xpToNext) {
         simXp -= getLevelConfig(simLv).xpToNext;
@@ -248,7 +262,7 @@ export const LeftRail: React.FC<LeftRailProps> = React.memo(({
       }
     }
     return total;
-  }, [isMaxLevel, level, xp, stats.xpCostDiscount]);
+  }, [isMaxLevel, level, xp, stats.xpCostDiscount, xpBuysInDeadline]);
   const canBuy5Xp = !isMaxLevel && !disabled && coins >= cost5Clicks && cost5Clicks > 0;
   const canBuyLevelUp =
     !isMaxLevel && !disabled && clicksToNextLevel > 1 && coins >= costToNextLevel;
@@ -452,16 +466,27 @@ export const LeftRail: React.FC<LeftRailProps> = React.memo(({
         })}
       </div>
 
-      <div className="border-t border-amber-500/20 pt-1.5 text-[11px] text-stone-300 flex items-center justify-between">
-        {nextLevelCfg ? (
-          <>
-            <span>
-              Quân Hàm {level + 1}: <strong className="text-emerald-300">{nextLevelCfg.slots + stats.extraCharmSlots} ô Thánh Tích</strong>
+      <div className="border-t border-amber-500/20 pt-1.5 space-y-1 text-[11px] text-stone-300">
+        <div className="flex items-center justify-between">
+          {nextLevelCfg ? (
+            <>
+              <span>
+                Quân Hàm {level + 1}: <strong className="text-emerald-300">{nextLevelCfg.slots + stats.extraCharmSlots} ô Thánh Tích</strong>
+              </span>
+              <span className="font-mono-num text-amber-300">Phím F: +4 XP</span>
+            </>
+          ) : (
+            <span className="text-amber-300 font-semibold">Đã đạt Quân Hàm tối đa {MAX_LEVEL}/{MAX_LEVEL}</span>
+          )}
+        </div>
+        {!isMaxLevel && (
+          <div className="flex items-center justify-between text-[10.5px] text-stone-400">
+            <span>Hạn mức giá chuẩn CD này:</span>
+            <span className={`font-mono-num font-semibold ${xpSurgeMult > 1 ? 'text-amber-300' : 'text-stone-200'}`}>
+              {xpBuysInDeadline}/{xpSurgeFreeClicks} lần
+              {xpSurgeMult > 1 ? ` (×${xpSurgeMult >= 10 ? Math.round(xpSurgeMult) : xpSurgeMult.toFixed(1)} · Reset CD sau)` : ''}
             </span>
-            <span className="font-mono-num text-amber-300">Phím F: +4 XP</span>
-          </>
-        ) : (
-          <span className="text-amber-300 font-semibold">Đã đạt Quân Hàm tối đa {MAX_LEVEL}/{MAX_LEVEL}</span>
+          </div>
         )}
       </div>
       {deathwatchWarnings?.warnXpBuy && (
@@ -502,15 +527,25 @@ export const LeftRail: React.FC<LeftRailProps> = React.memo(({
                   {isMaxLevel ? 'MAX' : `${xp}/${levelCfg.xpToNext} XP`}
                 </span>
               </div>
-              <div className="mt-0.5 text-[11px] text-stone-400">
-                Ô Thánh Tích:{' '}
-                <span className="font-mono-num font-semibold text-amber-200">
-                  {usedSlots}/{maxSlots}
+              <div className="mt-0.5 flex items-center gap-1.5 text-[11px] text-stone-400">
+                <span>
+                  Ô Thánh Tích:{' '}
+                  <span className="font-mono-num font-semibold text-amber-200">
+                    {usedSlots}/{maxSlots}
+                  </span>
+                  {stats.extraCharmSlots > 0 && (
+                    <span className="text-emerald-300 font-mono-num">
+                      {' '}
+                      (+{stats.extraCharmSlots})
+                    </span>
+                  )}
                 </span>
-                {stats.extraCharmSlots > 0 && (
-                  <span className="text-emerald-300 font-mono-num">
-                    {' '}
-                    (+{stats.extraCharmSlots})
+                {!isMaxLevel && xpSurgeMult > 1 && (
+                  <span
+                    title={`Đã mua ${xpBuysInDeadline}/${xpSurgeFreeClicks} lần giá chuẩn trong Chiến Dịch này — phụ phí tăng tốc ×${xpSurgeMult.toFixed(1)}, sẽ reset ở Chiến Dịch kế tiếp.`}
+                    className="rounded border border-amber-500/45 bg-amber-950/60 px-1 py-0.2 font-mono-num text-[9.5px] font-bold text-amber-300"
+                  >
+                    ×{xpSurgeMult >= 10 ? Math.round(xpSurgeMult) : xpSurgeMult.toFixed(1)}
                   </span>
                 )}
               </div>
@@ -1564,7 +1599,7 @@ export const LeftRail: React.FC<LeftRailProps> = React.memo(({
                           <div className="text-[9px] text-stone-300 leading-snug">
                             {stats.tyranidsAdaptationLevel >= 1 ? '✓' : '○'} 80 Nhân Bản ({stats.tyranidsCloneCount} ô · {Math.round(stats.tyranidsCloneChance * 100)}%) ·{' '}
                             {stats.tyranidsAdaptationLevel >= 2 ? '✓' : '○'} 240 Bóng Tối Warp ·{' '}
-                            {stats.tyranidsAdaptationLevel >= 3 ? '✓' : '○'} 480 +6 SL/Giáp ·{' '}
+                            {stats.tyranidsAdaptationLevel >= 3 ? '✓' : '○'} 480 +4 SL/Giáp ·{' '}
                             {stats.tyranidsAdaptationLevel >= 4 ? '✓' : '○'} 800 Đỉnh Cao (×{stats.tyranidsApexMult.toFixed(2)})
                           </div>
                         </div>

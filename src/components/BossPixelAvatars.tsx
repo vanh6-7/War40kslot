@@ -31,10 +31,6 @@ interface CompiledPath {
 
 const BOSS_PATH_CACHE = new Map<string, CompiledPath[]>();
 
-export function getAllBossSpriteIds(): string[] {
-  return Object.keys(ALL_BOSS_SPRITES);
-}
-
 export function compileBossSprite(bossId: string): CompiledPath[] {
   const cached = BOSS_PATH_CACHE.get(bossId);
   if (cached) return cached;
