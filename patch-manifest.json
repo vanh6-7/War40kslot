@@ -1,0 +1,91 @@
+{
+  "schemaVersion": 1,
+  "version": "build-33-66434d2",
+  "commit": "66434d22d2f0",
+  "builtAt": "2026-12-26T14:50:02.491Z",
+  "repo": "vanh6-7/War40kslot",
+  "branch": "patch",
+  "totalBytes": 8250054,
+  "files": [
+    {
+      "path": "apple-touch-icon.png",
+      "sha256": "1d198b05c44a7e237c11a5eba8ec0021062266305f037eb0ba33008b0c0b8041",
+      "size": 7171
+    },
+    {
+      "path": "assets/aistudio/Casino_jackpot_win_Sound_Effect_-_Soundboard_Link__ca1253a2.mp3",
+      "sha256": "ca1253a2ef32ef20b40da911b4a2b9d756b0490b6b921f71fde4c4c97c9013ee",
+      "size": 187706
+    },
+    {
+      "path": "assets/index-Ci0Olkn9.js",
+      "sha256": "1ec5f6b3aa8b2d3e28bf83035c1c0c4689c8d7b6e0f2d9dcbfb9333e84295921",
+      "size": 2070295
+    },
+    {
+      "path": "assets/index-DQUe1NpX.css",
+      "sha256": "8fe46a63b658ca2fa91fa9c14b1902364bc81acfdb2a9727d87f38485ec2e2c4",
+      "size": 410864
+    },
+    {
+      "path": "assets/wh40k_cathedral_backdrop_1797942607800-B8Ke-8Qe.jpg",
+      "sha256": "c3e0ffbc0a64f502d7a19f3f9cbb32b5f401b930c35721b77acacca98243f167",
+      "size": 902380
+    },
+    {
+      "path": "assets/wh40k_cherub_servitor_1797942606725-D-4EVk9g.jpg",
+      "sha256": "35a34053d4fa4dbafda63f48e7e2ae62df22430030561ea4a09deff4a7eae40f",
+      "size": 890624
+    },
+    {
+      "path": "assets/wh40k_cyber_mastiff_1797942606793-RFyMvccV.jpg",
+      "sha256": "b0240f698ab7026d1e77a17cc66b39806430483c495a98eb68e651f3165700a0",
+      "size": 839772
+    },
+    {
+      "path": "assets/wh40k_drake_melta_1797942610173-C9wllI77.jpg",
+      "sha256": "e13355aa94d9cbb70216f08662857f8f7cca65010eea9dbb78a491acc1fea73a",
+      "size": 945449
+    },
+    {
+      "path": "assets/wh40k_drake_plasma_1797942609467--sMU-oJj.jpg",
+      "sha256": "48346d91253023affbb9d46b705a0e53ef5ac703e6842240e7e9c6e2c148bbd7",
+      "size": 1068182
+    },
+    {
+      "path": "assets/wh40k_servo_drake_1797942608098-BAiRL7Cb.jpg",
+      "sha256": "1e10f8b32dee69f9e5dd39b0a554f996e6f864b38639b4d1208e19110648202d",
+      "size": 893696
+    },
+    {
+      "path": "icon.svg",
+      "sha256": "447963e32a9ec2f172b06be2996ded00953dc6fc68a0ab48a11e4f240629f6b8",
+      "size": 2482
+    },
+    {
+      "path": "index.html",
+      "sha256": "7d33baaafb30af57e5641129656243ab8caaf9a7e09a4facf0d5207fc161c601",
+      "size": 5513
+    },
+    {
+      "path": "manifest.webmanifest",
+      "sha256": "f41be148c09aa57174941a35e271df667511d014cee4648ca68e6a37ba44a09e",
+      "size": 642
+    },
+    {
+      "path": "pwa-192x192.png",
+      "sha256": "d3a9642229c08b0f34e31c8a39e102338e4da90627d0916091335ffde53d4c41",
+      "size": 7686
+    },
+    {
+      "path": "pwa-512x512.png",
+      "sha256": "c61e9e76c185f1fc6976b22f6851ba3fec52d24fde6e428c74883badf25d0539",
+      "size": 5071
+    },
+    {
+      "path": "pwa-maskable-512x512.png",
+      "sha256": "dad905b4524638d11d38daf369dc6050cbd22911bb45307278b44bf130389a2b",
+      "size": 12521
+    }
+  ]
+}
