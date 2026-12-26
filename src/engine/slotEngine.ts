@@ -191,6 +191,22 @@ export function createEmptyContrabandWeapons(): ContrabandWeaponState {
   };
 }
 
+/**
+ * Tỉ lệ hiệu lực của 3 Bản Đồ Kho Mật Tòa Dị Giáo Đen theo mốc kích hoạt hiện tại:
+ * - Chưa kích mốc (0): 25%
+ * - Mốc 2 (tier 1): 35%
+ * - Mốc 4 (tier 2): 55%
+ * - Mốc 6 (tier 3): 75%
+ * - Mốc 8+ & Mốc 10 Tối Thượng (tier >= 4): 100% (Full chỉ số)
+ */
+export function getContrabandMapScale(contrabandTier: number): number {
+  if (contrabandTier >= 4) return 1.0;
+  if (contrabandTier === 3) return 0.75;
+  if (contrabandTier === 2) return 0.55;
+  if (contrabandTier === 1) return 0.35;
+  return 0.25;
+}
+
 export function createEmptyBeastState(): BeastState {
   return {
     beastId: null,
@@ -546,9 +562,9 @@ export function computeStats(ctx: StatsContext): ComputedStats {
   };
 
   const deadlineDebt = getDeadlineConfig(deadline).debt;
-  let symbolMult = 1.0 + blackMarketBuffs.symbolMultBonus + tributeBonusSymMult;
-  let patternMult = 1.0 + blackMarketBuffs.patternMultBonus + tributeBonusPatMult;
-  let luck = 12 + blackMarketBuffs.luckBonus;
+  let symbolMult = 1.0 + tributeBonusSymMult;
+  let patternMult = 1.0 + tributeBonusPatMult;
+  let luck = 12;
   let bonusSpinsPerRound = blackMarketBuffs.extraSpins;
   let xpCostDiscount = 0;
   let rerollDiscount = 0;
@@ -1282,6 +1298,12 @@ export function computeStats(ctx: StatsContext): ComputedStats {
     contrabandPerWinTokens += 7; contrabandPerBigPatternTokens += 9; contrabandEndRoundTokens += 20;
     contrabandBossKillTokens += 48; contrabandEarlyPayoffTokens += 40;
   }
+
+  // Apply Black Market Smuggled Map bonuses scaled by active Tòa Dị Giáo Đen breakpoint (full 100% at tier 8+)
+  const contrabandMapScale = getContrabandMapScale(contrabandTier);
+  symbolMult += Math.round(blackMarketBuffs.symbolMultBonus * contrabandMapScale * 100) / 100;
+  patternMult += Math.round(blackMarketBuffs.patternMultBonus * contrabandMapScale * 100) / 100;
+  luck += Math.round(blackMarketBuffs.luckBonus * contrabandMapScale * 10) / 10;
 
   const blessedTierIdx = getTraitTier('blessed');
   if (blessedTierIdx === 0) {
@@ -2589,12 +2611,13 @@ export function computeStats(ctx: StatsContext): ComputedStats {
   // 5. Apply Augments
   for (const augId of augmentIds) {
     switch (augId) {
-      case 'silver_extra_slot':
-        extraCharmSlots += 1;
-        maxHp -= 25;
-        spinTaxRate += 0.14;
-        xpCostDiscount -= 0.25;
-        rerollDiscount -= 0.25;
+      case 'silver_auspex_scanner':
+        symbolMult += 0.55;
+        patternMult += 0.45;
+        luck += 8;
+        rerollDiscount += 0.10;
+        patternValues.hor_s += 0.6;
+        patternValues.vert += 0.6;
         break;
       case 'silver_fast_learner':
         xpCostDiscount += 0.15;
@@ -2672,11 +2695,11 @@ export function computeStats(ctx: StatsContext): ComputedStats {
         luck += 14;
         symbolMult += 1.00;
         break;
-      case 'gold_shop_vip':
-        rerollDiscount += 0.30;
-        extraCharmSlots += 1;
-        sellRefundBonus += 0.40;
-        spinTaxRate += 0.08;
+      case 'gold_rogue_trade_charter':
+        rerollDiscount += 0.35;
+        sellRefundBonus += 0.45;
+        symbolMult += 1.45;
+        patternMult += 1.15;
         break;
       case 'gold_altar_of_six':
         if (deadline >= 10) sixChancePercent += 2.5;
@@ -2962,11 +2985,12 @@ export function computeStats(ctx: StatsContext): ComputedStats {
         bfAugLuckPer10 += 4;
         hasGoldBerserkerPact = true;
         break;
-      case 'gold_blood_market_vip':
-        hpCostDiscount += 0.35;
-        extraCharmSlots += 1;
-        maxHp -= 10;
-        symbolMult += 1.40;
+      case 'gold_sanguinary_rite':
+        hpCostDiscount += 0.40;
+        maxHp += 20;
+        hpDamageReduction += 0.10;
+        symbolMult += 1.65;
+        patternMult += 1.30;
         break;
       case 'gold_beast_symbiosis':
         beastXpMult += 0.30;
@@ -4013,6 +4037,7 @@ export function generateSpinGrid(
   lockedCells: PatternCoord[];
   sixesBlockedCount: number;
   purifiedSixCells: PatternCoord[];
+  blockedSixCells: PatternCoord[];
 } {
   const totalW = buildWeightCDF(stats.symbolWeights, _cdfScratch);
   
@@ -4053,7 +4078,7 @@ export function generateSpinGrid(
     const chosenSym = pickFromCDF(_cdfScratch, totalW);
     const tierRoll = Math.random() * 100;
 
-    const jackpotChance = Math.min(18, Math.max(0.2, (luckPower - 32) * 0.13));
+    const jackpotChance = Math.min(12, Math.max(0.1, (luckPower - 40) * 0.075));
     const grandChance = Math.min(32, Math.max(2, luckPower * 0.2));
     const advChance = Math.min(45, Math.max(9, 7 + luckPower * 0.46));
 
@@ -4183,6 +4208,7 @@ export function generateSpinGrid(
 
   let sixesBlockedCount = 0;
   const purifiedSixCells: PatternCoord[] = [];
+  const blockedSixCells: PatternCoord[] = [];
   const hasMichaelisDeity = stats.unlockedDeities.includes('exorcist');
   if (stats.sixChancePercent > 0) {
     const direct666Roll = Math.random() * 100 < stats.sixChancePercent;
@@ -4195,6 +4221,7 @@ export function generateSpinGrid(
         
         if (stats.sixBlockChance > 0 && Math.random() < stats.sixBlockChance) {
           sixesBlockedCount += 1;
+          blockedSixCells.push({ row: 1, col });
           if (hasMichaelisDeity) {
             grid[1][col] = 'seven';
             purifiedSixCells.push({ row: 1, col });
@@ -4213,6 +4240,7 @@ export function generateSpinGrid(
         if (Math.random() * 100 < perCellSixChance) {
           if (stats.sixBlockChance > 0 && Math.random() < stats.sixBlockChance) {
             sixesBlockedCount += 1;
+            blockedSixCells.push({ row: 1, col });
             if (hasMichaelisDeity) {
               grid[1][col] = 'seven';
               purifiedSixCells.push({ row: 1, col });
@@ -4225,7 +4253,7 @@ export function generateSpinGrid(
     }
   }
 
-  return { grid, lockedCells, sixesBlockedCount, purifiedSixCells };
+  return { grid, lockedCells, sixesBlockedCount, purifiedSixCells, blockedSixCells };
 }
 
 const JACKPOT_RANK_LABELS = [
@@ -4259,7 +4287,8 @@ export function evaluateSpin(
   chaosState?: ChaosRunState,
   ownedCharmIds: string[] = [],
   orksShokkPending: boolean = false,
-  knightForcedNextDrop: boolean = false
+  knightForcedNextDrop: boolean = false,
+  blockedSixCells: PatternCoord[] = []
 ): SpinResult {
   const hasDeity = (id: TraitId) => stats.unlockedDeities.includes(id);
   const ownedCharmSet = ownedCharmIds.length > 0 ? new Set(ownedCharmIds) : null;
@@ -4284,6 +4313,12 @@ export function evaluateSpin(
   let timelineSeq = 0;
   const nextStepId = (tag: string) => `${tag}_${++timelineSeq}`;
 
+  const postSilverGrid: SymbolId[][] = cloneGrid(grid);
+  const silverBulletTargets: PatternCoord[] =
+    stats.contrabandSilverBullets && blockedSixCells.length > 0
+      ? blockedSixCells.map((c) => ({ row: c.row, col: c.col }))
+      : [];
+
   const preTransformGrid: SymbolId[][] = cloneGrid(grid);
   for (let i = 0; i < purifiedSixCells.length; i++) {
     const cell = purifiedSixCells[i];
@@ -4291,7 +4326,15 @@ export function evaluateSpin(
       preTransformGrid[cell.row][cell.col] = 'six';
     }
   }
-  let lastBoardSnapshot: SymbolId[][] = cloneGrid(preTransformGrid);
+  for (let i = 0; i < silverBulletTargets.length; i++) {
+    const cell = silverBulletTargets[i];
+    if (preTransformGrid[cell.row] && preTransformGrid[cell.row][cell.col] !== undefined) {
+      preTransformGrid[cell.row][cell.col] = 'six';
+    }
+  }
+  const act1BaseGrid: SymbolId[][] =
+    silverBulletTargets.length > 0 ? cloneGrid(postSilverGrid) : cloneGrid(preTransformGrid);
+  let lastBoardSnapshot: SymbolId[][] = cloneGrid(act1BaseGrid);
   let baseCoinsAfterKhorne = currentCoins;
 
   const pushDeityBoardEffect = (
@@ -4902,11 +4945,46 @@ export function evaluateSpin(
       debtCoinsAfter: currentCoins,
       durationMs: { normal: 150, fast: 90, turbo: 40 },
       blocking:
+        silverBulletTargets.length > 0 ||
         khorneBrokenLockCells.length > 0 ||
         astraLocksBroken > 0 ||
         (colossusBlock?.brokenLockCells.length ?? 0) > 0,
       fxPayload: { lockedCells: initialLockedCells },
     });
+  }
+  if (silverBulletTargets.length > 0) {
+    const targetCount = silverBulletTargets.length;
+    const blackCoinsReward = targetCount * 6;
+    timeline.push({
+      id: nextStepId('silver_bullet_snipe'),
+      act: 1,
+      kind: 'silver_bullet_snipe',
+      stage: 'silver_bullet_snipe',
+      gridBefore: cloneGrid(preTransformGrid),
+      gridAfter: cloneGrid(postSilverGrid),
+      lockedCellsAfter: initialLockedCells,
+      debtCoinsAfter: currentCoins,
+      durationMs: {
+        normal: 1380 + (targetCount - 1) * 260,
+        fast: 540 + (targetCount - 1) * 95,
+        turbo: 230 + (targetCount - 1) * 40,
+      },
+      resolveDelayMs: {
+        normal: 520,
+        fast: 205,
+        turbo: 85,
+      },
+      blocking: true,
+      bannerPriority: 4,
+      statusLabel: 'ĐẠN BẠC PSYCANNON · HÀNH QUYẾT',
+      statusSubtext: `Bắn hạ ${targetCount} Ngôi Sao Hỗn Mang · Thưởng ngược +${blackCoinsReward} Lệnh Đen`,
+      fxPayload: {
+        targets: silverBulletTargets,
+        blackCoinsGained: blackCoinsReward,
+        isPurifiedToSeven: hasDeity('exorcist'),
+      },
+    });
+    lastBoardSnapshot = cloneGrid(postSilverGrid);
   }
   if (khorneLaughTriggered) {
     timeline.push({
@@ -4914,7 +4992,7 @@ export function evaluateSpin(
       act: 1,
       kind: 'khorne_laugh',
       stage: 'chaos_fx',
-      gridAfter: cloneGrid(preTransformGrid),
+      gridAfter: cloneGrid(act1BaseGrid),
       lockedCellsAfter: postKhorneLocks,
       debtCoinsAfter: baseCoinsAfterKhorne,
       durationMs: { normal: 1250, fast: 420, turbo: 160 },
@@ -4932,7 +5010,7 @@ export function evaluateSpin(
       act: 1,
       kind: 'khorne_axe_slam',
       stage: 'chaos_fx',
-      gridBefore: cloneGrid(preTransformGrid),
+      gridBefore: cloneGrid(act1BaseGrid),
       gridAfter: allRedSkullsGrid,
       lockedCellsAfter: [],
       debtCoinsAfter: baseCoinsAfterKhorne,
@@ -4957,7 +5035,7 @@ export function evaluateSpin(
       act: 1,
       kind: 'astra_artillery',
       stage: 'astra_artillery',
-      gridAfter: cloneGrid(preTransformGrid),
+      gridAfter: cloneGrid(act1BaseGrid),
       lockedCellsAfter: postAstraLocks,
       debtCoinsAfter: baseCoinsAfterKhorne,
       durationMs: { normal: 1200, fast: 300, turbo: 150 },

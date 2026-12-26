@@ -27,13 +27,13 @@ export const AUGMENT_TIER_META: Record<
 export const AUGMENTS: AugmentDef[] = [
   // ============ SILVER (19 STC Constructs) ============
   {
-    id: 'silver_extra_slot',
-    name: 'Khoang Thánh Tích Mở Rộng',
+    id: 'silver_auspex_scanner',
+    name: 'Máy Quét Auspex Chiến Trường',
     tier: 'silver',
     description:
-      'Mở ngay +1 ô chứa Thánh Tích. Cái giá cực đắt: Giảm -25 Sinh Lực tối đa, chịu thêm +14% thuế lượt quay và tăng +25% giá mua XP lẫn phí Đổi Quân Nhu.',
-    detail: '+1 Ô · Cái giá: -25 SL tối đa · +14% Thuế · +25% giá XP & Đổi',
-    iconKey: 'slot',
+      'Tăng độ chuẩn xác đội hình cơ bản: +0.55× Ký hiệu, +0.45× Đội hình, +8 Phúc Đức, giảm 10% phí Đổi Quân Nhu và +0.6 giá trị cho Ngang-3, Dọc-3.',
+    detail: '+0.55× KH · +0.45× ĐH · +8 PĐ · -10% Đổi · +0.6 Ngang-3 & Dọc-3',
+    iconKey: 'auspex',
   },
   {
     id: 'silver_fast_learner',
@@ -223,11 +223,12 @@ export const AUGMENTS: AugmentDef[] = [
     iconKey: 'lever',
   },
   {
-    id: 'gold_shop_vip',
-    name: 'Hiến Chương Thương Mại Cao Cấp',
+    id: 'gold_rogue_trade_charter',
+    name: 'Hiến Chương Rogue Trader Tối Thượng',
     tier: 'gold',
-    description: 'Mở ngay +1 ô chứa Thánh Tích, giảm 30% phí Đổi Quân Nhu và +40% Throne hoàn khi bán. Cái giá: Chịu thêm +8% thuế lượt quay.',
-    detail: '+1 Ô · Giảm 30% Đổi · +40% bán · Cái giá: +8% Thuế',
+    description:
+      'Giảm 35% phí Đổi Quân Nhu, hoàn thêm +45% Throne khi bán Thánh Tích, nhận ngay +3 Lệnh Ấn và +450 Throne, kèm +1.45× Ký hiệu và +1.15× Đội hình.',
+    detail: '-35% Đổi · +45% bán · +3 Ấn · +450 Φ · +1.45× KH · +1.15× ĐH',
     iconKey: 'vip',
   },
   {
@@ -335,11 +336,12 @@ export const AUGMENTS: AugmentDef[] = [
     iconKey: 'berserkerpact',
   },
   {
-    id: 'gold_blood_market_vip',
-    name: 'Quyền Miễn Trừ Dị Giáo',
+    id: 'gold_sanguinary_rite',
+    name: 'Nghi Lễ Huyết Thánh Sanguinius',
     tier: 'gold',
-    description: 'Mở ngay +1 Ô Thánh Tích, giảm 35% Sinh Lực tiêu hao khi mua Thánh Tích bằng Máu và +1.40× Ký hiệu. Cái giá: Hiến ngay 15 Sinh Lực và giảm -10 Sinh Lực tối đa.',
-    detail: '+1 Ô · -35% giá SL · +1.40× KH · Cái giá: -15 SL & -10 SL tối đa',
+    description:
+      'Giảm 40% Sinh Lực tiêu hao khi mua Thánh Tích bằng Máu, tăng +20 Sinh Lực tối đa, hồi ngay +20 Sinh Lực, tạo +14 Giáp, giảm 10% sát thương nhận vào, kèm +1.65× Ký hiệu và +1.30× Đội hình.',
+    detail: '-40% giá SL · +20 SL tối đa & hồi · +14 Giáp · -10% ST · +1.65× KH · +1.30× ĐH',
     iconKey: 'bloodvip',
   },
   {

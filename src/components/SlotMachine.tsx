@@ -2769,6 +2769,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
   const isWaitingScore =
     !isSpinning &&
     (activeTimelineStep !== null ||
+      spinFxStage === 'silver_bullet_snipe' ||
       spinFxStage === 'knight_colossus_drop' ||
       spinFxStage === 'astra_artillery' ||
       spinFxStage === 'ultra_oath_stamp' ||

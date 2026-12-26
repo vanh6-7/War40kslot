@@ -128,7 +128,7 @@ export const BLACK_MARKET_ITEMS: BlackMarketItemDef[] = [
     requiredTier: 2,
     category: 'smuggled',
     maxPurchases: 7,
-    description: 'Hàng cấm vĩnh viễn: +0.64× Ký hiệu. Đổi lại chịu thêm +1% thuế lượt quay (tối đa 7 lần).',
+    description: 'Hàng cấm vĩnh viễn: Tối đa +0.64× Ký hiệu mỗi tấm (hiệu lực theo mốc Tòa Dị Giáo: Mốc 2 → 35%, Mốc 4 → 55%, Mốc 6 → 75%, Mốc 8+ → 100%). Chịu +1% thuế lượt quay (tối đa 7 lần).',
   },
   {
     id: 'bm_smuggled_map_pattern',
@@ -137,7 +137,7 @@ export const BLACK_MARKET_ITEMS: BlackMarketItemDef[] = [
     requiredTier: 2,
     category: 'smuggled',
     maxPurchases: 7,
-    description: 'Hàng cấm vĩnh viễn: +0.72× Đội hình. Đổi lại chịu thêm +1% thuế lượt quay (tối đa 7 lần).',
+    description: 'Hàng cấm vĩnh viễn: Tối đa +0.72× Đội hình mỗi tấm (hiệu lực theo mốc Tòa Dị Giáo: Mốc 2 → 35%, Mốc 4 → 55%, Mốc 6 → 75%, Mốc 8+ → 100%). Chịu +1% thuế lượt quay (tối đa 7 lần).',
   },
   {
     id: 'bm_smuggled_map_luck',
@@ -146,7 +146,7 @@ export const BLACK_MARKET_ITEMS: BlackMarketItemDef[] = [
     requiredTier: 2,
     category: 'smuggled',
     maxPurchases: 7,
-    description: 'Hàng cấm vĩnh viễn: +4.8 Phúc Đức. Đổi lại chịu thêm +1% thuế lượt quay (tối đa 7 lần).',
+    description: 'Hàng cấm vĩnh viễn: Tối đa +4.8 Phúc Đức mỗi tấm (hiệu lực theo mốc Tòa Dị Giáo: Mốc 2 → 35%, Mốc 4 → 55%, Mốc 6 → 75%, Mốc 8+ → 100%). Chịu +1% thuế lượt quay (tối đa 7 lần).',
   },
   {
     id: 'bm_iron_anchor',

@@ -4326,6 +4326,165 @@ class VaultAudioEngine {
     this.playTone(880, 0.20, 'triangle', 0.08, 0.02, 886);
     this.playTone(1174.66, 0.16, 'sine', 0.055, 0.04, 1180);
   }
+
+  /**
+   * Đạn Psycannon Bạc: High-caliber sanctified sniper rail-exorcism SFX —
+   * Auspex precision lock-on -> supersonic whip-crack + sub-bass boom + sterling-silver bell resonance + Chaos crystal shatter!
+   */
+  playSilverBulletSnipe(
+    targetCount = 1,
+    resolveDelaySec = 0.48,
+    staggerSec = 0.23
+  ) {
+    if (this.muted) return;
+    const count = Math.max(1, Math.min(3, targetCount));
+    const hit0 = Math.max(0.06, resolveDelaySec);
+    this.duckBgm(Math.round((hit0 + count * staggerSec + 0.55) * 1000));
+
+    // Phase 1: Cold gothic Auspex double target-lock chirp + psychic capacitor charge
+    this.playFilteredTone(1568, 0.075, 'sine', 0.12, 0, {
+      endFreq: 2093,
+      filterType: 'bandpass',
+      filterFreq: 2200,
+      filterQ: 4.0,
+    });
+    this.playFilteredTone(2093, 0.085, 'triangle', 0.11, 0.07, {
+      endFreq: 2637,
+      filterType: 'bandpass',
+      filterFreq: 2800,
+      filterQ: 4.2,
+    });
+    this.playFilteredTone(260, Math.max(0.08, hit0 - 0.04), 'sawtooth', 0.085, 0.04, {
+      midFreq: 680,
+      endFreq: 1420,
+      filterType: 'bandpass',
+      filterFreq: 750,
+      filterEndFreq: 3200,
+      filterQ: 5.5,
+    });
+
+    // Phase 2: Staggered hyper-velocity Psycannon silver sniper shots
+    for (let i = 0; i < count; i++) {
+      const t = hit0 + i * staggerSec;
+      // Razor-sharp supersonic railgun crack (distinct from low choppy Ork Dakka!)
+      this.playNoiseBurst(0.045, 0.28, t, 4600, 'highpass', 0.002, 1.4);
+      this.playNoiseBurst(0.11, 0.24, t + 0.006, 1950, 'bandpass', 0.003, 1.6);
+      // Heavy chest-thumping rail recoil sub-bass boom
+      this.playTone(190, 0.28, 'sine', 0.30, t, 28, 0.22);
+      this.playTraitDrum(t, 0.24, 145, 32);
+      // Unmistakable consecrated sterling-silver bell ring
+      this.playTraitBell(1760, t + 0.015, 0.58, 0.13, 2.003);
+      this.playTone(2637.02, 0.34, 'sine', 0.07, t + 0.02, 2644);
+      // Shattering dark Chaos crystal fragments
+      this.playNoiseBurst(0.08, 0.14, t + 0.035, 3800, 'bandpass', 0.005, 3.6);
+      this.playTone(1180, 0.09, 'triangle', 0.07, t + 0.045, 520);
+      // Gilded +6 Lệnh Đen bounty chime
+      this.playTone(1318.51, 0.20, 'sine', 0.085, t + 0.11, 1326);
+      this.playTone(1567.98, 0.24, 'sine', 0.08, t + 0.155, 1574);
+    }
+  }
+
+  /**
+   * Kho Mật Tòa Dị Giáo: Bespoke tactile audio feedback per purchased weapon / forbidden relic!
+   */
+  playBlackMarketPurchase(itemId: string) {
+    if (this.muted) return;
+    switch (itemId) {
+      case 'bm_overdrive': {
+        // Pressurized Melta canister hiss -> thermal core ignition surge
+        this.playNoiseBurst(0.22, 0.16, 0, 3400, 'highpass', 0.012, 1.5);
+        this.playFilteredTone(115, 0.42, 'sawtooth', 0.18, 0.05, {
+          midFreq: 310,
+          endFreq: 520,
+          filterType: 'lowpass',
+          filterFreq: 480,
+          filterEndFreq: 2100,
+          filterQ: 2.2,
+        });
+        this.playTraitDrum(0.14, 0.24, 130, 44);
+        break;
+      }
+      case 'bm_boss_breaker': {
+        // Heavy wax-seal stamp -> metallic iron chain shatter!
+        this.playTraitDrum(0, 0.28, 120, 38);
+        this.playChainLockShatter();
+        this.playTraitBrass([196, 293.66, 392], 0.12, 0.42, 0.13, 1600, 740);
+        break;
+      }
+      case 'bm_silver_bullets': {
+        // Crisp bolt-action steel chambering (ch-chk!) -> 3 silver shells clicking -> sterling silver ring!
+        this.playNoiseBurst(0.032, 0.18, 0, 3200, 'bandpass', 0.003, 3.2);
+        this.playTone(620, 0.045, 'square', 0.09, 0.015, 420);
+        this.playNoiseBurst(0.038, 0.20, 0.095, 3900, 'bandpass', 0.003, 3.6);
+        this.playTone(880, 0.055, 'triangle', 0.11, 0.10, 1240);
+        [0.19, 0.26, 0.33].forEach((t, idx) => {
+          this.playTraitBell(1318.5 + idx * 240, t, 0.34, 0.095, 2.002);
+        });
+        break;
+      }
+      case 'bm_smuggled_map_symbol':
+      case 'bm_smuggled_map_pattern':
+      case 'bm_smuggled_map_luck': {
+        // Forbidden parchment unfurl rustle + astrolabe brass chime
+        this.playNoiseBurst(0.16, 0.14, 0, 2100, 'bandpass', 0.02, 1.3);
+        const notes =
+          itemId === 'bm_smuggled_map_symbol'
+            ? [440, 554.37, 659.25, 880]
+            : itemId === 'bm_smuggled_map_pattern'
+              ? [392, 493.88, 587.33, 783.99]
+              : [349.23, 440, 523.25, 698.46];
+        notes.forEach((f, idx) => {
+          this.playTone(f, 0.24, 'triangle', 0.09, 0.05 + idx * 0.048, f * 1.01);
+        });
+        break;
+      }
+      case 'bm_iron_anchor': {
+        // Heavy iron battleship anchor slam + engine overdrive hum
+        this.playTraitDrum(0, 0.34, 96, 28);
+        this.playTraitBell(392, 0.02, 0.54, 0.14, 2.756);
+        this.playFilteredTone(82, 0.48, 'sawtooth', 0.16, 0.08, {
+          endFreq: 146,
+          filterType: 'lowpass',
+          filterFreq: 360,
+          filterEndFreq: 980,
+        });
+        break;
+      }
+      case 'bm_gilded_cannon': {
+        // Reliquary vault unseal -> grand Imperial golden Nova Cannon fanfare!
+        this.playTraitDrum(0, 0.30, 112, 32);
+        this.playTraitBell(587.33, 0.06, 0.92, 0.17, 2.002);
+        this.playTraitBrass([146.83, 220, 293.66, 440, 587.33], 0.10, 0.78, 0.17, 2100, 920);
+        this.playTone(1174.66, 0.45, 'sine', 0.10, 0.22, 1180);
+        break;
+      }
+      case 'bm_admiral_pact': {
+        // Dark Inquisition covenant seal -> low obsidian chord + crimson warp crackle
+        this.playTraitDrum(0, 0.32, 84, 26);
+        this.playFilteredTone(110, 0.62, 'sawtooth', 0.17, 0.03, {
+          midFreq: 103.83,
+          endFreq: 98.0,
+          filterType: 'lowpass',
+          filterFreq: 560,
+          filterEndFreq: 220,
+          filterQ: 2.4,
+        });
+        this.playNoiseBurst(0.18, 0.14, 0.06, 2900, 'bandpass', 0.015, 2.6);
+        this.playTraitBell(220, 0.10, 0.75, 0.14, 1.94);
+        break;
+      }
+      case 'bm_trait_emblem': {
+        // Grand Rosette (=I=) stamp -> monumental imperial choir & brass
+        this.playTraitDrum(0, 0.34, 116, 30);
+        this.playTraitBell(659.25, 0.04, 1.05, 0.17, 2.002);
+        this.playTraitChoir([329.63, 440, 659.25, 880], 0.08, 0.92, 0.14, true);
+        this.playTraitBrass([164.81, 246.94, 329.63, 493.88], 0.12, 0.76, 0.17, 2000, 880);
+        break;
+      }
+      default:
+        this.playCharmBuy('rare');
+    }
+  }
 }
 
 export const audioEngine = new VaultAudioEngine();

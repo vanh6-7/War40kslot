@@ -600,6 +600,7 @@ export interface DeitySpinEffect {
 
 export type SpinFxStage =
   | 'idle'
+  | 'silver_bullet_snipe'
   | 'astra_artillery'
   | 'ultra_oath_stamp'
   | 'knight_colossus_drop'
@@ -727,6 +728,7 @@ export interface SpinTimelineDuration {
 
 export type SpinTimelineStepKind =
   | 'boss_lock_slam'
+  | 'silver_bullet_snipe'
   | 'khorne_lock_smash'
   | 'astra_artillery'
   | 'ultra_oath_stamp'
@@ -805,6 +807,15 @@ export interface SideHarvestChipFx {
   hpHealed?: number;
   shieldGained?: number;
   taxDeducted?: number;
+}
+
+export interface ActiveSilverBulletFx {
+  seq: number;
+  targets: PatternCoord[];
+  blackCoinsGained: number;
+  durationMs: number;
+  resolveDelayMs: number;
+  isPurifiedToSeven?: boolean;
 }
 
 export type BeastSkillKind =

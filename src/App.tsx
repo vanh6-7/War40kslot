@@ -26,6 +26,7 @@ import {
   getBeastEatTimings,
 } from './components/BeastFeedFlightOverlay';
 import { BeastSkillFxCanvas } from './components/BeastSkillFxCanvas';
+import { SilverBulletFxCanvas } from './components/SilverBulletFxCanvas';
 import {
   BlackMarketModal,
   DragonEvolutionModal,
@@ -134,6 +135,7 @@ import {
   formatMoney,
   generateSpinGrid,
   getBeastDisplayName,
+  getContrabandMapScale,
   getEffectiveHpCost,
   getHpStatusMeta,
   getMaxEnergyForCharm,
@@ -149,6 +151,7 @@ import {
   ActiveKnightColossusFx,
   ActiveMultBurstFx,
   ActiveOrksFx,
+  ActiveSilverBulletFx,
   ActiveTyranidsCloneFx,
   AugmentDef,
   BeastId,
@@ -428,6 +431,8 @@ export default function App() {
   const [beastFlightFx, setBeastFlightFx] = useState<BeastFlightEvent | null>(null);
   const [beastFeedingFlightActive, setBeastFeedingFlightActive] = useState(false);
   const [beastSkillFx, setBeastSkillFx] = useState<ActiveBeastSkillFx | null>(null);
+  const [silverBulletFx, setSilverBulletFx] = useState<ActiveSilverBulletFx | null>(null);
+  const silverBulletSeqRef = useRef<number>(0);
   const [tyranidsCloneFx, setTyranidsCloneFx] =
     useState<ActiveTyranidsCloneFx | null>(null);
   const [orksFx, setOrksFx] = useState<ActiveOrksFx | null>(null);
@@ -494,6 +499,7 @@ export default function App() {
   const isWaitingToScore =
     !isSpinning &&
     (activeTimelineStep !== null ||
+      spinFxStage === 'silver_bullet_snipe' ||
       spinFxStage === 'knight_colossus_drop' ||
       spinFxStage === 'astra_artillery' ||
       spinFxStage === 'ultra_oath_stamp' ||
@@ -2489,6 +2495,7 @@ export default function App() {
     setBeastFlightFx(null);
     setBeastFeedingFlightActive(false);
     setBeastSkillFx(null);
+    setSilverBulletFx(null);
     setTyranidsCloneFx(null);
     setOrksFx(null);
     setKnightColossusBlock(null);
@@ -2515,6 +2522,7 @@ export default function App() {
       lockedCells: finalLocks,
       sixesBlockedCount,
       purifiedSixCells,
+      blockedSixCells,
     } = generateSpinGrid(stats, activeBoss, currentRoundNumber, frozenCells);
 
     const result = evaluateSpin(
@@ -2535,7 +2543,8 @@ export default function App() {
       chaosState,
       ownedCharms.map((c) => c.charmId),
       roundBuffs.orksShokkPending,
-      roundBuffs.knightForcedNextDrop
+      roundBuffs.knightForcedNextDrop,
+      blockedSixCells
     );
     const preGrid = result.preTransformGrid ?? result.grid;
     const settledGrid = result.grid;
@@ -3359,6 +3368,7 @@ export default function App() {
         setActivePreEffectIndex(-1);
         setHighlightedMatchIndex(-1);
         setBeastSkillFx(null);
+        setSilverBulletFx(null);
         setTyranidsCloneFx(null);
         setOrksFx((prev) => (prev?.kind === 'waaagh' ? prev : null));
         setChaosFx(null);
@@ -3391,6 +3401,58 @@ export default function App() {
             if (step.gridAfter) setGrid(step.gridAfter);
             setLockedCells(step.lockedCellsAfter ?? []);
             audioEngine.playChainLockSlam();
+            break;
+          }
+          case 'silver_bullet_snipe': {
+            if (step.gridBefore) setGrid(step.gridBefore);
+            const targets = (payload.targets as PatternCoord[] | undefined) ?? [];
+            const blackCoinsReward = Number(payload.blackCoinsGained ?? targets.length * 6);
+            const isPurifiedToSeven = Boolean(payload.isPurifiedToSeven);
+            const durMs = pickMs(step.durationMs);
+            const resolveMs = step.resolveDelayMs ? pickMs(step.resolveDelayMs) : isTurboMode ? 85 : fastMode ? 205 : 520;
+            const staggerMs = isTurboMode ? 38 : fastMode ? 88 : 230;
+            const seq = (silverBulletSeqRef.current += 1);
+            setSilverBulletFx({
+              seq,
+              targets,
+              blackCoinsGained: blackCoinsReward,
+              durationMs: durMs,
+              resolveDelayMs: resolveMs,
+              isPurifiedToSeven,
+            });
+            audioEngine.playSilverBulletSnipe(
+              targets.length,
+              resolveMs / 1000,
+              staggerMs / 1000
+            );
+            // Reveal each blasted cell right as its consecrated silver rail-shot hits!
+            targets.forEach((cell, idx) => {
+              const hitAt = resolveMs + idx * staggerMs;
+              scheduleTimer(() => {
+                if (step.gridAfter) {
+                  const revealedSym = step.gridAfter[cell.row]?.[cell.col];
+                  if (revealedSym !== undefined) {
+                    setGrid((prev) =>
+                      prev.map((rowArr, r) =>
+                        r === cell.row
+                          ? rowArr.map((s, c) => (c === cell.col ? revealedSym : s))
+                          : rowArr
+                      )
+                    );
+                  }
+                }
+                setShakeMachine(true);
+                scheduleTimer(
+                  () => setShakeMachine(false),
+                  isTurboMode ? 65 : fastMode ? 120 : 185
+                );
+              }, hitAt);
+            });
+            // Ensure full gridAfter sync once all shots finish
+            const finalSyncMs = resolveMs + Math.max(0, targets.length - 1) * staggerMs + 40;
+            scheduleTimer(() => {
+              if (step.gridAfter) setGrid(step.gridAfter);
+            }, finalSyncMs);
             break;
           }
           case 'khorne_lock_smash': {
@@ -5089,10 +5151,12 @@ export default function App() {
       let fullHeal = false;
       let addedRedCharges = 0;
 
-      if (aug.id === 'silver_extra_slot') {
-        extraMaxHpDelta = -25;
-      } else if (aug.id === 'silver_fast_learner') {
+      if (aug.id === 'silver_fast_learner') {
         bonusXp = 14;
+      } else if (aug.id === 'gold_rogue_trade_charter') {
+        setTickets((t) => t + 3);
+        setCoins((c) => c + 450);
+        coinsRef.current += 450;
       } else if (aug.id === 'silver_ticket_windfall') {
         setTickets((t) => t + 3);
       } else if (aug.id === 'silver_merchant_ledger') {
@@ -5140,9 +5204,10 @@ export default function App() {
       } else if (aug.id === 'gold_aegis_fortress') {
         extraMaxHpDelta = 30;
         extraDeadlineShield = 10;
-      } else if (aug.id === 'gold_blood_market_vip') {
-        extraMaxHpDelta = -10;
-        spendHpDirect(15, 'Quyền Miễn Trừ Dị Giáo (-15 SL)');
+      } else if (aug.id === 'gold_sanguinary_rite') {
+        extraMaxHpDelta = 20;
+        instantHeal = 20;
+        instantShield = 14;
       } else if (aug.id === 'prismatic_immortal_citadel') {
         extraMaxHpDelta = 45;
         fullHeal = true;
@@ -5997,15 +6062,21 @@ export default function App() {
             ? [...s.discoveredCharmIds, item.charmGrantId]
             : s.discoveredCharmIds,
       }));
-      audioEngine.playCharmBuy(
-        item.charmGrantId ? 'legendary' : item.category === 'tactical' ? 'epic' : 'rare'
-      );
+      audioEngine.playBlackMarketPurchase(item.id);
+      const mapScale = getContrabandMapScale(stats.contrabandTier);
+      const mapPct = Math.round(mapScale * 100);
       showToast(
         item.id === 'bm_trait_emblem' && selectedTraitId
           ? `Ấn Ký Binh Chủng: +1 mốc ${TRAITS[selectedTraitId].name}.`
-          : item.category === 'tactical'
-            ? `Vũ Khí Tòa Dị Giáo đã nạp: ${item.name}.`
-            : `Vật Phẩm Kho Mật: Đã mua ${item.name}.`
+          : item.id === 'bm_smuggled_map_symbol'
+            ? `Bản Đồ Ký Hiệu (${mapPct}%): +${(0.64 * mapScale).toFixed(2)}× KH${mapScale < 1 ? ' · Đạt Mốc 8+ để full +0.64×' : ' (FULL)'}.`
+            : item.id === 'bm_smuggled_map_pattern'
+              ? `Bản Đồ Chiến Thuật (${mapPct}%): +${(0.72 * mapScale).toFixed(2)}× ĐH${mapScale < 1 ? ' · Đạt Mốc 8+ để full +0.72×' : ' (FULL)'}.`
+              : item.id === 'bm_smuggled_map_luck'
+                ? `Bản Đồ Warp (${mapPct}%): +${(4.8 * mapScale).toFixed(1)} Phúc Đức${mapScale < 1 ? ' · Đạt Mốc 8+ để full +4.8' : ' (FULL)'}.`
+                : item.category === 'tactical'
+                  ? `Vũ Khí Tòa Dị Giáo đã nạp: ${item.name}.`
+                  : `Vật Phẩm Kho Mật: Đã mua ${item.name}.`
       );
     },
     [
@@ -8063,6 +8134,11 @@ export default function App() {
       />
       <BeastSkillFxCanvas
         fx={beastSkillFx}
+        fastMode={fastMode}
+        isTurboMode={isTurboMode}
+      />
+      <SilverBulletFxCanvas
+        fx={silverBulletFx}
         fastMode={fastMode}
         isTurboMode={isTurboMode}
       />

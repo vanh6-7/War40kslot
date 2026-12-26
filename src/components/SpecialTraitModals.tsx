@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { BLACK_MARKET_ITEMS, TRIBUTE_TIERS } from '../data/charms';
 import { TRAIT_LIST, TRAITS } from '../data/traits';
 import { audioEngine } from '../engine/audio';
-import { formatMoney } from '../engine/slotEngine';
+import { formatMoney, getContrabandMapScale } from '../engine/slotEngine';
 import {
   ActiveTraitState,
   BlackMarketBuffs,
@@ -10,6 +10,10 @@ import {
   DragonEvolution,
   TraitId,
 } from '../types/game';
+import {
+  BlackMarketPurchaseEvent,
+  BlackMarketPurchaseFx,
+} from './BlackMarketPurchaseFx';
 import { CharmPixelAvatar, TraitPixelAvatar } from './PixelAvatars';
 import { TributeChestIcon } from './SymbolIcons';
 import {
@@ -485,7 +489,7 @@ export const TributeModal: React.FC<TributeModalProps> = ({
 
 interface BlackMarketModalProps {
   blackCoins: number;
-  contrabandTier: number; // 0 = inactive, 1 = (2), 2 = (4), 3 = (6)
+  contrabandTier: number; // 0 = inactive, 1 = (2), 2 = (4), 3 = (6), 4 = (8), 5 = (10)
   contrabandDiscount: number;
   buffs: BlackMarketBuffs;
   weapons: ContrabandWeaponState;
@@ -498,6 +502,119 @@ interface BlackMarketModalProps {
   onBuyItem: (itemId: string, selectedTraitId?: TraitId) => void;
   onClose: () => void;
 }
+
+const BlackMarketItemEmblem: React.FC<{
+  itemId: string;
+  isHidden?: boolean;
+  active?: boolean;
+}> = ({ itemId, isHidden = false, active = false }) => {
+  if (isHidden) {
+    return (
+      <svg viewBox="0 0 36 36" className="h-9 w-9 shrink-0" fill="none">
+        <rect x="4" y="6" width="28" height="24" rx="4" fill="#1C1210" stroke="#991B1B" strokeWidth="1.5" />
+        <path d="M4 13H32" stroke="#7F1D1D" strokeWidth="1.4" />
+        <circle cx="18" cy="19" r="5" fill="#991B1B" stroke="#FCA5A5" strokeWidth="1.2" />
+        <text x="18" y="22.5" textAnchor="middle" fill="#FEF2F2" fontSize="9.5" fontWeight="800" fontFamily="monospace">?</text>
+      </svg>
+    );
+  }
+
+  switch (itemId) {
+    case 'bm_overdrive':
+      return (
+        <svg viewBox="0 0 36 36" className="h-9 w-9 shrink-0" fill="none">
+          <rect x="11" y="5" width="14" height="26" rx="3.5" fill="#2A1408" stroke={active ? '#34D399' : '#F97316'} strokeWidth="1.6" />
+          <rect x="14" y="9" width="8" height="18" rx="2" fill="#F97316" fillOpacity="0.32" />
+          <path d="M18 11C21 15 22 18 18 24C14 18 15 15 18 11Z" fill="#FDE047" />
+          <path d="M8 12H11M8 24H11M25 12H28M25 24H28" stroke="#FB923C" strokeWidth="1.6" strokeLinecap="round" />
+        </svg>
+      );
+    case 'bm_boss_breaker':
+      return (
+        <svg viewBox="0 0 36 36" className="h-9 w-9 shrink-0" fill="none">
+          <path d="M7 25L14 18M22 18L29 11" stroke="#A8A29E" strokeWidth="3.2" strokeLinecap="round" strokeDasharray="4 3" />
+          <path d="M15 12L17 16M21 20L23 24M12 20L15 19M21 17L24 16" stroke="#FBBF24" strokeWidth="1.6" strokeLinecap="round" />
+          <circle cx="18" cy="18" r="5.5" fill="#991B1B" stroke="#FDE68A" strokeWidth="1.5" />
+          <path d="M18 14.5V21.5M16 15.5H20M16 20.5H20" stroke="#FEF3C7" strokeWidth="1.4" strokeLinecap="round" />
+        </svg>
+      );
+    case 'bm_silver_bullets':
+      return (
+        <svg viewBox="0 0 36 36" className="h-9 w-9 shrink-0" fill="none">
+          <circle cx="18" cy="18" r="14" stroke="#38BDF8" strokeOpacity="0.45" strokeWidth="1.2" strokeDasharray="3 3" />
+          <path d="M13 8C15.5 11.5 15.5 15 15.5 26H10.5C10.5 15 10.5 11.5 13 8Z" fill="#E2E8F0" stroke="#38BDF8" strokeWidth="1.2" />
+          <path d="M23 8C25.5 11.5 25.5 15 25.5 26H20.5C20.5 15 20.5 11.5 23 8Z" fill="#F8FAFC" stroke="#7DD3FC" strokeWidth="1.2" />
+          <rect x="10.5" y="19" width="5" height="2.2" fill="#38BDF8" />
+          <rect x="20.5" y="19" width="5" height="2.2" fill="#38BDF8" />
+          <path d="M18 4V9M18 27V32M4 18H8M28 18H32" stroke="#7DD3FC" strokeWidth="1.3" strokeLinecap="round" />
+        </svg>
+      );
+    case 'bm_smuggled_map_symbol':
+      return (
+        <svg viewBox="0 0 36 36" className="h-9 w-9 shrink-0" fill="none">
+          <rect x="5" y="7" width="26" height="22" rx="3" fill="#23190B" stroke="#F59E0B" strokeWidth="1.4" />
+          <path d="M10 22L15 14L21 19L26 12" stroke="#FCD34D" strokeWidth="1.4" />
+          <circle cx="10" cy="22" r="2" fill="#FEF08A" />
+          <circle cx="15" cy="14" r="2" fill="#FBBF24" />
+          <circle cx="21" cy="19" r="2" fill="#FBBF24" />
+          <circle cx="26" cy="12" r="2.2" fill="#FEF08A" />
+        </svg>
+      );
+    case 'bm_smuggled_map_pattern':
+      return (
+        <svg viewBox="0 0 36 36" className="h-9 w-9 shrink-0" fill="none">
+          <rect x="5" y="7" width="26" height="22" rx="3" fill="#241013" stroke="#FB7185" strokeWidth="1.4" />
+          <path d="M10 12H26M10 18H26M10 24H26M14 10V26M22 10V26" stroke="#FDA4AF" strokeOpacity="0.45" strokeWidth="1" />
+          <path d="M10 12L18 18L26 12M10 24L18 18L26 24" stroke="#FB7185" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+          <circle cx="18" cy="18" r="2.2" fill="#FFE4E6" />
+        </svg>
+      );
+    case 'bm_smuggled_map_luck':
+      return (
+        <svg viewBox="0 0 36 36" className="h-9 w-9 shrink-0" fill="none">
+          <circle cx="18" cy="18" r="12.5" fill="#0B1E17" stroke="#34D399" strokeWidth="1.4" />
+          <circle cx="18" cy="18" r="7.5" stroke="#6EE7B7" strokeOpacity="0.5" strokeWidth="1" strokeDasharray="2 2" />
+          <path d="M18 6.5L20.6 15.4L29.5 18L20.6 20.6L18 29.5L15.4 20.6L6.5 18L15.4 15.4L18 6.5Z" fill="#34D399" fillOpacity="0.85" />
+          <circle cx="18" cy="18" r="2.2" fill="#ECFDF5" />
+        </svg>
+      );
+    case 'bm_iron_anchor':
+      return (
+        <svg viewBox="0 0 36 36" className="h-9 w-9 shrink-0" fill="none">
+          <circle cx="18" cy="9" r="3" stroke="#FBBF24" strokeWidth="1.8" />
+          <path d="M18 12V28M12 16H24M9 22C11 28 25 28 27 22" stroke="#F59E0B" strokeWidth="2.2" strokeLinecap="round" />
+          <path d="M7.5 22.5L9.5 20.5L11.5 23M24.5 23L26.5 20.5L28.5 22.5" stroke="#FDE68A" strokeWidth="1.6" strokeLinecap="round" />
+        </svg>
+      );
+    case 'bm_gilded_cannon':
+      return (
+        <svg viewBox="0 0 36 36" className="h-9 w-9 shrink-0" fill="none">
+          <path d="M6 22L23 11L27 17L10 28L6 22Z" fill="#451A03" stroke="#FBBF24" strokeWidth="1.6" />
+          <circle cx="26" cy="13" r="4.5" fill="#FEF08A" fillOpacity="0.88" stroke="#F59E0B" strokeWidth="1.3" />
+          <path d="M26 6V8M32 13H30M30.5 8.5L29 10" stroke="#FDE047" strokeWidth="1.6" strokeLinecap="round" />
+          <circle cx="11" cy="26" r="3.5" fill="#78350F" stroke="#F59E0B" strokeWidth="1.4" />
+        </svg>
+      );
+    case 'bm_admiral_pact':
+      return (
+        <svg viewBox="0 0 36 36" className="h-9 w-9 shrink-0" fill="none">
+          <path d="M9 6H27V30L18 26.5L9 30V6Z" fill="#2A0C12" stroke="#EF4444" strokeWidth="1.5" />
+          <path d="M13 11H23M13 15H21" stroke="#FCA5A5" strokeOpacity="0.65" strokeWidth="1.3" strokeLinecap="round" />
+          <circle cx="18" cy="21" r="4.2" fill="#DC2626" stroke="#FDE68A" strokeWidth="1.2" />
+          <path d="M18 18.6V23.4" stroke="#FEF2F2" strokeWidth="1.4" strokeLinecap="round" />
+        </svg>
+      );
+    default:
+      // bm_trait_emblem: Grand Inquisitorial Rosette (=I=)
+      return (
+        <svg viewBox="0 0 36 36" className="h-9 w-9 shrink-0" fill="none">
+          <circle cx="18" cy="18" r="13" fill="#290D0E" stroke="#F59E0B" strokeWidth="1.6" />
+          <path d="M18 7V29M12.5 9.5H23.5M12.5 26.5H23.5M11 18H25" stroke="#FDE68A" strokeWidth="2.1" strokeLinecap="round" />
+          <circle cx="18" cy="18" r="3.6" fill="#DC2626" stroke="#FEF08A" strokeWidth="1.3" />
+        </svg>
+      );
+  }
+};
 
 export const BlackMarketModal: React.FC<BlackMarketModalProps> = ({
   blackCoins,
@@ -516,6 +633,22 @@ export const BlackMarketModal: React.FC<BlackMarketModalProps> = ({
 }) => {
   const [showTraitPicker, setShowTraitPicker] = useState(false);
   const [selectedTraitId, setSelectedTraitId] = useState<TraitId | null>(null);
+  const [purchaseFx, setPurchaseFx] = useState<BlackMarketPurchaseEvent | null>(null);
+  const [pulsingCardId, setPulsingCardId] = useState<string | null>(null);
+  const [spendFloat, setSpendFloat] = useState<{ seq: number; cost: number } | null>(null);
+  const [vaultShaking, setVaultShaking] = useState(false);
+  const purchaseSeqRef = useRef(0);
+  const fxTimerRef = useRef<number | null>(null);
+  const pulseTimerRef = useRef<number | null>(null);
+  const shakeTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (fxTimerRef.current) window.clearTimeout(fxTimerRef.current);
+      if (pulseTimerRef.current) window.clearTimeout(pulseTimerRef.current);
+      if (shakeTimerRef.current) window.clearTimeout(shakeTimerRef.current);
+    };
+  }, []);
 
   const traitStateMap = React.useMemo(() => {
     const m = new Map<TraitId, ActiveTraitState>();
@@ -542,11 +675,135 @@ export const BlackMarketModal: React.FC<BlackMarketModalProps> = ({
       ),
     [discoveredCharmIds, hasCannon]
   );
+
   const activeBreakpointNum =
-    contrabandTier >= 3 ? 6 : contrabandTier === 2 ? 4 : contrabandTier === 1 ? 2 : 0;
+    contrabandTier >= 5
+      ? 10
+      : contrabandTier === 4
+        ? 8
+        : contrabandTier === 3
+          ? 6
+          : contrabandTier === 2
+            ? 4
+            : contrabandTier === 1
+              ? 2
+              : 0;
+
+  const mapScale = getContrabandMapScale(contrabandTier);
+  const mapPct = Math.round(mapScale * 100);
+  const isMapFull = mapScale >= 1;
+
+  const effectiveSymBonus = Math.round(buffs.symbolMultBonus * mapScale * 100) / 100;
+  const effectivePatBonus = Math.round(buffs.patternMultBonus * mapScale * 100) / 100;
+  const effectiveLuckBonus = Math.round(buffs.luckBonus * mapScale * 10) / 10;
 
   const tacticalItems = BLACK_MARKET_ITEMS.filter((i) => i.category === 'tactical');
-  const smuggledItems = BLACK_MARKET_ITEMS.filter((i) => i.category === 'smuggled');
+  const mapItems = BLACK_MARKET_ITEMS.filter((i) => i.id.startsWith('bm_smuggled_map_'));
+  const relicItems = BLACK_MARKET_ITEMS.filter(
+    (i) => i.category === 'smuggled' && !i.id.startsWith('bm_smuggled_map_')
+  );
+
+  const triggerPurchaseFeedback = (
+    item: (typeof BLACK_MARKET_ITEMS)[number],
+    effectiveCost: number,
+    traitId?: TraitId
+  ) => {
+    const seq = (purchaseSeqRef.current += 1);
+    let headline = 'ĐÃ TRƯNG DỤNG CẤM VẬT';
+    let subline = item.name;
+    let accentHex = '#F59E0B';
+    let heavyShake = false;
+
+    switch (item.id) {
+      case 'bm_overdrive':
+        headline = 'MELTA QUÁ TẢI · ĐÃ NẠP';
+        subline = '×1.25 Tổng Thưởng Cuối trọn Đợt';
+        accentHex = '#FB923C';
+        heavyShake = true;
+        break;
+      case 'bm_boss_breaker':
+        headline = 'SẮC LỆNH HỦY XIỀNG · ĐÃ BAN';
+        subline = 'Phá 100% Xiềng Xích & Miễn Thuế Trùm';
+        accentHex = '#FBBF24';
+        heavyShake = true;
+        break;
+      case 'bm_silver_bullets':
+        headline = 'ĐẠN BẠC PSYCANNON · ĐÃ LÊN NÒNG';
+        subline = 'Bắn hạ 100% Ngôi Sao · Thưởng +6 LĐ / Ngôi Sao';
+        accentHex = '#7DD3FC';
+        break;
+      case 'bm_smuggled_map_symbol':
+        headline = `BẢN ĐỒ TINH TÚ (${mapPct}%)`;
+        subline = `+${(0.64 * mapScale).toFixed(2)}× Ký Hiệu · +1% Thuế quay`;
+        accentHex = '#FBBF24';
+        break;
+      case 'bm_smuggled_map_pattern':
+        headline = `BẢN ĐỒ CHIẾN THUẬT (${mapPct}%)`;
+        subline = `+${(0.72 * mapScale).toFixed(2)}× Đội Hình · +1% Thuế quay`;
+        accentHex = '#FB7185';
+        break;
+      case 'bm_smuggled_map_luck':
+        headline = `BẢN ĐỒ WARP (${mapPct}%)`;
+        subline = `+${(4.8 * mapScale).toFixed(1)} Phúc Đức · +1% Thuế quay`;
+        accentHex = '#34D399';
+        break;
+      case 'bm_iron_anchor':
+        headline = 'MỎ NEO QUÁ TẢI · ĐÃ THẢ';
+        subline = '+1 Lượt Quay Vĩnh Viễn mỗi Đợt';
+        accentHex = '#F59E0B';
+        heavyShake = true;
+        break;
+      case 'bm_gilded_cannon':
+        headline = 'GIẢI ẤN: ĐẠI PHÁO NOVA';
+        subline = 'Thánh Tích Hoàng Kim đã vào Bàn Thờ!';
+        accentHex = '#FDE047';
+        heavyShake = true;
+        break;
+      case 'bm_admiral_pact':
+        headline = 'HIỆP ƯỚC THẨM PHÁN · ĐÃ KÝ';
+        subline = '+1 Ô Thánh Tích · +18% Thưởng Cuối';
+        accentHex = '#F87171';
+        heavyShake = true;
+        break;
+      case 'bm_trait_emblem':
+        headline = 'HOA HỒNG ẤN TÒA DỊ GIÁO';
+        subline = traitId
+          ? `+1 Mốc Vĩnh Viễn: ${TRAITS[traitId].name}`
+          : '+1 Mốc Binh Chủng Vĩnh Viễn';
+        accentHex = '#FDE68A';
+        heavyShake = true;
+        break;
+    }
+
+    setPurchaseFx({
+      seq,
+      itemId: item.id,
+      itemName: item.name,
+      cost: effectiveCost,
+      headline,
+      subline,
+      accentHex,
+      selectedTraitName: traitId ? TRAITS[traitId]?.name : undefined,
+    });
+    setPulsingCardId(item.id);
+    setSpendFloat({ seq, cost: effectiveCost });
+
+    if (fxTimerRef.current) window.clearTimeout(fxTimerRef.current);
+    fxTimerRef.current = window.setTimeout(() => {
+      setPurchaseFx((cur) => (cur && cur.seq === seq ? null : cur));
+    }, 1300);
+
+    if (pulseTimerRef.current) window.clearTimeout(pulseTimerRef.current);
+    pulseTimerRef.current = window.setTimeout(() => {
+      setPulsingCardId(null);
+    }, 560);
+
+    if (heavyShake) {
+      setVaultShaking(true);
+      if (shakeTimerRef.current) window.clearTimeout(shakeTimerRef.current);
+      shakeTimerRef.current = window.setTimeout(() => setVaultShaking(false), 280);
+    }
+  };
 
   const renderCard = (item: (typeof BLACK_MARKET_ITEMS)[number]) => {
     const effectiveCost = Math.max(
@@ -561,6 +818,7 @@ export const BlackMarketModal: React.FC<BlackMarketModalProps> = ({
       (item.id === 'bm_silver_bullets' && weapons.silverBulletsActive);
 
     const isTraitEmblem = item.id === 'bm_trait_emblem';
+    const isSmuggledMap = item.id.startsWith('bm_smuggled_map_');
 
     let boughtCount = 0;
     if (item.id === 'bm_smuggled_map_symbol') boughtCount = buffs.smuggledMapSymbolPurchases ?? 0;
@@ -590,58 +848,104 @@ export const BlackMarketModal: React.FC<BlackMarketModalProps> = ({
       !needsOpenSlot &&
       blackCoins >= effectiveCost;
 
+    const isPulsing = pulsingCardId === item.id;
+
+    // Map live scaled per-purchase preview
+    const mapMeta =
+      item.id === 'bm_smuggled_map_symbol'
+        ? {
+            currentText: `+${(0.64 * mapScale).toFixed(2)}×`,
+            fullText: '+0.64×',
+            unit: 'Ký hiệu / tấm',
+            accent: 'text-amber-300',
+            barColor: 'bg-amber-400',
+          }
+        : item.id === 'bm_smuggled_map_pattern'
+          ? {
+              currentText: `+${(0.72 * mapScale).toFixed(2)}×`,
+              fullText: '+0.72×',
+              unit: 'Đội hình / tấm',
+              accent: 'text-rose-300',
+              barColor: 'bg-rose-400',
+            }
+          : item.id === 'bm_smuggled_map_luck'
+            ? {
+                currentText: `+${(4.8 * mapScale).toFixed(1)}`,
+                fullText: '+4.8',
+                unit: 'Phúc Đức / tấm',
+                accent: 'text-emerald-300',
+                barColor: 'bg-emerald-400',
+              }
+            : null;
+
+    const isSilverCard = item.id === 'bm_silver_bullets';
+
     return (
       <div
         key={item.id}
-        className={`flex flex-col justify-between rounded-xl border p-3.5 transition-colors ${
+        className={`relative flex flex-col justify-between rounded-xl border p-4 transition-all duration-150 ${
           isTraitEmblem ? 'md:col-span-2 ' : ''
-        }${
+        }${isPulsing ? 'animate-bm-card-pulse ring-2 ring-amber-300/80 ' : ''}${
           isTacticalActive
-            ? 'border-emerald-400/70 bg-gradient-to-b from-emerald-950/55 to-[#121A14]'
+            ? isSilverCard
+              ? 'border-sky-300/75 bg-gradient-to-b from-[#0E1E2B]/90 via-[#101822] to-[#0C1016] shadow-[0_0_24px_rgba(56,189,248,0.16)]'
+              : 'border-emerald-400/70 bg-gradient-to-b from-emerald-950/60 to-[#0F1712] shadow-[0_0_20px_rgba(52,211,153,0.14)]'
             : item.category === 'tactical'
-              ? 'border-amber-500/35 bg-[#1B1510]'
-              : item.requiredTier === 6
-                ? 'border-red-500/50 bg-gradient-to-b from-[#2A1313] to-[#171110]'
-                : 'border-orange-500/30 bg-[#1B1410]'
-        } ${tierLocked ? 'opacity-65' : ''}`}
+              ? isSilverCard
+                ? 'border-sky-400/35 bg-gradient-to-b from-[#131922] to-[#110F10] hover:border-sky-300/60'
+                : 'border-amber-500/35 bg-gradient-to-b from-[#1E1610] to-[#140F0C] hover:border-amber-400/60'
+              : isSmuggledMap
+                ? 'border-amber-600/30 bg-gradient-to-b from-[#1B1410] to-[#120D0B] hover:border-amber-400/55'
+                : item.requiredTier === 6
+                  ? 'border-red-500/45 bg-gradient-to-b from-[#251011] to-[#130C0C] hover:border-red-400/70'
+                  : 'border-orange-500/35 bg-gradient-to-b from-[#1F140E] to-[#130D0B] hover:border-orange-400/60'
+        } ${tierLocked ? 'opacity-60' : ''}`}
       >
         <div>
-          <div className="flex items-start justify-between gap-2">
-            <div>
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className="font-bold text-sm text-[#FFF2E2]">
-                  {displayName}
-                </span>
-                {isTacticalActive && (
-                  <span className="inline-flex items-center gap-0.5 rounded bg-emerald-500/20 border border-emerald-400/50 px-1.5 py-0.5 text-[10px] font-bold text-emerald-300">
-                    <ShieldCheck className="h-3 w-3" /> ĐÃ NẠP
-                  </span>
-                )}
-                {maxedOut && (
-                  <span className="inline-flex items-center gap-0.5 text-[10px] font-bold text-[#4ADE80]">
-                    <Check className="h-3 w-3" /> Đã tối đa
-                  </span>
-                )}
+          <div className="flex items-start justify-between gap-2.5">
+            <div className="flex items-start gap-2.5 min-w-0">
+              <div className="mt-0.5 rounded-lg border border-white/10 bg-[#0B0807]/85 p-1 shrink-0 shadow-inner">
+                <BlackMarketItemEmblem
+                  itemId={item.id}
+                  isHidden={isHiddenCharm}
+                  active={isTacticalActive}
+                />
               </div>
-              <div className="mt-0.5 flex items-center gap-2 text-[11px] text-stone-400">
-                <span className={tierLocked ? 'text-red-400' : 'text-orange-300'}>
-                  Yêu cầu Tòa Dị Giáo Đen ({item.requiredTier})
-                </span>
-                {item.maxPurchases !== undefined ? (
-                  <>
-                    <span>·</span>
-                    <span className="font-mono-num">
-                      {boughtCount}/{item.maxPurchases} lần
-                    </span>
-                  </>
-                ) : isTraitEmblem && boughtCount > 0 ? (
-                  <>
-                    <span>·</span>
-                    <span className="font-mono-num text-emerald-300">
-                      Đã mua {boughtCount} lần
-                    </span>
-                  </>
-                ) : null}
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="font-display font-bold text-sm leading-snug text-[#FFF4E4]">
+                    {displayName}
+                  </span>
+                </div>
+                <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] text-stone-400">
+                  <span className={tierLocked ? 'text-red-400 font-semibold' : 'text-amber-200/80'}>
+                    Mốc ({item.requiredTier})
+                  </span>
+                  {isTacticalActive && (
+                    <>
+                      <span aria-hidden="true">·</span>
+                      <span className={isSilverCard ? 'font-bold text-sky-300' : 'font-bold text-emerald-300'}>
+                        Đang nạp
+                      </span>
+                    </>
+                  )}
+                  {maxedOut && (
+                    <>
+                      <span aria-hidden="true">·</span>
+                      <span className="inline-flex items-center gap-0.5 font-bold text-emerald-400">
+                        <Check className="h-3 w-3" /> Đã tối đa
+                      </span>
+                    </>
+                  )}
+                  {!maxedOut && item.maxPurchases !== undefined && (
+                    <>
+                      <span aria-hidden="true">·</span>
+                      <span className="font-mono-num text-stone-300">
+                        {boughtCount}/{item.maxPurchases}
+                      </span>
+                    </>
+                  )}
+                </div>
               </div>
             </div>
 
@@ -657,12 +961,80 @@ export const BlackMarketModal: React.FC<BlackMarketModalProps> = ({
             </div>
           </div>
 
-          <p className="mt-2 text-xs leading-relaxed text-stone-300">
-            {displayDesc}
-          </p>
+          {/* Dedicated Live Scaling Readout for the 3 Smuggled Maps */}
+          {mapMeta ? (
+            <div className="mt-3 space-y-2">
+              <div className="flex items-baseline justify-between gap-2 border-y border-stone-800/90 py-2">
+                <div>
+                  <span className={`font-mono-num text-base font-extrabold ${mapMeta.accent}`}>
+                    {mapMeta.currentText}
+                  </span>
+                  <span className="ml-1.5 text-[11px] text-stone-400">
+                    {mapMeta.unit}
+                  </span>
+                </div>
+                <div className="font-mono-num text-[11px] text-right">
+                  {isMapFull ? (
+                    <span className="font-bold text-emerald-300">FULL 100%</span>
+                  ) : (
+                    <span className="text-stone-400">
+                      Mốc 8+: <strong className="text-amber-200">{mapMeta.fullText}</strong>
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              {/* Clean 4-breakpoint scaling ladder (Mốc 2 -> 4 -> 6 -> 8+) */}
+              <div className="grid grid-cols-4 gap-1 font-mono-num text-[10px]">
+                {[
+                  { tier: 1, label: 'M2', pct: '35%' },
+                  { tier: 2, label: 'M4', pct: '55%' },
+                  { tier: 3, label: 'M6', pct: '75%' },
+                  { tier: 4, label: 'M8+', pct: '100%' },
+                ].map((step) => {
+                  const isCurrent =
+                    (step.tier < 4 && contrabandTier === step.tier) ||
+                    (step.tier === 4 && contrabandTier >= 4);
+                  const reached = contrabandTier >= step.tier;
+                  return (
+                    <div
+                      key={step.label}
+                      className={`rounded px-1.5 py-1 text-center transition-colors ${
+                        isCurrent
+                          ? 'bg-amber-400/20 text-amber-200 font-bold ring-1 ring-amber-400/60'
+                          : reached
+                            ? 'bg-stone-800/70 text-stone-300'
+                            : 'bg-stone-900/60 text-stone-500'
+                      }`}
+                    >
+                      {step.label} {step.pct}
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="flex items-center justify-between text-[11px] text-stone-400">
+                <span>Đổi lại: <strong className="text-red-300">+1%</strong> thuế quay</span>
+                <div className="flex items-center gap-1" aria-label={`Đã mua ${boughtCount} trên 7`}>
+                  {Array.from({ length: 7 }).map((_, i) => (
+                    <span
+                      key={i}
+                      className={`h-1.5 w-2.5 rounded-sm transition-colors ${
+                        i < boughtCount ? mapMeta.barColor : 'bg-stone-800'
+                      }`}
+                    />
+                  ))}
+                </div>
+              </div>
+            </div>
+          ) : (
+            <p className="mt-2.5 text-xs leading-relaxed text-stone-300">
+              {displayDesc}
+            </p>
+          )}
 
           {isTraitEmblem && showTraitPicker && !tierLocked && (
-            <div className="mt-3 rounded-lg border border-amber-500/35 bg-[#0D0A08] p-2.5">
+            <div className="mt-3 rounded-lg border border-amber-500/35 bg-[#0C0907] p-3">
               <div className="mb-2 flex items-center justify-between gap-2 text-[11px]">
                 <span className="font-bold text-amber-200">
                   Chọn 1 Binh Chủng để cộng +1 mốc vĩnh viễn:
@@ -741,13 +1113,14 @@ export const BlackMarketModal: React.FC<BlackMarketModalProps> = ({
             onClick={() => {
               if (!selectedTraitId || !canBuy) return;
               onBuyItem(item.id, selectedTraitId);
+              triggerPurchaseFeedback(item, effectiveCost, selectedTraitId);
               setShowTraitPicker(false);
               setSelectedTraitId(null);
             }}
             disabled={!canBuy || !selectedTraitId}
-            className={`mt-3.5 inline-flex w-full items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-bold transition-all whitespace-nowrap ${
+            className={`mt-3.5 inline-flex w-full items-center justify-center gap-1.5 rounded-lg py-2.5 px-4 text-xs font-bold transition-all whitespace-nowrap ${
               canBuy && selectedTraitId
-                ? 'bg-amber-400 text-[#120E05] hover:bg-amber-300 active:scale-[0.98] cursor-pointer'
+                ? 'bg-amber-400 text-[#120E05] hover:bg-amber-300 active:scale-[0.98] cursor-pointer shadow-[0_4px_16px_rgba(251,191,36,0.28)]'
                 : 'bg-[#221B16] text-stone-500 cursor-not-allowed'
             }`}
           >
@@ -765,24 +1138,31 @@ export const BlackMarketModal: React.FC<BlackMarketModalProps> = ({
                 if (canBuy) setShowTraitPicker(true);
                 return;
               }
+              if (!canBuy) return;
               onBuyItem(item.id);
+              triggerPurchaseFeedback(item, effectiveCost);
             }}
             disabled={!canBuy}
-            className={`mt-3.5 inline-flex w-full items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-bold transition-all whitespace-nowrap ${
+            className={`mt-3.5 inline-flex w-full items-center justify-center gap-1.5 rounded-lg py-2.5 px-4 text-xs font-bold transition-all whitespace-nowrap ${
               canBuy
                 ? item.category === 'tactical'
-                  ? 'bg-amber-500 text-[#140B03] hover:bg-amber-400 active:scale-[0.98] cursor-pointer'
-                  : 'bg-[#B91C1C] text-amber-50 hover:bg-[#DC2626] active:scale-[0.98] cursor-pointer'
-                : 'bg-[#221B16] text-stone-500 cursor-not-allowed'
+                  ? isSilverCard
+                    ? 'bg-gradient-to-r from-sky-300 to-slate-100 text-[#0A1320] hover:brightness-110 active:scale-[0.98] cursor-pointer shadow-[0_4px_18px_rgba(56,189,248,0.28)]'
+                    : 'bg-gradient-to-r from-amber-500 to-amber-400 text-[#160B02] hover:brightness-110 active:scale-[0.98] cursor-pointer shadow-[0_4px_16px_rgba(245,158,11,0.25)]'
+                  : 'bg-gradient-to-r from-[#B91C1C] to-[#DC2626] text-amber-50 hover:brightness-110 active:scale-[0.98] cursor-pointer shadow-[0_4px_16px_rgba(220,38,38,0.28)]'
+                : 'bg-[#201915] text-stone-500 cursor-not-allowed'
             }`}
           >
             {tierLocked ? (
               <>
                 <Lock className="h-3.5 w-3.5" />
-                <span>Cần kích Tòa Dị Giáo Đen ({item.requiredTier})</span>
+                <span>Cần Tòa Dị Giáo Đen ({item.requiredTier})</span>
               </>
             ) : isTacticalActive ? (
-              <span>Đang kích hoạt</span>
+              <>
+                <ShieldCheck className="h-3.5 w-3.5" />
+                <span>Đã nạp sẵn sàng</span>
+              </>
             ) : maxedOut ? (
               <span>Đã đạt giới hạn mua</span>
             ) : needsOpenSlot ? (
@@ -792,9 +1172,9 @@ export const BlackMarketModal: React.FC<BlackMarketModalProps> = ({
             ) : item.category === 'tactical' ? (
               <span>Nạp Quân Giới · {effectiveCost} LĐ</span>
             ) : isTraitEmblem ? (
-              <span>Chọn Binh Chủng &amp; Mua · {effectiveCost} LĐ</span>
+              <span>Chọn Binh Chủng · {effectiveCost} LĐ</span>
             ) : (
-              <span>Trưng Dụng Cấm Vật · {effectiveCost} LĐ</span>
+              <span>Mua Vật Phẩm · {effectiveCost} LĐ</span>
             )}
           </button>
         )}
@@ -803,78 +1183,179 @@ export const BlackMarketModal: React.FC<BlackMarketModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#060504]/92 p-4">
-      <div className="flex max-h-[90dvh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-red-600/50 bg-[#15110E] shadow-[0_24px_64px_rgba(0,0,0,0.92)]">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#050403]/92 p-3 sm:p-5 backdrop-blur-sm">
+      <div
+        className={`relative flex max-h-[92dvh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-amber-500/35 bg-[#0F0B09] shadow-[0_28px_80px_rgba(0,0,0,0.95),0_0_50px_rgba(153,27,27,0.22)] ${
+          vaultShaking ? 'animate-bm-vault-shake' : ''
+        }`}
+      >
+        {/* Subtle Gothic Crimson-Gold Ambient Illumination & Corner Brass Filigree */}
+        <div
+          className="pointer-events-none absolute inset-0"
+          style={{
+            backgroundImage:
+              'radial-gradient(ellipse 68% 36% at 50% 0%, rgba(185, 28, 28, 0.22), transparent 68%), radial-gradient(circle at 85% 95%, rgba(217, 119, 6, 0.10), transparent 46%)',
+          }}
+          aria-hidden="true"
+        />
+        <svg className="pointer-events-none absolute left-2 top-2 h-5 w-5 text-amber-500/55" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+          <path d="M1 12V1H12" stroke="currentColor" strokeWidth="1.5" />
+          <path d="M4 8V4H8" stroke="currentColor" strokeWidth="1" />
+        </svg>
+        <svg className="pointer-events-none absolute right-2 top-2 h-5 w-5 text-amber-500/55" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+          <path d="M19 12V1H8" stroke="currentColor" strokeWidth="1.5" />
+          <path d="M16 8V4H12" stroke="currentColor" strokeWidth="1" />
+        </svg>
+
+        {/* Item-Specific 60fps Purchase FX Overlay */}
+        <BlackMarketPurchaseFx event={purchaseFx} />
+
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-red-600/25 bg-[#1D1210] px-5 py-4">
-          <div className="flex items-center gap-3">
-            <Anchor className="h-5 w-5 text-red-400" />
-            <div>
-              <h2 className="font-display text-lg font-bold text-amber-100">
+        <div className="relative z-10 flex items-center justify-between gap-4 border-b border-amber-500/20 bg-gradient-to-r from-[#1A0D0C] via-[#150E0B] to-[#1A0E0B] px-5 py-4">
+          <div className="flex items-center gap-3.5 min-w-0">
+            {/* Inquisitorial Rosette (=I=) Seal */}
+            <div className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-amber-400/45 bg-gradient-to-b from-[#330E0E] to-[#160808] shadow-[0_0_20px_rgba(220,38,38,0.3)]">
+              <svg viewBox="0 0 36 36" className="h-7 w-7" fill="none">
+                <circle cx="18" cy="18" r="14" stroke="#F59E0B" strokeOpacity="0.45" strokeWidth="1.2" strokeDasharray="3 2" />
+                <path d="M18 6V30M12 8.5H24M12 27.5H24M11 18H25" stroke="#FDE68A" strokeWidth="2.1" strokeLinecap="round" />
+                <circle cx="18" cy="18" r="3.4" fill="#DC2626" stroke="#FEF08A" strokeWidth="1.2" />
+              </svg>
+            </div>
+            <div className="min-w-0">
+              <h2 className="font-display text-lg sm:text-xl font-bold tracking-wide text-amber-100">
                 Kho Mật Tòa Dị Giáo
               </h2>
-              <p className="text-xs text-stone-400">
-                Dùng <strong>Lệnh Đen (LĐ)</strong> từ nộp cống sớm và hạ Trùm để nạp <strong>Quân Giới Tác Chiến</strong> hoặc trưng dụng <strong>Cấm Vật Vĩnh Viễn</strong>.
+              <p className="text-xs text-stone-400 truncate">
+                Quân giới đặc chủng &amp; cấm vật thẩm quyền cao — giao dịch bằng Lệnh Đen.
               </p>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-lg border border-stone-700 p-2 text-stone-300 hover:bg-white/5 hover:text-white cursor-pointer"
-            aria-label="Đóng Kho Mật Tòa Dị Giáo"
-          >
-            <X className="h-4 w-4" />
-          </button>
+
+          <div className="flex items-center gap-3 shrink-0">
+            {/* Live Lệnh Đen Vault Counter with Spend Flyout */}
+            <div className="relative flex items-center gap-2.5 rounded-xl border border-amber-500/35 bg-[#0A0706]/90 px-3.5 py-2">
+              <svg viewBox="0 0 24 24" className="h-5 w-5 shrink-0" fill="none">
+                <circle cx="12" cy="12" r="9.5" fill="#7F1D1D" stroke="#F59E0B" strokeWidth="1.5" />
+                <path d="M12 6.5V17.5M9 8H15M9 16H15" stroke="#FEF3C7" strokeWidth="1.6" strokeLinecap="round" />
+              </svg>
+              <div className="leading-tight">
+                <div className="text-[10px] text-stone-400">Lệnh Đen hiện có</div>
+                <div className="font-mono-num text-base font-extrabold text-[#FB923C]">
+                  {blackCoins} LĐ
+                </div>
+              </div>
+              {spendFloat && (
+                <span
+                  key={`spend-${spendFloat.seq}`}
+                  className="animate-bm-spend-float pointer-events-none absolute -top-3 right-2 font-mono-num text-xs font-extrabold text-red-400 drop-shadow-[0_2px_6px_rgba(0,0,0,0.9)]"
+                >
+                  −{spendFloat.cost} LĐ
+                </span>
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={onClose}
+              className="rounded-lg border border-stone-700/80 bg-stone-900/70 p-2.5 text-stone-300 hover:border-amber-400/50 hover:bg-white/5 hover:text-white cursor-pointer transition-colors"
+              aria-label="Đóng Kho Mật Tòa Dị Giáo"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
         </div>
 
-        {/* Currency & Active Buffs Strip */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-stone-800 bg-[#0D0A08] px-5 py-3 text-xs">
-          <div className="flex flex-wrap items-center gap-3">
-            <span className="text-stone-400">Lệnh Đen:</span>
-            <span className="font-mono-num text-base font-bold text-[#FB923C]">
-              {blackCoins} LĐ
-            </span>
-            {contrabandTier < 1 && (
-              <span className="inline-flex items-center gap-1 font-semibold text-red-400">
-                <Lock className="h-3.5 w-3.5" />
-                <span>Chưa kích mốc (2)</span>
+        {/* Inquisitorial Authority Ladder & Active Buffs Ledger */}
+        <div className="relative z-10 border-b border-stone-800/90 bg-[#0B0807] px-5 py-3 space-y-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-stone-400">Thẩm quyền Tòa Dị Giáo:</span>
+              {contrabandTier < 1 ? (
+                <span className="inline-flex items-center gap-1 font-semibold text-red-400">
+                  <Lock className="h-3.5 w-3.5" />
+                  <span>Chưa kích mốc (2)</span>
+                </span>
+              ) : (
+                <span className="font-mono-num font-bold text-amber-200">
+                  Mốc ({activeBreakpointNum})
+                </span>
+              )}
+              <span className="text-stone-600" aria-hidden="true">·</span>
+              <span className="font-mono-num text-stone-300">
+                Hiệu lực Bản Đồ:{' '}
+                <strong className={isMapFull ? 'text-emerald-300' : 'text-amber-300'}>
+                  {mapPct}%{isMapFull ? ' (FULL)' : ''}
+                </strong>
               </span>
-            )}
-            {contrabandDiscount > 0 && (
-              <span className="font-mono-num font-bold text-emerald-400">
-                (Giảm -{Math.round(contrabandDiscount * 100)}%)
-              </span>
-            )}
+              {contrabandDiscount > 0 && (
+                <>
+                  <span className="text-stone-600" aria-hidden="true">·</span>
+                  <span className="font-mono-num font-bold text-emerald-400">
+                    Giảm -{Math.round(contrabandDiscount * 100)}% giá
+                  </span>
+                </>
+              )}
+            </div>
+
+            {/* Clean 5-tier authority indicator */}
+            <div className="flex items-center gap-1 font-mono-num text-[10px]">
+              {[
+                { bp: 2, tier: 1, tag: 'M2 · 35%' },
+                { bp: 4, tier: 2, tag: 'M4 · 55%' },
+                { bp: 6, tier: 3, tag: 'M6 · 75%' },
+                { bp: 8, tier: 4, tag: 'M8+ · 100%' },
+              ].map((step) => {
+                const isCur =
+                  (step.tier < 4 && contrabandTier === step.tier) ||
+                  (step.tier === 4 && contrabandTier >= 4);
+                const unlocked = contrabandTier >= step.tier;
+                return (
+                  <span
+                    key={step.bp}
+                    className={`rounded px-2 py-0.5 transition-colors ${
+                      isCur
+                        ? 'bg-amber-500/20 text-amber-200 font-bold ring-1 ring-amber-400/60'
+                        : unlocked
+                          ? 'text-stone-300 bg-stone-800/60'
+                          : 'text-stone-600 bg-stone-900/60'
+                    }`}
+                  >
+                    {step.tag}
+                  </span>
+                );
+              })}
+            </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono-num text-[11px] text-stone-300">
-            <span className="text-amber-300">+{buffs.symbolMultBonus.toFixed(2)}× Biểu tượng</span>
-            <span>·</span>
-            <span className="text-amber-200">+{buffs.patternMultBonus.toFixed(2)}× Đội hình</span>
-            <span>·</span>
-            <span className="text-emerald-300">+{buffs.luckBonus} Phúc Đức</span>
+          {/* Effective Vault Bonuses Readout */}
+          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 border-t border-stone-800/70 pt-2 font-mono-num text-[11px] text-stone-300">
+            <span className="text-stone-500 font-sans">Đang hưởng:</span>
+            <span className="text-amber-300">+{effectiveSymBonus.toFixed(2)}× Ký hiệu</span>
+            <span aria-hidden="true" className="text-stone-600">·</span>
+            <span className="text-rose-200">+{effectivePatBonus.toFixed(2)}× Đội hình</span>
+            <span aria-hidden="true" className="text-stone-600">·</span>
+            <span className="text-emerald-300">+{effectiveLuckBonus.toFixed(1)} Phúc Đức</span>
             {buffs.extraSpins > 0 && (
               <>
-                <span>·</span>
+                <span aria-hidden="true" className="text-stone-600">·</span>
                 <span className="text-yellow-300">+{buffs.extraSpins} Lượt</span>
               </>
             )}
             {buffs.extraSlots > 0 && (
               <>
-                <span>·</span>
+                <span aria-hidden="true" className="text-stone-600">·</span>
                 <span className="text-orange-300">+{buffs.extraSlots} Ô</span>
               </>
             )}
             {buffs.finalMultBonus > 0 && (
               <>
-                <span>·</span>
+                <span aria-hidden="true" className="text-stone-600">·</span>
                 <span className="text-fuchsia-300">+{Math.round(buffs.finalMultBonus * 100)}% Cuối</span>
               </>
             )}
             {buffs.taxPenalty > 0 && (
               <>
-                <span>·</span>
+                <span aria-hidden="true" className="text-stone-600">·</span>
                 <span className="text-red-400">
                   +{(buffs.taxPenalty * 100).toFixed(1).replace(/\.0$/, '')}% Thuế
                 </span>
@@ -882,46 +1363,75 @@ export const BlackMarketModal: React.FC<BlackMarketModalProps> = ({
             )}
             {buffs.sixRiskPenalty > 0 && (
               <>
-                <span>·</span>
+                <span aria-hidden="true" className="text-stone-600">·</span>
                 <span className="text-red-400">+{buffs.sixRiskPenalty.toFixed(1)}% Ngôi Sao</span>
               </>
             )}
             {traitEmblemEntries.map(([tId, n]) => (
               <React.Fragment key={tId}>
-                <span>·</span>
+                <span aria-hidden="true" className="text-stone-600">·</span>
                 <span className="text-amber-200">+{n} {TRAITS[tId].name}</span>
               </React.Fragment>
             ))}
           </div>
         </div>
 
-        {/* Two Distinct Sections */}
-        <div className="vault-scroll flex-1 space-y-5 overflow-y-auto p-5">
-          {/* Section 1: Tactical Boss-Counter Weapons */}
-          <div>
-            <div className="mb-2.5 flex items-center gap-2">
-              <Crosshair className="h-4 w-4 text-amber-400" />
-              <h3 className="font-display text-sm font-bold uppercase tracking-wide text-amber-200">
-                Quân Giới Tác Chiến (Tái Nạp Mọi Chiến Dịch)
-              </h3>
+        {/* Vault Inventory Sections */}
+        <div className="relative z-10 vault-scroll flex-1 space-y-6 overflow-y-auto p-5">
+          {/* Section 1: Tactical Boss-Counter Ordnance */}
+          <section>
+            <div className="mb-3 flex items-baseline justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Crosshair className="h-4 w-4 text-amber-400 shrink-0" />
+                <h3 className="font-display text-sm font-bold tracking-wide text-amber-200">
+                  Quân Giới Tác Chiến
+                </h3>
+              </div>
+              <span className="text-[11px] text-stone-400">
+                Tái nạp mỗi Đợt / Chiến Dịch
+              </span>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
               {tacticalItems.map(renderCard)}
             </div>
-          </div>
+          </section>
 
-          {/* Section 2: High-Risk Smuggled Upgrades */}
-          <div>
-            <div className="mb-2.5 flex items-center gap-2">
-              <Skull className="h-4 w-4 text-red-400" />
-              <h3 className="font-display text-sm font-bold uppercase tracking-wide text-red-200">
-                Cấm Vật Vĩnh Viễn
-              </h3>
+          {/* Section 2: Smuggled Star-Charts (Scale with Breakpoints -> Full at 8+) */}
+          <section>
+            <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Sparkles className="h-4 w-4 text-amber-300 shrink-0" />
+                <h3 className="font-display text-sm font-bold tracking-wide text-amber-100">
+                  Hải Đồ Cấm Vĩnh Viễn
+                </h3>
+              </div>
+              <span className="text-[11px] text-stone-400">
+                Chỉ số tự tăng theo mốc Tòa Dị Giáo · Đạt{' '}
+                <strong className="text-emerald-300">Mốc 8+</strong> mở khóa 100% sức mạnh
+              </span>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              {smuggledItems.map(renderCard)}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+              {mapItems.map(renderCard)}
             </div>
-          </div>
+          </section>
+
+          {/* Section 3: High-Clearance Forbidden Relics */}
+          <section>
+            <div className="mb-3 flex items-baseline justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Skull className="h-4 w-4 text-red-400 shrink-0" />
+                <h3 className="font-display text-sm font-bold tracking-wide text-red-200">
+                  Cấm Vật Thẩm Quyền Cao
+                </h3>
+              </div>
+              <span className="text-[11px] text-stone-400">
+                Bền vững suốt toàn Chiến Dịch
+              </span>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+              {relicItems.map(renderCard)}
+            </div>
+          </section>
         </div>
       </div>
     </div>

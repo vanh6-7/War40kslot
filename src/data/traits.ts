@@ -620,28 +620,28 @@ export const TRAITS: Record<TraitId, TraitDef> = {
       {
         count: 2,
         summary:
-          'Mở Kho Mật Bậc 1 · +1.10× Ký hiệu · +0.88× Đội hình · Nhận Lệnh Đen: +1 mỗi lượt trúng, +1 mỗi đội hình từ 4 ô · Nhận Lệnh Đen: +3 cuối Đợt, +8 diệt Trùm, +6 nộp thuế sớm',
+          'Mở Kho Mật Bậc 1 · Bản Đồ Kho Mật đạt 35% hiệu lực · +1.10× Ký hiệu · +0.88× Đội hình · Nhận Lệnh Đen: +1 mỗi lượt trúng, +1 mỗi đội hình từ 4 ô · Nhận Lệnh Đen: +3 cuối Đợt, +8 diệt Trùm, +6 nộp thuế sớm',
       },
       {
         count: 4,
         summary:
-          'Mở Kho Mật Bậc 2 · Giảm 18% giá Kho Mật · +5.00× Ký hiệu · +4.00× Đội hình · +14 Phúc Đức · Nhận Lệnh Đen: +2 mỗi lượt trúng, +2 mỗi đội hình từ 4 ô · Nhận Lệnh Đen: +5 cuối Đợt, +14 diệt Trùm, +12 nộp sớm',
+          'Mở Kho Mật Bậc 2 · Bản Đồ Kho Mật đạt 55% hiệu lực · Giảm 18% giá Kho Mật · +5.00× Ký hiệu · +4.00× Đội hình · +14 Phúc Đức · Nhận Lệnh Đen: +2 mỗi lượt trúng, +2 mỗi đội hình từ 4 ô · Nhận Lệnh Đen: +5 cuối Đợt, +14 diệt Trùm, +12 nộp sớm',
       },
       {
         count: 6,
         summary:
-          'Mở Kho Mật Bậc 3 · Giảm 28% giá Kho Mật · +15.0× Ký hiệu · +12.0× Đội hình · +26 Phúc Đức · +160% thưởng cuối · Nhận Lệnh Đen: +3 mỗi lượt trúng, +4 mỗi đội hình từ 4 ô · Nhận Lệnh Đen: +8 cuối Đợt, +22 diệt Trùm, +20 nộp sớm',
+          'Mở Kho Mật Bậc 3 · Bản Đồ Kho Mật đạt 75% hiệu lực · Giảm 28% giá Kho Mật · +15.0× Ký hiệu · +12.0× Đội hình · +26 Phúc Đức · +160% thưởng cuối · Nhận Lệnh Đen: +3 mỗi lượt trúng, +4 mỗi đội hình từ 4 ô · Nhận Lệnh Đen: +8 cuối Đợt, +22 diệt Trùm, +20 nộp sớm',
       },
       {
         count: 8,
         summary:
-          'Giảm 30% giá Kho Mật · +26.0× Ký hiệu · +20.8× Đội hình · +36 Phúc Đức · +340% thưởng cuối · Nhận Lệnh Đen: +5 mỗi lượt trúng, +6 mỗi đội hình từ 4 ô · Nhận Lệnh Đen: +14 cuối Đợt, +34 diệt Trùm, +30 nộp sớm',
+          'Mở khóa 100% hiệu lực Bản Đồ Kho Mật · Giảm 30% giá Kho Mật · +26.0× Ký hiệu · +20.8× Đội hình · +36 Phúc Đức · +340% thưởng cuối · Nhận Lệnh Đen: +5 mỗi lượt trúng, +6 mỗi đội hình từ 4 ô · Nhận Lệnh Đen: +14 cuối Đợt, +34 diệt Trùm, +30 nộp sớm',
       },
       {
         count: 10,
         capstone: true,
         summary:
-          'MỐC TỐI THƯỢNG (8 Thánh Tích khác tên + Inquisitor Eisenhorn): Giảm 40% giá Kho Mật · +68.0× Ký hiệu · +54.4× Đội hình · +68 Phúc Đức · +850% thưởng cuối · Nhận Lệnh Đen: +7 mỗi lượt trúng, +9 đội hình lớn · Nhận Lệnh Đen: +20 cuối Đợt, +48 diệt Trùm, +40 nộp sớm',
+          'MỐC TỐI THƯỢNG (8 Thánh Tích khác tên + Inquisitor Eisenhorn): 100% hiệu lực Bản Đồ Kho Mật · Giảm 40% giá Kho Mật · +68.0× Ký hiệu · +54.4× Đội hình · +68 Phúc Đức · +850% thưởng cuối · Nhận Lệnh Đen: +7 mỗi lượt trúng, +9 đội hình lớn · Nhận Lệnh Đen: +20 cuối Đợt, +48 diệt Trùm, +40 nộp sớm',
       },
     ],
   },

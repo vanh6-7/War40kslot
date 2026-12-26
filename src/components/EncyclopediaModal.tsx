@@ -1500,12 +1500,12 @@ export const EncyclopediaModal: React.FC<EncyclopediaModalProps> = ({
                       2. Hạng Đội Hình &amp; EXTERMINATUS
                     </div>
                     <p className="font-mono-num text-[11px] text-[#FDE68A]">
-                      Chiến Thuật: ≤45% · Đại Trận: ≤32% · EXTERMINATUS: ≤18%
+                      Chiến Thuật: ≤45% · Đại Trận: ≤32% · EXTERMINATUS: ≤12%
                     </p>
                     <p className="text-[11px] text-[#9FB2A7]">
                       Phúc Đức cao tăng tỉ lệ xuất hiện các Đội hình <strong>Chiến Thuật</strong>,{' '}
-                      <strong>Đại Trận</strong> và <strong>EXTERMINATUS 15 ô</strong> (khởi điểm 0.2%,
-                      tối đa 18%).
+                      <strong>Đại Trận</strong> và <strong>EXTERMINATUS 15 ô</strong> (khởi điểm 0.1%,
+                      tối đa 12%).
                     </p>
                   </div>
 
