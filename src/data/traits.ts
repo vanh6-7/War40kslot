@@ -579,13 +579,13 @@ export const TRAITS: Record<TraitId, TraitDef> = {
     id: 'tribute',
     name: 'Thuế Thập Phân',
     tagline:
-      'Tích Điểm Cống Phẩm mỗi lượt quay (càng cao ở Đợt 2 và Đợt 3).\nGiữ điểm để nuôi buff Thánh Quang (+1% tổng thưởng cuối mỗi 15 điểm từ mốc 6+), hoặc Mở Hòm Thập Phân để nhận thưởng lớn.',
+      'Tích Điểm Cống Phẩm mỗi lượt quay (càng cao ở Đợt 2 và Đợt 3).\nMua Hòm để nạp Lượt Quay Thập Luân (1–5 ký hiệu Hòm, mở Hòm lớn giữa màn hình; chỉ trừ đúng giá mốc chọn) hoặc giữ điểm nuôi Thánh Quang.',
     accentHex: '#FACC15',
     breakpoints: [
       {
         count: 2,
         summary:
-          'Mở nút Mở Hòm Thập Phân · +0.40× Ký hiệu · +0.32× Đội hình · Giữ điểm qua kỳ tăng +8% tốc độ điểm mỗi kỳ (tối đa 5 kỳ) · Thánh Quang (mỗi 100 điểm, tối đa 6 tầng): +0.10× Ký hiệu, +0.08× Đội hình, +1 Phúc Đức',
+          'Mở chọn Hòm Thập Luân (biến lượt quay tiếp theo thành Lượt Quay Thập Luân 1–5 Hòm, không ghép đội hình) · +0.40× Ký hiệu · +0.32× Đội hình · Giữ điểm qua kỳ tăng +8% tốc độ điểm mỗi kỳ (tối đa 5 kỳ) · Thánh Quang (mỗi 100 điểm, tối đa 6 tầng): +0.10× Ký hiệu, +0.08× Đội hình, +1 Phúc Đức',
       },
       {
         count: 4,

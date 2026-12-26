@@ -872,6 +872,10 @@ export interface SpinResult {
   ambushCountsAsDrySpin?: boolean;
   /** Tribute points gained on this spin */
   tributePointsGained: number;
+  /** Hòm Thập Luân symbols landed during a Tribute Spin (excluded from all patterns) */
+  tributeChestCells?: PatternCoord[];
+  /** Tier index of the Tribute Spin if this spin was a Lượt Quay Thập Luân */
+  tributeSpinTierIndex?: number;
   /** Black Market tokens gained on this spin */
   blackCoinsGained: number;
   /** Exact coin gain (positive) or loss (negative) from 6-6-6 trigger */
@@ -1357,6 +1361,8 @@ export interface SavedRunSnapshot {
   tributeBonusPatMult: number;
   tributeBonusSlots: number;
   tributeClaimedThisDeadline: boolean;
+  armedTributeSpin?: ArmedTributeSpin | null;
+  pendingTributeChestReveal?: PendingTributeChestReveal | null;
   blackCoins: number;
   blackMarketBuffs: BlackMarketBuffs;
   contrabandWeapons: ContrabandWeaponState;
@@ -1384,3 +1390,35 @@ export interface SavedRunSnapshot {
   deadlineStats: DeadlineRunStat[];
 }
 
+export interface ArmedTributeSpin {
+  tierIndex: number;
+  tierLabel: string;
+  tierPoints: number;
+  accentHex: string;
+}
+
+export interface TributeChestDrawItem {
+  drawIndex: number;
+  coins: number;
+  tickets: number;
+  xp: number;
+  permSymMult: number;
+  permPatMult: number;
+}
+
+export interface PendingTributeChestReveal {
+  tierIndex: number;
+  tierLabel: string;
+  tierPoints: number;
+  accentHex: string;
+  chestCells: PatternCoord[];
+  chestCount: number;
+  draws: TributeChestDrawItem[];
+  totalCoins: number;
+  totalTickets: number;
+  totalXp: number;
+  totalPermSymMult: number;
+  totalPermPatMult: number;
+  grantsSlot: boolean;
+  grantsFreeRarity: 'epic' | 'legendary' | null;
+}

@@ -41,54 +41,54 @@ export const RARITY_META: Record<
   },
 };
 
-/** Tribute (Hòm Thập Phân) All-In Cashout tiers */
+/** Tribute (Hòm Thập Luân) purchasable spin tiers — each Hòm symbol landed triggers 1 reward draw (1–5 draws, EV ~1.08× base) */
 export const TRIBUTE_TIERS: TributeRewardTier[] = [
   {
     points: 100,
     label: 'Hòm Đồng Đế Chế',
-    summary: 'Throne thưởng (5% Mục tiêu cống nạp) · +1 Lệnh Ấn · +2 XP',
+    summary: 'Mỗi Hòm: 2.8% Mục tiêu · +1 Ấn · +1 XP',
     accentHex: '#D97706',
   },
   {
     points: 220,
     label: 'Hòm Thép Ceramite',
-    summary: 'Throne thưởng (7% Mục tiêu cống nạp) · +2 Lệnh Ấn · +3 XP',
+    summary: 'Mỗi Hòm: 3.9% Mục tiêu · +1 Ấn · +2 XP',
     accentHex: '#A8A29E',
   },
   {
     points: 380,
     label: 'Hòm Bạc Thiên Tướng',
-    summary: 'Throne thưởng (9% Mục tiêu cống nạp) · +2 Lệnh Ấn · +5 XP · +0.05× Ký hiệu vĩnh viễn',
+    summary: 'Mỗi Hòm: 5.0% Mục tiêu · +1 Ấn · +3 XP · +0.03× KH vĩnh viễn',
     accentHex: '#CBD5E1',
   },
   {
     points: 600,
     label: 'Hòm Ngọc Cơ Giáo',
-    summary: 'Throne thưởng (11% Mục tiêu cống nạp) · +3 Lệnh Ấn · +8 XP · +0.08× Ký hiệu và +0.06× Đội hình vĩnh viễn',
+    summary: 'Mỗi Hòm: 6.1% Mục tiêu · +2 Ấn · +4 XP · +0.04× KH & +0.03× ĐH vĩnh viễn',
     accentHex: '#34D399',
   },
   {
     points: 880,
     label: 'Hòm Vàng Aquila',
-    summary: 'Throne thưởng (13% Mục tiêu cống nạp) · +3 Lệnh Ấn · +11 XP · +0.12× Ký hiệu và +0.10× Đội hình vĩnh viễn',
+    summary: 'Mỗi Hòm: 7.2% Mục tiêu · +2 Ấn · +6 XP · +0.07× KH & +0.06× ĐH vĩnh viễn',
     accentHex: '#FACC15',
   },
   {
     points: 1220,
     label: 'Hòm Bạch Kim Custodes',
-    summary: 'Throne thưởng (15% Mục tiêu cống nạp) · +4 Lệnh Ấn · +15 XP · +0.18× Ký hiệu và +0.14× Đội hình · Tặng 1 Thánh Tích Thánh Chế',
+    summary: 'Mỗi Hòm: 8.3% Mục tiêu · +2 Ấn · +8 XP · +0.10× KH & +0.08× ĐH · Tặng 1 Thánh Chế (1 lần)',
     accentHex: '#60A5FA',
   },
   {
     points: 1650,
     label: 'Hòm Tinh Thể Terra',
-    summary: 'Throne thưởng (17% Mục tiêu cống nạp) · +5 Lệnh Ấn · +20 XP · +0.24× Ký hiệu và +0.18× Đội hình vĩnh viễn',
+    summary: 'Mỗi Hòm: 9.4% Mục tiêu · +3 Ấn · +11 XP · +0.13× KH & +0.10× ĐH vĩnh viễn',
     accentHex: '#38BDF8',
   },
   {
     points: 2200,
     label: 'Đại Khố Ngai Vàng',
-    summary: 'Throne tối thượng (20% Mục tiêu cống nạp) · +7 Lệnh Ấn · +26 XP · +1 Ô Thánh Tích (tối đa +1), +0.32× Ký hiệu, +0.26× Đội hình và tặng 1 Thánh Tích Hoàng Kim',
+    summary: 'Mỗi Hòm: 11.0% Mục tiêu · +4 Ấn · +14 XP · +0.18× KH & +0.14× ĐH · +1 Ô & 1 Hoàng Kim (1 lần)',
     accentHex: '#F59E0B',
   },
 ];

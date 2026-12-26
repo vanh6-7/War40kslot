@@ -29,10 +29,11 @@ import { BeastSkillFxCanvas } from './components/BeastSkillFxCanvas';
 import { SilverBulletFxCanvas } from './components/SilverBulletFxCanvas';
 import {
   BlackMarketModal,
+  buildTributeChestReveal,
   DragonEvolutionModal,
-  getTributeAllInPreview,
   TributeModal,
 } from './components/SpecialTraitModals';
+import { TributeChestRevealModal } from './components/TributeChestRevealModal';
 import { CoinPhiIcon } from './components/SymbolIcons';
 import { DeityPixelHandSvg } from './components/DeityHands';
 import { TitleScreen } from './components/TitleScreen';
@@ -82,7 +83,7 @@ import {
   ScholarXpFxOverlay,
 } from './components/FactionMechanicsVfx';
 import { AUGMENT_MAP } from './data/augments';
-import { BLACK_MARKET_ITEMS, CHARMS, CHARM_MAP } from './data/charms';
+import { BLACK_MARKET_ITEMS, CHARMS, CHARM_MAP, TRIBUTE_TIERS } from './data/charms';
 import {
   FINAL_CAMPAIGN_DEADLINE,
   getDeadlineConfig,
@@ -146,6 +147,7 @@ import {
   rollAugmentChoices,
   rollShop,
   rollSingleReplacementAugment,
+  rollTributeChestCells,
 } from './engine/slotEngine';
 import {
   ActiveBeastSkillFx,
@@ -155,6 +157,7 @@ import {
   ActiveOrksFx,
   ActiveSilverBulletFx,
   ActiveTyranidsCloneFx,
+  ArmedTributeSpin,
   AugmentDef,
   BeastId,
   BeastSkillKind,
@@ -177,6 +180,7 @@ import {
   OrksDakkaShot,
   OwnedCharm,
   PatternCoord,
+  PendingTributeChestReveal,
   RunHistoryEntry,
   SavedRunSnapshot,
   ShopSlot,
@@ -360,6 +364,15 @@ export default function App() {
   const [tributeBonusSlots, setTributeBonusSlots] = useState(0);
   const [tributeClaimedThisDeadline, setTributeClaimedThisDeadline] =
     useState(false);
+  const [armedTributeSpin, setArmedTributeSpin] =
+    useState<ArmedTributeSpin | null>(null);
+  const [pendingTributeChestReveal, setPendingTributeChestReveal] =
+    useState<PendingTributeChestReveal | null>(null);
+  const [activeSpinTribute, setActiveSpinTribute] = useState<{
+    cells: PatternCoord[];
+    tierIndex: number;
+    accentHex: string;
+  } | null>(null);
   const [blackCoins, setBlackCoins] = useState(0);
   const [blackMarketBuffs, setBlackMarketBuffs] = useState<BlackMarketBuffs>(
     () => createEmptyBlackMarketBuffs()
@@ -468,7 +481,6 @@ export default function App() {
   }>({ seq: 0, uids: [] });
   const isPayoffAnimatingRef = useRef<boolean>(false);
   const [isPayoffAnimating, setIsPayoffAnimating] = useState(false);
-  const [isTributeOpening, setIsTributeOpening] = useState(false);
   const [beastIdleCryFx, setBeastIdleCryFx] = useState<{
     seq: number;
     text: string;
@@ -1810,7 +1822,6 @@ export default function App() {
     setIsResolvingFatalDamage(false);
     isPayoffAnimatingRef.current = false;
     setIsPayoffAnimating(false);
-    setIsTributeOpening(false);
     setBossKillSealFx(null);
     setTicketFlightFx(null);
     setRedButtonIgnitionFx(null);
@@ -1875,6 +1886,9 @@ export default function App() {
     setTributeBonusPatMult(0);
     setTributeBonusSlots(0);
     setTributeClaimedThisDeadline(false);
+    setArmedTributeSpin(null);
+    setPendingTributeChestReveal(null);
+    setActiveSpinTribute(null);
     setBlackCoins(0);
     setBlackMarketBuffs(createEmptyBlackMarketBuffs());
     setContrabandWeapons(createEmptyContrabandWeapons());
@@ -1977,7 +1991,6 @@ export default function App() {
     setIsResolvingFatalDamage(false);
     isPayoffAnimatingRef.current = false;
     setIsPayoffAnimating(false);
-    setIsTributeOpening(false);
     setRoundsUsed(snap.roundsUsed);
     setRoundInProgress(snap.roundInProgress);
     setSpinsLeft(snap.spinsLeft);
@@ -2033,6 +2046,17 @@ export default function App() {
     setTributeBonusPatMult(snap.tributeBonusPatMult ?? 0);
     setTributeBonusSlots(snap.tributeBonusSlots ?? 0);
     setTributeClaimedThisDeadline(Boolean(snap.tributeClaimedThisDeadline));
+    setArmedTributeSpin(snap.armedTributeSpin ?? null);
+    setPendingTributeChestReveal(snap.pendingTributeChestReveal ?? null);
+    setActiveSpinTribute(
+      snap.pendingTributeChestReveal
+        ? {
+            cells: snap.pendingTributeChestReveal.chestCells,
+            tierIndex: snap.pendingTributeChestReveal.tierIndex,
+            accentHex: snap.pendingTributeChestReveal.accentHex,
+          }
+        : null
+    );
     setBlackCoins(snap.blackCoins ?? 0);
     setBlackMarketBuffs({
       ...createEmptyBlackMarketBuffs(),
@@ -2500,13 +2524,41 @@ export default function App() {
       activeFrozenMap.set(`${fc.row}-${fc.col}`, fc.symbolId);
     }
 
+    const activeTribute = armedTributeSpin;
+    if (activeTribute) {
+      setArmedTributeSpin(null);
+    }
+
     const {
       grid: finalGrid,
       lockedCells: finalLocks,
       sixesBlockedCount,
       purifiedSixCells,
       blockedSixCells,
-    } = generateSpinGrid(stats, activeBoss, currentRoundNumber, frozenCells);
+    } = generateSpinGrid(
+      stats,
+      activeBoss,
+      currentRoundNumber,
+      frozenCells,
+      Boolean(activeTribute)
+    );
+
+    const tributeCells = activeTribute
+      ? rollTributeChestCells(stats.luck, finalLocks, frozenCells)
+      : [];
+    const tributeReveal = activeTribute
+      ? buildTributeChestReveal(activeTribute, tributeCells, deadlineConfig.debt)
+      : null;
+
+    setActiveSpinTribute(
+      activeTribute
+        ? {
+            cells: tributeCells,
+            tierIndex: activeTribute.tierIndex,
+            accentHex: activeTribute.accentHex,
+          }
+        : null
+    );
 
     const result = evaluateSpin(
       finalGrid,
@@ -2527,7 +2579,9 @@ export default function App() {
       ownedCharms.map((c) => c.charmId),
       roundBuffs.orksShokkPending,
       roundBuffs.knightForcedNextDrop,
-      blockedSixCells
+      blockedSixCells,
+      tributeCells,
+      activeTribute?.tierIndex
     );
     const preGrid = result.preTransformGrid ?? result.grid;
     const settledGrid = result.grid;
@@ -4162,6 +4216,13 @@ export default function App() {
           showToast(dwSpinCompleteToast);
         }
 
+        if (tributeReveal && !willBeFatal666) {
+          scheduleTimer(
+            () => setPendingTributeChestReveal(tributeReveal),
+            isTurboMode ? 240 : fastMode ? 480 : 880
+          );
+        }
+
         finalizeRoundEnd(false);
       };
 
@@ -4220,6 +4281,7 @@ export default function App() {
     ownedCharms,
     triggerScholarXpFx,
     completeDeathwatchQuests,
+    armedTributeSpin,
   ]);
 
   // Press Red Button (R) — compute all effects synchronously BEFORE setState (React 18/19 StrictMode safe)
@@ -5778,41 +5840,77 @@ export default function App() {
     handleBuyXpBulk(clicksNeeded);
   }, [isSpinBusy, level, levelCfg.xpToNext, xp, handleBuyXpBulk]);
 
-  // Tribute (Hòm Thập Phân) All-In Cashout — consumes ALL points into highest unlocked chest & resets Hold Streak
-  const handleCashoutTribute = useCallback(() => {
-    if (isSpinBusy) return;
-    if (stats.tributeTier < 1) {
-      showToast('Cần kích hoạt mốc (2) Binh Chủng Thập Phân trở lên mới có thể Mở Hòm Thập Phân.');
-      return;
-    }
-    if (tributeClaimedThisDeadline) {
-      showToast('Bạn đã Mở Hòm Thập Phân trong Chiến Dịch này rồi. Qua Chiến Dịch sau để tiếp tục.');
-      return;
-    }
+  // Tribute (Hòm Thập Luân) — Step 1: buy a tier to arm the next spin as a Lượt Quay Thập Luân
+  const handleArmTributeSpin = useCallback(
+    (tierIndex: number) => {
+      if (isSpinBusy) return;
+      if (stats.tributeTier < 1) {
+        showToast('Cần kích hoạt mốc (2) Binh Chủng Thập Phân trở lên mới có thể mua Hòm Thập Luân.');
+        return;
+      }
+      if (tributeClaimedThisDeadline) {
+        showToast('Bạn đã nạp Hòm Thập Luân trong Chiến Dịch này rồi. Qua Chiến Dịch sau để tiếp tục.');
+        return;
+      }
+      if (armedTributeSpin) {
+        showToast('Đã có Hòm Thập Luân đang nạp sẵn — hãy bấm Khai Hỏa (Space) để quay!');
+        return;
+      }
+      const tier = TRIBUTE_TIERS[tierIndex];
+      if (!tier) return;
+      if (tributePoints < tier.points) {
+        showToast(`Chưa đủ điểm để nạp ${tier.label} (cần ${tier.points} điểm).`);
+        return;
+      }
 
-    const preview = getTributeAllInPreview(tributePoints, deadlineConfig.debt);
-    if (!preview) return;
+      setTributePoints((p) => Math.max(0, p - tier.points));
+      setTributeStreak(0);
+      setTributeClaimedThisDeadline(true);
+      setArmedTributeSpin({
+        tierIndex,
+        tierLabel: tier.label,
+        tierPoints: tier.points,
+        accentHex: tier.accentHex,
+      });
+      setShowTributeModal(false);
+      audioEngine.playBuy();
+      showToast(
+        `Đã nạp ${tier.label}! Lượt quay tiếp theo sẽ thành Lượt Quay Thập Luân (1–5 ký hiệu Hòm).`
+      );
+    },
+    [
+      isSpinBusy,
+      stats.tributeTier,
+      tributeClaimedThisDeadline,
+      armedTributeSpin,
+      tributePoints,
+      showToast,
+    ]
+  );
 
-    setTributeClaimedThisDeadline(true);
-    setTributePoints(0);
-    setTributeStreak(0);
-    setCoins((c) => c + preview.coins);
-    setTickets((t) => t + preview.tickets);
+  // Tribute (Hòm Thập Luân) — Step 2: claim rewards after player clicks open the center-screen chest modal
+  const handleClaimTributeReveal = useCallback(() => {
+    const reveal = pendingTributeChestReveal;
+    if (!reveal) return;
 
-    const nextLevel = addXpWithLevelUp(preview.xp);
+    setPendingTributeChestReveal(null);
+    setCoins((c) => c + reveal.totalCoins);
+    setTickets((t) => t + reveal.totalTickets);
+
+    const nextLevel = addXpWithLevelUp(reveal.totalXp);
     let slotDelta = 0;
-    if (preview.grantsSlot && tributeBonusSlots < 1) {
+    if (reveal.grantsSlot && tributeBonusSlots < 1) {
       setTributeBonusSlots(1);
       slotDelta = 1;
     }
-    if (preview.permSymMult > 0) {
+    if (reveal.totalPermSymMult > 0) {
       setTributeBonusSymMult(
-        (v) => Math.round((v + preview.permSymMult) * 100) / 100
+        (v) => Math.round((v + reveal.totalPermSymMult) * 100) / 100
       );
     }
-    if (preview.permPatMult > 0) {
+    if (reveal.totalPermPatMult > 0) {
       setTributeBonusPatMult(
-        (v) => Math.round((v + preview.permPatMult) * 100) / 100
+        (v) => Math.round((v + reveal.totalPermPatMult) * 100) / 100
       );
     }
 
@@ -5820,11 +5918,11 @@ export default function App() {
       getLevelConfig(nextLevel).slots + stats.extraCharmSlots + slotDelta;
     let extraCharmMsg = '';
     let grantedCharmId: string | null = null;
-    if (preview.grantsFreeRarity) {
+    if (reveal.grantsFreeRarity) {
       const ownedSet = new Set(ownedCharms.map((o) => o.charmId));
       const pool = CHARMS.filter(
         (c) =>
-          c.rarity === preview.grantsFreeRarity &&
+          c.rarity === reveal.grantsFreeRarity &&
           !c.consumable &&
           !c.exclusive &&
           !c.isBeast &&
@@ -5844,23 +5942,22 @@ export default function App() {
         ]);
         extraCharmMsg = ` · Tặng Thánh Tích: ${picked.name}.`;
       } else {
-        const fallbackTickets = preview.grantsFreeRarity === 'legendary' ? 5 : 3;
+        const fallbackTickets = reveal.grantsFreeRarity === 'legendary' ? 5 : 3;
         setTickets((t) => t + fallbackTickets);
         extraCharmMsg = ` · Kho đầy nên đổi thành +${fallbackTickets} Lệnh Ấn.`;
       }
     }
 
-    const cashedOutPoints = tributePoints;
     runTributeCashoutsRef.current += 1;
-    if (preview.coins > 0) {
-      runCoinsEarnedRef.current += preview.coins;
-      deadlineCoinsEarnedRef.current += preview.coins;
+    if (reveal.totalCoins > 0) {
+      runCoinsEarnedRef.current += reveal.totalCoins;
+      deadlineCoinsEarnedRef.current += reveal.totalCoins;
     }
     recordCareerStats((s) => ({
       ...s,
       totalTributeCashouts: s.totalTributeCashouts + 1,
-      maxTributeCashoutPoints: Math.max(s.maxTributeCashoutPoints, cashedOutPoints),
-      totalCoinsEarned: s.totalCoinsEarned + Math.max(0, preview.coins),
+      maxTributeCashoutPoints: Math.max(s.maxTributeCashoutPoints, reveal.tierPoints),
+      totalCoinsEarned: s.totalCoinsEarned + Math.max(0, reveal.totalCoins),
       discoveredCharmIds:
         grantedCharmId && !s.discoveredCharmIds.includes(grantedCharmId)
           ? [...s.discoveredCharmIds, grantedCharmId]
@@ -5868,17 +5965,13 @@ export default function App() {
     }));
     audioEngine.playLevelUp();
     showToast(
-      `Mở ${preview.tierLabel} Toàn Phần: +${formatMoney(preview.coins)} Φ · +${preview.tickets} Ấn · +${preview.xp} XP${extraCharmMsg}`
+      `Khai mở ${reveal.tierLabel} (×${reveal.chestCount}): +${formatMoney(reveal.totalCoins)} Φ · +${reveal.totalTickets} Ấn · +${reveal.totalXp} XP${extraCharmMsg}`
     );
   }, [
-    isSpinBusy,
-    tributeClaimedThisDeadline,
-    tributePoints,
+    pendingTributeChestReveal,
     tributeBonusSlots,
-    stats.tributeTier,
     stats.extraCharmSlots,
     stats.redButtonBonusCharges,
-    deadlineConfig.debt,
     addXpWithLevelUp,
     ownedCharms,
     showToast,
@@ -6746,9 +6839,10 @@ export default function App() {
           return;
         }
         if (showTributeModal) {
-          if (!isTributeOpening) {
-            setShowTributeModal(false);
-          }
+          setShowTributeModal(false);
+          return;
+        }
+        if (pendingTributeChestReveal !== null) {
           return;
         }
         if (showBlackMarket) {
@@ -6761,6 +6855,7 @@ export default function App() {
 
       if (
         rogueCoinFlipFx !== null ||
+        pendingTributeChestReveal !== null ||
         encyclopediaTab !== null ||
         showAchievements ||
         showRunHistory ||
@@ -6805,7 +6900,7 @@ export default function App() {
   }, [
     phase,
     rogueCoinFlipFx,
-    isTributeOpening,
+    pendingTributeChestReveal,
     encyclopediaTab,
     showAchievements,
     showRunHistory,
@@ -6853,6 +6948,7 @@ export default function App() {
       showRunHistory ||
       showTrueVictory ||
       showTributeModal ||
+      pendingTributeChestReveal !== null ||
       showBlackMarket ||
       showResetConfirm ||
       pendingDragonEvolution ||
@@ -6929,6 +7025,7 @@ export default function App() {
     showRunHistory,
     showTrueVictory,
     showTributeModal,
+    pendingTributeChestReveal,
     showBlackMarket,
     showResetConfirm,
     pendingDragonEvolution,
@@ -7101,6 +7198,8 @@ export default function App() {
       tributeBonusPatMult,
       tributeBonusSlots,
       tributeClaimedThisDeadline,
+      armedTributeSpin,
+      pendingTributeChestReveal,
       blackCoins,
       blackMarketBuffs,
       contrabandWeapons,
@@ -7171,6 +7270,8 @@ export default function App() {
       tributeBonusPatMult,
       tributeBonusSlots,
       tributeClaimedThisDeadline,
+      armedTributeSpin,
+      pendingTributeChestReveal,
       blackCoins,
       blackMarketBuffs,
       contrabandWeapons,
@@ -7218,7 +7319,6 @@ export default function App() {
     clearTraitEffects();
     isPayoffAnimatingRef.current = false;
     setIsPayoffAnimating(false);
-    setIsTributeOpening(false);
     setKhorneAxeJackpotVisual(false);
     rogueCoinTimersRef.current.forEach((id) => window.clearTimeout(id));
     rogueCoinTimersRef.current = [];
@@ -7375,6 +7475,7 @@ export default function App() {
     showRunHistory ||
     showTrueVictory ||
     showTributeModal ||
+    pendingTributeChestReveal !== null ||
     showBlackMarket ||
     showResetConfirm ||
     pendingDragonEvolution ||
@@ -7800,6 +7901,7 @@ export default function App() {
             tributePoints={tributePoints}
             tributeStreak={tributeStreak}
             tributeClaimedThisDeadline={tributeClaimedThisDeadline}
+            armedTributeSpin={armedTributeSpin}
             blackCoins={blackCoins}
             blessedSymbol={blessedSymbol}
             onSelectBlessedSymbol={handleSelectBlessedSymbol}
@@ -7912,6 +8014,22 @@ export default function App() {
             knightColossusBlock={knightColossusBlock}
             knightColossusFx={knightColossusFx}
             deathwatchWarnings={deathwatchWarnings}
+            armedTributeSpin={armedTributeSpin}
+            tributeChestCells={
+              activeSpinTribute?.cells ?? lastResult?.tributeChestCells ?? []
+            }
+            tributeSpinTierIndex={
+              activeSpinTribute?.tierIndex ??
+              lastResult?.tributeSpinTierIndex ??
+              0
+            }
+            tributeSpinAccentHex={
+              activeSpinTribute?.accentHex ??
+              (lastResult?.tributeSpinTierIndex !== undefined
+                ? TRIBUTE_TIERS[lastResult.tributeSpinTierIndex]?.accentHex
+                : undefined) ??
+              '#FACC15'
+            }
           />
         </div>
 
@@ -7953,7 +8071,7 @@ export default function App() {
       <TicketFlightOverlay fx={ticketFlightFx} />
       <ShieldBreakOverlay fx={shieldBreakFx} />
 
-      {/* Tribute (Hòm Phúc Lộc) Modal */}
+      {/* Tribute (Hòm Thập Luân) Modal */}
       {showTributeModal && (
         <TributeModal
           tributePoints={tributePoints}
@@ -7968,12 +8086,18 @@ export default function App() {
           usedSlots={ownedCharms.length}
           maxSlots={maxSlots}
           claimedThisDeadline={tributeClaimedThisDeadline}
+          armedTributeSpin={armedTributeSpin}
           disabled={isSpinBusy}
-          onCashoutAllIn={handleCashoutTribute}
-          onOpeningChange={setIsTributeOpening}
-          onClose={() => {
-            if (!isTributeOpening) setShowTributeModal(false);
-          }}
+          onArmTributeSpin={handleArmTributeSpin}
+          onClose={() => setShowTributeModal(false)}
+        />
+      )}
+
+      {/* Center-Screen Interactive Tribute Chest Reveal Modal */}
+      {pendingTributeChestReveal && (
+        <TributeChestRevealModal
+          reveal={pendingTributeChestReveal}
+          onClaim={handleClaimTributeReveal}
         />
       )}
 

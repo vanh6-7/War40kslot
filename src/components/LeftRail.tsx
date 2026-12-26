@@ -29,6 +29,7 @@ import {
 } from '../engine/slotEngine';
 import {
   ActiveTraitState,
+  ArmedTributeSpin,
   BeastState,
   BiologisAugmentBonus,
   ChaosRunState,
@@ -57,6 +58,7 @@ interface LeftRailProps {
   tributePoints: number;
   tributeStreak: number;
   tributeClaimedThisDeadline: boolean;
+  armedTributeSpin?: ArmedTributeSpin | null;
   blackCoins: number;
   blessedSymbol: CoreSymbolId;
   onSelectBlessedSymbol: (sym: CoreSymbolId) => void;
@@ -138,6 +140,7 @@ export const LeftRail: React.FC<LeftRailProps> = React.memo(({
   tributePoints,
   tributeStreak,
   tributeClaimedThisDeadline,
+  armedTributeSpin = null,
   blackCoins,
   blessedSymbol,
   onSelectBlessedSymbol,
@@ -765,10 +768,18 @@ export const LeftRail: React.FC<LeftRailProps> = React.memo(({
               content={
                 <div className="space-y-1.5 text-xs">
                   <div className="font-display font-bold text-amber-200 uppercase">
-                    Hòm Thập Phân ({tributePoints} điểm · Chuỗi {Math.min(5, tributeStreak)}/5)
+                    Hòm Thập Luân ({tributePoints} điểm · Chuỗi {Math.min(5, tributeStreak)}/5)
                   </div>
                   <p className="text-[11px] text-stone-300 leading-relaxed">
-                    Điểm Cống Phẩm tăng thêm ở <strong>Đợt 2 (+35%)</strong> và <strong>Đợt 3 (+80%)</strong>. Giữ điểm tích <strong>Chuỗi &amp; Hào Quang</strong>; Mở Hòm tiêu thụ toàn bộ điểm.
+                    {armedTributeSpin ? (
+                      <>
+                        Đã nạp <strong style={{ color: armedTributeSpin.accentHex }}>{armedTributeSpin.tierLabel}</strong> cho lượt quay kế tiếp! Quay ra 1–5 ký hiệu Hòm để mở kho báu lớn giữa màn hình.
+                      </>
+                    ) : (
+                      <>
+                        Mua Hòm sẽ biến lượt quay tiếp theo thành <strong>Lượt Quay Thập Luân</strong> (1–5 ký hiệu Hòm, không ghép đội hình). Chỉ trừ đúng giá mốc chọn!
+                      </>
+                    )}
                   </p>
                   <div className="font-mono-num text-[11px] text-amber-300">
                     Hào Quang: +{stats.tributeHoardSymBonus.toFixed(2)}× Ký hiệu · +{stats.tributeHoardPatBonus.toFixed(2)}× Đội hình
@@ -776,21 +787,33 @@ export const LeftRail: React.FC<LeftRailProps> = React.memo(({
                 </div>
               }
             >
-              <div className="rounded-xl border border-amber-400/45 bg-[#1B150B]/95 p-2.5">
+              <div
+                className="rounded-xl border bg-[#1B150B]/95 p-2.5 transition-all"
+                style={{
+                  borderColor: armedTributeSpin ? armedTributeSpin.accentHex : 'rgba(251,191,36,0.45)',
+                  boxShadow: armedTributeSpin ? `0 0 18px ${armedTributeSpin.accentHex}44` : undefined,
+                }}
+              >
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2 min-w-0">
-                    <Gift className="h-4 w-4 shrink-0 text-amber-300" />
+                    <Gift
+                      className="h-4 w-4 shrink-0"
+                      style={{ color: armedTributeSpin ? armedTributeSpin.accentHex : '#FCD34D' }}
+                    />
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5 text-xs font-bold text-amber-100">
-                        <span>Hòm Thập Phân</span>
-                        {tributeStreak > 0 && (
+                        <span>{armedTributeSpin ? 'Đã Nạp Hòm' : 'Hòm Thập Luân'}</span>
+                        {tributeStreak > 0 && !armedTributeSpin && (
                           <span className="font-mono-num text-[10px] text-emerald-300">
                             🔥{Math.min(5, tributeStreak)}
                           </span>
                         )}
                       </div>
-                      <div className="font-mono-num text-[11px] text-amber-300/85">
-                        {tributePoints} / {nextTributeGoal} điểm
+                      <div
+                        className="font-mono-num text-[11px] truncate"
+                        style={{ color: armedTributeSpin ? armedTributeSpin.accentHex : 'rgba(252,211,77,0.85)' }}
+                      >
+                        {armedTributeSpin ? armedTributeSpin.tierLabel : `${tributePoints} / ${nextTributeGoal} điểm`}
                       </div>
                     </div>
                   </div>
@@ -798,22 +821,34 @@ export const LeftRail: React.FC<LeftRailProps> = React.memo(({
                     type="button"
                     onClick={onOpenTribute}
                     className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11px] font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                      !tributeTierReady
-                        ? 'border border-red-500/40 bg-red-950/50 text-red-300 hover:bg-red-900/50'
-                        : canClaimTribute && !tributeClaimedThisDeadline
-                          ? 'bg-amber-400 text-[#120E05] hover:bg-amber-300'
-                          : 'border border-amber-400/40 bg-[#14110A] text-amber-300 hover:bg-amber-950/50'
+                      armedTributeSpin
+                        ? 'text-[#140B03]'
+                        : !tributeTierReady
+                          ? 'border border-red-500/40 bg-red-950/50 text-red-300 hover:bg-red-900/50'
+                          : canClaimTribute && !tributeClaimedThisDeadline
+                            ? 'bg-amber-400 text-[#120E05] hover:bg-amber-300'
+                            : 'border border-amber-400/40 bg-[#14110A] text-amber-300 hover:bg-amber-950/50'
                     }`}
+                    style={
+                      armedTributeSpin
+                        ? {
+                            backgroundColor: armedTributeSpin.accentHex,
+                            boxShadow: `0 0 12px ${armedTributeSpin.accentHex}77`,
+                          }
+                        : undefined
+                    }
                   >
-                    {!tributeTierReady ? (
+                    {armedTributeSpin ? (
+                      'Quay Hòm!'
+                    ) : !tributeTierReady ? (
                       <>
                         <Lock className="h-3 w-3" />
                         <span>Cần (2)</span>
                       </>
                     ) : tributeClaimedThisDeadline ? (
-                      'Đã Mở'
+                      'Đã Nạp'
                     ) : canClaimTribute ? (
-                      'Mở Hòm'
+                      'Chọn Hòm'
                     ) : (
                       'Xem Hòm'
                     )}
@@ -821,9 +856,12 @@ export const LeftRail: React.FC<LeftRailProps> = React.memo(({
                 </div>
                 <div className="mt-2 h-1 w-full overflow-hidden rounded-full bg-black/55">
                   <div
-                    className="h-full rounded-full bg-amber-400 transition-all duration-300"
+                    className="h-full rounded-full transition-all duration-300"
                     style={{
-                      width: `${Math.min(100, Math.round((tributePoints / nextTributeGoal) * 100))}%`,
+                      width: armedTributeSpin
+                        ? '100%'
+                        : `${Math.min(100, Math.round((tributePoints / nextTributeGoal) * 100))}%`,
+                      backgroundColor: armedTributeSpin ? armedTributeSpin.accentHex : '#FBBF24',
                     }}
                   />
                 </div>

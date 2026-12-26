@@ -22,6 +22,7 @@ import {
   ActiveMultBurstFx,
   ActiveOrksFx,
   ActiveTyranidsCloneFx,
+  ArmedTributeSpin,
   BeastState,
   BossDef,
   ChaosRunState,
@@ -38,7 +39,7 @@ import {
   SymbolId,
   TraitId,
 } from '../types/game';
-import { SymbolSvg, CoinPhiIcon, PixelDiceIcon, PixelDieFaceSvg, KhorneRedSkullSvg } from './SymbolIcons';
+import { SymbolSvg, CoinPhiIcon, PixelDiceIcon, PixelDieFaceSvg, KhorneRedSkullSvg, TributeChestIcon } from './SymbolIcons';
 import { BossPixelAvatar } from './BossPixelAvatars';
 import { DeityHandsOverlay } from './DeityHands';
 import { HologramAnchor } from './HologramPopover';
@@ -179,6 +180,10 @@ interface SlotMachineProps {
   knightColossusBlock?: ColossusBlockState | null;
   knightColossusFx?: ActiveKnightColossusFx | null;
   deathwatchWarnings?: DeathwatchSoftWarnings;
+  armedTributeSpin?: ArmedTributeSpin | null;
+  tributeChestCells?: PatternCoord[];
+  tributeSpinTierIndex?: number;
+  tributeSpinAccentHex?: string;
 }
 
 /** 60fps imperative DOM counter — prevents re-rendering the entire 3x5 slot grid on every RAF frame */
@@ -1313,6 +1318,9 @@ interface SlotReelCellsProps {
   symbolValues: ComputedStats['symbolValues'];
   khorneAxeJackpotActive: boolean;
   khorneRedSkullValue: number;
+  tributeChestSet: Set<string>;
+  tributeSpinTierIndex: number;
+  tributeSpinAccentHex: string;
 }
 
 const SlotReelCells: React.FC<SlotReelCellsProps> = React.memo(({
@@ -1359,6 +1367,9 @@ const SlotReelCells: React.FC<SlotReelCellsProps> = React.memo(({
   symbolValues,
   khorneAxeJackpotActive,
   khorneRedSkullValue,
+  tributeChestSet,
+  tributeSpinTierIndex,
+  tributeSpinAccentHex,
 }) => {
   // Localized fast symbol-blur ticker: ONLY these 15 cells re-render while reels spin (zero parent re-renders!)
   const [shuffleTick, setShuffleTick] = useState(0);
@@ -1440,6 +1451,8 @@ const SlotReelCells: React.FC<SlotReelCellsProps> = React.memo(({
           const dakkaStacks = !isLocked ? (orksDakkaMap.get(key) ?? 0) : 0;
           const isDakkaCell = dakkaStacks > 0;
           const isTyranidsCloned = !isLocked && tyranidsClonedSet.has(key);
+          const isTributeChestCell =
+            !isLocked && !isColSpinning && tributeChestSet.has(key);
           const isCloneMother =
             isTyranidsCloning &&
             Boolean(tyranidsCloneFx) &&
@@ -1471,7 +1484,9 @@ const SlotReelCells: React.FC<SlotReelCellsProps> = React.memo(({
               className={`relative flex min-h-0 min-w-0 h-full w-full flex-col items-center justify-center overflow-hidden rounded-xl border-2 transition-[border-color,background-color] duration-150 ${
                 isLocked
                   ? 'border-rose-800/80 bg-[#1B0E13]'
-                  : isCloneTargetResolve
+                  : isTributeChestCell
+                    ? 'z-10'
+                    : isCloneTargetResolve
                     ? 'border-lime-300 bg-[#320C3A] ring-2 ring-fuchsia-300 shadow-[0_0_32px_rgba(232,121,249,0.92),inset_0_0_20px_rgba(163,230,53,0.55)] z-20'
                     : isCloneTargetCharge
                       ? 'border-lime-300/85 bg-[#240B29] ring-2 ring-fuchsia-400/90 shadow-[0_0_24px_rgba(163,230,53,0.55),inset_0_0_22px_rgba(192,38,211,0.55)] z-20'
@@ -1528,22 +1543,30 @@ const SlotReelCells: React.FC<SlotReelCellsProps> = React.memo(({
                                                 : 'border-amber-900/50 bg-[#16110D] shadow-[inset_0_3px_10px_rgba(0,0,0,0.65)]'
               }`}
               style={
-                isSix && is666Strike && spinFxStage === 'six_appear' && isCenterSixZone
-                  ? { animationDelay: `${Math.max(0, col - 1) * 115}ms` }
-                  : isBeastSkillCell && beastSkillFx && !isFireScorchCharge
-                    ? {
-                        borderColor: beastSkillFx.accentHex,
-                        boxShadow: `0 0 30px ${beastSkillFx.accentHex}CC, inset 0 0 22px ${beastSkillFx.accentHex}70`,
-                      }
-                    : isTransformCellActive && activeTransformAccent && !isHighlighted
+                isTributeChestCell
+                  ? {
+                      borderColor: tributeSpinAccentHex,
+                      background: `radial-gradient(circle at 50% 42%, ${tributeSpinAccentHex}38 0%, #1C140C 66%, #0D0906 100%)`,
+                      boxShadow: `0 0 22px ${tributeSpinAccentHex}66, inset 0 0 18px ${tributeSpinAccentHex}33`,
+                    }
+                  : isSix && is666Strike && spinFxStage === 'six_appear' && isCenterSixZone
+                    ? { animationDelay: `${Math.max(0, col - 1) * 115}ms` }
+                    : isBeastSkillCell && beastSkillFx && !isFireScorchCharge
                       ? {
-                          borderColor: activeTransformAccent,
-                          boxShadow: `0 0 36px ${activeTransformAccent}C4, inset 0 0 26px ${activeTransformAccent}77`,
+                          borderColor: beastSkillFx.accentHex,
+                          boxShadow: `0 0 30px ${beastSkillFx.accentHex}CC, inset 0 0 22px ${beastSkillFx.accentHex}70`,
                         }
-                      : undefined
+                      : isTransformCellActive && activeTransformAccent && !isHighlighted
+                        ? {
+                            borderColor: activeTransformAccent,
+                            boxShadow: `0 0 36px ${activeTransformAccent}C4, inset 0 0 26px ${activeTransformAccent}77`,
+                          }
+                        : undefined
               }
               title={
-                isBeastEaten
+                isTributeChestCell
+                  ? 'Hòm Thập Luân — không ghép đội hình, đại diện 1 lần nhận thưởng kho báu!'
+                  : isBeastEaten
                   ? 'Ô đã bị Chiến Cơ hấp thụ để tích lũy XP.'
                   : symId === 'six'
                     ? 'Ngôi Sao Hỗn Mang — rơi đủ 3 Ngôi Sao ở 3 ô giữa kích hoạt lời nguyền Hỗn Mang.'
@@ -1813,7 +1836,30 @@ const SlotReelCells: React.FC<SlotReelCellsProps> = React.memo(({
                         }`
                 }`}
               >
-                {khorneAxeJackpotActive && !isColSpinning && !isLocked ? (
+                {isTributeChestCell ? (
+                  <div className="relative flex h-full w-full flex-col items-center justify-center animate-tribute-cell-land">
+                    <span
+                      className="pointer-events-none absolute top-1 left-1 h-2 w-2 border-t-2 border-l-2 rounded-tl-sm opacity-90"
+                      style={{ borderColor: tributeSpinAccentHex }}
+                    />
+                    <span
+                      className="pointer-events-none absolute top-1 right-1 h-2 w-2 border-t-2 border-r-2 rounded-tr-sm opacity-90"
+                      style={{ borderColor: tributeSpinAccentHex }}
+                    />
+                    <TributeChestIcon
+                      tierIndex={tributeSpinTierIndex}
+                      accentHex={tributeSpinAccentHex}
+                      unlocked
+                      className="h-[72%] w-auto aspect-square max-h-[78px] max-w-[78px] drop-shadow-[0_4px_12px_rgba(0,0,0,0.85)]"
+                    />
+                    <span
+                      className="mt-0.5 rounded px-1.5 py-px font-pixel text-[7.5px] font-bold uppercase tracking-wide text-[#140B03] shadow-sm leading-tight"
+                      style={{ backgroundColor: tributeSpinAccentHex }}
+                    >
+                      HÒM ×1
+                    </span>
+                  </div>
+                ) : khorneAxeJackpotActive && !isColSpinning && !isLocked ? (
                   <KhorneRedSkullSvg className="h-[80%] w-auto aspect-square max-h-[82px] max-w-[82px] drop-shadow-[0_0_12px_rgba(239,68,68,0.95)]" />
                 ) : (
                   <SymbolSvg
@@ -2439,7 +2485,7 @@ const SlotReelCells: React.FC<SlotReelCellsProps> = React.memo(({
                 )}
 
               {/* ════════════ UNIFIED NON-OVERLAPPING TOP STATUS TRAY ════════════ */}
-              {!isLocked && !isColSpinning && (
+              {!isLocked && !isColSpinning && !isTributeChestCell && (
                 <div
                   aria-hidden="true"
                   className="pointer-events-none absolute top-0.5 left-0.5 right-0.5 z-10 flex items-start justify-between gap-0.5"
@@ -2498,7 +2544,7 @@ const SlotReelCells: React.FC<SlotReelCellsProps> = React.memo(({
               )}
 
               {/* ════════════ UNIFIED NON-OVERLAPPING BOTTOM-LEFT STATUS TRAY ════════════ */}
-              {!isLocked && !isColSpinning && (
+              {!isLocked && !isColSpinning && !isTributeChestCell && (
                 <div
                   aria-hidden="true"
                   className="pointer-events-none absolute bottom-0.5 left-0.5 z-10 flex flex-wrap items-center gap-0.5 max-w-[68%]"
@@ -2526,7 +2572,7 @@ const SlotReelCells: React.FC<SlotReelCellsProps> = React.memo(({
                 </div>
               )}
 
-              {!isLocked && !isSix && !isBeastEaten && !isColSpinning && (
+              {!isLocked && !isSix && !isBeastEaten && !isColSpinning && !isTributeChestCell && (
                 <span
                   className={`pointer-events-none absolute bottom-0.5 right-1.5 z-10 font-mono-num text-[10px] font-bold ${
                     khorneAxeJackpotActive ? 'text-red-300 drop-shadow-[0_0_6px_rgba(239,68,68,0.95)]' : 'text-amber-200/85'
@@ -2715,6 +2761,10 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
   knightColossusBlock = null,
   knightColossusFx = null,
   deathwatchWarnings,
+  armedTributeSpin = null,
+  tributeChestCells = [],
+  tributeSpinTierIndex = 0,
+  tributeSpinAccentHex = '#FACC15',
 }) => {
   const featuredDeityDef = featuredDeity ? DEITIES[featuredDeity] : null;
   const nextBoss = BOSS_BY_DEADLINE[deadlineConfig.deadline + 1] ?? null;
@@ -2725,6 +2775,10 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
   const brokenLockedSet = useMemo(
     () => new Set(brokenLockedCells.map((c) => coordKey(c.row, c.col))),
     [brokenLockedCells],
+  );
+  const tributeChestSet = useMemo(
+    () => new Set((tributeChestCells ?? []).map((c) => coordKey(c.row, c.col))),
+    [tributeChestCells],
   );
 
   const isBeastEating = !isSpinning && spinFxStage === 'beast_eating';
@@ -5098,6 +5152,9 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
                   symbolValues={stats.symbolValues}
                   khorneAxeJackpotActive={khorneAxeJackpotActive}
                   khorneRedSkullValue={khorneRedSkullValue > 0 ? khorneRedSkullValue : stats.khorneRedSkullBaseValue}
+                  tributeChestSet={tributeChestSet}
+                  tributeSpinTierIndex={tributeSpinTierIndex}
+                  tributeSpinAccentHex={tributeSpinAccentHex}
                 />
 
                 {/* Pre-Scoring Board-Level Deity FX Overlays (render cleanly BEFORE scoring highlights!) */}
@@ -6484,25 +6541,83 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
                   </button>
                 </HologramAnchor>
 
-                {/* Primary Context Action Key (QUAY / CỐNG NẠP / QUÂN NHU / PHẠT) */}
+                {/* Primary Context Action Key (QUAY / LƯỢT QUAY THẬP LUÂN / CỐNG NẠP / QUÂN NHU / PHẠT) */}
                 {roundInProgress ? (
-                  <button
-                    type="button"
-                    onClick={onSpin}
-                    disabled={!canSpinNow}
-                    style={{ '--key-edge': canSpinNow ? '#7F1D1D' : '#292018' } as React.CSSProperties}
-                    className={`arcade-key-3d min-w-[168px] rounded-xl border-2 px-5 py-2.5 text-xs sm:text-sm font-display font-bold uppercase tracking-wider whitespace-nowrap shrink-0 ${
-                      canSpinNow
-                        ? 'border-amber-300/85 bg-gradient-to-b from-[#DC2626] via-[#B91C1C] to-[#7F1D1D] text-amber-50 shadow-[0_0_24px_rgba(220,38,38,0.45)] hover:brightness-110 cursor-pointer'
-                        : 'border-stone-700 bg-[#1B1510] text-stone-500 cursor-not-allowed'
-                    }`}
-                  >
-                    {isSpinning
-                      ? 'Đang vận hành...'
-                      : isWaitingScore
-                        ? 'Chờ tính điểm...'
-                        : `KHAI HỎA (${spinsLeft}) · Space`}
-                  </button>
+                  armedTributeSpin ? (
+                    <button
+                      type="button"
+                      onClick={onSpin}
+                      disabled={!canSpinNow}
+                      style={
+                        {
+                          '--key-edge': '#78350F',
+                          borderColor: canSpinNow ? '#FEF08A' : armedTributeSpin.accentHex,
+                          background: canSpinNow
+                            ? `linear-gradient(135deg, #FEF08A 0%, ${armedTributeSpin.accentHex} 45%, #B45309 100%)`
+                            : 'linear-gradient(135deg, #2B2012 0%, #1B1510 100%)',
+                          boxShadow: canSpinNow
+                            ? `0 0 32px ${armedTributeSpin.accentHex}AA, 0 0 14px rgba(254,240,138,0.65), inset 0 1px 0 rgba(255,255,255,0.7)`
+                            : undefined,
+                        } as React.CSSProperties
+                      }
+                      className={`arcade-key-3d relative min-w-[208px] overflow-visible rounded-xl border-2 px-4 py-2 text-xs sm:text-sm font-display font-extrabold uppercase tracking-wider whitespace-nowrap shrink-0 ${
+                        canSpinNow
+                          ? 'text-[#140B03] animate-tribute-btn-breathe hover:brightness-110 cursor-pointer'
+                          : 'text-amber-200/60 cursor-not-allowed'
+                      }`}
+                    >
+                      {/* Floating Kicker Crown Tag */}
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute -top-2.5 left-1/2 -translate-x-1/2 rounded-full border border-amber-100 bg-[#120C06] px-2 py-px font-mono-num text-[9px] font-black uppercase tracking-widest shadow-md whitespace-nowrap"
+                        style={{ color: armedTributeSpin.accentHex }}
+                      >
+                        ✦ ĐÃ NẠP · {armedTributeSpin.tierLabel}
+                      </span>
+                      {/* Diagonal moving light sheen */}
+                      {canSpinNow && (
+                        <span
+                          aria-hidden="true"
+                          className="pointer-events-none absolute inset-0 overflow-hidden rounded-[10px]"
+                        >
+                          <span className="animate-tribute-btn-sheen absolute inset-y-0 w-1/3 bg-gradient-to-r from-transparent via-white/70 to-transparent" />
+                        </span>
+                      )}
+                      <span className="relative z-10 inline-flex items-center justify-center gap-2">
+                        <TributeChestIcon
+                          tierIndex={armedTributeSpin.tierIndex}
+                          accentHex={armedTributeSpin.accentHex}
+                          unlocked
+                          className="h-5 w-5 shrink-0 drop-shadow-[0_1px_2px_rgba(0,0,0,0.6)]"
+                        />
+                        <span>
+                          {isSpinning
+                            ? 'Đang quay Hòm...'
+                            : isWaitingScore
+                              ? 'Chờ mở Hòm...'
+                              : 'KHAI HỎA THẬP LUÂN · Space'}
+                        </span>
+                      </span>
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={onSpin}
+                      disabled={!canSpinNow}
+                      style={{ '--key-edge': canSpinNow ? '#7F1D1D' : '#292018' } as React.CSSProperties}
+                      className={`arcade-key-3d min-w-[168px] rounded-xl border-2 px-5 py-2.5 text-xs sm:text-sm font-display font-bold uppercase tracking-wider whitespace-nowrap shrink-0 ${
+                        canSpinNow
+                          ? 'border-amber-300/85 bg-gradient-to-b from-[#DC2626] via-[#B91C1C] to-[#7F1D1D] text-amber-50 shadow-[0_0_24px_rgba(220,38,38,0.45)] hover:brightness-110 cursor-pointer'
+                          : 'border-stone-700 bg-[#1B1510] text-stone-500 cursor-not-allowed'
+                      }`}
+                    >
+                      {isSpinning
+                        ? 'Đang vận hành...'
+                        : isWaitingScore
+                          ? 'Chờ tính điểm...'
+                          : `KHAI HỎA (${spinsLeft}) · Space`}
+                    </button>
+                  )
                 ) : isOutOfRounds ? (
                   canPayDebt ? (
                     <button
@@ -6711,12 +6826,22 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
                 <div className="absolute right-1.5 top-5 bottom-5 w-1.5 rounded-full bg-[#090705] border border-amber-900/80 shadow-[inset_0_2px_4px_rgba(0,0,0,1)]" />
                 <span
                   className={`absolute left-1.5 top-1/2 -translate-y-1/2 h-8 w-1 rounded-full transition-colors ${
-                    canSpinNow
-                      ? 'bg-[#EF4444] shadow-[0_0_8px_#EF4444]'
-                      : roundInProgress
-                        ? 'bg-amber-400 shadow-[0_0_6px_#F59E0B]'
-                        : 'bg-stone-600'
+                    armedTributeSpin && canSpinNow
+                      ? ''
+                      : canSpinNow
+                        ? 'bg-[#EF4444] shadow-[0_0_8px_#EF4444]'
+                        : roundInProgress
+                          ? 'bg-amber-400 shadow-[0_0_6px_#F59E0B]'
+                          : 'bg-stone-600'
                   }`}
+                  style={
+                    armedTributeSpin && canSpinNow
+                      ? {
+                          backgroundColor: armedTributeSpin.accentHex,
+                          boxShadow: `0 0 12px ${armedTributeSpin.accentHex}`,
+                        }
+                      : undefined
+                  }
                 />
               </div>
 
@@ -6766,9 +6891,16 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
                   }`}
                   style={{
                     transform: `rotate(${-leverAngleDeg}deg)`,
-                    background: canSpinNow
-                      ? 'radial-gradient(circle at 32% 28%, #FEF2F2 0%, #EF4444 26%, #B91C1C 64%, #450A0A 100%)'
-                      : 'radial-gradient(circle at 32% 28%, #FEF3C7 0%, #D97706 28%, #44403C 72%, #1C1917 100%)',
+                    background:
+                      armedTributeSpin && canSpinNow
+                        ? `radial-gradient(circle at 32% 28%, #FFFBEB 0%, ${armedTributeSpin.accentHex} 34%, #78350F 74%, #1C1206 100%)`
+                        : canSpinNow
+                          ? 'radial-gradient(circle at 32% 28%, #FEF2F2 0%, #EF4444 26%, #B91C1C 64%, #450A0A 100%)'
+                          : 'radial-gradient(circle at 32% 28%, #FEF3C7 0%, #D97706 28%, #44403C 72%, #1C1917 100%)',
+                    boxShadow:
+                      armedTributeSpin && canSpinNow
+                        ? `0 0 28px ${armedTributeSpin.accentHex}CC, 0 8px 14px rgba(0,0,0,0.75)`
+                        : undefined,
                   }}
                 >
                   <span className="absolute top-1.5 left-2 h-2.5 w-4 -rotate-25 rounded-full bg-white/70 blur-[0.5px]" />

@@ -512,41 +512,185 @@ export const AugmentCoreIcon: React.FC<{
 });
 AugmentCoreIcon.displayName = 'AugmentCoreIcon';
 
-/** Progressive Tier Reliquary Chest icon for Thuế Thập Phân (Imperial Tithe) tiers */
+/** Progressive 8-Tier Ornate Reliquary Chest icon for Thuế Thập Luân (Imperial Tithe) */
 export const TributeChestIcon: React.FC<{
   accentHex: string;
   tierIndex: number;
   unlocked?: boolean;
+  open?: boolean;
   className?: string;
-}> = React.memo(({ accentHex, tierIndex, unlocked = true, className = 'h-6 w-6' }) => {
-  const crown = tierIndex >= 5;
+}> = React.memo(({ accentHex, tierIndex, unlocked = true, open = false, className = 'h-6 w-6' }) => {
+  const safeTier = Math.max(0, Math.min(7, tierIndex));
+  // Richer metallic body palette per tier (Bronze -> Ceramite -> Silver -> Jade -> Gold -> Platinum -> Crystal -> Imperial Vault)
+  const PALETTE: Array<{
+    bodyDark: string;
+    bodyMid: string;
+    trimHi: string;
+    trimDark: string;
+    gem: string;
+  }> = [
+    { bodyDark: '#261409', bodyMid: '#4A2811', trimHi: '#F59E0B', trimDark: '#92400E', gem: '#FBBF24' },
+    { bodyDark: '#1C1B1A', bodyMid: '#373533', trimHi: '#D6D3D1', trimDark: '#57534E', gem: '#E7E5E4' },
+    { bodyDark: '#181E27', bodyMid: '#334155', trimHi: '#F1F5F9', trimDark: '#64748B', gem: '#BAE6FD' },
+    { bodyDark: '#07221B', bodyMid: '#0F4435', trimHi: '#6EE7B7', trimDark: '#059669', gem: '#34D399' },
+    { bodyDark: '#2A1B05', bodyMid: '#5C3B0B', trimHi: '#FEF08A', trimDark: '#B45309', gem: '#FACC15' },
+    { bodyDark: '#0F1B33', bodyMid: '#1E3A5F', trimHi: '#DBEAFE', trimDark: '#3B82F6', gem: '#93C5FD' },
+    { bodyDark: '#082032', bodyMid: '#0E4260', trimHi: '#BAE6FD', trimDark: '#0284C7', gem: '#38BDF8' },
+    { bodyDark: '#240E05', bodyMid: '#5C2208', trimHi: '#FEF9C3', trimDark: '#D97706', gem: '#FDE047' },
+  ];
+  const p = PALETTE[safeTier];
+  const hasWings = safeTier >= 4;
+  const hasCrown = safeTier >= 5;
+  const hasHalo = safeTier >= 6;
+  const hasGrandSeal = safeTier >= 7;
+
   return (
     <svg
-      viewBox="0 0 24 24"
+      viewBox="0 0 32 32"
       className={className}
-      style={unlocked ? undefined : { opacity: 0.55 }}
+      style={unlocked ? undefined : { opacity: 0.52, filter: 'saturate(0.45)' }}
       aria-hidden="true"
     >
-      {crown && (
-        <path
-          d="M7 6.5L9 3.5L12 5.5L15 3.5L17 6.5Z"
-          fill={accentHex}
-        />
+      {/* Sacred radiating halo behind tier 6–7 chests */}
+      {hasHalo && (
+        <g opacity={open ? 0.95 : 0.65}>
+          <circle
+            cx="16"
+            cy="15"
+            r={hasGrandSeal ? 12.5 : 11}
+            fill="none"
+            stroke={p.trimHi}
+            strokeWidth="0.9"
+            strokeDasharray={hasGrandSeal ? '2 2' : '3 2.5'}
+          />
+          {hasGrandSeal && (
+            <path
+              d="M16 1.5L17.6 5.2H14.4L16 1.5ZM16 28.5L17.6 24.8H14.4L16 28.5ZM1.5 15L5.2 13.4V16.6L1.5 15ZM30.5 15L26.8 13.4V16.6L30.5 15Z"
+              fill={accentHex}
+              opacity="0.85"
+            />
+          )}
+        </g>
       )}
+
+      {/* Golden Aquila side wings (tier 4+) */}
+      {hasWings && (
+        <g fill={p.trimHi} stroke={p.trimDark} strokeWidth="0.7">
+          <path d="M5 14L1.5 11.5L3 14.5L1.8 16.5L5 17.5Z" />
+          <path d="M27 14L30.5 11.5L29 14.5L30.2 16.5L27 17.5Z" />
+        </g>
+      )}
+
+      {/* Royal crown / Star-prism crest (tier 5+) */}
+      {hasCrown && !open && (
+        <g>
+          <path
+            d={
+              hasGrandSeal
+                ? 'M9.5 10.5L11.2 6L14 8.5L16 4L18 8.5L20.8 6L22.5 10.5Z'
+                : 'M10.5 10.5L12.5 6.8L16 9L19.5 6.8L21.5 10.5Z'
+            }
+            fill={accentHex}
+            stroke={p.trimHi}
+            strokeWidth="0.75"
+            strokeLinejoin="round"
+          />
+          {hasGrandSeal && (
+            <circle cx="16" cy="4.2" r="1.4" fill="#FFFBEB" />
+          )}
+        </g>
+      )}
+
+      {/* Glowing interior spill when open */}
+      {open && (
+        <>
+          <polygon
+            points="6,15 26,15 29,6 3,6"
+            fill={p.gem}
+            opacity="0.32"
+          />
+          <ellipse cx="16" cy="14.5" rx="9" ry="3.6" fill="#FEF9C3" opacity="0.92" />
+        </>
+      )}
+
+      {/* Chest LID (swings up & back when open) */}
+      <g
+        style={{
+          transformOrigin: '16px 14px',
+          transform: open ? 'translateY(-4.5px) scaleY(0.55)' : undefined,
+          transition: 'transform 260ms cubic-bezier(0.2, 0.9, 0.3, 1.2)',
+        }}
+      >
+        <path
+          d="M5 15V12.5C5 10.8 6.4 9.5 8.2 9.5H23.8C25.6 9.5 27 10.8 27 12.5V15H5Z"
+          fill={p.bodyMid}
+          stroke={accentHex}
+          strokeWidth="1.3"
+          strokeLinejoin="round"
+        />
+        {/* Lid vertical metallic straps */}
+        <rect x="8.8" y="9.8" width="2.2" height="5" fill={p.trimHi} opacity="0.92" />
+        <rect x="21" y="9.8" width="2.2" height="5" fill={p.trimHi} opacity="0.92" />
+        {safeTier >= 2 && (
+          <path d="M12.5 11.2H19.5" stroke={p.trimHi} strokeWidth="0.9" opacity="0.7" />
+        )}
+      </g>
+
+      {/* Main Chest Body */}
       <rect
-        x="3.5"
-        y="7.5"
-        width="17"
-        height="12.5"
+        x="4.5"
+        y="14.5"
+        width="23"
+        height="12"
         rx="2"
-        fill="#16110E"
+        fill={p.bodyDark}
         stroke={accentHex}
-        strokeWidth="1.6"
+        strokeWidth="1.4"
       />
-      <path d="M3.5 12H20.5" stroke={accentHex} strokeWidth="1.6" />
-      <rect x="10.2" y="10" width="3.6" height="4.2" rx="1" fill={accentHex} />
-      {tierIndex >= 3 && (
-        <circle cx="12" cy="12.1" r="0.9" fill="#0B0908" />
+      {/* Subtle top bevel shade */}
+      <rect x="5.4" y="15.3" width="21.2" height="3.2" fill={p.bodyMid} opacity="0.85" />
+      {/* Body vertical reinforcement bands */}
+      <rect x="8.6" y="15" width="2.4" height="11" fill={p.trimDark} />
+      <rect x="9" y="15" width="1.1" height="11" fill={p.trimHi} opacity="0.8" />
+      <rect x="21" y="15" width="2.4" height="11" fill={p.trimDark} />
+      <rect x="21.4" y="15" width="1.1" height="11" fill={p.trimHi} opacity="0.8" />
+      {/* Horizontal belt rim */}
+      <path d="M4.5 18.8H27.5" stroke={accentHex} strokeWidth="1.1" opacity="0.8" />
+
+      {/* Corner rivets */}
+      <rect x="5.8" y="23.4" width="1.4" height="1.4" fill={p.trimHi} />
+      <rect x="24.8" y="23.4" width="1.4" height="1.4" fill={p.trimHi} />
+
+      {/* Center Lock Escutcheon / Gem */}
+      <rect
+        x="13"
+        y="13.1"
+        width="6"
+        height="6.4"
+        rx="1.2"
+        fill={p.trimHi}
+        stroke={p.trimDark}
+        strokeWidth="0.9"
+      />
+      {safeTier >= 3 ? (
+        <polygon
+          points="16,14.1 17.7,16.3 16,18.4 14.3,16.3"
+          fill={p.gem}
+          stroke="#0B0908"
+          strokeWidth="0.55"
+        />
+      ) : (
+        <circle cx="16" cy="16.3" r="1.15" fill="#0B0908" />
+      )}
+
+      {/* Crimson purity wax seal ribbons for Đại Khố Ngai Vàng (tier 7) */}
+      {hasGrandSeal && (
+        <g>
+          <circle cx="7" cy="21" r="1.8" fill="#DC2626" stroke="#FEF08A" strokeWidth="0.6" />
+          <path d="M6.4 22.4L5.6 25.8M7.6 22.4L8.2 25.8" stroke="#B91C1C" strokeWidth="1" strokeLinecap="round" />
+          <circle cx="25" cy="21" r="1.8" fill="#DC2626" stroke="#FEF08A" strokeWidth="0.6" />
+          <path d="M24.4 22.4L23.8 25.8M25.6 22.4L26.4 25.8" stroke="#B91C1C" strokeWidth="1" strokeLinecap="round" />
+        </g>
       )}
     </svg>
   );

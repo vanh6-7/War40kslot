@@ -2562,13 +2562,13 @@ const NON_META_ACHIEVEMENTS: AchievementDef[] = [
   {
     id: 'ref_greed_is_good',
     title: 'Thuế Thập Phân Tối Thượng',
-    description: 'Mở Hòm Thập Phân toàn phần với từ 3.500 điểm Cống Phẩm trở lên trong một lần.',
-    quote: 'Tích lũy vượt xa mốc Đại Khố Ngai Vàng chỉ để tận hưởng một cú giải ngân chấn động.',
+    description: 'Khai mở Hòm Thập Luân bậc cao nhất (Đại Khố Ngai Vàng — 2.200 điểm).',
+    quote: 'Nạp Đại Khố Ngai Vàng để mở chiếc Hòm Hoàng Kim tối thượng giữa Thánh Cơ.',
     referenceTag: 'Imperial Tithe',
     category: 'pop_culture',
     difficulty: 'very_hard',
-    check: (s) => s.maxTributeCashoutPoints >= 3500,
-    progress: (s) => ({ current: s.maxTributeCashoutPoints, target: 3500 }),
+    check: (s) => s.maxTributeCashoutPoints >= 2200,
+    progress: (s) => ({ current: s.maxTributeCashoutPoints, target: 2200 }),
   },
   {
     id: 'ref_lets_go_gambling',

@@ -4044,11 +4044,87 @@ const COMPILED_PATTERNS: CompiledPatternEntry[] = PATTERN_EVAL_ORDER.map((patter
 
 const _cdfScratch = [0, 0, 0, 0, 0, 0, 0];
 
+/**
+ * Roll 1..5 Hòm Thập Luân cells on the 3×5 grid for a Lượt Quay Thập Luân.
+ * Balanced distribution (base E[N] = 1.96, capped with gentle Luck scaling ≤ 2.22):
+ *   1 Hòm: 42% · 2 Hòm: 33% · 3 Hòm: 15% · 4 Hòm: 7% · 5 Hòm: 3%
+ */
+export function rollTributeChestCells(
+  luck: number,
+  lockedCells: PatternCoord[],
+  frozenCells: FrozenCell[]
+): PatternCoord[] {
+  const luckShift = Math.min(0.14, Math.max(0, luck) * 0.0007);
+  // Shift weight slightly from 1 -> 2/3/4/5 with Luck while keeping EV tightly balanced
+  const w1 = Math.max(0.28, 0.42 - luckShift);
+  const w2 = 0.33 + luckShift * 0.25;
+  const w3 = 0.15 + luckShift * 0.42;
+  const w4 = 0.07 + luckShift * 0.23;
+  const w5 = 0.03 + luckShift * 0.10;
+  const roll = Math.random() * (w1 + w2 + w3 + w4 + w5);
+  let count = 1;
+  if (roll < w1) count = 1;
+  else if (roll < w1 + w2) count = 2;
+  else if (roll < w1 + w2 + w3) count = 3;
+  else if (roll < w1 + w2 + w3 + w4) count = 4;
+  else count = 5;
+
+  const blocked = new Set<string>();
+  for (const lc of lockedCells) blocked.add(`${lc.row}-${lc.col}`);
+  for (const fc of frozenCells) blocked.add(`${fc.row}-${fc.col}`);
+
+  const available: PatternCoord[] = [];
+  for (let r = 0; r < 3; r++) {
+    for (let c = 0; c < 5; c++) {
+      if (!blocked.has(`${r}-${c}`)) {
+        available.push({ row: r, col: c });
+      }
+    }
+  }
+  // Fallback if somehow almost everything is locked/frozen
+  if (available.length < count) {
+    for (let r = 0; r < 3; r++) {
+      for (let c = 0; c < 5; c++) {
+        if (!available.some((a) => a.row === r && a.col === c)) {
+          available.push({ row: r, col: c });
+        }
+      }
+    }
+  }
+
+  // Prefer distinct columns so chests spread visually across the reels
+  const shuffled = [...available];
+  for (let i = shuffled.length - 1; i > 0; i--) {
+    const j = (Math.random() * (i + 1)) | 0;
+    const tmp = shuffled[i];
+    shuffled[i] = shuffled[j];
+    shuffled[j] = tmp;
+  }
+
+  const picked: PatternCoord[] = [];
+  const usedCols = new Set<number>();
+  for (const cell of shuffled) {
+    if (picked.length >= count) break;
+    if (!usedCols.has(cell.col)) {
+      picked.push(cell);
+      usedCols.add(cell.col);
+    }
+  }
+  for (const cell of shuffled) {
+    if (picked.length >= count) break;
+    if (!picked.some((p) => p.row === cell.row && p.col === cell.col)) {
+      picked.push(cell);
+    }
+  }
+  return picked.sort((a, b) => a.col - b.col || a.row - b.row);
+}
+
 export function generateSpinGrid(
   stats: ComputedStats,
   activeBoss: BossDef | null,
   currentRound: number,
-  frozenCells: FrozenCell[]
+  frozenCells: FrozenCell[],
+  isTributeSpin: boolean = false
 ): {
   grid: SymbolId[][];
   lockedCells: PatternCoord[];
@@ -4227,7 +4303,7 @@ export function generateSpinGrid(
   const purifiedSixCells: PatternCoord[] = [];
   const blockedSixCells: PatternCoord[] = [];
   const hasMichaelisDeity = stats.unlockedDeities.includes('exorcist');
-  if (stats.sixChancePercent > 0) {
+  if (!isTributeSpin && stats.sixChancePercent > 0) {
     const direct666Roll = Math.random() * 100 < stats.sixChancePercent;
 
     if (direct666Roll) {
@@ -4305,7 +4381,9 @@ export function evaluateSpin(
   ownedCharmIds: string[] = [],
   orksShokkPending: boolean = false,
   knightForcedNextDrop: boolean = false,
-  blockedSixCells: PatternCoord[] = []
+  blockedSixCells: PatternCoord[] = [],
+  tributeChestCells: PatternCoord[] = [],
+  tributeSpinTierIndex?: number
 ): SpinResult {
   const hasDeity = (id: TraitId) => stats.unlockedDeities.includes(id);
   const ownedCharmSet = ownedCharmIds.length > 0 ? new Set(ownedCharmIds) : null;
@@ -4536,6 +4614,15 @@ export function evaluateSpin(
   for (let i = 0; i < frozenCells.length; i++) {
     frozenMask |= 1 << (frozenCells[i].row * 5 + frozenCells[i].col);
   }
+  let tributeMask = 0;
+  for (let i = 0; i < tributeChestCells.length; i++) {
+    const tc = tributeChestCells[i];
+    if (tc.row >= 0 && tc.row < 3 && tc.col >= 0 && tc.col < 5) {
+      tributeMask |= 1 << (tc.row * 5 + tc.col);
+    }
+  }
+  // Treat Hòm Thập Luân cells identically to frozen cells for morph/eat/colossus protection
+  frozenMask |= tributeMask;
 
   _matchedMaskCounts.fill(0);
   syncScratchFromGrid();
@@ -4547,6 +4634,7 @@ export function evaluateSpin(
   // Check rawTriggered666 BEFORE dropping 2×2: at (2)/(4) without Canis Rex, full 6-6-6 blocks drop & preserves Castellan flag.
   const rawTriggered666 =
     !khorneAxeTriggered &&
+    tributeMask === 0 &&
     grid[1][1] === 'six' &&
     grid[1][2] === 'six' &&
     grid[1][3] === 'six';
@@ -4830,11 +4918,11 @@ export function evaluateSpin(
 
   let sixCount = 0;
   if (!khorneAxeTriggered) {
-    if (grid[1][1] === 'six') sixCount += 1;
-    if (grid[1][2] === 'six') sixCount += 1;
-    if (grid[1][3] === 'six') sixCount += 1;
+    if (grid[1][1] === 'six' && (tributeMask & (1 << 6)) === 0) sixCount += 1;
+    if (grid[1][2] === 'six' && (tributeMask & (1 << 7)) === 0) sixCount += 1;
+    if (grid[1][3] === 'six' && (tributeMask & (1 << 8)) === 0) sixCount += 1;
   }
-  const triggered666 = !khorneAxeTriggered && sixCount === 3;
+  const triggered666 = !khorneAxeTriggered && tributeMask === 0 && sixCount === 3;
   const reversed666 = triggered666 && stats.reverse666;
   const scholarWarpStealXpTriggered = triggered666 && stats.scholarTier >= 3;
 
@@ -6996,6 +7084,9 @@ export function evaluateSpin(
       const instances = entry.instances;
       for (let instIdx = 0; instIdx < instances.length; instIdx++) {
         const inst = instances[instIdx];
+        if (tributeMask !== 0 && (inst.mask & tributeMask) !== 0) {
+          continue;
+        }
         if (
           colossusMask !== 0 &&
           patternId === 'l_corner' &&
@@ -7054,6 +7145,7 @@ export function evaluateSpin(
           (lockedMask & bit) === 0 &&
           (eatenMask & bit) === 0 &&
           (frozenMask & bit) === 0 &&
+          (tributeMask & bit) === 0 &&
           (colossusMask & bit) === 0 &&
           grid[ultraOathRow][c] !== 'six' &&
           !blazingSevenCells.some((bc) => bc.row === ultraOathRow && bc.col === c)
@@ -7306,6 +7398,9 @@ export function evaluateSpin(
 
     for (let instIdx = 0; instIdx < instances.length; instIdx++) {
       const inst = instances[instIdx];
+      if (tributeMask !== 0 && (inst.mask & tributeMask) !== 0) {
+        continue; // Ký hiệu Hòm Thập Luân không thể ghép thành bất kỳ đội hình nào
+      }
       if (
         colossusMask !== 0 &&
         patternId === 'l_corner' &&
@@ -8877,6 +8972,8 @@ export function evaluateSpin(
     doomsdayTargetSymbol,
     doomsdayConvertedCells,
     tributePointsGained,
+    tributeChestCells: tributeChestCells.length > 0 ? tributeChestCells : undefined,
+    tributeSpinTierIndex: tributeChestCells.length > 0 ? tributeSpinTierIndex : undefined,
     blackCoinsGained,
     deityEffects: deityEffects.length > 0 ? deityEffects : undefined,
     deityDividendCoins: deityDividendCoins > 0 ? deityDividendCoins : undefined,

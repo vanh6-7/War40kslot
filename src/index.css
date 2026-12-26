@@ -2672,6 +2672,120 @@
   animation: chestCoinFall 460ms cubic-bezier(0.2, 0.8, 0.35, 1) forwards;
 }
 
+/* 6D. Tithe Spin (Lượt Quay Thập Luân) Armed Key & Center Chest Reveal */
+@keyframes tributeButtonSheen {
+  0% { transform: translateX(-140%) skewX(-22deg); opacity: 0; }
+  18% { opacity: 0.72; }
+  52% { opacity: 0.72; }
+  70% { transform: translateX(260%) skewX(-22deg); opacity: 0; }
+  100% { transform: translateX(260%) skewX(-22deg); opacity: 0; }
+}
+
+@keyframes tributeButtonBreathe {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.03); }
+}
+
+@keyframes tributeChestFloat {
+  0%, 100% { transform: translateY(0px) rotate(0deg); }
+  50% { transform: translateY(-7px) rotate(-1.2deg); }
+}
+
+@keyframes tributeOrbitSpin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+@keyframes tributeShockRing {
+  0% { opacity: 0.95; transform: scale(0.45); }
+  100% { opacity: 0; transform: scale(2.65); }
+}
+
+@keyframes tributeParticleBurst {
+  0% {
+    opacity: 0;
+    transform: translate(0px, 0px) scale(0.4) rotate(0deg);
+  }
+  18% {
+    opacity: 1;
+    transform: translate(calc(var(--tx, 0px) * 0.45), calc(var(--ty, -60px) * 0.55)) scale(1.15) rotate(calc(var(--tr, 20deg) * 0.5));
+  }
+  75% {
+    opacity: 0.95;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--tx, 0px), calc(var(--ty, -120px) + 54px)) scale(0.55) rotate(var(--tr, 60deg));
+  }
+}
+
+@keyframes tributeCardFanIn {
+  0% {
+    opacity: 0;
+    transform: translateY(18px) scale(0.84);
+  }
+  70% {
+    opacity: 1;
+    transform: translateY(-3px) scale(1.03);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes tributeCellLand {
+  0% {
+    opacity: 0;
+    transform: scale(0.55) translateY(-10px);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.1) translateY(0);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.animate-tribute-btn-sheen {
+  animation: tributeButtonSheen 2.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.animate-tribute-btn-breathe {
+  animation: tributeButtonBreathe 1.9s ease-in-out infinite;
+}
+
+.animate-tribute-float {
+  animation: tributeChestFloat 2.8s ease-in-out infinite;
+}
+
+.animate-tribute-orbit {
+  animation: tributeOrbitSpin 16s linear infinite;
+}
+
+.animate-tribute-orbit-rev {
+  animation: tributeOrbitSpin 22s linear infinite reverse;
+}
+
+.animate-tribute-shock {
+  animation: tributeShockRing 640ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-tribute-particle {
+  animation: tributeParticleBurst 720ms cubic-bezier(0.2, 0.85, 0.35, 1) forwards;
+}
+
+.animate-tribute-card-in {
+  opacity: 0;
+  animation: tributeCardFanIn 420ms cubic-bezier(0.18, 0.9, 0.28, 1) forwards;
+}
+
+.animate-tribute-cell-land {
+  animation: tributeCellLand 420ms cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+
 /* 7. Campaign Tier 4 (CD 48–52) Forge Embers along left/right screen edges */
 @keyframes forgeEmberFloat {
   0% {

@@ -1,14 +1,17 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { BLACK_MARKET_ITEMS, TRIBUTE_TIERS } from '../data/charms';
 import { TRAIT_LIST, TRAITS } from '../data/traits';
-import { audioEngine } from '../engine/audio';
 import { formatMoney, getContrabandMapScale } from '../engine/slotEngine';
 import {
   ActiveTraitState,
+  ArmedTributeSpin,
   BlackMarketBuffs,
   ContrabandWeaponState,
   DragonEvolution,
+  PatternCoord,
+  PendingTributeChestReveal,
   TraitId,
+  TributeChestDrawItem,
 } from '../types/game';
 import {
   BlackMarketPurchaseEvent,
@@ -30,13 +33,13 @@ import {
   Snowflake,
 } from 'lucide-react';
 
-export interface TributeCashoutPreview {
+export interface TributePerChestPreview {
   tierIndex: number;
   tierLabel: string;
   tierPoints: number;
+  accentHex: string;
   coins: number;
   tickets: number;
-  surplusTickets: number;
   xp: number;
   permSymMult: number;
   permPatMult: number;
@@ -45,11 +48,12 @@ export interface TributeCashoutPreview {
   extraNote: string;
 }
 
-const TRIBUTE_COIN_PCTS = [0.05, 0.07, 0.09, 0.11, 0.13, 0.15, 0.17, 0.2];
-const TRIBUTE_BASE_TICKETS = [1, 2, 2, 3, 3, 4, 5, 7];
-const TRIBUTE_XP_REWARDS = [2, 3, 5, 8, 11, 15, 20, 26];
-const TRIBUTE_PERM_SYM = [0, 0, 0.05, 0.08, 0.12, 0.18, 0.24, 0.32];
-const TRIBUTE_PERM_PAT = [0, 0, 0, 0.06, 0.1, 0.14, 0.18, 0.26];
+// Balanced to 0.55x old single-chest payout. Expected chest count E[N] = 1.96 (base) → EV ≈ 1.08x (max ~1.22x high Luck).
+const TRIBUTE_DRAW_COIN_PCTS = [0.028, 0.039, 0.050, 0.061, 0.072, 0.083, 0.094, 0.110];
+const TRIBUTE_DRAW_TICKETS = [1, 1, 1, 2, 2, 2, 3, 4];
+const TRIBUTE_DRAW_XP = [1, 2, 3, 4, 6, 8, 11, 14];
+const TRIBUTE_DRAW_PERM_SYM = [0, 0, 0.03, 0.04, 0.07, 0.10, 0.13, 0.18];
+const TRIBUTE_DRAW_PERM_PAT = [0, 0, 0, 0.03, 0.06, 0.08, 0.10, 0.14];
 
 export function getHighestUnlockedTributeIndex(tributePoints: number): number {
   let idx = -1;
@@ -59,34 +63,25 @@ export function getHighestUnlockedTributeIndex(tributePoints: number): number {
   return idx;
 }
 
-export function getTributeAllInPreview(
-  tributePoints: number,
-  deadlineDebt: number,
-  overrideTierIdx?: number
-): TributeCashoutPreview | null {
-  const tierIndex =
-    overrideTierIdx !== undefined
-      ? overrideTierIdx
-      : getHighestUnlockedTributeIndex(tributePoints);
+export function getTributePerChestPreview(
+  tierIndex: number,
+  deadlineDebt: number
+): TributePerChestPreview | null {
   if (tierIndex < 0 || tierIndex >= TRIBUTE_TIERS.length) return null;
-
   const tier = TRIBUTE_TIERS[tierIndex];
-  const surplusPts = Math.max(0, tributePoints - tier.points);
-  const surplusTickets =
-    overrideTierIdx !== undefined ? 0 : Math.min(4, Math.floor(surplusPts / 50));
-  const coins = Math.max(8, Math.round(deadlineDebt * TRIBUTE_COIN_PCTS[tierIndex]));
-  const tickets = TRIBUTE_BASE_TICKETS[tierIndex] + surplusTickets;
-  const xp = TRIBUTE_XP_REWARDS[tierIndex];
-  const permSymMult = TRIBUTE_PERM_SYM[tierIndex];
-  const permPatMult = TRIBUTE_PERM_PAT[tierIndex];
+  const coins = Math.max(5, Math.round(deadlineDebt * TRIBUTE_DRAW_COIN_PCTS[tierIndex]));
+  const tickets = TRIBUTE_DRAW_TICKETS[tierIndex];
+  const xp = TRIBUTE_DRAW_XP[tierIndex];
+  const permSymMult = TRIBUTE_DRAW_PERM_SYM[tierIndex];
+  const permPatMult = TRIBUTE_DRAW_PERM_PAT[tierIndex];
   const grantsSlot = tierIndex === 7;
   const grantsFreeRarity =
     tierIndex === 7 ? 'legendary' : tierIndex === 5 ? 'epic' : null;
 
   const parts: string[] = [];
-  if (permSymMult > 0) parts.push(`+${permSymMult.toFixed(2)}× Biểu tượng`);
-  if (permPatMult > 0) parts.push(`+${permPatMult.toFixed(2)}× Đội hình`);
-  if (grantsSlot) parts.push('+1 Ô Thánh Tích (tối đa +1)');
+  if (permSymMult > 0) parts.push(`+${permSymMult.toFixed(2)}× KH/Hòm`);
+  if (permPatMult > 0) parts.push(`+${permPatMult.toFixed(2)}× ĐH/Hòm`);
+  if (grantsSlot) parts.push('+1 Ô Thánh Tích (1 lần/Hòm)');
   if (grantsFreeRarity === 'epic') parts.push('Tặng 1 Thánh Tích Thánh Chế');
   if (grantsFreeRarity === 'legendary') parts.push('Tặng 1 Thánh Tích Hoàng Kim');
 
@@ -94,15 +89,72 @@ export function getTributeAllInPreview(
     tierIndex,
     tierLabel: tier.label,
     tierPoints: tier.points,
+    accentHex: tier.accentHex,
     coins,
     tickets,
-    surplusTickets,
     xp,
     permSymMult,
     permPatMult,
     grantsSlot,
     grantsFreeRarity,
-    extraNote: parts.length > 0 ? parts.join(' · ') : 'Quỹ quân nhu Throne + Lệnh Ấn + XP',
+    extraNote: parts.length > 0 ? parts.join(' · ') : 'Quỹ Throne + Lệnh Ấn + XP mỗi Hòm',
+  };
+}
+
+export function buildTributeChestReveal(
+  armed: ArmedTributeSpin,
+  chestCells: PatternCoord[],
+  deadlineDebt: number
+): PendingTributeChestReveal {
+  const idx = Math.max(0, Math.min(TRIBUTE_TIERS.length - 1, armed.tierIndex));
+  const baseCoins = Math.max(5, Math.round(deadlineDebt * TRIBUTE_DRAW_COIN_PCTS[idx]));
+  const baseTickets = TRIBUTE_DRAW_TICKETS[idx];
+  const baseXp = TRIBUTE_DRAW_XP[idx];
+  const permSymMult = TRIBUTE_DRAW_PERM_SYM[idx];
+  const permPatMult = TRIBUTE_DRAW_PERM_PAT[idx];
+  const chestCount = Math.max(1, chestCells.length);
+
+  const draws: TributeChestDrawItem[] = [];
+  let totalCoins = 0;
+  let totalTickets = 0;
+  let totalXp = 0;
+  let totalPermSymMult = 0;
+  let totalPermPatMult = 0;
+
+  for (let i = 0; i < chestCount; i++) {
+    // Subtle ±8% coin variance per chest for juicy reveal without breaking EV
+    const variance = 0.92 + Math.random() * 0.16;
+    const coins = Math.max(5, Math.round(baseCoins * variance));
+    draws.push({
+      drawIndex: i + 1,
+      coins,
+      tickets: baseTickets,
+      xp: baseXp,
+      permSymMult,
+      permPatMult,
+    });
+    totalCoins += coins;
+    totalTickets += baseTickets;
+    totalXp += baseXp;
+    totalPermSymMult += permSymMult;
+    totalPermPatMult += permPatMult;
+  }
+
+  return {
+    tierIndex: idx,
+    tierLabel: armed.tierLabel,
+    tierPoints: armed.tierPoints,
+    accentHex: armed.accentHex,
+    chestCells,
+    chestCount,
+    draws,
+    totalCoins,
+    totalTickets,
+    totalXp,
+    totalPermSymMult: Math.round(totalPermSymMult * 100) / 100,
+    totalPermPatMult: Math.round(totalPermPatMult * 100) / 100,
+    grantsSlot: idx === 7,
+    grantsFreeRarity: idx === 7 ? 'legendary' : idx === 5 ? 'epic' : null,
   };
 }
 
@@ -119,9 +171,9 @@ interface TributeModalProps {
   usedSlots: number;
   maxSlots: number;
   claimedThisDeadline: boolean;
+  armedTributeSpin: ArmedTributeSpin | null;
   disabled: boolean;
-  onCashoutAllIn: () => void;
-  onOpeningChange?: (opening: boolean) => void;
+  onArmTributeSpin: (tierIndex: number) => void;
   onClose: () => void;
 }
 
@@ -138,35 +190,36 @@ export const TributeModal: React.FC<TributeModalProps> = ({
   usedSlots,
   maxSlots,
   claimedThisDeadline,
+  armedTributeSpin,
   disabled,
-  onCashoutAllIn,
-  onOpeningChange,
+  onArmTributeSpin,
   onClose,
 }) => {
-  const [openingStage, setOpeningStage] = useState<'idle' | 'rattle' | 'burst'>('idle');
-  const openTimersRef = useRef<number[]>([]);
+  const highestIdx = getHighestUnlockedTributeIndex(tributePoints);
+  const [selectedTierIdx, setSelectedTierIdx] = useState<number>(() =>
+    Math.max(0, highestIdx)
+  );
 
   useEffect(() => {
-    onOpeningChange?.(openingStage !== 'idle');
-  }, [openingStage, onOpeningChange]);
-
-  useEffect(() => {
-    return () => {
-      onOpeningChange?.(false);
-      openTimersRef.current.forEach((id) => window.clearTimeout(id));
-      openTimersRef.current = [];
-    };
-  }, [onOpeningChange]);
+    setSelectedTierIdx((cur) => {
+      if (highestIdx < 0) return 0;
+      if (cur > highestIdx) return highestIdx;
+      return cur;
+    });
+  }, [highestIdx]);
 
   const tierLocked = tributeTier < 1;
-  const highestIdx = getHighestUnlockedTributeIndex(tributePoints);
-  const allInPreview = getTributeAllInPreview(tributePoints, deadlineDebt);
-  const canCashout =
+  const selectedTier = TRIBUTE_TIERS[selectedTierIdx] ?? TRIBUTE_TIERS[0];
+  const selectedUnlocked = tributePoints >= selectedTier.points;
+  const selectedPreview = getTributePerChestPreview(selectedTierIdx, deadlineDebt)!;
+  const remainingAfterBuy = Math.max(0, tributePoints - selectedTier.points);
+  const canArmSelected =
     !tierLocked &&
     !claimedThisDeadline &&
+    !armedTributeSpin &&
     !disabled &&
-    allInPreview !== null &&
-    openingStage === 'idle';
+    selectedUnlocked;
+
   const cappedStreak = Math.min(5, tributeStreak);
   const streakPct = Math.round(cappedStreak * tributeStreakBonusRate * 100);
   const hoardStacks = Math.min(
@@ -174,118 +227,28 @@ export const TributeModal: React.FC<TributeModalProps> = ({
     Math.floor(Math.max(0, tributePoints) / 100)
   );
 
-  const handleOpenChestAnimated = () => {
-    if (!canCashout) return;
-    setOpeningStage('rattle');
-    audioEngine.playTributeChestBurst();
-    const t1 = window.setTimeout(() => {
-      setOpeningStage('burst');
-    }, 250);
-    const t2 = window.setTimeout(() => {
-      setOpeningStage('idle');
-      onCashoutAllIn();
-    }, 640);
-    openTimersRef.current.push(t1, t2);
-  };
-
-  const CHEST_COINS = [
-    { cx: '-82px', cy: '-54px', delay: '0ms' },
-    { cx: '-52px', cy: '-72px', delay: '35ms' },
-    { cx: '-22px', cy: '-84px', delay: '60ms' },
-    { cx: '18px', cy: '-80px', delay: '25ms' },
-    { cx: '54px', cy: '-68px', delay: '50ms' },
-    { cx: '86px', cy: '-48px', delay: '75ms' },
-    { cx: '-68px', cy: '-32px', delay: '90ms' },
-    { cx: '72px', cy: '-28px', delay: '105ms' },
-  ];
-
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#060504]/92 p-4">
       <div className="relative flex max-h-[90dvh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-amber-500/50 bg-[#15110E] shadow-[0_24px_64px_rgba(0,0,0,0.92)]">
-        {/* Chest Opening Ceremony Overlay (250ms rattle -> golden rays + coin shower) */}
-        {openingStage !== 'idle' && allInPreview && (
-          <div className="pointer-events-none absolute inset-0 z-40 flex flex-col items-center justify-center bg-black/70 backdrop-blur-[2px]">
-            <div className="relative flex flex-col items-center justify-center">
-              {openingStage === 'burst' && (
-                <>
-                  {/* Radiant Golden Starburst */}
-                  <div
-                    className="animate-chest-ray-burst absolute h-64 w-64 rounded-full"
-                    style={{
-                      background:
-                        'repeating-conic-gradient(from 0deg, rgba(253,224,71,0.55) 0deg 14deg, transparent 14deg 30deg)',
-                      filter: 'blur(2px)',
-                    }}
-                  />
-                  {/* Golden Coin Shower */}
-                  {CHEST_COINS.map((c, idx) => (
-                    <span
-                      key={idx}
-                      className="animate-chest-coin absolute flex h-6 w-6 items-center justify-center rounded-full border-2 border-amber-200 bg-gradient-to-b from-yellow-300 to-amber-500 font-pixel text-[10px] font-black text-amber-950 shadow-[0_0_12px_rgba(250,204,21,0.95)]"
-                      style={
-                        {
-                          '--cx': c.cx,
-                          '--cy': c.cy,
-                          animationDelay: c.delay,
-                        } as React.CSSProperties
-                      }
-                    >
-                      Φ
-                    </span>
-                  ))}
-                </>
-              )}
-
-              <div
-                className={`relative z-10 flex h-24 w-24 items-center justify-center rounded-2xl border-2 border-amber-300 bg-gradient-to-b from-amber-900/90 to-[#1A120A] shadow-[0_0_40px_rgba(251,191,36,0.85)] ${
-                  openingStage === 'rattle' ? 'animate-chest-rattle' : 'scale-110 transition-transform duration-200'
-                }`}
-              >
-                <TributeChestIcon
-                  accentHex={TRIBUTE_TIERS[Math.max(0, highestIdx)]?.accentHex ?? '#FACC15'}
-                  tierIndex={Math.max(0, highestIdx)}
-                  unlocked
-                  className="h-16 w-16"
-                />
-              </div>
-
-              <div className="relative z-10 mt-3 rounded-lg border border-amber-300/80 bg-black/85 px-4 py-1.5 text-center shadow-[0_0_24px_rgba(250,204,21,0.65)]">
-                <div className="font-pixel text-xs sm:text-sm font-black tracking-wider text-amber-200">
-                  {openingStage === 'rattle'
-                    ? `ĐANG MỞ ${allInPreview.tierLabel.toUpperCase()}...`
-                    : `✦ BUNG KHO BÁU ${allInPreview.tierLabel.toUpperCase()}!`}
-                </div>
-                {openingStage === 'burst' && (
-                  <div className="mt-0.5 font-mono-num text-xs font-bold text-emerald-300">
-                    +{formatMoney(allInPreview.coins)} Φ · +{allInPreview.tickets} Lệnh Ấn · +{allInPreview.xp} XP
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-        )}
-
         {/* Header */}
         <div className="flex items-center justify-between border-b border-amber-500/20 bg-[#1C1611] px-5 py-4">
           <div className="flex items-center gap-3">
             <Gift className="h-5 w-5 text-amber-300" />
             <div>
               <h2 className="font-display text-lg font-bold text-amber-100">
-                Hòm Thập Phân Đế Chế
+                Hòm Thập Luân Đế Chế
               </h2>
               <p className="text-xs text-stone-400">
-                Điểm tăng thêm ở <strong>Đợt 2 (+35%)</strong> và <strong>Đợt 3 (+80%)</strong>. Giữ điểm tích <strong>Chuỗi &amp; Hào Quang Thập Phân</strong>; Mở Hòm tiêu thụ toàn bộ điểm hiện có.
+                Mua một Hòm để biến <strong>lượt quay tiếp theo</strong> thành{' '}
+                <strong className="text-amber-300">Lượt Quay Thập Luân</strong> — xuất hiện <strong>1–5 ký hiệu Hòm</strong> (không ghép đội hình). Quay xong sẽ mở Hòm lớn giữa màn hình!
               </p>
             </div>
           </div>
           <button
             type="button"
-            onClick={() => {
-              if (openingStage === 'idle') onClose();
-            }}
-            disabled={openingStage !== 'idle'}
-            className="rounded-lg border border-stone-700 p-2 text-stone-300 hover:bg-white/5 hover:text-white disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-            aria-label="Đóng Hòm Thập Phân"
+            onClick={onClose}
+            className="rounded-lg border border-stone-700 p-2 text-stone-300 hover:bg-white/5 hover:text-white cursor-pointer"
+            aria-label="Đóng Hòm Thập Luân"
           >
             <X className="h-4 w-4" />
           </button>
@@ -330,117 +293,206 @@ export const TributeModal: React.FC<TributeModalProps> = ({
               +{tributeHoardSymBonus.toFixed(2)}× Biểu tượng · +{tributeHoardPatBonus.toFixed(2)}× Đội hình · +{tributeHoardLuckBonus} Phúc Đức
             </div>
             <div className="text-[10px] text-stone-400">
-              Ô Thánh Tích: {usedSlots}/{maxSlots} · Mất Hào Quang khi Mở Hòm
+              Ô Thánh Tích: {usedSlots}/{maxSlots} · Mua Hòm chỉ trừ đúng giá mốc chọn
             </div>
           </div>
         </div>
 
-        {/* All-In Cashout CTA Banner */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-amber-500/20 bg-gradient-to-r from-[#241B0D] via-[#1B140E] to-[#16120E] px-5 py-3.5">
-          {allInPreview ? (
-            <div className="space-y-0.5">
-              <div className="flex items-center gap-2 text-xs">
-                <span className="font-bold text-amber-300">
-                  Mốc cao nhất đã mở: {allInPreview.tierLabel} ({allInPreview.tierPoints} điểm)
-                </span>
-                {allInPreview.surplusTickets > 0 && (
-                  <span className="font-mono-num text-[11px] font-semibold text-emerald-300">
-                    (Điểm dư +{allInPreview.surplusTickets} Lệnh Ấn)
+        {/* Selected Chest Arm CTA Banner */}
+        <div
+          className="flex flex-wrap items-center justify-between gap-3 border-b border-amber-500/20 px-5 py-3.5"
+          style={{
+            background: armedTributeSpin
+              ? `linear-gradient(90deg, ${armedTributeSpin.accentHex}2A 0%, #1B140E 55%, #16120E 100%)`
+              : `linear-gradient(90deg, ${selectedTier.accentHex}1F 0%, #1B140E 55%, #16120E 100%)`,
+          }}
+        >
+          {armedTributeSpin ? (
+            <div className="flex items-center gap-3">
+              <div
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border-2 bg-[#0B0908]"
+                style={{
+                  borderColor: armedTributeSpin.accentHex,
+                  boxShadow: `0 0 18px ${armedTributeSpin.accentHex}55`,
+                }}
+              >
+                <TributeChestIcon
+                  accentHex={armedTributeSpin.accentHex}
+                  tierIndex={armedTributeSpin.tierIndex}
+                  unlocked
+                  className="h-8 w-8"
+                />
+              </div>
+              <div className="space-y-0.5">
+                <div
+                  className="text-xs font-bold uppercase tracking-wider"
+                  style={{ color: armedTributeSpin.accentHex }}
+                >
+                  Đã Nạp {armedTributeSpin.tierLabel} Cho Lượt Quay Kế Tiếp!
+                </div>
+                <div className="text-xs text-stone-200">
+                  Đóng bảng và bấm nút <strong>KHAI HỎA THẬP LUÂN (Space)</strong> để quay ra 1–5 ký hiệu Hòm và khai mở kho báu.
+                </div>
+              </div>
+            </div>
+          ) : highestIdx >= 0 ? (
+            <div className="flex items-center gap-3 min-w-0">
+              <div
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border bg-[#0B0908]"
+                style={{
+                  borderColor: `${selectedTier.accentHex}88`,
+                  boxShadow: selectedUnlocked ? `0 0 16px ${selectedTier.accentHex}44` : undefined,
+                }}
+              >
+                <TributeChestIcon
+                  accentHex={selectedTier.accentHex}
+                  tierIndex={selectedTierIdx}
+                  unlocked={selectedUnlocked}
+                  className="h-8 w-8"
+                />
+              </div>
+              <div className="space-y-0.5 min-w-0">
+                <div className="flex items-center gap-2 text-xs flex-wrap">
+                  <span className="font-bold" style={{ color: selectedTier.accentHex }}>
+                    Đang chọn: {selectedTier.label} ({selectedTier.points} điểm)
                   </span>
-                )}
-              </div>
-              <div className="font-mono-num text-xs text-stone-200">
-                Nhận ngay:{' '}
-                <strong className="text-amber-300">+{formatMoney(allInPreview.coins)} Φ</strong> ·{' '}
-                <strong className="text-emerald-300">+{allInPreview.tickets} Lệnh Ấn</strong> ·{' '}
-                <strong className="text-amber-200">+{allInPreview.xp} XP</strong> ·{' '}
-                <span className="text-amber-100">{allInPreview.extraNote}</span>
-              </div>
-              <div className="text-[11px] text-red-300/90">
-                Lưu ý Mở Toàn Phần: Tiêu thụ toàn bộ {tributePoints} điểm về 0 và đặt lại Chuỗi về 0.
+                  <span className="font-mono-num text-[11px] text-stone-400">
+                    Còn dư sau khi nạp: <strong className="text-amber-200">{remainingAfterBuy} điểm</strong>
+                  </span>
+                </div>
+                <div className="font-mono-num text-xs text-stone-200">
+                  Mỗi Hòm (×1):{' '}
+                  <strong className="text-amber-300">+{formatMoney(selectedPreview.coins)} Φ</strong> ·{' '}
+                  <strong className="text-emerald-300">+{selectedPreview.tickets} Ấn</strong> ·{' '}
+                  <strong className="text-amber-200">+{selectedPreview.xp} XP</strong> ·{' '}
+                  <span className="text-stone-300">{selectedPreview.extraNote}</span>
+                </div>
+                <div className="text-[11px] text-stone-400">
+                  Kỳ vọng ~2 Hòm/lượt (tối đa 5 Hòm · Phúc Đức tăng nhẹ tỉ lệ). Nạp Hòm đặt lại Chuỗi về 0.
+                </div>
               </div>
             </div>
           ) : (
             <div className="text-xs text-stone-300">
-              Cần tối thiểu <strong className="font-mono-num text-amber-300">{TRIBUTE_TIERS[0].points} điểm</strong> để mở khóa {TRIBUTE_TIERS[0].label}.
+              Cần tối thiểu <strong className="font-mono-num text-amber-300">{TRIBUTE_TIERS[0].points} điểm</strong> để mua {TRIBUTE_TIERS[0].label}.
             </div>
           )}
 
           <button
             type="button"
-            onClick={handleOpenChestAnimated}
-            disabled={!canCashout}
+            onClick={() => {
+              if (armedTributeSpin) {
+                onClose();
+                return;
+              }
+              if (canArmSelected) onArmTributeSpin(selectedTierIdx);
+            }}
+            disabled={!armedTributeSpin && !canArmSelected}
             className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold transition-all whitespace-nowrap shrink-0 ${
-              canCashout
-                ? 'bg-gradient-to-b from-amber-400 to-amber-600 text-[#140B03] shadow-[0_0_20px_rgba(251,191,36,0.4)] hover:brightness-110 active:scale-[0.98] cursor-pointer'
-                : 'bg-[#221B16] text-stone-500 cursor-not-allowed'
+              armedTributeSpin
+                ? 'border border-amber-300 bg-amber-400/20 text-amber-100 hover:bg-amber-400/30 cursor-pointer'
+                : canArmSelected
+                  ? 'border border-amber-200 text-[#140B03] shadow-lg hover:brightness-110 active:scale-[0.98] cursor-pointer'
+                  : 'bg-[#221B16] text-stone-500 cursor-not-allowed'
             }`}
+            style={
+              !armedTributeSpin && canArmSelected
+                ? {
+                    background: `linear-gradient(180deg, #FEF08A 0%, ${selectedTier.accentHex} 60%, #92400E 100%)`,
+                    boxShadow: `0 0 22px ${selectedTier.accentHex}66`,
+                  }
+                : undefined
+            }
           >
-            {tierLocked ? (
+            {armedTributeSpin ? (
+              <>
+                <Sparkles className="h-3.5 w-3.5" />
+                <span>Ra Quay Ngay!</span>
+              </>
+            ) : tierLocked ? (
               <>
                 <Lock className="h-3.5 w-3.5" />
                 <span>Cần kích Thuế Thập Phân (2)</span>
               </>
             ) : claimedThisDeadline ? (
-              <span>Đã Mở Hòm trong Chiến Dịch này</span>
-            ) : allInPreview ? (
+              <span>Đã Nạp Hòm trong Chiến Dịch này</span>
+            ) : selectedUnlocked ? (
               <>
                 <Sparkles className="h-3.5 w-3.5" />
-                <span>Mở {allInPreview.tierLabel} Toàn Phần</span>
+                <span>Nạp {selectedTier.label}</span>
               </>
             ) : (
-              <span>Thiếu {TRIBUTE_TIERS[0].points - tributePoints} điểm</span>
+              <span>Thiếu {selectedTier.points - tributePoints} điểm</span>
             )}
           </button>
         </div>
 
-        {/* 8 Chest Roadmap */}
+        {/* 8 Selectable Chest Tiers */}
         <div className="vault-scroll grid flex-1 grid-cols-1 sm:grid-cols-2 gap-3 overflow-y-auto p-5">
           {TRIBUTE_TIERS.map((tier, idx) => {
             const unlocked = tributePoints >= tier.points;
-            const isTarget = idx === highestIdx;
+            const isSelected = idx === selectedTierIdx;
             const pct = Math.min(100, Math.round((tributePoints / tier.points) * 100));
-            const preview = getTributeAllInPreview(tier.points, deadlineDebt, idx)!;
+            const preview = getTributePerChestPreview(idx, deadlineDebt)!;
             return (
-              <div
+              <button
                 key={tier.points}
-                className={`flex flex-col justify-between rounded-xl border p-3.5 transition-colors ${
-                  isTarget
-                    ? 'border-amber-400 bg-gradient-to-b from-amber-500/18 to-[#1B1610] shadow-[0_0_20px_rgba(250,204,21,0.2)]'
+                type="button"
+                onClick={() => setSelectedTierIdx(idx)}
+                className={`flex flex-col justify-between rounded-xl border p-3.5 text-left transition-all cursor-pointer ${
+                  isSelected
+                    ? 'bg-gradient-to-b from-amber-500/18 to-[#1B1610]'
                     : unlocked
-                      ? 'border-emerald-500/35 bg-[#131C15]'
-                      : 'border-stone-800 bg-[#17120E]'
+                      ? 'border-emerald-500/35 bg-[#131C15] hover:border-amber-400/60'
+                      : 'border-stone-800 bg-[#17120E] opacity-80 hover:opacity-100'
                 }`}
+                style={
+                  isSelected
+                    ? {
+                        borderColor: tier.accentHex,
+                        boxShadow: `0 0 22px ${tier.accentHex}38`,
+                      }
+                    : undefined
+                }
               >
-                <div>
+                <div className="w-full">
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2.5 min-w-0">
                       <div
-                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border bg-[#0B0908]"
-                        style={{ borderColor: `${tier.accentHex}55` }}
+                        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border bg-[#0B0908]"
+                        style={{
+                          borderColor: `${tier.accentHex}70`,
+                          boxShadow: unlocked ? `0 0 12px ${tier.accentHex}28` : undefined,
+                        }}
                       >
                         <TributeChestIcon
                           accentHex={tier.accentHex}
                           tierIndex={idx}
                           unlocked={unlocked}
-                          className="h-5 w-5"
+                          className="h-7 w-7"
                         />
                       </div>
-                      <div className="flex items-center gap-2 flex-wrap">
+                      <div className="flex items-center gap-1.5 flex-wrap">
                         <span
                           className="font-display text-sm font-bold"
                           style={{ color: tier.accentHex }}
                         >
                           {tier.label}
                         </span>
-                        {isTarget && (
-                          <span className="rounded bg-amber-400/20 border border-amber-400/50 px-1.5 py-0.5 text-[10px] font-bold text-amber-200">
-                            MỤC TIÊU MỞ
+                        {isSelected && unlocked && (
+                          <span
+                            className="rounded border px-1.5 py-0.5 text-[10px] font-bold text-[#140B03]"
+                            style={{
+                              borderColor: tier.accentHex,
+                              backgroundColor: tier.accentHex,
+                            }}
+                          >
+                            ĐÃ CHỌN
                           </span>
                         )}
-                        {!isTarget && unlocked && (
+                        {!isSelected && unlocked && (
                           <span className="text-[10px] font-semibold text-emerald-400">
-                            Đã vượt
+                            Đủ điểm
                           </span>
                         )}
                       </div>
@@ -455,8 +507,8 @@ export const TributeModal: React.FC<TributeModalProps> = ({
                       className="h-full rounded-full transition-all duration-300"
                       style={{
                         width: `${pct}%`,
-                        backgroundColor: isTarget
-                          ? '#FACC15'
+                        backgroundColor: isSelected
+                          ? tier.accentHex
                           : unlocked
                             ? '#4ADE80'
                             : tier.accentHex,
@@ -466,18 +518,24 @@ export const TributeModal: React.FC<TributeModalProps> = ({
 
                   <div className="mt-2.5 space-y-1 text-xs">
                     <div className="flex items-center justify-between text-stone-300">
-                      <span>Throne · Lệnh Ấn · XP:</span>
+                      <span>Mỗi Hòm (×1–5):</span>
                       <strong className="font-mono-num text-amber-200">
                         +{formatMoney(preview.coins)} Φ · +{preview.tickets} Ấn · +{preview.xp} XP
                       </strong>
                     </div>
+                    <div className="flex items-center justify-between text-[11px] text-stone-400">
+                      <span>Kỳ vọng ~2 Hòm:</span>
+                      <span className="font-mono-num text-emerald-300/90">
+                        ~+{formatMoney(preview.coins * 2)} Φ · ~+{preview.tickets * 2} Ấn · ~+{preview.xp * 2} XP
+                      </span>
+                    </div>
                     <div className="pt-0.5 text-[11px] leading-snug text-stone-400">
-                      <Sparkles className="mr-1 inline h-3 w-3 text-[#FACC15]" />
+                      <Sparkles className="mr-1 inline h-3 w-3" style={{ color: tier.accentHex }} />
                       {preview.extraNote}
                     </div>
                   </div>
                 </div>
-              </div>
+              </button>
             );
           })}
         </div>

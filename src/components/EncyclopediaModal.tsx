@@ -1880,14 +1880,26 @@ export const EncyclopediaModal: React.FC<EncyclopediaModalProps> = ({
                 <div className="rounded-xl border border-[#FACC15]/35 bg-[#1A1610] p-4 space-y-3">
                   <div>
                     <h4 className="font-display text-sm font-bold text-[#FEF08A]">
-                      {TRIBUTE_TIERS.length} Mốc Hòm Thập Phân
+                      {TRIBUTE_TIERS.length} Mốc Hòm Thập Luân
                     </h4>
                     <p className="mt-0.5 text-[11px] text-stone-400">
                       Điểm Cống Phẩm tăng thêm ở <strong>Đợt 2 (+35%)</strong> và{' '}
-                      <strong>Đợt 3 (+80%)</strong>. Giữ điểm qua chiến dịch tăng{' '}
-                      <strong>Chuỗi (tối đa 5)</strong> và <strong>Hào Quang Tích Trữ</strong>; Mở
-                      Hòm tiêu thụ toàn bộ điểm về 0 và nhận phần thưởng ở mốc cao nhất đã mở.
+                      <strong>Đợt 3 (+80%)</strong>. Khi mua một Hòm (chỉ trừ đúng giá mốc chọn, đặt lại Chuỗi về 0), lượt quay kế tiếp hóa thành{' '}
+                      <strong>Lượt Quay Thập Luân</strong> — sinh ra <strong>1–5 ký hiệu Hòm</strong> (không ghép đội hình, không bị biến đổi và không nổ 3 Ngôi Sao). Quay xong bấm mở chiếc Hòm lớn giữa màn hình để rút thưởng!
                     </p>
+                    <div className="mt-2 flex flex-wrap items-center gap-1.5 rounded-lg border border-amber-500/25 bg-[#120E0B] px-2.5 py-1.5 font-mono-num text-[10.5px] text-amber-200">
+                      <span className="font-bold text-amber-300">Tỉ lệ gốc:</span>
+                      <span>1 Hòm: <strong>42%</strong></span>
+                      <span className="text-stone-600">·</span>
+                      <span>2 Hòm: <strong>33%</strong></span>
+                      <span className="text-stone-600">·</span>
+                      <span>3 Hòm: <strong>15%</strong></span>
+                      <span className="text-stone-600">·</span>
+                      <span>4 Hòm: <strong>7%</strong></span>
+                      <span className="text-stone-600">·</span>
+                      <span>5 Hòm: <strong>3%</strong></span>
+                      <span className="text-stone-400">(Phúc Đức tăng nhẹ · TB ~1.96 Hòm)</span>
+                    </div>
                   </div>
                   <div className="space-y-2 text-xs">
                     {TRIBUTE_TIERS.map((tier, idx) => (
