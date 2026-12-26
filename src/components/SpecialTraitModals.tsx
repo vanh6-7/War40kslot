@@ -172,6 +172,7 @@ interface TributeModalProps {
   maxSlots: number;
   claimedThisDeadline: boolean;
   armedTributeSpin: ArmedTributeSpin | null;
+  khorneAxeNextSpin?: boolean;
   disabled: boolean;
   onArmTributeSpin: (tierIndex: number) => void;
   onClose: () => void;
@@ -191,6 +192,7 @@ export const TributeModal: React.FC<TributeModalProps> = ({
   maxSlots,
   claimedThisDeadline,
   armedTributeSpin,
+  khorneAxeNextSpin = false,
   disabled,
   onArmTributeSpin,
   onClose,
@@ -217,6 +219,7 @@ export const TributeModal: React.FC<TributeModalProps> = ({
     !tierLocked &&
     !claimedThisDeadline &&
     !armedTributeSpin &&
+    !khorneAxeNextSpin &&
     !disabled &&
     selectedUnlocked;
 
@@ -413,6 +416,11 @@ export const TributeModal: React.FC<TributeModalProps> = ({
               <>
                 <Lock className="h-3.5 w-3.5" />
                 <span>Cần kích Thuế Thập Phân (2)</span>
+              </>
+            ) : khorneAxeNextSpin ? (
+              <>
+                <Lock className="h-3.5 w-3.5 text-red-400" />
+                <span className="text-red-300">Khorne sắp giáng rìu · Quay trước!</span>
               </>
             ) : claimedThisDeadline ? (
               <span>Đã Nạp Hòm trong Chiến Dịch này</span>

@@ -59,6 +59,7 @@ interface LeftRailProps {
   tributeStreak: number;
   tributeClaimedThisDeadline: boolean;
   armedTributeSpin?: ArmedTributeSpin | null;
+  khorneAxeNextSpin?: boolean;
   blackCoins: number;
   blessedSymbol: CoreSymbolId;
   onSelectBlessedSymbol: (sym: CoreSymbolId) => void;
@@ -141,6 +142,7 @@ export const LeftRail: React.FC<LeftRailProps> = React.memo(({
   tributeStreak,
   tributeClaimedThisDeadline,
   armedTributeSpin = null,
+  khorneAxeNextSpin = false,
   blackCoins,
   blessedSymbol,
   onSelectBlessedSymbol,
@@ -775,6 +777,10 @@ export const LeftRail: React.FC<LeftRailProps> = React.memo(({
                       <>
                         Đã nạp <strong style={{ color: armedTributeSpin.accentHex }}>{armedTributeSpin.tierLabel}</strong> cho lượt quay kế tiếp! Quay ra 1–5 ký hiệu Hòm để mở kho báu lớn giữa màn hình.
                       </>
+                    ) : khorneAxeNextSpin ? (
+                      <>
+                        <strong className="text-red-300">Khorne vừa cười (lượt 7/8)!</strong> Lượt tiếp theo chắc chắn bị Rìu Khorne đập nát bàn nên tạm khóa mua Hòm Thập Luân để tránh bị đè.
+                      </>
                     ) : (
                       <>
                         Mua Hòm sẽ biến lượt quay tiếp theo thành <strong>Lượt Quay Thập Luân</strong> (1–5 ký hiệu Hòm, không ghép đội hình). Chỉ trừ đúng giá mốc chọn!
@@ -790,7 +796,11 @@ export const LeftRail: React.FC<LeftRailProps> = React.memo(({
               <div
                 className="rounded-xl border bg-[#1B150B]/95 p-2.5 transition-all"
                 style={{
-                  borderColor: armedTributeSpin ? armedTributeSpin.accentHex : 'rgba(251,191,36,0.45)',
+                  borderColor: armedTributeSpin
+                    ? armedTributeSpin.accentHex
+                    : khorneAxeNextSpin
+                      ? 'rgba(239,68,68,0.65)'
+                      : 'rgba(251,191,36,0.45)',
                   boxShadow: armedTributeSpin ? `0 0 18px ${armedTributeSpin.accentHex}44` : undefined,
                 }}
               >
@@ -823,11 +833,13 @@ export const LeftRail: React.FC<LeftRailProps> = React.memo(({
                     className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11px] font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                       armedTributeSpin
                         ? 'text-[#140B03]'
-                        : !tributeTierReady
-                          ? 'border border-red-500/40 bg-red-950/50 text-red-300 hover:bg-red-900/50'
-                          : canClaimTribute && !tributeClaimedThisDeadline
-                            ? 'bg-amber-400 text-[#120E05] hover:bg-amber-300'
-                            : 'border border-amber-400/40 bg-[#14110A] text-amber-300 hover:bg-amber-950/50'
+                        : khorneAxeNextSpin
+                          ? 'border border-red-500/60 bg-red-950/60 text-red-300 hover:bg-red-900/60'
+                          : !tributeTierReady
+                            ? 'border border-red-500/40 bg-red-950/50 text-red-300 hover:bg-red-900/50'
+                            : canClaimTribute && !tributeClaimedThisDeadline
+                              ? 'bg-amber-400 text-[#120E05] hover:bg-amber-300'
+                              : 'border border-amber-400/40 bg-[#14110A] text-amber-300 hover:bg-amber-950/50'
                     }`}
                     style={
                       armedTributeSpin
@@ -840,6 +852,11 @@ export const LeftRail: React.FC<LeftRailProps> = React.memo(({
                   >
                     {armedTributeSpin ? (
                       'Quay Hòm!'
+                    ) : khorneAxeNextSpin ? (
+                      <>
+                        <Lock className="h-3 w-3" />
+                        <span>Chờ Rìu</span>
+                      </>
                     ) : !tributeTierReady ? (
                       <>
                         <Lock className="h-3 w-3" />

@@ -1158,6 +1158,11 @@ export default function App() {
     ]
   );
 
+  // True right after Khorne laughs (spin 7/8): next spin is guaranteed Khorne Axe slam (8/8),
+  // which overwrites all 15 cells — block arming a Tribute Spin so it cannot be overwritten.
+  const isKhorneAxeNextSpin =
+    stats.khorneTier > 0 && chaosState.khorneSpinCounter % 8 === 7;
+
   const deathwatchWarnings = useMemo(
     () => getDeathwatchActiveWarnings(deathwatchState),
     [deathwatchState]
@@ -2524,7 +2529,7 @@ export default function App() {
       activeFrozenMap.set(`${fc.row}-${fc.col}`, fc.symbolId);
     }
 
-    const activeTribute = armedTributeSpin;
+    const activeTribute = isKhorneAxeNextSpin ? null : armedTributeSpin;
     if (activeTribute) {
       setArmedTributeSpin(null);
     }
@@ -4282,6 +4287,7 @@ export default function App() {
     triggerScholarXpFx,
     completeDeathwatchQuests,
     armedTributeSpin,
+    isKhorneAxeNextSpin,
   ]);
 
   // Press Red Button (R) — compute all effects synchronously BEFORE setState (React 18/19 StrictMode safe)
@@ -5856,6 +5862,10 @@ export default function App() {
         showToast('Đã có Hòm Thập Luân đang nạp sẵn — hãy bấm Khai Hỏa (Space) để quay!');
         return;
       }
+      if (isKhorneAxeNextSpin) {
+        showToast('Khorne vừa cười (lượt 7/8)! Hãy quay lượt Rìu Khorne trước rồi mới nạp Hòm Thập Luân.');
+        return;
+      }
       const tier = TRIBUTE_TIERS[tierIndex];
       if (!tier) return;
       if (tributePoints < tier.points) {
@@ -5883,6 +5893,7 @@ export default function App() {
       stats.tributeTier,
       tributeClaimedThisDeadline,
       armedTributeSpin,
+      isKhorneAxeNextSpin,
       tributePoints,
       showToast,
     ]
@@ -7902,6 +7913,7 @@ export default function App() {
             tributeStreak={tributeStreak}
             tributeClaimedThisDeadline={tributeClaimedThisDeadline}
             armedTributeSpin={armedTributeSpin}
+            khorneAxeNextSpin={isKhorneAxeNextSpin}
             blackCoins={blackCoins}
             blessedSymbol={blessedSymbol}
             onSelectBlessedSymbol={handleSelectBlessedSymbol}
@@ -8014,7 +8026,7 @@ export default function App() {
             knightColossusBlock={knightColossusBlock}
             knightColossusFx={knightColossusFx}
             deathwatchWarnings={deathwatchWarnings}
-            armedTributeSpin={armedTributeSpin}
+            armedTributeSpin={isKhorneAxeNextSpin ? null : armedTributeSpin}
             tributeChestCells={
               activeSpinTribute?.cells ?? lastResult?.tributeChestCells ?? []
             }
@@ -8087,6 +8099,7 @@ export default function App() {
           maxSlots={maxSlots}
           claimedThisDeadline={tributeClaimedThisDeadline}
           armedTributeSpin={armedTributeSpin}
+          khorneAxeNextSpin={isKhorneAxeNextSpin}
           disabled={isSpinBusy}
           onArmTributeSpin={handleArmTributeSpin}
           onClose={() => setShowTributeModal(false)}
