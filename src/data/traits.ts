@@ -313,23 +313,23 @@ export const TRAITS: Record<TraitId, TraitDef> = {
       {
         count: 6,
         summary:
-          '+16.50× Ký hiệu · +13.20× Đội hình · +35 Phúc Đức · +190% thưởng cuối · Hồi tối đa +2 SL/lượt · Đầu Lâu Đỏ 8 Φ/ô (lượt 8, ×0.60) · Giảm 10% sát thương Sinh Lực · Cái giá: Cấm Giáp, +13% Huyết Thuế mỗi lượt',
+          '+16.00× Ký hiệu · +12.80× Đội hình · +35 Phúc Đức · +180% thưởng cuối · Hồi tối đa +2 SL/lượt · Đầu Lâu Đỏ 8 Φ/ô (lượt 8, ×0.60) · Giảm 10% sát thương Sinh Lực · Cái giá: Cấm Giáp, +13% Huyết Thuế mỗi lượt',
       },
       {
         count: 8,
         summary:
-          '+38.00× Ký hiệu · +30.40× Đội hình · +58 Phúc Đức · +4 giá trị gốc nhóm Thánh Vật · +420% thưởng cuối · Hồi tối đa +2 SL/lượt · Đầu Lâu Đỏ 13 Φ/ô (lượt 8, ×0.82) · Giảm 16% sát thương Sinh Lực · Cái giá: Cấm Giáp, +15% Huyết Thuế mỗi lượt',
+          '+36.00× Ký hiệu · +28.80× Đội hình · +58 Phúc Đức · +4 giá trị gốc nhóm Thánh Vật · +400% thưởng cuối · Hồi tối đa +2 SL/lượt · Đầu Lâu Đỏ 13 Φ/ô (lượt 8, ×0.82) · Giảm 16% sát thương Sinh Lực · Cái giá: Cấm Giáp, +15% Huyết Thuế mỗi lượt',
       },
       {
         count: 11,
         summary:
-          '+72.00× Ký hiệu · +57.60× Đội hình · +86 Phúc Đức · +8 giá trị gốc nhóm Thánh Vật · +860% thưởng cuối · Nhân ×1.22 tổng thưởng · Hồi tối đa +2 SL/lượt · Đầu Lâu Đỏ 18 Φ/ô (lượt 8, ×1.00) · Giảm 24% sát thương Sinh Lực · Cái giá: Cấm Giáp, +17% Huyết Thuế mỗi lượt',
+          '+68.00× Ký hiệu · +54.40× Đội hình · +86 Phúc Đức · +8 giá trị gốc nhóm Thánh Vật · +800% thưởng cuối · Nhân ×1.20 tổng thưởng · Hồi tối đa +2 SL/lượt · Đầu Lâu Đỏ 17 Φ/ô (lượt 8, ×0.98) · Giảm 24% sát thương Sinh Lực · Cái giá: Cấm Giáp, +17% Huyết Thuế mỗi lượt',
       },
       {
         count: 15,
         capstone: true,
         summary:
-          'MỐC TỐI THƯỢNG (13 Thánh Tích khác tên + Angron Huyết Thần): +104.0× Ký hiệu · +83.2× Đội hình · +118 Phúc Đức · +14 giá trị gốc nhóm Thánh Vật · +1280% thưởng cuối · Nhân ×1.40 tổng thưởng · Hồi tối đa +2 SL/lượt · Đầu Lâu Đỏ 24 Φ/ô (lượt 8, ×1.15) · Giảm 32% sát thương Sinh Lực · Cái giá: Cấm Giáp, +20% Huyết Thuế mỗi lượt',
+          'MỐC TỐI THƯỢNG (13 Thánh Tích khác tên + Angron Huyết Thần): +96.0× Ký hiệu · +76.8× Đội hình · +118 Phúc Đức · +12 giá trị gốc nhóm Thánh Vật · +1160% thưởng cuối · Nhân ×1.32 tổng thưởng · Hồi tối đa +2 SL/lượt · Đầu Lâu Đỏ 22 Φ/ô (lượt 8, ×1.10) · Giảm 30% sát thương Sinh Lực · Cái giá: Cấm Giáp, +20% Huyết Thuế mỗi lượt',
       },
     ],
     signatureSkills: [
@@ -337,7 +337,7 @@ export const TRAITS: Record<TraitId, TraitDef> = {
         unlockCount: 2,
         name: 'Chu Kỳ 8 Lượt: Cười & Rìu Đầu Lâu Đỏ',
         description:
-          'Nội tại: Không thể nhận Giáp (Giáp cũ/mới tự vỡ ngay), chịu thêm Huyết Thuế, đổi lại hồi tối đa +2 Sinh Lực mỗi lượt quay khi có đội hình trúng.\nLượt thứ 7: Khorne cười vang, rút 10% Throne đang giữ (tối đa 10% Thuế Chiến Dịch) và tặng +1 lượt quay miễn phí.\nLượt thứ 8: Khorne tức giận trừ 8 Sinh Lực (không gây tử vong, bỏ qua hồi độc Nurgle), vung rìu đập nát toàn bộ 15 ô trên bàn (kể cả Xiềng Xích Trùm & 3 Ngôi Sao), thay bằng 1 Jackpot toàn Đầu Lâu Đỏ — giá trị riêng 2–24 Φ/ô tăng dần theo mốc.',
+          'Nội tại: Không thể nhận Giáp (Giáp cũ/mới tự vỡ ngay), chịu thêm Huyết Thuế, đổi lại hồi tối đa +2 Sinh Lực mỗi lượt quay khi có đội hình trúng.\nLượt thứ 7: Khorne cười vang, rút 10% Throne đang giữ (tối đa 10% Thuế Chiến Dịch) và tặng +1 lượt quay miễn phí.\nLượt thứ 8: Khorne tức giận trừ 8 Sinh Lực (không gây tử vong, bỏ qua hồi độc Nurgle), vung rìu đập nát toàn bộ 15 ô trên bàn (kể cả Xiềng Xích Trùm & 3 Ngôi Sao), thay bằng 1 Jackpot toàn Đầu Lâu Đỏ — giá trị riêng 2–22 Φ/ô tăng dần theo mốc.',
       },
     ],
   },
@@ -512,18 +512,18 @@ export const TRAITS: Record<TraitId, TraitDef> = {
       {
         count: 6,
         summary:
-          'Có nút bật/tắt Ẩn Sát (bỏ qua Mũi Chéo-3; lượt không có đội hình ≥5 ô giữ & cộng +1 chuỗi ẩn thân, chỉ kích nổ Phục Kích trên đội hình ≥5 ô) · +14.80× Ký hiệu · +11.84× Đội hình · +180% thưởng cuối · Mỗi lượt trượt (tối đa 8 tầng) +24 Phúc Đức · +1.55× Phục Kích (trần ×7.6) · 33% hoàn lượt · Giữ 30% chuỗi',
+          'Có nút bật/tắt Ẩn Sát (bỏ qua Mũi Chéo-3; lượt không có đội hình ≥5 ô giữ & cộng +1 chuỗi ẩn thân, chỉ kích nổ Phục Kích trên đội hình ≥5 ô) · +14.80× Ký hiệu · +11.84× Đội hình · +220% thưởng cuối · Mỗi lượt trượt (tối đa 8 tầng) +24 Phúc Đức · +1.85× Phục Kích (trần ×8.8) · 33% hoàn lượt · Giữ 30% chuỗi',
       },
       {
         count: 8,
         summary:
-          'Tùy chọn Ẩn Sát ≥5 ô · +34.00× Ký hiệu · +27.20× Đội hình · +560% thưởng cuối · Mỗi lượt trượt (tối đa 8 tầng) cộng +32 Phúc Đức · Tích +2.05× Phục Kích (trần ×9.2) · 42% hoàn +1 lượt khi trượt · Giữ lại 35% chuỗi sau khi nổ',
+          'Tùy chọn Ẩn Sát ≥5 ô · +34.00× Ký hiệu · +27.20× Đội hình · +620% thưởng cuối · Mỗi lượt trượt (tối đa 8 tầng) cộng +32 Phúc Đức · Tích +2.40× Phục Kích (trần ×10.8) · 42% hoàn +1 lượt khi trượt · Giữ lại 35% chuỗi sau khi nổ',
       },
       {
         count: 11,
         capstone: true,
         summary:
-          'MỐC TỐI THƯỢNG (9 Thánh Tích khác tên + Corvus Corax): +54.0× Ký hiệu · +43.2× Đội hình · +6 giá trị gốc mọi ký hiệu · +1.080% thưởng cuối · Mỗi lượt trượt (tối đa 8 tầng) cộng +42 Phúc Đức · Tích +2.65× Phục Kích (trần ×11.0) · 50% hoàn +1 lượt khi trượt · Giữ lại 40% chuỗi sau khi nổ',
+          'MỐC TỐI THƯỢNG (9 Thánh Tích khác tên + Corvus Corax): +54.0× Ký hiệu · +43.2× Đội hình · +6 giá trị gốc mọi ký hiệu · +1.140% thưởng cuối · Mỗi lượt trượt (tối đa 8 tầng) cộng +42 Phúc Đức · Tích +3.00× Phục Kích (trần ×12.6) · 50% hoàn +1 lượt khi trượt · Giữ lại 40% chuỗi sau khi nổ',
       },
     ],
   },
@@ -990,34 +990,34 @@ export const TRAITS: Record<TraitId, TraitDef> = {
     id: 'orks',
     name: 'Orks Da Xanh',
     tagline:
-      'Tích thanh WAAAGH! (0/12) để bật cơn bão ×2 đạn DAKKA, phá Ô Khóa Trùm và nhân thưởng lớn.\nCái giá: Ngoài WAAAGH! có tỉ lệ Kẹt Nòng giảm 25% thưởng lượt (bù +1 WAAAGH! khi có thưởng).',
+      'Tích thanh WAAAGH! (0/12; tạm dừng tích khi đang trong WAAAGH!) để bật cơn bão ×2 đạn DAKKA, phá Ô Khóa Trùm và nhân thưởng lớn.\nCái giá: Ngoài WAAAGH! có tỉ lệ Kẹt Nòng giảm 25% thưởng lượt (bù +1 WAAAGH! khi có thưởng).',
     accentHex: '#65A30D',
     breakpoints: [
       {
         count: 2,
         summary:
-          'Mở thanh WAAAGH! (12 điểm) · Xả 2 phát Dakka mỗi lượt (dấu DAKK +28%/ô, 65% phá Ô Khóa) · Đầy 12 điểm kích WAAAGH! 2 lượt (+1 lượt miễn phí, ×1.40 thưởng, ×2 đạn Dakka) · +1.45× Ký hiệu · +1.16× Đội hình · Cái giá: Kẹt Nòng 14% (-25% thưởng lượt, bù +1 WAAAGH! khi có thưởng)',
+          'Mở thanh WAAAGH! (12 điểm) · Xả 2 phát Dakka mỗi lượt (dấu DAKK +14%/ô, 65% phá Ô Khóa) · Đầy 12 điểm kích WAAAGH! 2 lượt (+1 lượt miễn phí, ×1.14 thưởng, ×2 đạn Dakka) · +1.05× Ký hiệu · +0.84× Đội hình · Cái giá: Kẹt Nòng 14% (-25% thưởng lượt, bù +1 WAAAGH! khi có thưởng)',
       },
       {
         count: 4,
         summary:
-          'Xả 3 phát Dakka mỗi lượt (dấu DAKK +35%/ô) · WAAAGH! nhân ×1.56 thưởng cuối · +4.60× Ký hiệu · +3.68× Đội hình · +16 Phúc Đức · +10 Sinh Lực tối đa · +35% thưởng cuối',
+          'Xả 3 phát Dakka mỗi lượt (dấu DAKK +16%/ô) · WAAAGH! nhân ×1.18 thưởng cuối · +3.10× Ký hiệu · +2.48× Đội hình · +14 Phúc Đức · +10 Sinh Lực tối đa · +20% thưởng cuối',
       },
       {
         count: 6,
         summary:
-          'Xả 4 phát Dakka mỗi lượt (dấu DAKK +40%/ô) · WAAAGH! nhân ×1.70 và phá 100% Ô Khóa Trùm · +12.5× Ký hiệu · +10.0× Đội hình · +30 Phúc Đức · +18 Sinh Lực tối đa · +235% thưởng cuối · Kẹt Nòng giảm còn 8%',
+          'Xả 4 phát Dakka mỗi lượt (dấu DAKK +18%/ô, trần +55% đội hình / +85% Jackpot) · WAAAGH! nhân ×1.38 và phá 100% Ô Khóa Trùm · +13.0× Ký hiệu · +10.4× Đội hình · +26 Phúc Đức · +18 Sinh Lực tối đa · +225% thưởng cuối · Kẹt Nòng giảm còn 8%',
       },
       {
         count: 8,
         summary:
-          'Xả 5 phát Dakka mỗi lượt (dấu DAKK +42%/ô) · WAAAGH! nhân ×1.76 · +26.0× Ký hiệu · +20.8× Đội hình · +48 Phúc Đức · +28 Sinh Lực tối đa · +590% thưởng cuối',
+          'Xả 5 phát Dakka mỗi lượt (dấu DAKK +20%/ô) · WAAAGH! nhân ×1.48 · +31.0× Ký hiệu · +24.8× Đội hình · +40 Phúc Đức · +28 Sinh Lực tối đa · +540% thưởng cuối',
       },
       {
         count: 10,
         capstone: true,
         summary:
-          'MỐC TỐI THƯỢNG (8 Thánh Tích khác tên + Gork & Mork): Xả 6 phát Dakka mỗi lượt (dấu DAKK +45%/ô, thành 12 phát trong WAAAGH!) · WAAAGH! kéo dài 3 lượt (+2 lượt miễn phí, ×1.84 thưởng cuối) · +48.0× Ký hiệu · +38.4× Đội hình · +70 Phúc Đức · +40 Sinh Lực tối đa · +1080% thưởng cuối',
+          'MỐC TỐI THƯỢNG (8 Thánh Tích khác tên + Gork & Mork): Xả 6 phát Dakka mỗi lượt (dấu DAKK +22%/ô, thành 12 phát trong WAAAGH!) · WAAAGH! kéo dài 3 lượt (+2 lượt miễn phí, ×1.62 thưởng cuối) · +55.0× Ký hiệu · +44.0× Đội hình · +56 Phúc Đức · +40 Sinh Lực tối đa · +980% thưởng cuối',
       },
     ],
   },

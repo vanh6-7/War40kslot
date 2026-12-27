@@ -152,7 +152,7 @@ export const DEITIES: Record<TraitId, DeityDef> = {
     questUnit: 'lượt chịu thuế',
     powerName: 'Đại Phủ Đầu Lâu Đỏ',
     powerSummary:
-      '+2 mốc Khorne. Nhân ×1.24 tổng thưởng cuối, giảm thêm 15% sát thương SL, 25% biến Huyết Thuế thành ×1.15 thưởng, và nhân ×1.35 giá trị cơ bản của Đầu Lâu Đỏ ở mỗi lượt quay thứ 8.',
+      '+2 mốc Khorne. Nhân ×1.21 tổng thưởng cuối, giảm thêm 15% sát thương SL, 25% biến Huyết Thuế thành ×1.15 thưởng, và nhân ×1.35 giá trị cơ bản của Đầu Lâu Đỏ ở mỗi lượt quay thứ 8.',
     animationStyle: 'baal_bloodfire',
   },
   hex666: {
@@ -477,7 +477,7 @@ export const DEITIES: Record<TraitId, DeityDef> = {
     questUnit: 'phát DAKKA (hoặc 25 WAAAGH!)',
     powerName: 'Bàn Tay Song Thần — Brutal & Kunnin’',
     powerSummary:
-      '+2 mốc Orks. Xóa hoàn toàn tỉ lệ Kẹt Nòng (0%). Mỗi lượt tự động tung luân phiên 1 trong 2 đòn: Cú Đấm Gork (đập toàn bộ 1 cột thành ký hiệu giá trị cao nhất cột đó + gắn dấu DAKK cả 3 ô) hoặc Mưu Mẹo Mork (gắn dấu DAKK ×2 lên toàn bộ đội hình lớn nhất & hoàn +6 điểm WAAAGH!).',
+      '+2 mốc Orks. Xóa hoàn toàn tỉ lệ Kẹt Nòng (0%). Mỗi lượt tự động tung luân phiên 1 trong 2 đòn: Cú Đấm Gork (đập toàn bộ 1 cột thành ký hiệu giá trị cao nhất cột đó + gắn dấu DAKK cả 3 ô) hoặc Mưu Mẹo Mork (gắn dấu DAKK ×2 lên toàn bộ đội hình lớn nhất, cộng thêm tối đa +40% thưởng đội hình đó & hoàn +3 điểm WAAAGH!).',
     animationStyle: 'orks_waaagh',
   },
   tyranids: {

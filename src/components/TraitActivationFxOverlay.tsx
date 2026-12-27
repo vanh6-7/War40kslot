@@ -938,18 +938,62 @@ function drawCenterpiece(
     }
 
     case 'tithe_beams': {
-      // Three monumental golden Administratum vault pillars descending from above
-      const beamW = (34 + (1 - t) * 44) * sc;
-      for (let i = -1; i <= 1; i++) {
-        const bx = i * cw * 0.24;
-        const grad = ctx.createLinearGradient(0, -ch * 0.55, 0, ch * 0.5);
-        grad.addColorStop(0, c.primary);
-        grad.addColorStop(0.5, c.secondary);
+      // Monumental Administratum Vault Cathedral: 5 graduated golden shafts + rotating Imperial Seal mandala
+      const offsets = [-0.34, -0.17, 0, 0.17, 0.34];
+      for (let idx = 0; idx < offsets.length; idx++) {
+        const bx = offsets[idx] * cw;
+        const isCenter = idx === 2;
+        const isInner = idx === 1 || idx === 3;
+        const beamW = (isCenter ? 68 : isInner ? 38 : 22) * (0.75 + (1 - t) * 0.45) * sc;
+        const grad = ctx.createLinearGradient(0, -ch * 0.56, 0, ch * 0.52);
+        grad.addColorStop(0, '#FEF9C3');
+        grad.addColorStop(0.28, c.primary);
+        grad.addColorStop(0.68, c.secondary);
         grad.addColorStop(1, 'transparent');
         ctx.fillStyle = grad;
-        ctx.globalAlpha = fade * (i === 0 ? 0.55 : 0.34);
-        ctx.fillRect(bx - beamW * 0.5, -ch * 0.55, beamW, ch * 1.1);
+        ctx.globalAlpha = fade * (isCenter ? 0.62 : isInner ? 0.38 : 0.22);
+        ctx.fillRect(bx - beamW * 0.5, -ch * 0.56, beamW, ch * 1.12);
+
+        // Bright specular inner core on center & inner pillars
+        if (isCenter || isInner) {
+          ctx.fillStyle = '#FFFBEB';
+          ctx.globalAlpha = fade * (isCenter ? 0.42 : 0.22);
+          ctx.fillRect(bx - beamW * 0.14, -ch * 0.56, beamW * 0.28, ch * 0.96);
+        }
       }
+
+      // Rotating sacred Imperial Tithe Seal mandala at center
+      const mandalaR = (68 + easeOut * 96) * sc;
+      ctx.save();
+      ctx.rotate(t * 1.35);
+      ctx.globalAlpha = fade * 0.88;
+      ctx.strokeStyle = '#FEF08A';
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.arc(0, 0, mandalaR, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.setLineDash([10, 8]);
+      ctx.strokeStyle = c.primary;
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.arc(0, 0, mandalaR * 0.74, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // 8-point Imperial Aquila compass starburst ticks
+      for (let ray = 0; ray < 8; ray++) {
+        const ang = (Math.PI / 4) * ray;
+        const r0 = mandalaR * 0.78;
+        const r1 = mandalaR * (ray % 2 === 0 ? 1.24 : 1.08);
+        ctx.strokeStyle = ray % 2 === 0 ? '#FEF9C3' : c.primary;
+        ctx.lineWidth = ray % 2 === 0 ? 3 : 1.8;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(ang) * r0, Math.sin(ang) * r0);
+        ctx.lineTo(Math.cos(ang) * r1, Math.sin(ang) * r1);
+        ctx.stroke();
+      }
+      ctx.restore();
       break;
     }
 
@@ -1912,15 +1956,49 @@ export const TraitActivationFxOverlay: React.FC<TraitActivationFxOverlayProps> =
           break;
         }
         case 'tribute': {
-          for (let i = 0; i < count + 4; i++) {
-            pushParticle(i % 3 === 0 ? 'chest' : 'coin', {
-              x: vw * (0.22 + Math.random() * 0.56),
+          // Twin golden concentric Imperial Tithe shockwaves + ascending vault beam
+          rings.push({
+            x: vw * 0.5,
+            y: vh * 0.46,
+            radius: 26,
+            maxRadius: 430 * tierBoost,
+            life: 0,
+            maxLife: 0.88,
+            color: '#FEF08A',
+            shape: 'circle',
+          });
+          rings.push({
+            x: vw * 0.5,
+            y: vh * 0.46,
+            radius: 18,
+            maxRadius: 340 * tierBoost,
+            life: 0,
+            maxLife: 0.72,
+            color: '#F59E0B',
+            shape: 'diamond',
+          });
+          rings.push({
+            x: vw * 0.5,
+            y: vh * 0.5,
+            radius: 28,
+            maxRadius: 190 * tierBoost,
+            life: 0,
+            maxLife: 0.65,
+            color: '#FACC15',
+            shape: 'beam',
+          });
+          const titheColors = ['#FEF08A', '#FACC15', '#F59E0B', '#FFFBEB'];
+          for (let i = 0; i < count + 10; i++) {
+            const kind: SpriteKind =
+              i % 5 === 0 ? 'chest' : i % 5 === 3 ? 'spark' : i % 7 === 0 ? 'crown' : 'coin';
+            pushParticle(kind, {
+              x: vw * (0.18 + Math.random() * 0.64),
               y: vh * 0.9,
-              vx: (Math.random() - 0.5) * 520,
-              vy: -(720 + Math.random() * 460),
-              gravity: 920,
-              color: '#FACC15',
-              size: 28 + Math.random() * 11,
+              vx: (Math.random() - 0.5) * 580,
+              vy: -(760 + Math.random() * 480),
+              gravity: 900,
+              color: titheColors[i % titheColors.length],
+              size: kind === 'chest' ? 32 + Math.random() * 10 : 25 + Math.random() * 11,
             });
           }
           break;

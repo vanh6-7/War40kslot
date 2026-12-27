@@ -1546,8 +1546,8 @@ const SlotReelCells: React.FC<SlotReelCellsProps> = React.memo(({
                 isTributeChestCell
                   ? {
                       borderColor: tributeSpinAccentHex,
-                      background: `radial-gradient(circle at 50% 42%, ${tributeSpinAccentHex}38 0%, #1C140C 66%, #0D0906 100%)`,
-                      boxShadow: `0 0 22px ${tributeSpinAccentHex}66, inset 0 0 18px ${tributeSpinAccentHex}33`,
+                      background: `radial-gradient(circle at 50% 42%, ${tributeSpinAccentHex}46 0%, #20150B 62%, #0D0906 100%)`,
+                      boxShadow: `0 0 28px ${tributeSpinAccentHex}78, inset 0 0 22px ${tributeSpinAccentHex}3F`,
                     }
                   : isSix && is666Strike && spinFxStage === 'six_appear' && isCenterSixZone
                     ? { animationDelay: `${Math.max(0, col - 1) * 115}ms` }
@@ -1837,24 +1837,49 @@ const SlotReelCells: React.FC<SlotReelCellsProps> = React.memo(({
                 }`}
               >
                 {isTributeChestCell ? (
-                  <div className="relative flex h-full w-full flex-col items-center justify-center animate-tribute-cell-land">
+                  <div className="relative flex h-full w-full flex-col items-center justify-center overflow-hidden animate-tribute-cell-land">
+                    {/* Rotating sacred golden rays backdrop */}
                     <span
-                      className="pointer-events-none absolute top-1 left-1 h-2 w-2 border-t-2 border-l-2 rounded-tl-sm opacity-90"
+                      aria-hidden="true"
+                      className="pointer-events-none absolute h-[145%] w-[145%] rounded-full opacity-35 animate-tribute-orbit"
+                      style={{
+                        background: `repeating-conic-gradient(from 0deg, ${tributeSpinAccentHex}88 0deg 14deg, transparent 14deg 36deg)`,
+                      }}
+                    />
+                    {/* Expanding golden landing shock ring */}
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute h-14 w-14 rounded-full border-2 animate-tribute-cell-ring"
+                      style={{ borderColor: tributeSpinAccentHex }}
+                    />
+                    {/* 4-corner Imperial filigree ticks */}
+                    <span
+                      className="pointer-events-none absolute top-1 left-1 h-2.5 w-2.5 border-t-2 border-l-2 rounded-tl-sm opacity-95"
                       style={{ borderColor: tributeSpinAccentHex }}
                     />
                     <span
-                      className="pointer-events-none absolute top-1 right-1 h-2 w-2 border-t-2 border-r-2 rounded-tr-sm opacity-90"
+                      className="pointer-events-none absolute top-1 right-1 h-2.5 w-2.5 border-t-2 border-r-2 rounded-tr-sm opacity-95"
+                      style={{ borderColor: tributeSpinAccentHex }}
+                    />
+                    <span
+                      className="pointer-events-none absolute bottom-1 left-1 h-2.5 w-2.5 border-b-2 border-l-2 rounded-bl-sm opacity-85"
+                      style={{ borderColor: tributeSpinAccentHex }}
+                    />
+                    <span
+                      className="pointer-events-none absolute bottom-1 right-1 h-2.5 w-2.5 border-b-2 border-r-2 rounded-br-sm opacity-85"
                       style={{ borderColor: tributeSpinAccentHex }}
                     />
                     <TributeChestIcon
                       tierIndex={tributeSpinTierIndex}
                       accentHex={tributeSpinAccentHex}
                       unlocked
-                      className="h-[72%] w-auto aspect-square max-h-[78px] max-w-[78px] drop-shadow-[0_4px_12px_rgba(0,0,0,0.85)]"
+                      className="relative z-10 h-[72%] w-auto aspect-square max-h-[78px] max-w-[78px] drop-shadow-[0_6px_14px_rgba(0,0,0,0.9)]"
                     />
                     <span
-                      className="mt-0.5 rounded px-1.5 py-px font-pixel text-[7.5px] font-bold uppercase tracking-wide text-[#140B03] shadow-sm leading-tight"
-                      style={{ backgroundColor: tributeSpinAccentHex }}
+                      className="relative z-10 mt-0.5 rounded border border-amber-100/70 px-1.5 py-px font-pixel text-[7.5px] font-bold uppercase tracking-wide text-[#140B03] shadow-[0_2px_8px_rgba(0,0,0,0.65)] leading-tight"
+                      style={{
+                        background: `linear-gradient(180deg, #FEF9C3 0%, ${tributeSpinAccentHex} 75%)`,
+                      }}
                     >
                       HÒM ×1
                     </span>

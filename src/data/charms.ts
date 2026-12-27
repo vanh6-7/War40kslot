@@ -1514,7 +1514,7 @@ export const CHARMS: CharmDef[] = [
     cost: 4,
     traits: ['orks'],
     description:
-      'Thánh Tích Quân Nhu đơn hệ Orks. Cộng +0.45× Ký hiệu, +0.36× Đội hình và +6 trọng số Đạn Bolter. Mỗi phát Dakka trúng ô Đạn Bolter cộng thêm +1 điểm WAAAGH!.',
+      'Thánh Tích Quân Nhu đơn hệ Orks. Cộng +0.45× Ký hiệu, +0.36× Đội hình và +6 trọng số Đạn Bolter. Mỗi phát Dakka trúng ô Đạn Bolter cộng thêm +1 điểm WAAAGH! (tối đa +2/lượt).',
     iconKey: 'orks_shoota',
   },
   {

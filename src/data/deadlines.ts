@@ -764,121 +764,121 @@ export function getAugmentTierForDeadline(deadlineCleared: number): AugmentTier 
 }
 
 /**
- * Hand-Calibrated 5-Phase Hardcore Debt Curve (D1..D52 -> 18.0B):
- * - Phase 1 (D1–D10): Forgiving early curve (~80% R1 early payoff + D2 7-spin buffer at D1,
- *   ~99% R2 payoff; gradually tightening D2–D10 without coin income overwhelming debt).
- * - Phase 2 (D11–D35): Elevated danger & slower level/Legendary pacing; misplays risk fatal loss.
- * - Phase 3 (D36–D47): Just tight enough to finish max-level setup & assemble core board.
- * - Phase 4 (D48–D52): Ultra-high-stakes endgame climax culminating at 18.0B Boss #50.
+ * Hand-Calibrated 5-Phase Hardcore Debt Curve (D1..D52 -> 60.0B):
+ * - Phase 1 (D1–D10): Fair D1 (50) start, then tightened smooth ramp to D10 (44K).
+ * - Phase 2 (D11–D20): Consistent ~1.4–1.6× scaling toward Lv.9 Legendary unlock at D20 (3.2M).
+ * - Phase 3 (D21–D35): Seamless ~1.31× climb bridging D20 (3.2M) into D35 (180M, Lv.14).
+ * - Phase 4 (D36–D45): Tightened late-mid ramp reaching 4.5B at D45 (Lv.17 MAX).
+ * - Phase 5 (D46–D52): Synergy-check endgame climax culminating at 60.0B Boss #50.
  */
 const DEBT_TABLE: number[] = [
   50,             // D1
-  150,            // D2
-  350,            // D3  (Boss 1)
-  740,            // D4  (Boss 2)
-  1450,           // D5  (Boss 3)
-  2700,           // D6  (Boss 4)
-  4800,           // D7  (Boss 5)
-  8000,           // D8  (Boss 6)
-  13200,          // D9  (Boss 7)
-  22000,          // D10 (Boss 8 — Mở Ngôi Sao)
-  36500,          // D11 (Boss 9)
-  60000,          // D12 (Boss 10)
-  98000,          // D13 (Boss 11)
-  155000,         // D14 (Boss 12)
-  238000,         // D15 (Boss 13)
-  355000,         // D16 (Boss 14)
-  520000,         // D17 (Boss 15)
-  750000,         // D18 (Boss 16)
-  1060000,        // D19 (Boss 17)
-  1500000,        // D20 (Boss 18 — Lv.9 Mở Hoàng Kim!)
-  2100000,        // D21 (Boss 19)
-  2900000,        // D22 (Boss 20)
-  4000000,        // D23 (Boss 21)
-  5450000,        // D24 (Boss 22)
-  7400000,        // D25 (Boss 23)
-  10000000,       // D26 (Boss 24)
-  13400000,       // D27 (Boss 25)
-  17600000,       // D28 (Boss 26)
-  23000000,       // D29 (Boss 27)
-  29800000,       // D30 (Boss 28)
-  38000000,       // D31 (Boss 29)
-  48000000,       // D32 (Boss 30)
-  59000000,       // D33 (Boss 31)
-  71500000,       // D34 (Boss 32)
-  86000000,       // D35 (Boss 33 — Lv.14!)
-  106000000,      // D36 (Boss 34)
-  132000000,      // D37 (Boss 35)
-  168000000,      // D38 (Boss 36)
-  212000000,      // D39 (Boss 37)
-  268000000,      // D40 (Boss 38)
-  338000000,      // D41 (Boss 39)
-  422000000,      // D42 (Boss 40)
-  520000000,      // D43 (Boss 41)
-  630000000,      // D44 (Boss 42)
-  760000000,      // D45 (Boss 43 — Lv.17 MAX!)
-  960000000,      // D46 (Boss 44)
-  1220000000,     // D47 (Boss 45)
-  1550000000,     // D48 (Boss 46)
-  1960000000,     // D49 (Boss 47)
-  2440000000,     // D50 (Boss 48)
-  2980000000,     // D51 (Boss 49)
-  3600000000,     // D52 (Boss 50 — Final Boss!)
+  220,            // D2
+  550,            // D3  (Boss 1)
+  1200,           // D4  (Boss 2)
+  2450,           // D5  (Boss 3)
+  4700,           // D6  (Boss 4)
+  8600,           // D7  (Boss 5)
+  14500,          // D8  (Boss 6)
+  25000,          // D9  (Boss 7)
+  44000,          // D10 (Boss 8 — Mở Ngôi Sao)
+  74000,          // D11 (Boss 9)
+  120000,         // D12 (Boss 10)
+  192000,         // D13 (Boss 11)
+  305000,         // D14 (Boss 12)
+  480000,         // D15 (Boss 13)
+  740000,         // D16 (Boss 14)
+  1120000,        // D17 (Boss 15)
+  1650000,        // D18 (Boss 16)
+  2320000,        // D19 (Boss 17)
+  3200000,        // D20 (Boss 18 — Lv.9 Mở Hoàng Kim!)
+  4200000,        // D21 (Boss 19)
+  5500000,        // D22 (Boss 20)
+  7200000,        // D23 (Boss 21)
+  9400000,        // D24 (Boss 22)
+  12200000,       // D25 (Boss 23)
+  16000000,       // D26 (Boss 24)
+  21000000,       // D27 (Boss 25)
+  27500000,       // D28 (Boss 26)
+  36000000,       // D29 (Boss 27)
+  47000000,       // D30 (Boss 28)
+  61500000,       // D31 (Boss 29)
+  80500000,       // D32 (Boss 30)
+  105000000,      // D33 (Boss 31)
+  138000000,      // D34 (Boss 32)
+  180000000,      // D35 (Boss 33 — Lv.14!)
+  250000000,      // D36 (Boss 34)
+  345000000,      // D37 (Boss 35)
+  475000000,      // D38 (Boss 36)
+  655000000,      // D39 (Boss 37)
+  900000000,      // D40 (Boss 38)
+  1240000000,     // D41 (Boss 39)
+  1700000000,     // D42 (Boss 40)
+  2350000000,     // D43 (Boss 41)
+  3250000000,     // D44 (Boss 42)
+  4500000000,     // D45 (Boss 43 — Lv.17 MAX!)
+  6500000000,     // D46 (Boss 44)
+  9400000000,     // D47 (Boss 45)
+  13600000000,    // D48 (Boss 46)
+  19600000000,    // D49 (Boss 47)
+  28500000000,    // D50 (Boss 48)
+  41500000000,    // D51 (Boss 49)
+  60000000000,    // D52 (Boss 50 — Final Boss!)
 ];
 
 const SPIN_UNIT_COST_TABLE: number[] = [
   1,              // D1  (3 / 7)
   2,              // D2  (6 / 14)
-  4,              // D3  (12 / 28)
-  7,              // D4  (21 / 49)
-  12,             // D5  (36 / 84)
-  22,             // D6  (66 / 154)
-  40,             // D7  (120 / 280)
-  68,             // D8  (204 / 476)
-  115,            // D9
-  195,            // D10
-  330,            // D11
-  545,            // D12
-  900,            // D13
-  1450,           // D14
-  2250,           // D15
-  3450,           // D16
-  5100,           // D17
-  7400,           // D18
-  10500,          // D19
-  15000,          // D20
-  21000,          // D21
-  29500,          // D22
-  41000,          // D23
-  57000,          // D24
-  78000,          // D25
-  108000,         // D26
-  146000,         // D27
-  192000,         // D28
-  252000,         // D29
-  328000,         // D30
-  420000,         // D31
-  530000,         // D32
-  650000,         // D33
-  790000,         // D34
-  950000,         // D35
-  1180000,        // D36
-  1480000,        // D37
-  1880000,        // D38
-  2380000,        // D39
-  3000000,        // D40
-  3800000,        // D41
-  4750000,        // D42
-  5850000,        // D43
-  7100000,        // D44
-  8500000,        // D45
-  10800000,       // D46
-  13800000,       // D47
-  17500000,       // D48
-  22000000,       // D49
-  27500000,       // D50
-  33500000,       // D51
-  40500000,       // D52
+  6,              // D3  (18 / 42)
+  12,             // D4
+  24,             // D5
+  46,             // D6
+  84,             // D7
+  140,            // D8
+  240,            // D9
+  420,            // D10
+  720,            // D11
+  1150,           // D12
+  1850,           // D13
+  2950,           // D14
+  4650,           // D15
+  7200,           // D16
+  11000,          // D17
+  16500,          // D18
+  23000,          // D19
+  32000,          // D20
+  42000,          // D21
+  55000,          // D22
+  72000,          // D23
+  94000,          // D24
+  122000,         // D25
+  160000,         // D26
+  210000,         // D27
+  275000,         // D28
+  360000,         // D29
+  470000,         // D30
+  615000,         // D31
+  805000,         // D32
+  1050000,        // D33
+  1380000,        // D34
+  1800000,        // D35
+  2500000,        // D36
+  3450000,        // D37
+  4750000,        // D38
+  6550000,        // D39
+  9000000,        // D40
+  12400000,       // D41
+  17000000,       // D42
+  23500000,       // D43
+  32500000,       // D44
+  45000000,       // D45
+  65000000,       // D46
+  94000000,       // D47
+  136000000,      // D48
+  196000000,      // D49
+  285000000,      // D50
+  415000000,      // D51
+  600000000,      // D52
 ];
 
 export function getBaseSixChance(deadline: number): number {

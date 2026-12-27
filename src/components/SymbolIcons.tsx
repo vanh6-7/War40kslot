@@ -520,23 +520,28 @@ export const TributeChestIcon: React.FC<{
   open?: boolean;
   className?: string;
 }> = React.memo(({ accentHex, tierIndex, unlocked = true, open = false, className = 'h-6 w-6' }) => {
+  const uid = React.useId().replace(/:/g, '');
   const safeTier = Math.max(0, Math.min(7, tierIndex));
   // Richer metallic body palette per tier (Bronze -> Ceramite -> Silver -> Jade -> Gold -> Platinum -> Crystal -> Imperial Vault)
   const PALETTE: Array<{
+    bodyDeep: string;
     bodyDark: string;
     bodyMid: string;
+    bodyHi: string;
     trimHi: string;
+    trimMid: string;
     trimDark: string;
     gem: string;
+    gemHi: string;
   }> = [
-    { bodyDark: '#261409', bodyMid: '#4A2811', trimHi: '#F59E0B', trimDark: '#92400E', gem: '#FBBF24' },
-    { bodyDark: '#1C1B1A', bodyMid: '#373533', trimHi: '#D6D3D1', trimDark: '#57534E', gem: '#E7E5E4' },
-    { bodyDark: '#181E27', bodyMid: '#334155', trimHi: '#F1F5F9', trimDark: '#64748B', gem: '#BAE6FD' },
-    { bodyDark: '#07221B', bodyMid: '#0F4435', trimHi: '#6EE7B7', trimDark: '#059669', gem: '#34D399' },
-    { bodyDark: '#2A1B05', bodyMid: '#5C3B0B', trimHi: '#FEF08A', trimDark: '#B45309', gem: '#FACC15' },
-    { bodyDark: '#0F1B33', bodyMid: '#1E3A5F', trimHi: '#DBEAFE', trimDark: '#3B82F6', gem: '#93C5FD' },
-    { bodyDark: '#082032', bodyMid: '#0E4260', trimHi: '#BAE6FD', trimDark: '#0284C7', gem: '#38BDF8' },
-    { bodyDark: '#240E05', bodyMid: '#5C2208', trimHi: '#FEF9C3', trimDark: '#D97706', gem: '#FDE047' },
+    { bodyDeep: '#1A0D06', bodyDark: '#2D170A', bodyMid: '#593115', bodyHi: '#854B1F', trimHi: '#FDE68A', trimMid: '#F59E0B', trimDark: '#78350F', gem: '#FBBF24', gemHi: '#FEF9C3' },
+    { bodyDeep: '#131211', bodyDark: '#232220', bodyMid: '#44403C', bodyHi: '#6B655F', trimHi: '#F5F5F4', trimMid: '#D6D3D1', trimDark: '#57534E', gem: '#E7E5E4', gemHi: '#FFFFFF' },
+    { bodyDeep: '#0F151D', bodyDark: '#1C2533', bodyMid: '#3B4B63', bodyHi: '#64748B', trimHi: '#FFFFFF', trimMid: '#E2E8F0', trimDark: '#475569', gem: '#7DD3FC', gemHi: '#F0F9FF' },
+    { bodyDeep: '#041712', bodyDark: '#082E24', bodyMid: '#125442', bodyHi: '#1D7A60', trimHi: '#A7F3D0', trimMid: '#34D399', trimDark: '#047857', gem: '#10B981', gemHi: '#ECFDF5' },
+    { bodyDeep: '#1C1103', bodyDark: '#382206', bodyMid: '#6E460D', bodyHi: '#A16815', trimHi: '#FEF9C3', trimMid: '#FACC15', trimDark: '#92400E', gem: '#FDE047', gemHi: '#FFFFFF' },
+    { bodyDeep: '#091121', bodyDark: '#122240', bodyMid: '#234475', bodyHi: '#3B68A8', trimHi: '#EFF6FF', trimMid: '#93C5FD', trimDark: '#1D4ED8', gem: '#60A5FA', gemHi: '#FFFFFF' },
+    { bodyDeep: '#041421', bodyDark: '#092B44', bodyMid: '#115178', bodyHi: '#1D78AC', trimHi: '#E0F2FE', trimMid: '#38BDF8', trimDark: '#0369A1', gem: '#38BDF8', gemHi: '#FFFFFF' },
+    { bodyDeep: '#1A0903', bodyDark: '#3A1406', bodyMid: '#782B0A', bodyHi: '#B4470E', trimHi: '#FFFBEB', trimMid: '#FDE047', trimDark: '#B45309', gem: '#FEF08A', gemHi: '#FFFFFF' },
   ];
   const p = PALETTE[safeTier];
   const hasWings = safeTier >= 4;
@@ -544,40 +549,85 @@ export const TributeChestIcon: React.FC<{
   const hasHalo = safeTier >= 6;
   const hasGrandSeal = safeTier >= 7;
 
+  const bodyGradId = `tc-body-${uid}`;
+  const lidGradId = `tc-lid-${uid}`;
+  const trimGradId = `tc-trim-${uid}`;
+  const spillGradId = `tc-spill-${uid}`;
+  const gemGradId = `tc-gem-${uid}`;
+
   return (
     <svg
       viewBox="0 0 32 32"
       className={className}
-      style={unlocked ? undefined : { opacity: 0.52, filter: 'saturate(0.45)' }}
+      style={unlocked ? undefined : { opacity: 0.5, filter: 'saturate(0.42)' }}
       aria-hidden="true"
     >
+      <defs>
+        <linearGradient id={bodyGradId} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor={p.bodyMid} />
+          <stop offset="48%" stopColor={p.bodyDark} />
+          <stop offset="100%" stopColor={p.bodyDeep} />
+        </linearGradient>
+        <linearGradient id={lidGradId} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor={p.bodyHi} />
+          <stop offset="55%" stopColor={p.bodyMid} />
+          <stop offset="100%" stopColor={p.bodyDark} />
+        </linearGradient>
+        <linearGradient id={trimGradId} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor={p.trimHi} />
+          <stop offset="52%" stopColor={p.trimMid} />
+          <stop offset="100%" stopColor={p.trimDark} />
+        </linearGradient>
+        <linearGradient id={spillGradId} x1="0" y1="1" x2="0" y2="0">
+          <stop offset="0%" stopColor="#FFFBEB" stopOpacity="0.95" />
+          <stop offset="42%" stopColor={p.gem} stopOpacity="0.62" />
+          <stop offset="100%" stopColor={accentHex} stopOpacity="0" />
+        </linearGradient>
+        <radialGradient id={gemGradId} cx="35%" cy="32%" r="70%">
+          <stop offset="0%" stopColor={p.gemHi} />
+          <stop offset="48%" stopColor={p.gem} />
+          <stop offset="100%" stopColor={p.trimDark} />
+        </radialGradient>
+      </defs>
+
       {/* Sacred radiating halo behind tier 6–7 chests */}
       {hasHalo && (
-        <g opacity={open ? 0.95 : 0.65}>
+        <g opacity={open ? 0.96 : 0.72}>
           <circle
             cx="16"
             cy="15"
-            r={hasGrandSeal ? 12.5 : 11}
+            r={hasGrandSeal ? 12.8 : 11.2}
             fill="none"
-            stroke={p.trimHi}
-            strokeWidth="0.9"
-            strokeDasharray={hasGrandSeal ? '2 2' : '3 2.5'}
+            stroke={`url(#${trimGradId})`}
+            strokeWidth="0.95"
+            strokeDasharray={hasGrandSeal ? '2 1.8' : '3 2.2'}
           />
           {hasGrandSeal && (
-            <path
-              d="M16 1.5L17.6 5.2H14.4L16 1.5ZM16 28.5L17.6 24.8H14.4L16 28.5ZM1.5 15L5.2 13.4V16.6L1.5 15ZM30.5 15L26.8 13.4V16.6L30.5 15Z"
-              fill={accentHex}
-              opacity="0.85"
-            />
+            <>
+              <circle
+                cx="16"
+                cy="15"
+                r="14.3"
+                fill="none"
+                stroke={accentHex}
+                strokeWidth="0.55"
+                opacity="0.6"
+              />
+              <path
+                d="M16 1.1L17.7 5.1H14.3L16 1.1ZM16 28.9L17.7 24.9H14.3L16 28.9ZM1.1 15L5.1 13.3V16.7L1.1 15ZM30.9 15L26.9 13.3V16.7L30.9 15Z"
+                fill={`url(#${trimGradId})`}
+                opacity="0.92"
+              />
+            </>
           )}
         </g>
       )}
 
       {/* Golden Aquila side wings (tier 4+) */}
       {hasWings && (
-        <g fill={p.trimHi} stroke={p.trimDark} strokeWidth="0.7">
-          <path d="M5 14L1.5 11.5L3 14.5L1.8 16.5L5 17.5Z" />
-          <path d="M27 14L30.5 11.5L29 14.5L30.2 16.5L27 17.5Z" />
+        <g fill={`url(#${trimGradId})`} stroke={p.trimDark} strokeWidth="0.65" strokeLinejoin="round">
+          <path d="M5 13.6L1.2 10.9L2.8 14.1L1.6 16.3L3.1 17.1L5 17.8Z" />
+          <path d="M27 13.6L30.8 10.9L29.2 14.1L30.4 16.3L28.9 17.1L27 17.8Z" />
         </g>
       )}
 
@@ -587,109 +637,129 @@ export const TributeChestIcon: React.FC<{
           <path
             d={
               hasGrandSeal
-                ? 'M9.5 10.5L11.2 6L14 8.5L16 4L18 8.5L20.8 6L22.5 10.5Z'
-                : 'M10.5 10.5L12.5 6.8L16 9L19.5 6.8L21.5 10.5Z'
+                ? 'M9.2 10.4L11 5.6L13.9 8.3L16 3.5L18.1 8.3L21 5.6L22.8 10.4Z'
+                : 'M10.2 10.4L12.3 6.5L16 8.8L19.7 6.5L21.8 10.4Z'
             }
-            fill={accentHex}
-            stroke={p.trimHi}
-            strokeWidth="0.75"
+            fill={`url(#${trimGradId})`}
+            stroke={p.trimDark}
+            strokeWidth="0.7"
             strokeLinejoin="round"
           />
-          {hasGrandSeal && (
-            <circle cx="16" cy="4.2" r="1.4" fill="#FFFBEB" />
-          )}
+          {hasGrandSeal && <circle cx="16" cy="3.8" r="1.45" fill="#FFFBEB" />}
         </g>
       )}
 
-      {/* Glowing interior spill when open */}
-      {open && (
-        <>
-          <polygon
-            points="6,15 26,15 29,6 3,6"
-            fill={p.gem}
-            opacity="0.32"
-          />
-          <ellipse cx="16" cy="14.5" rx="9" ry="3.6" fill="#FEF9C3" opacity="0.92" />
-        </>
-      )}
-
-      {/* Chest LID (swings up & back when open) */}
+      {/* Chest LID (swings open & tilts back smoothly on reveal) */}
       <g
         style={{
           transformOrigin: '16px 14px',
-          transform: open ? 'translateY(-4.5px) scaleY(0.55)' : undefined,
-          transition: 'transform 260ms cubic-bezier(0.2, 0.9, 0.3, 1.2)',
+          transform: open ? 'translateY(-5.4px) scaleY(0.52)' : undefined,
+          transition: 'transform 280ms cubic-bezier(0.2, 0.9, 0.3, 1.25)',
         }}
       >
         <path
-          d="M5 15V12.5C5 10.8 6.4 9.5 8.2 9.5H23.8C25.6 9.5 27 10.8 27 12.5V15H5Z"
-          fill={p.bodyMid}
+          d="M5 15V12.4C5 10.6 6.4 9.3 8.2 9.3H23.8C25.6 9.3 27 10.6 27 12.4V15H5Z"
+          fill={`url(#${lidGradId})`}
           stroke={accentHex}
-          strokeWidth="1.3"
+          strokeWidth="1.25"
           strokeLinejoin="round"
         />
+        {/* Top lid metallic specular highlight */}
+        <path
+          d="M7.6 10.4H24.4"
+          stroke="#FFFFFF"
+          strokeWidth="0.75"
+          strokeLinecap="round"
+          opacity="0.34"
+        />
         {/* Lid vertical metallic straps */}
-        <rect x="8.8" y="9.8" width="2.2" height="5" fill={p.trimHi} opacity="0.92" />
-        <rect x="21" y="9.8" width="2.2" height="5" fill={p.trimHi} opacity="0.92" />
+        <rect x="8.6" y="9.6" width="2.4" height="5.2" fill={`url(#${trimGradId})`} />
+        <rect x="21" y="9.6" width="2.4" height="5.2" fill={`url(#${trimGradId})`} />
         {safeTier >= 2 && (
-          <path d="M12.5 11.2H19.5" stroke={p.trimHi} strokeWidth="0.9" opacity="0.7" />
+          <path d="M12.2 11.4H19.8" stroke={p.trimHi} strokeWidth="0.85" opacity="0.78" />
         )}
       </g>
 
-      {/* Main Chest Body */}
+      {/* Volumetric glowing light pillar & overflowing gold hoard when OPEN */}
+      {open && (
+        <g>
+          <polygon points="5.5,15.2 26.5,15.2 30.2,2.2 1.8,2.2" fill={`url(#${spillGradId})`} />
+          <ellipse cx="16" cy="14.7" rx="9.4" ry="3.4" fill="#FEF9C3" opacity="0.96" />
+          {/* Overflowing gilded coin mound */}
+          <circle cx="11.4" cy="14.2" r="1.5" fill="#FACC15" stroke="#92400E" strokeWidth="0.45" />
+          <circle cx="14.2" cy="13.5" r="1.7" fill="#FEF08A" stroke="#B45309" strokeWidth="0.45" />
+          <circle cx="17.2" cy="13.4" r="1.7" fill="#FDE047" stroke="#92400E" strokeWidth="0.45" />
+          <circle cx="20.4" cy="14.2" r="1.5" fill="#F59E0B" stroke="#78350F" strokeWidth="0.45" />
+          {/* Rising 4-point star sparkles */}
+          <path d="M11 8.5L11.6 10L13.1 10.6L11.6 11.2L11 12.7L10.4 11.2L8.9 10.6L10.4 10Z" fill="#FFFBEB" />
+          <path d="M21.4 6.4L21.9 7.6L23.1 8.1L21.9 8.6L21.4 9.8L20.9 8.6L19.7 8.1L20.9 7.6Z" fill={p.gemHi} />
+        </g>
+      )}
+
+      {/* Main Chest Body with metallic bevel */}
       <rect
         x="4.5"
-        y="14.5"
+        y="14.6"
         width="23"
         height="12"
         rx="2"
-        fill={p.bodyDark}
+        fill={`url(#${bodyGradId})`}
         stroke={accentHex}
-        strokeWidth="1.4"
+        strokeWidth="1.35"
       />
-      {/* Subtle top bevel shade */}
-      <rect x="5.4" y="15.3" width="21.2" height="3.2" fill={p.bodyMid} opacity="0.85" />
+      {/* Upper lip bevel gleam */}
+      <rect x="5.4" y="15.3" width="21.2" height="2.4" rx="0.6" fill={p.bodyHi} opacity="0.58" />
       {/* Body vertical reinforcement bands */}
-      <rect x="8.6" y="15" width="2.4" height="11" fill={p.trimDark} />
-      <rect x="9" y="15" width="1.1" height="11" fill={p.trimHi} opacity="0.8" />
-      <rect x="21" y="15" width="2.4" height="11" fill={p.trimDark} />
-      <rect x="21.4" y="15" width="1.1" height="11" fill={p.trimHi} opacity="0.8" />
-      {/* Horizontal belt rim */}
-      <path d="M4.5 18.8H27.5" stroke={accentHex} strokeWidth="1.1" opacity="0.8" />
+      <rect x="8.5" y="14.9" width="2.5" height="11.2" fill={p.trimDark} />
+      <rect x="8.9" y="14.9" width="1.3" height="11.2" fill={`url(#${trimGradId})`} />
+      <rect x="21" y="14.9" width="2.5" height="11.2" fill={p.trimDark} />
+      <rect x="21.4" y="14.9" width="1.3" height="11.2" fill={`url(#${trimGradId})`} />
+      {/* Horizontal gothic trim band */}
+      <path d="M4.6 19.1H27.4" stroke={accentHex} strokeWidth="1.05" opacity="0.82" />
+      <path d="M5.4 18.4H26.6" stroke={p.trimHi} strokeWidth="0.45" opacity="0.45" />
 
-      {/* Corner rivets */}
-      <rect x="5.8" y="23.4" width="1.4" height="1.4" fill={p.trimHi} />
-      <rect x="24.8" y="23.4" width="1.4" height="1.4" fill={p.trimHi} />
+      {/* Corner metallic rivets */}
+      <circle cx="6.4" cy="24.2" r="0.85" fill={p.trimHi} />
+      <circle cx="25.6" cy="24.2" r="0.85" fill={p.trimHi} />
 
-      {/* Center Lock Escutcheon / Gem */}
+      {/* Center Lock Escutcheon / Faceted Relic Gem */}
       <rect
-        x="13"
-        y="13.1"
-        width="6"
-        height="6.4"
-        rx="1.2"
-        fill={p.trimHi}
+        x="12.8"
+        y="13"
+        width="6.4"
+        height="6.7"
+        rx="1.3"
+        fill={`url(#${trimGradId})`}
         stroke={p.trimDark}
-        strokeWidth="0.9"
+        strokeWidth="0.85"
       />
       {safeTier >= 3 ? (
-        <polygon
-          points="16,14.1 17.7,16.3 16,18.4 14.3,16.3"
-          fill={p.gem}
-          stroke="#0B0908"
-          strokeWidth="0.55"
-        />
+        <g>
+          <polygon
+            points="16,13.9 18,16.35 16,18.75 14,16.35"
+            fill={`url(#${gemGradId})`}
+            stroke="#0B0908"
+            strokeWidth="0.5"
+          />
+          {/* Specular gem facet glint */}
+          <polygon points="16,14.5 16.9,15.8 15.5,16.1" fill="#FFFFFF" opacity="0.88" />
+        </g>
       ) : (
-        <circle cx="16" cy="16.3" r="1.15" fill="#0B0908" />
+        <g>
+          <circle cx="16" cy="16.1" r="1.15" fill="#0B0908" />
+          <rect x="15.45" y="16.4" width="1.1" height="1.8" rx="0.3" fill="#0B0908" />
+        </g>
       )}
 
       {/* Crimson purity wax seal ribbons for Đại Khố Ngai Vàng (tier 7) */}
       {hasGrandSeal && (
         <g>
-          <circle cx="7" cy="21" r="1.8" fill="#DC2626" stroke="#FEF08A" strokeWidth="0.6" />
-          <path d="M6.4 22.4L5.6 25.8M7.6 22.4L8.2 25.8" stroke="#B91C1C" strokeWidth="1" strokeLinecap="round" />
-          <circle cx="25" cy="21" r="1.8" fill="#DC2626" stroke="#FEF08A" strokeWidth="0.6" />
-          <path d="M24.4 22.4L23.8 25.8M25.6 22.4L26.4 25.8" stroke="#B91C1C" strokeWidth="1" strokeLinecap="round" />
+          <circle cx="6.9" cy="21.1" r="1.85" fill="#DC2626" stroke="#FEF08A" strokeWidth="0.6" />
+          <circle cx="6.4" cy="20.6" r="0.55" fill="#FCA5A5" />
+          <path d="M6.3 22.6L5.5 26M7.5 22.6L8.2 26" stroke="#B91C1C" strokeWidth="1" strokeLinecap="round" />
+          <circle cx="25.1" cy="21.1" r="1.85" fill="#DC2626" stroke="#FEF08A" strokeWidth="0.6" />
+          <circle cx="24.6" cy="20.6" r="0.55" fill="#FCA5A5" />
+          <path d="M24.5 22.6L23.8 26M25.7 22.6L26.5 26" stroke="#B91C1C" strokeWidth="1" strokeLinecap="round" />
         </g>
       )}
     </svg>

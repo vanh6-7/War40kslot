@@ -373,6 +373,8 @@ export default function App() {
     tierIndex: number;
     accentHex: string;
   } | null>(null);
+  const tributeRevealTimerRef = useRef<number | null>(null);
+  const pendingTributeRevealRef = useRef<PendingTributeChestReveal | null>(null);
   const [blackCoins, setBlackCoins] = useState(0);
   const [blackMarketBuffs, setBlackMarketBuffs] = useState<BlackMarketBuffs>(
     () => createEmptyBlackMarketBuffs()
@@ -661,9 +663,26 @@ export default function App() {
     timersRef.current = [];
   }, []);
 
+  const clearTributeRevealTimer = useCallback(() => {
+    if (tributeRevealTimerRef.current !== null) {
+      window.clearTimeout(tributeRevealTimerRef.current);
+      tributeRevealTimerRef.current = null;
+    }
+  }, []);
+
+  const flushPendingTributeReveal = useCallback((): boolean => {
+    const pending = pendingTributeRevealRef.current;
+    if (!pending) return false;
+    clearTributeRevealTimer();
+    pendingTributeRevealRef.current = null;
+    setPendingTributeChestReveal(pending);
+    return true;
+  }, [clearTributeRevealTimer]);
+
   useEffect(() => {
     return () => {
       clearAllTimers();
+      clearTributeRevealTimer();
       clearTraitEffects();
       rogueCoinTimersRef.current.forEach((id) => window.clearTimeout(id));
       rogueCoinTimersRef.current = [];
@@ -672,7 +691,7 @@ export default function App() {
       }
       audioEngine.stopJackpotSfx();
     };
-  }, [clearAllTimers, clearTraitEffects]);
+  }, [clearAllTimers, clearTributeRevealTimer, clearTraitEffects]);
 
   // Attempt immediate BGM playback on entering the game, with seamless first-gesture unlock fallback
   useEffect(() => {
@@ -1892,6 +1911,8 @@ export default function App() {
     setTributeBonusSlots(0);
     setTributeClaimedThisDeadline(false);
     setArmedTributeSpin(null);
+    clearTributeRevealTimer();
+    pendingTributeRevealRef.current = null;
     setPendingTributeChestReveal(null);
     setActiveSpinTribute(null);
     setBlackCoins(0);
@@ -1951,7 +1972,7 @@ export default function App() {
     runTributeCashoutsRef.current = 0;
     runBlackCoinsSpentRef.current = 0;
     runRecordedRef.current = false;
-  }, [clearAllTimers, clearTraitEffects]);
+  }, [clearAllTimers, clearTributeRevealTimer, clearTraitEffects]);
 
   const startNewGame = useCallback(() => {
     clearSavedRun();
@@ -2052,6 +2073,8 @@ export default function App() {
     setTributeBonusSlots(snap.tributeBonusSlots ?? 0);
     setTributeClaimedThisDeadline(Boolean(snap.tributeClaimedThisDeadline));
     setArmedTributeSpin(snap.armedTributeSpin ?? null);
+    clearTributeRevealTimer();
+    pendingTributeRevealRef.current = null;
     setPendingTributeChestReveal(snap.pendingTributeChestReveal ?? null);
     setActiveSpinTribute(
       snap.pendingTributeChestReveal
@@ -2134,7 +2157,7 @@ export default function App() {
     setPhase(snap.phase);
     audioEngine.ensureBgmPlaying();
     audioEngine.playBuy();
-  }, [clearAllTimers, clearTraitEffects, bestRun.highestDeadline, bestRun.highestSingleSpin]);
+  }, [clearAllTimers, clearTributeRevealTimer, clearTraitEffects, bestRun.highestDeadline, bestRun.highestSingleSpin]);
 
   const handleTogglePinShopTrait = useCallback((traitId: TraitId) => {
     setPinnedShopTraits((prev) => {
@@ -2185,6 +2208,7 @@ export default function App() {
       setKhorneAxeJackpotVisual(false);
       setLockedCells([]);
       setLastResult(null);
+      setActiveSpinTribute(null);
       setSpinFxStage('idle');
       setActivePreEffectIndex(-1);
       setHighlightedMatchIndex(-1);
@@ -2283,6 +2307,7 @@ export default function App() {
   const handleStartRound = useCallback(
     (baseSpins: 3 | 5 | 7, emergency: boolean = false) => {
       if (isSpinBusy || roundInProgress || roundsUsed >= 3) return;
+      if (flushPendingTributeReveal()) return;
       const effectiveBaseSpins = emergency ? 5 : baseSpins;
       const fee = emergency
         ? 0
@@ -2391,6 +2416,7 @@ export default function App() {
       unlockedDeities,
       ownedCharms,
       showToast,
+      flushPendingTributeReveal,
     ]
   );
 
@@ -2496,6 +2522,7 @@ export default function App() {
   // Spin Execution
   const handleSpin = useCallback(() => {
     if (isSpinBusy || !roundInProgress || spinsLeft <= 0 || pendingDragonEvolution) return;
+    if (flushPendingTributeReveal()) return;
 
     clearAllTimers();
     audioEngine.stopJackpotSfx();
@@ -4222,8 +4249,14 @@ export default function App() {
         }
 
         if (tributeReveal && !willBeFatal666) {
-          scheduleTimer(
-            () => setPendingTributeChestReveal(tributeReveal),
+          clearTributeRevealTimer();
+          pendingTributeRevealRef.current = tributeReveal;
+          tributeRevealTimerRef.current = window.setTimeout(
+            () => {
+              tributeRevealTimerRef.current = null;
+              pendingTributeRevealRef.current = null;
+              setPendingTributeChestReveal(tributeReveal);
+            },
             isTurboMode ? 240 : fastMode ? 480 : 880
           );
         }
@@ -4288,6 +4321,8 @@ export default function App() {
     completeDeathwatchQuests,
     armedTributeSpin,
     isKhorneAxeNextSpin,
+    clearTributeRevealTimer,
+    flushPendingTributeReveal,
   ]);
 
   // Press Red Button (R) — compute all effects synchronously BEFORE setState (React 18/19 StrictMode safe)
@@ -4744,6 +4779,7 @@ export default function App() {
   const handlePayDebt = useCallback(() => {
     if (isPayoffAnimatingRef.current) return;
     if (isSpinBusy || roundsUsed < 1 || coins < deadlineConfig.debt) return;
+    if (flushPendingTributeReveal()) return;
 
     clearAllTimers();
     audioEngine.stopJackpotSfx();
@@ -5149,6 +5185,7 @@ export default function App() {
     stats.alchemistTier,
     beastState.evolved,
     tributeClaimedThisDeadline,
+    flushPendingTributeReveal,
     ownedCharms,
     addXpWithLevelUp,
     healHp,
@@ -5904,6 +5941,8 @@ export default function App() {
     const reveal = pendingTributeChestReveal;
     if (!reveal) return;
 
+    clearTributeRevealTimer();
+    pendingTributeRevealRef.current = null;
     setPendingTributeChestReveal(null);
     setCoins((c) => c + reveal.totalCoins);
     setTickets((t) => t + reveal.totalTickets);
@@ -5987,6 +6026,7 @@ export default function App() {
     ownedCharms,
     showToast,
     recordCareerStats,
+    clearTributeRevealTimer,
   ]);
 
   // Contraband (Kho Mật Tòa Dị Giáo) Arms Dealer — 3 Tactical Boss-Counter Weapons & 4 High-Risk Smuggled Upgrades
@@ -6210,6 +6250,7 @@ export default function App() {
     ) {
       return;
     }
+    if (flushPendingTributeReveal()) return;
 
     clearAllTimers();
     audioEngine.stopJackpotSfx();
@@ -6385,6 +6426,7 @@ export default function App() {
     showToast,
     recordCareerStats,
     applyDeathwatchFailurePenalties,
+    flushPendingTributeReveal,
   ]);
 
   const handleTogglePinDeity = useCallback(
@@ -7309,7 +7351,11 @@ export default function App() {
       return;
     }
     const timer = window.setTimeout(() => {
-      const snap = buildCurrentRunSnapshot(phase);
+      const baseSnap = buildCurrentRunSnapshot(phase);
+      const snap =
+        pendingTributeRevealRef.current && !baseSnap.pendingTributeChestReveal
+          ? { ...baseSnap, pendingTributeChestReveal: pendingTributeRevealRef.current }
+          : baseSnap;
       saveActiveRun(snap);
       setSavedRun(snap);
     }, 350);
@@ -7322,11 +7368,18 @@ export default function App() {
       !isSpinBusy &&
       !isResolvingFatalDamage
     ) {
-      const snap = buildCurrentRunSnapshot(phase);
+      const baseSnap = buildCurrentRunSnapshot(phase);
+      const snap =
+        pendingTributeRevealRef.current && !baseSnap.pendingTributeChestReveal
+          ? { ...baseSnap, pendingTributeChestReveal: pendingTributeRevealRef.current }
+          : baseSnap;
       saveActiveRun(snap);
       setSavedRun(snap);
     }
     clearAllTimers();
+    clearTributeRevealTimer();
+    pendingTributeRevealRef.current = null;
+    setPendingTributeChestReveal(null);
     clearTraitEffects();
     isPayoffAnimatingRef.current = false;
     setIsPayoffAnimating(false);
@@ -7353,6 +7406,7 @@ export default function App() {
     isResolvingFatalDamage,
     buildCurrentRunSnapshot,
     clearAllTimers,
+    clearTributeRevealTimer,
     clearTraitEffects,
   ]);
 
@@ -7692,10 +7746,26 @@ export default function App() {
             <button
               type="button"
               onClick={() => setShowTributeModal(true)}
-              className="hidden sm:inline-flex items-center gap-1.5 rounded-lg border border-amber-400/45 bg-amber-950/45 px-2.5 py-1 text-xs font-bold text-amber-200 hover:bg-amber-900/50 cursor-pointer whitespace-nowrap shrink-0"
-              title="Mở Hòm Thập Phân"
+              className={`hidden sm:inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-bold cursor-pointer whitespace-nowrap shrink-0 transition-colors ${
+                armedTributeSpin
+                  ? 'border-amber-300 bg-amber-500/25 text-amber-100 hover:bg-amber-500/35'
+                  : isKhorneAxeNextSpin
+                    ? 'border-red-500/55 bg-red-950/55 text-red-200 hover:bg-red-900/55'
+                    : 'border-amber-400/45 bg-amber-950/45 text-amber-200 hover:bg-amber-900/50'
+              }`}
+              title={
+                armedTributeSpin
+                  ? `Hòm Thập Luân (${armedTributeSpin.tierLabel}) đã sẵn sàng cho lượt quay kế`
+                  : isKhorneAxeNextSpin
+                    ? 'Tạm khóa mua Hòm Thập Luân — Rìu Khorne sắp giáng lượt kế'
+                    : 'Mở Hòm Thập Luân'
+              }
             >
-              <Gift className="h-3.5 w-3.5 text-amber-300" />
+              <Gift
+                className={`h-3.5 w-3.5 ${
+                  isKhorneAxeNextSpin ? 'text-red-300' : 'text-amber-300'
+                }`}
+              />
               <span className="font-mono-num">{tributePoints} CP</span>
             </button>
           )}

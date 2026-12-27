@@ -1000,7 +1000,7 @@ export function computeStats(ctx: StatsContext): ComputedStats {
   const cursedTier = getTraitTier('cursed');
   if (cursedTier >= 0) {
     khorneTier = cursedTier + 1;
-    const redSkullTable = [2, 5, 8, 13, 18, 24];
+    const redSkullTable = [2, 5, 8, 13, 17, 22];
     khorneRedSkullBaseValue = redSkullTable[Math.min(redSkullTable.length - 1, cursedTier)];
   }
   if (cursedTier === 0) {
@@ -1008,18 +1008,18 @@ export function computeStats(ctx: StatsContext): ComputedStats {
   } else if (cursedTier === 1) {
     symbolMult += 4.40 * ktRivalryMult; patternMult += 3.52 * ktRivalryMult; luck += Math.round(18 * ktRivalryMult); spinTaxRate += 0.10 * chaosTradeoffFactor; traitFinalBonus += 0.35 * ktRivalryMult;
   } else if (cursedTier === 2) {
-    symbolMult += 16.5 * ktRivalryMult; patternMult += 13.2 * ktRivalryMult; luck += Math.round(35 * ktRivalryMult); spinTaxRate += 0.13 * chaosTradeoffFactor; hpDamageReduction += 0.10; traitFinalBonus += 1.90 * ktRivalryMult;
+    symbolMult += 16.0 * ktRivalryMult; patternMult += 12.8 * ktRivalryMult; luck += Math.round(35 * ktRivalryMult); spinTaxRate += 0.13 * chaosTradeoffFactor; hpDamageReduction += 0.10; traitFinalBonus += 1.80 * ktRivalryMult;
   } else if (cursedTier === 3) {
-    symbolMult += 38.0 * ktRivalryMult; patternMult += 30.4 * ktRivalryMult; luck += Math.round(58 * ktRivalryMult); spinTaxRate += 0.15 * chaosTradeoffFactor; hpDamageReduction += 0.16; traitFinalBonus += 4.20 * ktRivalryMult;
+    symbolMult += 36.0 * ktRivalryMult; patternMult += 28.8 * ktRivalryMult; luck += Math.round(58 * ktRivalryMult); spinTaxRate += 0.15 * chaosTradeoffFactor; hpDamageReduction += 0.16; traitFinalBonus += 4.00 * ktRivalryMult;
     symbolValues.bell += 4; symbolValues.diamond += 4; symbolValues.chest += 4; symbolValues.seven += 4;
   } else if (cursedTier === 4) {
-    symbolMult += 72.0 * ktRivalryMult; patternMult += 57.6 * ktRivalryMult; luck += Math.round(86 * ktRivalryMult); spinTaxRate += 0.17 * chaosTradeoffFactor; hpDamageReduction += 0.24; traitFinalBonus += 8.60 * ktRivalryMult;
+    symbolMult += 68.0 * ktRivalryMult; patternMult += 54.4 * ktRivalryMult; luck += Math.round(86 * ktRivalryMult); spinTaxRate += 0.17 * chaosTradeoffFactor; hpDamageReduction += 0.24; traitFinalBonus += 8.00 * ktRivalryMult;
     symbolValues.bell += 8; symbolValues.diamond += 8; symbolValues.chest += 8; symbolValues.seven += 8;
-    if (!greatGameRivalries.includes('khorne_tzeentch')) externalFinalMult *= 1.22;
+    if (!greatGameRivalries.includes('khorne_tzeentch')) externalFinalMult *= 1.20;
   } else if (cursedTier >= 5) {
-    symbolMult += 104.0 * ktRivalryMult; patternMult += 83.2 * ktRivalryMult; luck += Math.round(118 * ktRivalryMult); spinTaxRate += 0.20 * chaosTradeoffFactor; hpDamageReduction += 0.32; traitFinalBonus += 12.8 * ktRivalryMult;
-    symbolValues.bell += 14; symbolValues.diamond += 14; symbolValues.chest += 14; symbolValues.seven += 14;
-    if (!greatGameRivalries.includes('khorne_tzeentch')) externalFinalMult *= 1.40;
+    symbolMult += 96.0 * ktRivalryMult; patternMult += 76.8 * ktRivalryMult; luck += Math.round(118 * ktRivalryMult); spinTaxRate += 0.20 * chaosTradeoffFactor; hpDamageReduction += 0.30; traitFinalBonus += 11.6 * ktRivalryMult;
+    symbolValues.bell += 12; symbolValues.diamond += 12; symbolValues.chest += 12; symbolValues.seven += 12;
+    if (!greatGameRivalries.includes('khorne_tzeentch')) externalFinalMult *= 1.32;
   }
 
   const hex666Tier = getTraitTier('hex666');
@@ -1142,37 +1142,37 @@ export function computeStats(ctx: StatsContext): ComputedStats {
     ambushCanSuppressDiag = true;
     ambushSuppressDiag = ambushSuppressDiagToggle;
     ambushLuckPerDry += 24;
-    ambushBurstPerDry += 1.55;
-    ambushBurstCap = 7.6;
+    ambushBurstPerDry += 1.85;
+    ambushBurstCap = 8.8;
     ambushDryFreeSpinChance += 0.33;
     ambushKeepStreakRatio = Math.max(ambushKeepStreakRatio, 0.30);
     symbolMult += 14.8;
     patternMult += 11.84;
-    traitFinalBonus += 1.80;
+    traitFinalBonus += 2.20;
   } else if (ambushTier === 3) {
     ambushSuppressHorS = true;
     ambushCanSuppressDiag = true;
     ambushSuppressDiag = ambushSuppressDiagToggle;
     ambushLuckPerDry += 32;
-    ambushBurstPerDry += 2.05;
-    ambushBurstCap = 9.2;
+    ambushBurstPerDry += 2.40;
+    ambushBurstCap = 10.8;
     ambushDryFreeSpinChance += 0.42;
     ambushKeepStreakRatio = Math.max(ambushKeepStreakRatio, 0.35);
     symbolMult += 34.0;
     patternMult += 27.2;
-    traitFinalBonus += 5.60;
+    traitFinalBonus += 6.20;
   } else if (ambushTier >= 4) {
     ambushSuppressHorS = true;
     ambushCanSuppressDiag = true;
     ambushSuppressDiag = ambushSuppressDiagToggle;
     ambushLuckPerDry += 42;
-    ambushBurstPerDry += 2.65;
-    ambushBurstCap = 11.0;
+    ambushBurstPerDry += 3.00;
+    ambushBurstCap = 12.6;
     ambushDryFreeSpinChance += 0.50;
     ambushKeepStreakRatio = Math.max(ambushKeepStreakRatio, 0.40);
     symbolMult += 54.0;
     patternMult += 43.2;
-    traitFinalBonus += 10.8;
+    traitFinalBonus += 11.4;
     for (let i = 0; i < SYMBOL_LIST.length; i++) { symbolValues[SYMBOL_LIST[i].id] += 6; }
   }
 
@@ -1389,25 +1389,25 @@ export function computeStats(ctx: StatsContext): ComputedStats {
   if (orksTierIdx >= 0) {
     orksTier = orksTierIdx + 1;
     if (orksTierIdx === 0) {
-      orksDakkaCount = 2; orksDakkaBonus = 0.28; orksLockBreakChance = 0.65;
-      orksWaaaghDuration = 2; orksWaaaghMult = 1.40; orksMisfireChance = 0.14;
-      symbolMult += 1.45; patternMult += 1.16;
+      orksDakkaCount = 2; orksDakkaBonus = 0.14; orksLockBreakChance = 0.65;
+      orksWaaaghDuration = 2; orksWaaaghMult = 1.14; orksMisfireChance = 0.14;
+      symbolMult += 1.05; patternMult += 0.84;
     } else if (orksTierIdx === 1) {
-      orksDakkaCount = 3; orksDakkaBonus = 0.35; orksLockBreakChance = 0.65;
-      orksWaaaghDuration = 2; orksWaaaghMult = 1.56; orksMisfireChance = 0.14;
-      symbolMult += 4.60; patternMult += 3.68; luck += 16; maxHp += 10; traitFinalBonus += 0.35;
+      orksDakkaCount = 3; orksDakkaBonus = 0.16; orksLockBreakChance = 0.65;
+      orksWaaaghDuration = 2; orksWaaaghMult = 1.18; orksMisfireChance = 0.14;
+      symbolMult += 3.10; patternMult += 2.48; luck += 14; maxHp += 10; traitFinalBonus += 0.20;
     } else if (orksTierIdx === 2) {
-      orksDakkaCount = 4; orksDakkaBonus = 0.40; orksLockBreakChance = 1.00;
-      orksWaaaghDuration = 2; orksWaaaghMult = 1.70; orksMisfireChance = 0.08;
-      symbolMult += 12.5; patternMult += 10.0; luck += 30; maxHp += 18; traitFinalBonus += 2.35;
+      orksDakkaCount = 4; orksDakkaBonus = 0.18; orksLockBreakChance = 1.00;
+      orksWaaaghDuration = 2; orksWaaaghMult = 1.38; orksMisfireChance = 0.08;
+      symbolMult += 13.0; patternMult += 10.4; luck += 26; maxHp += 18; traitFinalBonus += 2.25;
     } else if (orksTierIdx === 3) {
-      orksDakkaCount = 5; orksDakkaBonus = 0.42; orksLockBreakChance = 1.00;
-      orksWaaaghDuration = 2; orksWaaaghMult = 1.76; orksMisfireChance = 0.08;
-      symbolMult += 26.0; patternMult += 20.8; luck += 48; maxHp += 28; traitFinalBonus += 5.90;
+      orksDakkaCount = 5; orksDakkaBonus = 0.20; orksLockBreakChance = 1.00;
+      orksWaaaghDuration = 2; orksWaaaghMult = 1.48; orksMisfireChance = 0.08;
+      symbolMult += 31.0; patternMult += 24.8; luck += 40; maxHp += 28; traitFinalBonus += 5.40;
     } else {
-      orksDakkaCount = 6; orksDakkaBonus = 0.45; orksLockBreakChance = 1.00;
-      orksWaaaghDuration = 3; orksWaaaghMult = 1.84; orksMisfireChance = 0.08;
-      symbolMult += 48.0; patternMult += 38.4; luck += 70; maxHp += 40; traitFinalBonus += 10.8;
+      orksDakkaCount = 6; orksDakkaBonus = 0.22; orksLockBreakChance = 1.00;
+      orksWaaaghDuration = 3; orksWaaaghMult = 1.62; orksMisfireChance = 0.08;
+      symbolMult += 55.0; patternMult += 44.0; luck += 56; maxHp += 40; traitFinalBonus += 9.80;
     }
   }
 
@@ -3162,7 +3162,7 @@ export function computeStats(ctx: StatsContext): ComputedStats {
     rerollDiscount += 0.15;
   }
   if (unlockedDeitySet.has('cursed')) {
-    externalFinalMult *= 1.24;
+    externalFinalMult *= 1.21;
     hpDamageReduction += 0.15;
   }
   if (unlockedDeitySet.has('hex666')) {
@@ -3686,7 +3686,7 @@ export function computeStats(ctx: StatsContext): ComputedStats {
   hpDamageReduction = Math.min(0.75, hpDamageReduction);
   contrabandDiscount = Math.min(0.75, contrabandDiscount);
   ambushDryFreeSpinChance = Math.min(0.85, ambushDryFreeSpinChance);
-  ambushKeepStreakRatio = Math.min(0.35, ambushKeepStreakRatio);
+  ambushKeepStreakRatio = Math.min(0.45, ambushKeepStreakRatio);
   spinTaxRate = Math.min(0.55, spinTaxRate);
   sixBlockChance = Math.min(1.0, Math.max(0, sixBlockChance));
   const sixWipeLossRate = reverse666 ? 0 : Math.max(0.2, 1 - Math.min(0.8, sixWipeReduction));
@@ -4671,63 +4671,73 @@ export function evaluateSpin(
         (stats.knightsOddSpinChance > 0 && Math.random() < stats.knightsOddSpinChance);
 
       if (shouldDropColossus) {
+        const validColossusCands: Array<{ r: number; c: number; candMask: number }> = [];
+        for (let r = 0; r <= 1; r++) {
+          for (let c = 0; c <= 3; c++) {
+            const candMask =
+              (1 << (r * 5 + c)) |
+              (1 << (r * 5 + c + 1)) |
+              (1 << ((r + 1) * 5 + c)) |
+              (1 << ((r + 1) * 5 + c + 1));
+            if (tributeMask !== 0 && (candMask & tributeMask) !== 0) continue;
+            validColossusCands.push({ r, c, candMask });
+          }
+        }
+
+        if (validColossusCands.length === 0) {
+          knightForcedPreserved = Boolean(knightForcedNextDrop);
+        } else {
         preColossusGrid = cloneGrid(grid);
 
-        // 1. Choose optimal (r, c) among 8 candidates: r in {0, 1}, c in {0, 1, 2, 3}
-        let bestR = 0;
-        let bestC = 0;
+        // 1. Choose optimal (r, c) among valid candidates avoiding tributeMask
+        let bestR = validColossusCands[0].r;
+        let bestC = validColossusCands[0].c;
         if (isCanisRex) {
           let bestScore = -1;
           const tied: Array<{ r: number; c: number }> = [];
-          for (let r = 0; r <= 1; r++) {
-            for (let c = 0; c <= 3; c++) {
-              let score = 0;
-              const candMask =
-                (1 << (r * 5 + c)) |
-                (1 << (r * 5 + c + 1)) |
-                (1 << ((r + 1) * 5 + c)) |
-                (1 << ((r + 1) * 5 + c + 1));
+          for (let ci = 0; ci < validColossusCands.length; ci++) {
+            const { r, c, candMask } = validColossusCands[ci];
+            let score = 0;
 
-              for (let dr = 0; dr <= 1; dr++) {
-                for (let dc = 0; dc <= 1; dc++) {
-                  const rr = r + dr;
-                  const cc = c + dc;
-                  const bit = 1 << (rr * 5 + cc);
-                  if ((lockedMask & bit) !== 0) score += 10;
-                  if (grid[rr][cc] === 'six') score += 6;
+            for (let dr = 0; dr <= 1; dr++) {
+              for (let dc = 0; dc <= 1; dc++) {
+                const rr = r + dr;
+                const cc = c + dc;
+                const bit = 1 << (rr * 5 + cc);
+                if ((lockedMask & bit) !== 0) score += 10;
+                if (grid[rr][cc] === 'six') score += 6;
+              }
+            }
+
+            // +4 per matching pair of symbols standing orthogonally adjacent to the 2x2 border
+            const borderCounts: Partial<Record<CoreSymbolId, number>> = {};
+            for (let rr = 0; rr < 3; rr++) {
+              for (let cc = 0; cc < 5; cc++) {
+                const bit = 1 << (rr * 5 + cc);
+                if ((candMask & bit) !== 0) continue;
+                const nearBlock =
+                  (rr >= r && rr <= r + 1 && (cc === c - 1 || cc === c + 2)) ||
+                  (cc >= c && cc <= c + 1 && (rr === r - 1 || rr === r + 2));
+                if (!nearBlock) continue;
+                const sym = grid[rr][cc];
+                if (sym !== 'six') {
+                  borderCounts[sym] = (borderCounts[sym] ?? 0) + 1;
                 }
               }
+            }
+            for (const symKey of Object.keys(borderCounts) as CoreSymbolId[]) {
+              const cnt = borderCounts[symKey] ?? 0;
+              if (cnt >= 2) {
+                score += ((cnt * (cnt - 1)) / 2) * 4;
+              }
+            }
 
-              // +4 per matching pair of symbols standing orthogonally adjacent to the 2x2 border
-              const borderCounts: Partial<Record<CoreSymbolId, number>> = {};
-              for (let rr = 0; rr < 3; rr++) {
-                for (let cc = 0; cc < 5; cc++) {
-                  const bit = 1 << (rr * 5 + cc);
-                  if ((candMask & bit) !== 0) continue;
-                  const nearBlock =
-                    (rr >= r && rr <= r + 1 && (cc === c - 1 || cc === c + 2)) ||
-                    (cc >= c && cc <= c + 1 && (rr === r - 1 || rr === r + 2));
-                  if (!nearBlock) continue;
-                  const sym = grid[rr][cc];
-                  if (sym !== 'six') {
-                    borderCounts[sym] = (borderCounts[sym] ?? 0) + 1;
-                  }
-                }
-              }
-              for (const symKey of Object.keys(borderCounts) as CoreSymbolId[]) {
-                const cnt = borderCounts[symKey] ?? 0;
-                if (cnt >= 2) {
-                  score += ((cnt * (cnt - 1)) / 2) * 4;
-                }
-              }
-
-              if (score > bestScore) {
-                bestScore = score;
-                tied.length = 0;
-                tied.push({ r, c });
-              } else if (score === bestScore) {
-                tied.push({ r, c });
-              }
+            if (score > bestScore) {
+              bestScore = score;
+              tied.length = 0;
+              tied.push({ r, c });
+            } else if (score === bestScore) {
+              tied.push({ r, c });
             }
           }
           const picked = tied[(Math.random() * tied.length) | 0];
@@ -4736,23 +4746,22 @@ export function evaluateSpin(
         } else if (stats.knightsTier >= 3 && activeLockedCells.length > 0) {
           let maxLocks = 0;
           const tied: Array<{ r: number; c: number }> = [];
-          for (let r = 0; r <= 1; r++) {
-            for (let c = 0; c <= 3; c++) {
-              let lockCnt = 0;
-              for (let dr = 0; dr <= 1; dr++) {
-                for (let dc = 0; dc <= 1; dc++) {
-                  if ((lockedMask & (1 << ((r + dr) * 5 + (c + dc)))) !== 0) {
-                    lockCnt += 1;
-                  }
+          for (let ci = 0; ci < validColossusCands.length; ci++) {
+            const { r, c } = validColossusCands[ci];
+            let lockCnt = 0;
+            for (let dr = 0; dr <= 1; dr++) {
+              for (let dc = 0; dc <= 1; dc++) {
+                if ((lockedMask & (1 << ((r + dr) * 5 + (c + dc)))) !== 0) {
+                  lockCnt += 1;
                 }
               }
-              if (lockCnt > maxLocks) {
-                maxLocks = lockCnt;
-                tied.length = 0;
-                tied.push({ r, c });
-              } else if (lockCnt === maxLocks && maxLocks > 0) {
-                tied.push({ r, c });
-              }
+            }
+            if (lockCnt > maxLocks) {
+              maxLocks = lockCnt;
+              tied.length = 0;
+              tied.push({ r, c });
+            } else if (lockCnt === maxLocks && maxLocks > 0) {
+              tied.push({ r, c });
             }
           }
           if (tied.length > 0) {
@@ -4760,12 +4769,14 @@ export function evaluateSpin(
             bestR = picked.r;
             bestC = picked.c;
           } else {
-            bestR = (Math.random() * 2) | 0;
-            bestC = (Math.random() * 4) | 0;
+            const picked = validColossusCands[(Math.random() * validColossusCands.length) | 0];
+            bestR = picked.r;
+            bestC = picked.c;
           }
         } else {
-          bestR = (Math.random() * 2) | 0;
-          bestC = (Math.random() * 4) | 0;
+          const picked = validColossusCands[(Math.random() * validColossusCands.length) | 0];
+          bestR = picked.r;
+          bestC = picked.c;
         }
 
         // 2. Pick colossus symbolId
@@ -4912,6 +4923,7 @@ export function evaluateSpin(
           shieldGained: colossusShieldGained,
           isCanisRex,
         };
+        }
       }
     }
   }
@@ -6344,7 +6356,7 @@ export function evaluateSpin(
           addedStack: dakkaStacksByIdx[targetIdx] > before,
           isWaaagh: orksWaaaghActive,
         });
-        if (hasCharm('orks_shoota') && grid[r][c] === 'lemon') {
+        if (hasCharm('orks_shoota') && grid[r][c] === 'lemon' && orksShootaWaaaghBonus < 2) {
           orksShootaWaaaghBonus += 1;
         }
       }
@@ -7323,7 +7335,7 @@ export function evaluateSpin(
         : 0;
     const dakkaBonus =
       dakkaStackSum > 0 && stats.orksDakkaBonus > 0
-        ? Math.min(3.0, dakkaStackSum * stats.orksDakkaBonus + badMoonsDakkaHits * 0.15)
+        ? Math.min(0.85, dakkaStackSum * stats.orksDakkaBonus + badMoonsDakkaHits * 0.15)
         : 0;
     if (blightBonus > 0 || dakkaBonus > 0) {
       patVal = Math.round(patVal * (1 + (blightBonus + dakkaBonus) * 0.6) * 100) / 100;
@@ -7332,7 +7344,7 @@ export function evaluateSpin(
     if (hasEuclidon) deityMatchMult *= 1.45;
     if (stats.doomsdayJackpotBonus > 0) deityMatchMult *= 1 + stats.doomsdayJackpotBonus;
     if (hasAzathoth) deityMatchMult *= 1.10;
-    const khorneAxeTierScale = [0.22, 0.38, 0.60, 0.82, 1.00, 1.15];
+    const khorneAxeTierScale = [0.22, 0.38, 0.60, 0.82, 0.98, 1.10];
     const axeScale = khorneAxeTierScale[Math.min(khorneAxeTierScale.length - 1, Math.max(0, stats.khorneTier - 1))];
     const rawPayout =
       khorneRedSkullValue *
@@ -7564,7 +7576,7 @@ export function evaluateSpin(
             : 0;
         const dakkaBonus =
           dakkaStackSum > 0 && stats.orksDakkaBonus > 0
-            ? Math.min(1.85, dakkaStackSum * stats.orksDakkaBonus + badMoonsDakkaHits * 0.15)
+            ? Math.min(0.55, dakkaStackSum * stats.orksDakkaBonus + badMoonsDakkaHits * 0.15)
             : 0;
         if (blightBonus > 0 || dakkaBonus > 0) {
           patVal = Math.round(patVal * (1 + blightBonus + dakkaBonus) * 100) / 100;
@@ -7659,10 +7671,10 @@ export function evaluateSpin(
     }
   }
 
-  // Mork's Cunning Trick (Deity alternating turn B): attach DAKK x2 to all cells of the largest winning pattern + refund +6 WAAAGH!
+  // Mork's Cunning Trick (Deity alternating turn B): attach DAKK x2 to all cells of the largest winning pattern + refund +3 WAAAGH!
   let orksMorkWaaaghRefund = 0;
   if (orksIsMorkTurn) {
-    orksMorkWaaaghRefund = 6;
+    orksMorkWaaaghRefund = 3;
     const primaryMatches = matches.filter((m) => !m.isJackpotBonus && !m.isSonicEncore);
     let morkCells: PatternCoord[] = [];
     if (primaryMatches.length > 0) {
@@ -7687,7 +7699,10 @@ export function evaluateSpin(
         if (isBadMoonSym) addedBadMoons += delta;
       }
       if (addedStacks > 0 && stats.orksDakkaBonus > 0) {
-        const extraMult = 1 + addedStacks * stats.orksDakkaBonus + addedBadMoons * 0.15;
+        const extraMult = Math.min(
+          1.40,
+          1 + (addedStacks * stats.orksDakkaBonus + addedBadMoons * 0.15) * 0.25
+        );
         targetMatch.payout = Math.round(targetMatch.payout * extraMult);
       }
     }
@@ -7700,8 +7715,8 @@ export function evaluateSpin(
       animationStyle: d.animationStyle,
       summary:
         morkCells.length > 0
-          ? `Mork gắn DAKK×2 lên đội hình lớn nhất & hoàn +6 WAAAGH!`
-          : `Mork cười khẩy hoàn ngay +6 điểm WAAAGH!`,
+          ? `Mork gắn DAKK×2 lên đội hình lớn nhất & hoàn +3 WAAAGH!`
+          : `Mork cười khẩy hoàn ngay +3 điểm WAAAGH!`,
       affectedCells: morkCells,
     });
   }
@@ -8248,9 +8263,9 @@ export function evaluateSpin(
     }
   }
 
-  // Orks WAAAGH! energy gain (cap 12)
+  // Orks WAAAGH! energy gain (cap 12; paused while WAAAGH! is already active to prevent infinite free-spin loops)
   let orksWaaaghGained = 0;
-  if (stats.orksTier > 0) {
+  if (stats.orksTier > 0 && !orksWaaaghActive) {
     orksWaaaghGained += primaryMatchCount > 0 ? 2 : 1;
     orksWaaaghGained += orksLocksBroken * 2;
     if (orksMisfireLostPayout) orksWaaaghGained += 1;
