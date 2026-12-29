@@ -112,11 +112,11 @@ function getSubline(fx: ActiveChaosFx): string {
     case 'tzeentch_rearrange':
       return 'Ma trận tái sắp xếp tối ưu đội hình';
     case 'tzeentch_flux':
-      return `Nâng cấp +1 bậc cho ${fx.fluxLinks?.length ?? fx.count ?? 0} ô · +15% thưởng!`;
+      return `Nâng cấp +1 bậc cho ${fx.fluxLinks?.length ?? fx.count ?? 0} ô · +10% thưởng!`;
     case 'nurgle_spread':
       return `Lây nhiễm ${fx.cells?.length ?? 0} ô dịch hạch mới`;
     case 'nurgle_sevenfold':
-      return `≥7 ô dịch kích hoạt · ×${(fx.multiplier ?? 1.32).toFixed(2)} thưởng!`;
+      return `≥7 ô dịch kích hoạt · ×${(fx.multiplier ?? 1.18).toFixed(2)} thưởng!`;
     case 'khorne_laugh':
       return `-10% Φ${(fx.coinDrain ?? 0) > 0 ? ` (-${fx.coinDrain!.toLocaleString('vi-VN')})` : ''} · +1 LƯỢT MIỄN PHÍ!`;
     case 'khorne_axe_slam':

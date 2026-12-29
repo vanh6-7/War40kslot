@@ -15,6 +15,7 @@ import {
   getHpStatusMeta,
   getTidalReleaseMultiplier,
 } from '../engine/slotEngine';
+import { audioEngine } from '../engine/audio';
 import {
   ActiveBeastSkillFx,
   ActiveChaosFx,
@@ -44,6 +45,14 @@ import { BossPixelAvatar } from './BossPixelAvatars';
 import { DeityHandsOverlay } from './DeityHands';
 import { HologramAnchor } from './HologramPopover';
 import {
+  CampaignVoxFrame,
+  CogitatorCabinetFrame,
+  ControlDeckFrame,
+  MarqueeBezelFrame,
+  ReelViewportFrame,
+} from './PanelFrames';
+import { IronChainBreakOverlay, IronChainLockOverlay } from './IronChainLockOverlay';
+import {
   SpinFxCanvas,
   FxBurstEvent,
   FxBurstIntensity,
@@ -70,7 +79,6 @@ import {
 } from './FactionMechanicsVfx';
 import {
   Zap,
-  Lock,
   FastForward,
   Sparkles,
   Flame,
@@ -521,6 +529,7 @@ const PoisonedHpCanvas: React.FC<{
     syncSize();
     const ro = new ResizeObserver(syncSize);
     ro.observe(canvas);
+    window.addEventListener('resize', syncSize);
 
     // Coordinates relative to the outer canvas which extends 10px above and 12px below the bar
     const PAD_TOP = 10;
@@ -793,6 +802,7 @@ const PoisonedHpCanvas: React.FC<{
     return () => {
       cancelAnimationFrame(rafId);
       ro.disconnect();
+      window.removeEventListener('resize', syncSize);
     };
   }, []);
 
@@ -1278,6 +1288,8 @@ interface SlotReelCellsProps {
   grid: SymbolId[][];
   isSpinning: boolean;
   settledCols: number;
+  fastMode: boolean;
+  isTurboMode: boolean;
   spinFxStage: SpinFxStage;
   activePreEffectIndex: number;
   deitySurgeSeq: number;
@@ -1292,6 +1304,7 @@ interface SlotReelCellsProps {
   tyranidsCloneMotherSet: Set<string>;
   tyranidsCloneTargetSet: Set<string>;
   lockedSet: Set<string>;
+  lockedIndexMap: Map<string, number>;
   brokenLockedSet: Set<string>;
   brokenLockedSeq: number;
   highlightedCells: Set<string>;
@@ -1327,6 +1340,8 @@ const SlotReelCells: React.FC<SlotReelCellsProps> = React.memo(({
   grid,
   isSpinning,
   settledCols,
+  fastMode,
+  isTurboMode,
   spinFxStage,
   activePreEffectIndex,
   deitySurgeSeq,
@@ -1341,6 +1356,7 @@ const SlotReelCells: React.FC<SlotReelCellsProps> = React.memo(({
   tyranidsCloneMotherSet,
   tyranidsCloneTargetSet,
   lockedSet,
+  lockedIndexMap,
   brokenLockedSet,
   brokenLockedSeq,
   highlightedCells,
@@ -1371,17 +1387,18 @@ const SlotReelCells: React.FC<SlotReelCellsProps> = React.memo(({
   tributeSpinTierIndex,
   tributeSpinAccentHex,
 }) => {
-  // Localized fast symbol-blur ticker: ONLY these 15 cells re-render while reels spin (zero parent re-renders!)
+  // Localized unidirectional reel strip ticker: ONLY these 15 cells re-render while reels spin (zero parent re-renders!)
   const [shuffleTick, setShuffleTick] = useState(0);
   const shouldTickShuffle = isSpinning && settledCols < 5;
+  const reelCycleMs = isTurboMode ? 54 : fastMode ? 78 : 108;
 
   useEffect(() => {
     if (!shouldTickShuffle) return;
     const id = window.setInterval(() => {
       setShuffleTick((t) => (t + 1) % 1024);
-    }, 64);
+    }, reelCycleMs);
     return () => window.clearInterval(id);
-  }, [shouldTickShuffle]);
+  }, [shouldTickShuffle, reelCycleMs]);
 
   return (
     <>
@@ -1393,10 +1410,14 @@ const SlotReelCells: React.FC<SlotReelCellsProps> = React.memo(({
           const isFrozenCell = frozenStacks > 0;
           const isColSpinning = isSpinning && col >= settledCols;
           const isJustSettled = isSpinning && col === settledCols - 1;
-          const symId =
-            isColSpinning && !isFrozenCell
-              ? SYMBOL_LIST[(shuffleTick * (col + 2) + r * 3 + col * 5) % SYMBOL_LIST.length].id
-              : gridSymId;
+          const isActivelyRolling = isColSpinning && !isFrozenCell;
+          const symCount = SYMBOL_LIST.length;
+          const reelStripBase = shuffleTick + col * 5 + r * 3;
+          const stripAboveSym = SYMBOL_LIST[(reelStripBase + 1) % symCount].id;
+          const stripMidSym = SYMBOL_LIST[reelStripBase % symCount].id;
+          const stripBelowSym =
+            SYMBOL_LIST[(reelStripBase + symCount - 1) % symCount].id;
+          const symId = isActivelyRolling ? stripMidSym : gridSymId;
           const isHighlighted = highlightedCells.has(key);
           const isDoomsdayConverted =
             doomsdayConvertedSet.has(key) && !isLocked && !isColSpinning;
@@ -1577,7 +1598,7 @@ const SlotReelCells: React.FC<SlotReelCellsProps> = React.memo(({
                       }${isBlazingSeven ? ' · Aquila Rực Lửa (+24% Đội Hình)' : ''}${
                         isWaterMorphed ? ' · Đã thanh tẩy bởi Xung Plasma' : ''
                       }${isBlightedCell ? ` · Ô Dịch Hạch Nurgle Tầng ${blightStacks}/7` : ''}${
-                        isDakkaCell ? ` · Dấu Đạn DAKK Orks (×${dakkaStacks})` : ''
+                        isDakkaCell ? ` · Dấu Đạn DAKKA Orks (×${dakkaStacks})` : ''
                       }${isTyranidsCloned ? ' · Ô Nhân Bản Bầy Đàn Tyranids' : ''}${
                         deityCellFx ? ` · Nguyên Thể ${deityCellFx.deityName} tác động` : ''
                       }${isDoomsdayConverted ? ' · Chuyển hóa bởi Xúc Xắc Biến Ảo' : ''}`
@@ -1813,88 +1834,159 @@ const SlotReelCells: React.FC<SlotReelCellsProps> = React.memo(({
                 </>
               )}
 
-              <div
-                className={`flex h-full w-full min-h-0 items-center justify-center ${
-                  isBeastEaten && !isBlazingSeven
-                    ? 'opacity-0'
-                    : isColSpinning
-                      ? 'animate-reel-spin opacity-85'
-                      : `${
-                          isJustSettled
-                            ? 'animate-reel-drop'
-                            : isCloneTargetResolve
-                              ? 'animate-tyranids-mitosis'
-                              : isCloneTargetCharge
-                                ? 'animate-tyranids-cocoon'
-                                : isCloneMother
-                                  ? 'animate-tyranids-mother'
-                                  : isMorphingCellNow
-                                    ? 'animate-cell-morph'
-                                    : shouldPlayWinPop && isScoringPhase
-                                      ? winSymbolHopClass
-                                      : 'transition-opacity duration-200'
-                        }`
-                }`}
-              >
-                {isTributeChestCell ? (
-                  <div className="relative flex h-full w-full flex-col items-center justify-center overflow-hidden animate-tribute-cell-land">
-                    {/* Rotating sacred golden rays backdrop */}
-                    <span
-                      aria-hidden="true"
-                      className="pointer-events-none absolute h-[145%] w-[145%] rounded-full opacity-35 animate-tribute-orbit"
-                      style={{
-                        background: `repeating-conic-gradient(from 0deg, ${tributeSpinAccentHex}88 0deg 14deg, transparent 14deg 36deg)`,
-                      }}
-                    />
-                    {/* Expanding golden landing shock ring */}
-                    <span
-                      aria-hidden="true"
-                      className="pointer-events-none absolute h-14 w-14 rounded-full border-2 animate-tribute-cell-ring"
-                      style={{ borderColor: tributeSpinAccentHex }}
-                    />
-                    {/* 4-corner Imperial filigree ticks */}
-                    <span
-                      className="pointer-events-none absolute top-1 left-1 h-2.5 w-2.5 border-t-2 border-l-2 rounded-tl-sm opacity-95"
-                      style={{ borderColor: tributeSpinAccentHex }}
-                    />
-                    <span
-                      className="pointer-events-none absolute top-1 right-1 h-2.5 w-2.5 border-t-2 border-r-2 rounded-tr-sm opacity-95"
-                      style={{ borderColor: tributeSpinAccentHex }}
-                    />
-                    <span
-                      className="pointer-events-none absolute bottom-1 left-1 h-2.5 w-2.5 border-b-2 border-l-2 rounded-bl-sm opacity-85"
-                      style={{ borderColor: tributeSpinAccentHex }}
-                    />
-                    <span
-                      className="pointer-events-none absolute bottom-1 right-1 h-2.5 w-2.5 border-b-2 border-r-2 rounded-br-sm opacity-85"
-                      style={{ borderColor: tributeSpinAccentHex }}
-                    />
-                    <TributeChestIcon
-                      tierIndex={tributeSpinTierIndex}
-                      accentHex={tributeSpinAccentHex}
-                      unlocked
-                      className="relative z-10 h-[72%] w-auto aspect-square max-h-[78px] max-w-[78px] drop-shadow-[0_6px_14px_rgba(0,0,0,0.9)]"
-                    />
-                    <span
-                      className="relative z-10 mt-0.5 rounded border border-amber-100/70 px-1.5 py-px font-pixel text-[7.5px] font-bold uppercase tracking-wide text-[#140B03] shadow-[0_2px_8px_rgba(0,0,0,0.65)] leading-tight"
-                      style={{
-                        background: `linear-gradient(180deg, #FEF9C3 0%, ${tributeSpinAccentHex} 75%)`,
-                      }}
-                    >
-                      HÒM ×1
-                    </span>
+              {isActivelyRolling ? (
+                <div className="relative h-full w-full min-h-0 overflow-hidden">
+                  {/* Continuous unidirectional downward-rolling 3-symbol mechanical reel strip */}
+                  <div
+                    className="absolute inset-x-0 top-0 flex h-[300%] w-full flex-col animate-reel-strip"
+                    style={
+                      {
+                        '--reel-cycle-ms': `${reelCycleMs}ms`,
+                        animationDelay: `-${col * 17}ms`,
+                      } as React.CSSProperties
+                    }
+                  >
+                    {[stripAboveSym, stripMidSym, stripBelowSym].map((stripSym, slotIdx) => (
+                      <div
+                        key={slotIdx}
+                        className="flex h-1/3 w-full items-center justify-center"
+                      >
+                        <SymbolSvg
+                          symbolId={stripSym}
+                          className={`h-[74%] w-auto aspect-square max-h-[76px] max-w-[76px] scale-y-[1.11] scale-x-[0.94] opacity-90 ${
+                            isLocked ? 'opacity-25 grayscale' : ''
+                          }`}
+                        />
+                      </div>
+                    ))}
                   </div>
-                ) : khorneAxeJackpotActive && !isColSpinning && !isLocked ? (
-                  <KhorneRedSkullSvg className="h-[80%] w-auto aspect-square max-h-[82px] max-w-[82px] drop-shadow-[0_0_12px_rgba(239,68,68,0.95)]" />
-                ) : (
-                  <SymbolSvg
-                    symbolId={symId}
-                    className={`h-[74%] w-auto aspect-square max-h-[76px] max-w-[76px] ${
-                      isColSpinning ? '' : 'drop-shadow-[0_2px_6px_rgba(0,0,0,0.7)]'
-                    } ${isLocked ? 'opacity-25 grayscale' : ''}`}
+
+                  {/* Subtle gilded vertical kinetic speed streaks */}
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-x-2 top-0 h-1/2 animate-reel-streak"
+                    style={
+                      {
+                        '--reel-cycle-ms': `${reelCycleMs}ms`,
+                        animationDelay: `-${col * 23 + r * 11}ms`,
+                        background:
+                          'linear-gradient(180deg, transparent 0%, rgba(251,191,36,0.22) 48%, rgba(254,243,199,0.08) 72%, transparent 100%)',
+                      } as React.CSSProperties
+                    }
                   />
-                )}
-              </div>
+
+                  {/* Curved mechanical drum depth vignette (top & bottom cylindrical shading) */}
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0"
+                    style={{
+                      background:
+                        'linear-gradient(180deg, rgba(6,4,2,0.82) 0%, rgba(6,4,2,0.18) 24%, transparent 50%, rgba(6,4,2,0.18) 76%, rgba(6,4,2,0.84) 100%)',
+                    }}
+                  />
+                </div>
+              ) : (
+                <>
+                  {/* Brief sanctified brass lock-in flash when reel column slams to a stop */}
+                  {isJustSettled && !isFrozenCell && !isLocked && (
+                    <span
+                      key={`reel-lock-flash-${settledCols}-${r}-${col}`}
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0 z-10 rounded-xl border border-amber-300/80 animate-reel-lock-flash"
+                      style={{
+                        animationDelay: `${r * 16}ms`,
+                        background:
+                          'radial-gradient(circle at 50% 50%, rgba(254,243,199,0.24) 0%, rgba(245,158,11,0.14) 55%, transparent 100%)',
+                      }}
+                    />
+                  )}
+                  <div
+                    className={`flex h-full w-full min-h-0 items-center justify-center ${
+                      isBeastEaten && !isBlazingSeven
+                        ? 'opacity-0'
+                        : `${
+                            isJustSettled && !isFrozenCell
+                              ? 'animate-reel-drop'
+                              : isCloneTargetResolve
+                                ? 'animate-tyranids-mitosis'
+                                : isCloneTargetCharge
+                                  ? 'animate-tyranids-cocoon'
+                                  : isCloneMother
+                                    ? 'animate-tyranids-mother'
+                                    : isMorphingCellNow
+                                      ? 'animate-cell-morph'
+                                      : shouldPlayWinPop && isScoringPhase
+                                        ? winSymbolHopClass
+                                        : 'transition-opacity duration-200'
+                          }`
+                    }`}
+                    style={
+                      isJustSettled && !isFrozenCell
+                        ? { animationDelay: `${r * 16}ms` }
+                        : undefined
+                    }
+                  >
+                    {isTributeChestCell ? (
+                      <div className="relative flex h-full w-full flex-col items-center justify-center overflow-hidden animate-tribute-cell-land">
+                        {/* Rotating sacred golden rays backdrop */}
+                        <span
+                          aria-hidden="true"
+                          className="pointer-events-none absolute h-[145%] w-[145%] rounded-full opacity-35 animate-tribute-orbit"
+                          style={{
+                            background: `repeating-conic-gradient(from 0deg, ${tributeSpinAccentHex}88 0deg 14deg, transparent 14deg 36deg)`,
+                          }}
+                        />
+                        {/* Expanding golden landing shock ring */}
+                        <span
+                          aria-hidden="true"
+                          className="pointer-events-none absolute h-14 w-14 rounded-full border-2 animate-tribute-cell-ring"
+                          style={{ borderColor: tributeSpinAccentHex }}
+                        />
+                        {/* 4-corner Imperial filigree ticks */}
+                        <span
+                          className="pointer-events-none absolute top-1 left-1 h-2.5 w-2.5 border-t-2 border-l-2 rounded-tl-sm opacity-95"
+                          style={{ borderColor: tributeSpinAccentHex }}
+                        />
+                        <span
+                          className="pointer-events-none absolute top-1 right-1 h-2.5 w-2.5 border-t-2 border-r-2 rounded-tr-sm opacity-95"
+                          style={{ borderColor: tributeSpinAccentHex }}
+                        />
+                        <span
+                          className="pointer-events-none absolute bottom-1 left-1 h-2.5 w-2.5 border-b-2 border-l-2 rounded-bl-sm opacity-85"
+                          style={{ borderColor: tributeSpinAccentHex }}
+                        />
+                        <span
+                          className="pointer-events-none absolute bottom-1 right-1 h-2.5 w-2.5 border-b-2 border-r-2 rounded-br-sm opacity-85"
+                          style={{ borderColor: tributeSpinAccentHex }}
+                        />
+                        <TributeChestIcon
+                          tierIndex={tributeSpinTierIndex}
+                          accentHex={tributeSpinAccentHex}
+                          unlocked
+                          className="relative z-10 h-[72%] w-auto aspect-square max-h-[78px] max-w-[78px] drop-shadow-[0_6px_14px_rgba(0,0,0,0.9)]"
+                        />
+                        <span
+                          className="relative z-10 mt-0.5 rounded border border-amber-100/70 px-1.5 py-px font-pixel text-[7.5px] font-bold uppercase tracking-wide text-[#140B03] shadow-[0_2px_8px_rgba(0,0,0,0.65)] leading-tight"
+                          style={{
+                            background: `linear-gradient(180deg, #FEF9C3 0%, ${tributeSpinAccentHex} 75%)`,
+                          }}
+                        >
+                          HÒM ×1
+                        </span>
+                      </div>
+                    ) : khorneAxeJackpotActive && !isColSpinning && !isLocked ? (
+                      <KhorneRedSkullSvg className="h-[80%] w-auto aspect-square max-h-[82px] max-w-[82px] drop-shadow-[0_0_12px_rgba(239,68,68,0.95)]" />
+                    ) : (
+                      <SymbolSvg
+                        symbolId={symId}
+                        className={`h-[74%] w-auto aspect-square max-h-[76px] max-w-[76px] drop-shadow-[0_2px_6px_rgba(0,0,0,0.7)] ${
+                          isLocked ? 'opacity-25 grayscale' : ''
+                        }`}
+                      />
+                    )}
+                  </div>
+                </>
+              )}
 
               {/* Divine Beast Active Skill Per-Cell Animations */}
               {isBeastSkillCell && beastSkillFx && (
@@ -2534,7 +2626,7 @@ const SlotReelCells: React.FC<SlotReelCellsProps> = React.memo(({
                     )}
                     {isDakkaCell && (
                       <span className="inline-flex items-center rounded bg-lime-950/95 border border-yellow-400/90 px-1 py-px text-[7.5px] font-pixel font-bold leading-none text-yellow-200 shadow-[0_0_8px_rgba(250,204,21,0.75)]">
-                        {dakkaStacks > 1 ? `DAKK×${dakkaStacks}` : 'DAKK'}
+                        {dakkaStacks > 1 ? `DAKKA×${dakkaStacks}` : 'DAKKA'}
                       </span>
                     )}
                     {deityBadgeAccent && (
@@ -2608,96 +2700,15 @@ const SlotReelCells: React.FC<SlotReelCellsProps> = React.memo(({
               )}
 
               {isLocked && (
-                <div className="animate-chain-slam pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center overflow-hidden rounded-xl bg-black/68">
-                  {/* 2 Crossed Iron Chains slamming across the locked cell */}
-                  <svg
-                    viewBox="0 0 100 100"
-                    preserveAspectRatio="none"
-                    className="absolute inset-0 h-full w-full opacity-90"
-                    fill="none"
-                    aria-hidden="true"
-                  >
-                    <line
-                      x1="6"
-                      y1="6"
-                      x2="94"
-                      y2="94"
-                      stroke="#57534E"
-                      strokeWidth="9"
-                      strokeDasharray="10 5"
-                      strokeLinecap="round"
-                    />
-                    <line
-                      x1="6"
-                      y1="6"
-                      x2="94"
-                      y2="94"
-                      stroke="#D6D3D1"
-                      strokeWidth="3"
-                      strokeDasharray="10 5"
-                      strokeLinecap="round"
-                    />
-                    <line
-                      x1="94"
-                      y1="6"
-                      x2="6"
-                      y2="94"
-                      stroke="#57534E"
-                      strokeWidth="9"
-                      strokeDasharray="10 5"
-                      strokeLinecap="round"
-                    />
-                    <line
-                      x1="94"
-                      y1="6"
-                      x2="6"
-                      y2="94"
-                      stroke="#D6D3D1"
-                      strokeWidth="3"
-                      strokeDasharray="10 5"
-                      strokeLinecap="round"
-                    />
-                  </svg>
-                  <div className="relative z-10 flex flex-col items-center rounded-md border border-rose-500/60 bg-black/80 px-1.5 py-0.5 shadow-[0_0_12px_rgba(244,63,94,0.5)]">
-                    <Lock className="h-4 w-4 text-rose-400" />
-                    <span className="text-[9px] font-bold text-rose-200 leading-tight">
-                      Khóa
-                    </span>
-                  </div>
-                </div>
+                <IronChainLockOverlay
+                  lockIndex={lockedIndexMap.get(key) ?? 0}
+                  fastMode={fastMode}
+                  isTurboMode={isTurboMode}
+                />
               )}
 
               {!isLocked && brokenLockedSet.has(key) && brokenLockedSeq > 0 && (
-                <div
-                  key={`chain-break-${brokenLockedSeq}-${key}`}
-                  className="pointer-events-none absolute inset-0 z-[25] flex items-center justify-center overflow-visible"
-                  aria-hidden="true"
-                >
-                  {[
-                    { cx: '-28px', cy: '-24px', c: '#FDE047' },
-                    { cx: '30px', cy: '-22px', c: '#FB923C' },
-                    { cx: '-32px', cy: '22px', c: '#F87171' },
-                    { cx: '28px', cy: '24px', c: '#FACC15' },
-                    { cx: '0px', cy: '-32px', c: '#FEF08A' },
-                    { cx: '0px', cy: '30px', c: '#F97316' },
-                  ].map((sp, sIdx) => (
-                    <span
-                      key={sIdx}
-                      className="animate-chain-spark absolute h-2 w-2 rounded-[1px]"
-                      style={
-                        {
-                          backgroundColor: sp.c,
-                          boxShadow: `0 0 8px ${sp.c}`,
-                          '--cx': sp.cx,
-                          '--cy': sp.cy,
-                        } as React.CSSProperties
-                      }
-                    />
-                  ))}
-                  <span className="animate-chain-spark rounded bg-amber-950/90 border border-amber-300/80 px-1 py-px font-pixel text-[8px] font-bold text-amber-200" style={{ '--cx': '0px', '--cy': '-22px' } as React.CSSProperties}>
-                    PHÁ KHÓA!
-                  </span>
-                </div>
+                <IronChainBreakOverlay key={`chain-break-${brokenLockedSeq}-${key}`} />
               )}
             </div>
           );
@@ -2797,6 +2808,13 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
     () => new Set(lockedCells.map((c) => coordKey(c.row, c.col))),
     [lockedCells],
   );
+  const lockedIndexMap = useMemo(() => {
+    const map = new Map<string, number>();
+    lockedCells.forEach((c, idx) => {
+      map.set(coordKey(c.row, c.col), idx);
+    });
+    return map;
+  }, [lockedCells]);
   const brokenLockedSet = useMemo(
     () => new Set(brokenLockedCells.map((c) => coordKey(c.row, c.col))),
     [brokenLockedCells],
@@ -3335,19 +3353,22 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
     return coins;
   }, [isSpinning, isWaitingScore, activeTimelineStep, coins]);
 
-  // ── 3D Mechanical Lever State (click OR drag down) ──
+  // ── 3D Mechanical Reliquary Lever State (click OR drag down with tactile ratchet) ──
   const [leverPull, setLeverPull] = useState(0); // 0 = upright, 1 = fully pulled down
   const [isDraggingLever, setIsDraggingLever] = useState(false);
+  const [leverFlashSeq, setLeverFlashSeq] = useState(0);
   const [nudgePackButtons, setNudgePackButtons] = useState(false);
   const draggingLeverRef = useRef(false);
   const dragStartYRef = useRef(0);
   const dragTriggeredRef = useRef(false);
+  const leverNotchRef = useRef(-1);
   const prevSpinningRef = useRef(false);
 
   // Sync lever animation when spin starts via Space / QUAY button (never gets stuck pulled down)
   useEffect(() => {
     if (isSpinning && !prevSpinningRef.current && !draggingLeverRef.current) {
       setLeverPull(1);
+      setLeverFlashSeq((s) => s + 1);
       const t = window.setTimeout(() => setLeverPull(0), 280);
       prevSpinningRef.current = isSpinning;
       return () => window.clearTimeout(t);
@@ -3361,6 +3382,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
   const triggerLeverAction = () => {
     if (isSpinBusy) return;
     if (canSpinNow) {
+      setLeverFlashSeq((s) => s + 1);
       onSpin();
       return;
     }
@@ -3376,6 +3398,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
     setIsDraggingLever(true);
     dragStartYRef.current = e.clientY;
     dragTriggeredRef.current = false;
+    leverNotchRef.current = -1;
     try {
       e.currentTarget.setPointerCapture(e.pointerId);
     } catch {
@@ -3388,6 +3411,16 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
     const dy = Math.max(0, e.clientY - dragStartYRef.current);
     const ratio = Math.min(1, dy / 92);
     setLeverPull(ratio);
+
+    // Tactile Mechanicus ratchet click-notches while dragging down
+    if (!dragTriggeredRef.current && canSpinNow) {
+      const notch = ratio >= 0.48 ? 2 : ratio >= 0.3 ? 1 : ratio >= 0.14 ? 0 : -1;
+      if (notch > leverNotchRef.current) {
+        leverNotchRef.current = notch;
+        audioEngine.playLeverRatchet(notch);
+      }
+    }
+
     if (ratio >= 0.56 && !dragTriggeredRef.current) {
       dragTriggeredRef.current = true;
       triggerLeverAction();
@@ -3398,6 +3431,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
     if (!draggingLeverRef.current) return;
     draggingLeverRef.current = false;
     setIsDraggingLever(false);
+    leverNotchRef.current = -1;
     const dy = Math.abs(e.clientY - dragStartYRef.current);
     try {
       e.currentTarget.releasePointerCapture(e.pointerId);
@@ -4166,7 +4200,12 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
   return (
     <div className="flex h-full min-h-0 flex-col justify-between gap-1.5 sm:gap-2">
       {/* ── Top Grimdark Campaign & Boss Header Bar ── */}
-      <div className="shrink-0 rounded-2xl border-2 border-amber-500/35 bg-gradient-to-b from-[#1B1510]/98 via-[#140F0C]/96 to-[#0B0907]/96 px-3.5 sm:px-4 py-2 sm:py-2.5 shadow-[0_8px_32px_rgba(0,0,0,0.65),0_0_20px_rgba(217,119,6,0.12)]">
+      <div
+        className={`relative shrink-0 frame-campaign-vox px-3.5 sm:px-4 py-2 sm:py-2.5 transition-colors ${
+          activeBoss ? 'frame-campaign-vox-boss' : ''
+        }`}
+      >
+        <CampaignVoxFrame bossActive={Boolean(activeBoss)} />
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0">
             <span className="font-display text-base sm:text-xl font-black tracking-wide text-transparent bg-clip-text bg-gradient-to-r from-[#FDE68A] via-[#F59E0B] to-[#D97706] drop-shadow-[0_2px_12px_rgba(245,158,11,0.35)] whitespace-nowrap">
@@ -4376,7 +4415,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
                     )}
                     {stats.nurglePoisonedHpActive && (
                       <div className="text-lime-300 font-bold">
-                        · Máu Nhiễm Độc (Nurgle 4+): Tối đa 70 SL · Chịu ST hồi tối đa +{stats.nurglePoisonHealOnHit} SL (không vượt ST)
+                        · Máu Nhiễm Độc (Nurgle 4+): Tối đa 70 Sinh Lực · Bị thương hồi tối đa +{stats.nurglePoisonHealOnHit} Sinh Lực (không vượt sát thương)
                       </div>
                     )}
                   </div>
@@ -4384,7 +4423,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
 
                 {(stats.aegisCurrentHpBonusSym > 0 || stats.aegisCurrentHpBonusPat > 0) && (
                   <div className="rounded border border-sky-400/35 bg-[#0C1824] px-2 py-1 text-[10px] font-mono-num text-sky-200">
-                    <strong>Imperial Fists</strong> (từ {hp} SL):{' '}
+                    <strong>Imperial Fists</strong> (từ {hp} Sinh Lực):{' '}
                     <span className="text-emerald-300">
                       +{stats.aegisCurrentHpBonusSym.toFixed(2)}× Biểu Tượng · +{stats.aegisCurrentHpBonusPat.toFixed(2)}× Đội Hình
                     </span>
@@ -4398,7 +4437,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
 
                 {(stats.bloodfuryMissingHpBonusSym > 0 || stats.bloodfuryMissingHpBonusPat > 0) && (
                   <div className="rounded border border-rose-500/40 bg-[#220912] px-2 py-1 text-[10px] font-mono-num text-rose-200">
-                    <strong>Blood Angels</strong> (mất {stats.missingHp} SL):{' '}
+                    <strong>Blood Angels</strong> (mất {stats.missingHp} Sinh Lực):{' '}
                     <span className="text-amber-300">
                       +{stats.bloodfuryMissingHpBonusSym.toFixed(2)}× Biểu Tượng · +{stats.bloodfuryMissingHpBonusPat.toFixed(2)}× Đội Hình
                     </span>
@@ -4572,11 +4611,11 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
       {/* ── 3D CYBERPUNK SLOT MACHINE CABINET + RIGHT PULLABLE LEVER ── */}
       <div
         className={`slot-3d-stage relative min-h-0 flex-1 flex items-stretch justify-center ${
-          featuredDeityDef ? 'px-2 sm:px-8 xl:px-14 pt-2' : 'pr-0 sm:pr-14'
+          featuredDeityDef ? 'slot-stage-deity px-2 sm:px-8 xl:px-14 pt-2' : 'slot-stage-normal pr-0 sm:pr-14'
         }`}
       >
         <div
-          className={`slot-3d-cabinet relative min-h-0 flex-1 flex flex-col justify-between rounded-2xl border-2 p-2.5 sm:p-3 transition-colors ${
+          className={`slot-3d-cabinet frame-cogitator-chassis relative min-h-0 flex-1 flex flex-col justify-between rounded-2xl border-2 p-2.5 sm:p-3 transition-colors ${
             is666Strike && !isSafe666
               ? 'border-rose-500 shadow-[0_0_38px_rgba(244,63,94,0.45),0_26px_54px_rgba(0,0,0,0.85)]'
               : isJackpotAuraActive
@@ -4596,6 +4635,18 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
               : undefined
           }
         >
+          <CogitatorCabinetFrame
+            accentHex={
+              is666Strike && !isSafe666
+                ? '#F43F5E'
+                : isJackpotAuraActive
+                  ? '#FACC15'
+                  : featuredDeityDef
+                    ? featuredDeityDef.accentHex
+                    : '#D99B26'
+            }
+            hasDeityCrest={Boolean(featuredDeityDef)}
+          />
           {/* Red Button 350ms Crimson Cabinet Border Flash */}
           {redButtonIgnitionFx && (
             <div
@@ -4732,7 +4783,8 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
           )}
 
           {/* Cabinet Top Brass Accent Bevel & Digital LED Payout Marquee */}
-          <div className="mb-1.5 shrink-0 flex flex-col gap-1 rounded-2xl border-2 border-amber-500/35 bg-[#0C0907] px-3 sm:px-3.5 py-1.5 shadow-[inset_0_3px_16px_rgba(0,0,0,0.95)]">
+          <div className="relative frame-marquee-housing mb-1.5 shrink-0 flex flex-col gap-1 px-3 sm:px-3.5 py-1.5">
+            <MarqueeBezelFrame />
             {/* Row 1: Fixed-height Coin Counter + Truncated Single-line Status + Pinned Spins Badge */}
             <div className="flex h-[40px] sm:h-[44px] items-center justify-between gap-2.5">
               <div className="flex min-w-0 flex-1 items-center gap-2.5">
@@ -4967,7 +5019,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
               {stats.chaosUndividedActive && (
                 <span
                   className="rounded bg-gradient-to-r from-amber-500/30 to-rose-700/35 px-1.5 py-0.5 text-[10px] font-bold text-amber-200 border border-amber-400/75 shadow-[0_0_12px_rgba(251,191,36,0.4)]"
-                  title="Bắt tay tạm thời (Đủ 4 Thần hoặc Hắc Quân Đoàn + 3 Thần Chaos): Xóa toàn bộ xung khắc Đại Cuộc Chơi, giảm 20% cái giá Chaos (trần Dịch Hạch +240%, Sóng Âm 105%), và Ngôi Sao Hỗn Mang ở 3 ô giữa biến thành Wildcard đa năng!"
+                  title="Bắt tay tạm thời (Đủ 4 Thần hoặc Hắc Quân Đoàn + 3 Thần Chaos): Xóa toàn bộ xung khắc Đại Cuộc Chơi, giảm 20% cái giá Chaos (trần Dịch Hạch +135%, Sóng Âm 75% tối đa 3 đội hình), và Ngôi Sao Hỗn Mang ở 3 ô giữa biến thành Wildcard đa năng!"
                 >
                   ★ BẮT TAY TẠM THỜI
                 </span>
@@ -4983,7 +5035,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
               {(stats.nurgleTier > 0 || (chaosState?.blightedCells.length ?? 0) > 0) && (
                 <span
                   className="rounded bg-lime-950/70 px-1.5 py-0.5 text-[10px] font-mono-num font-bold text-lime-200 border border-lime-400/50"
-                  title={`Nurgle Dịch Hạch: ${chaosState?.blightedCells.length ?? 0}/${Math.max(4, stats.nurgleMaxCells)} ô (+${(stats.nurglePerStackBonus * 100).toFixed(1).replace(/\.0$/, '')}%/tầng · Hồi +${stats.nurgleEndRoundHeal} SL cuối Đợt)`}
+                  title={`Nurgle Dịch Hạch: ${chaosState?.blightedCells.length ?? 0}/${Math.max(4, stats.nurgleMaxCells)} ô (+${(stats.nurglePerStackBonus * 100).toFixed(1).replace(/\.0$/, '')}%/tầng · Hồi +${stats.nurgleEndRoundHeal} Sinh Lực cuối Đợt)`}
                 >
                   ☢ {chaosState?.blightedCells.length ?? 0}/{Math.max(4, stats.nurgleMaxCells)}
                 </span>
@@ -4991,7 +5043,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
               {stats.slaaneshTier > 0 && (
                 <span
                   className="rounded bg-pink-950/70 px-1.5 py-0.5 text-[10px] font-mono-num font-bold text-pink-200 border border-pink-400/55"
-                  title={`Slaanesh Hưng Phấn: ${chaosState?.slaaneshEcstasy ?? 0}/${stats.slaaneshMaxEcstasy} (+${((chaosState?.slaaneshEcstasy ?? 0) * 0.6).toFixed(1)}× Ký hiệu, +${(chaosState?.slaaneshEcstasy ?? 0) * 4} PĐ · Sóng Âm ${Math.round(stats.slaaneshEncoreRatio * 100)}%)`}
+                  title={`Slaanesh Hưng Phấn: ${chaosState?.slaaneshEcstasy ?? 0}/${stats.slaaneshMaxEcstasy} (+${((chaosState?.slaaneshEcstasy ?? 0) * 0.6).toFixed(1)}× Ký hiệu, +${(chaosState?.slaaneshEcstasy ?? 0) * 4} Phúc Đức · Sóng Âm ${Math.round(stats.slaaneshEncoreRatio * 100)}%)`}
                 >
                   ♪ {chaosState?.slaaneshEcstasy ?? 0}/{stats.slaaneshMaxEcstasy}
                 </span>
@@ -5010,7 +5062,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
                           ? 'bg-amber-900/65 text-amber-100 border-amber-400/80 animate-pulse'
                           : 'bg-red-950/70 text-red-200 border-red-500/50'
                     }`}
-                    title={`Chu kỳ Khorne: ${kStep}/8 · Nội tại: Cấm Giáp, tối đa +2 SL/lượt · Lượt 7: Cười (-10% Φ, +1 lượt) · Lượt 8: Rìu đập nát bàn → Jackpot Đầu Lâu Đỏ (${stats.khorneRedSkullBaseValue} Φ/ô, -8 SL)`}
+                    title={`Chu kỳ Khorne: ${kStep}/8 · Nội tại: Cấm Giáp, tối đa +2 Sinh Lực/lượt · Lượt 7: Cười (-10% Throne, +1 lượt) · Lượt 8: Rìu đập nát bàn → Jackpot Đầu Lâu Đỏ (${stats.khorneRedSkullBaseValue} Throne/ô, -8 Sinh Lực)`}
                   >
                     ☠ {kStep}/8{nextAxe ? ' RÌU!' : nextLaugh ? ' CƯỜI!' : ''}
                   </span>
@@ -5045,7 +5097,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
                     className="rounded bg-lime-600/45 px-1.5 py-0.5 text-[10px] font-mono-num font-black text-yellow-100 border border-yellow-300/90 shadow-[0_0_12px_rgba(163,230,53,0.7)] animate-pulse"
                     title={`Cơn Bão WAAAGH! đang nổ (còn ${chaosState?.orksWaaaghTurnsLeft ?? 0} lượt): x2 Dakka (${stats.orksDakkaCount * 2} phát) · ×${stats.orksWaaaghMult.toFixed(2)} thưởng cuối · Miễn nhiễm Kẹt Nòng · Phá 100% Khóa Trùm!`}
                   >
-                    ⚡ WAAAGH! ({chaosState?.orksWaaaghTurnsLeft ?? 0}L)
+                    ⚡ WAAAGH! ({chaosState?.orksWaaaghTurnsLeft ?? 0} lượt)
                   </span>
                 ) : (chaosState?.orksWaaagh ?? 0) >= 12 && roundInProgress ? (
                   <button
@@ -5073,9 +5125,9 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
                       ? 'bg-fuchsia-600/40 text-fuchsia-100 border-amber-300/80 shadow-[0_0_10px_rgba(192,38,211,0.65)]'
                       : 'bg-fuchsia-950/75 text-fuchsia-200 border-fuchsia-400/55'
                   }`}
-                  title={`Bầy Đàn Tyranids — Hố Sinh Khối: ${chaosState?.tyranidsBiomass ?? 0} SK (tốc độ ×${stats.tyranidsBiomassSpeedMult.toFixed(2)}) · Đột Biến ${stats.tyranidsAdaptationLevel}/4 [80: Nhân Bản ${stats.tyranidsCloneCount} ô (${Math.round(stats.tyranidsCloneChance * 100)}%) | 240: Bóng Tối Warp (-35% Boss) | 480: +4 SL & +4 Giáp/CD | 800: ×${stats.tyranidsApexMult.toFixed(2)} Đỉnh Cao] · -50% lãi suất & +10% phí gói lượt`}
+                  title={`Bầy Đàn Tyranids — Sinh Khối: ${chaosState?.tyranidsBiomass ?? 0} (tốc độ ×${stats.tyranidsBiomassSpeedMult.toFixed(2)}) · Đột Biến ${stats.tyranidsAdaptationLevel}/4 | 80: Nhân Bản ${stats.tyranidsCloneCount} ô yếu (${Math.round(stats.tyranidsCloneChance * 100)}%) | 240: Bóng Tối Warp (-35% hiệu ứng Trùm, -15% Ngôi Sao Hỗn Mang) | 480: Hồi +4 Sinh Lực & +4 Giáp mỗi Chiến Dịch | 800: Tiến Hóa Đỉnh Cao (×${stats.tyranidsApexMult.toFixed(2)} thưởng cuối + cộng thêm hệ số mỗi 100 Sinh Khối vượt mốc). Bất lợi: -50% lãi suất & +10% phí gói lượt.`}
                 >
-                  🧬 {chaosState?.tyranidsBiomass ?? 0} SK · ĐB{stats.tyranidsAdaptationLevel}
+                  🧬 {chaosState?.tyranidsBiomass ?? 0} Sinh Khối · Đột Biến {stats.tyranidsAdaptationLevel}/4
                 </span>
               )}
               {stats.knightsTier > 0 && (
@@ -5113,12 +5165,13 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
             }`}
           >
             <div
-              className={`crt-scanlines relative flex flex-col w-full flex-1 min-h-[260px] lg:min-h-0 rounded-2xl border-2 p-2 sm:p-2.5 transition-colors duration-300 ${
+              className={`slot-reel-cavity crt-scanlines relative flex flex-col w-full flex-1 min-h-[260px] lg:min-h-0 rounded-xl border-2 p-2 sm:p-2.5 transition-colors duration-300 ${
                 stats.fourHorsemenActive
                   ? 'border-rose-500/75 ring-1 ring-amber-200/35 bg-[#12090B] shadow-[inset_0_8px_32px_rgba(159,18,57,0.34),inset_0_0_18px_rgba(251,191,36,0.14),0_0_30px_rgba(225,29,72,0.28)]'
-                  : 'border-amber-500/40 bg-[#0B0907] shadow-[inset_0_8px_32px_rgba(0,0,0,0.95),0_0_24px_rgba(217,119,6,0.14)]'
+                  : 'border-amber-500/45 bg-[#0B0907] shadow-[inset_0_8px_32px_rgba(0,0,0,0.95),0_0_24px_rgba(217,119,6,0.14)]'
               }`}
             >
+              <ReelViewportFrame crimson={stats.fourHorsemenActive} />
               {stats.fourHorsemenActive && (
                 <div
                   aria-hidden="true"
@@ -5137,6 +5190,8 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
                   grid={grid}
                   isSpinning={isSpinning}
                   settledCols={settledCols}
+                  fastMode={fastMode}
+                  isTurboMode={isTurboMode}
                   spinFxStage={spinFxStage}
                   activePreEffectIndex={activePreEffectIndex}
                   deitySurgeSeq={deitySurgeSeq}
@@ -5151,6 +5206,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
                   tyranidsCloneMotherSet={tyranidsCloneMotherSet}
                   tyranidsCloneTargetSet={tyranidsCloneTargetSet}
                   lockedSet={lockedSet}
+                  lockedIndexMap={lockedIndexMap}
                   brokenLockedSet={brokenLockedSet}
                   brokenLockedSeq={brokenLockedSeq}
                   highlightedCells={highlightedCells}
@@ -5767,17 +5823,17 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
                     {chaosFx.kind === 'khorne_laugh'
                       ? `Rút -10% Φ${(chaosFx.coinDrain ?? 0) > 0 ? ` (-${formatMoney(chaosFx.coinDrain!)})` : ''} · +1 lượt quay miễn phí!`
                       : chaosFx.kind === 'khorne_axe_slam'
-                        ? `${(chaosFx.hpLost ?? 0) > 0 ? `-${chaosFx.hpLost} SL · ` : ''}Đập nát bàn → Jackpot Đầu Lâu Đỏ (${chaosFx.redSkullValue ?? 6} Φ/ô)!`
+                        ? `${(chaosFx.hpLost ?? 0) > 0 ? `-${chaosFx.hpLost} Sinh Lực · ` : ''}Đập nát bàn → Jackpot Đầu Lâu Đỏ (${chaosFx.redSkullValue ?? 6} Throne/ô)!`
                         : chaosFx.kind === 'nurgle_sevenfold'
                           ? `≥7 ô dịch kích hoạt · ×${(chaosFx.multiplier ?? 1.55).toFixed(2)} thưởng!`
                           : chaosFx.kind === 'nurgle_spread'
                             ? `Lây nhiễm ${chaosFx.cells?.length ?? 0} ô dịch hạch mới.`
                             : chaosFx.kind === 'slaanesh_perfection'
-                              ? `Đỉnh cao Hưng Phấn · ×${(chaosFx.multiplier ?? 1.50).toFixed(2)} thưởng!`
+                              ? `Đỉnh cao Hưng Phấn · ×${(chaosFx.multiplier ?? 1.30).toFixed(2)} thưởng!`
                               : chaosFx.kind === 'slaanesh_encore'
                                 ? `Vang vọng thêm ${chaosFx.count ?? 1} đội hình.`
                                 : chaosFx.kind === 'tzeentch_flux'
-                                  ? `Nâng cấp +1 bậc cho ${chaosFx.fluxLinks?.length ?? 0} ô · +15% thưởng lượt.`
+                                  ? `Nâng cấp +1 bậc cho ${chaosFx.fluxLinks?.length ?? 0} ô · +10% thưởng lượt.`
                                   : chaosFx.kind === 'tzeentch_rearrange'
                                     ? 'Ma trận tái sắp xếp tối ưu đội hình.'
                                     : '3 Ngôi Sao giữa hóa biểu tượng vạn năng!'}
@@ -5836,7 +5892,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
                       : `Nã ${orksFx.shots?.length ?? 0} phát đạn khắp bảng${
                           (orksFx.locksBroken ?? 0) > 0
                             ? ` · bắn vỡ ${orksFx.locksBroken} Khóa Trùm!`
-                            : ' để găm dấu DAKK!'
+                            : ' để găm dấu DAKKA!'
                         }`}
                   </span>
                 </div>
@@ -5974,8 +6030,8 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
                                 : lastResult?.reversed666
                                   ? `THANH TẨY 3 NGÔI SAO · ${
                                       (lastResult.sixHpDamage ?? 0) > 0
-                                        ? `Mất -${lastResult.sixHpDamage} SL (đã giảm)`
-                                        : `Miễn -${stats.sixSixSixHpDamage} SL`
+                                        ? `Mất -${lastResult.sixHpDamage} Sinh Lực (đã giảm)`
+                                        : `Miễn -${stats.sixSixSixHpDamage} Sinh Lực`
                                     } · +${formatMoney(
                                       Math.max(0, lastResult.sixSixSixCoinDelta ?? 0),
                                     )} Φ`
@@ -5994,7 +6050,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
                 <div className="flex items-center gap-2 shrink-0">
                   {spinFxStage === 'six_damage' && (lastResult?.sixHpDamage ?? 0) > 0 && (
                     <span className="rounded border border-rose-400/60 bg-rose-900/70 px-2 py-0.5 font-mono-num text-[11px] font-extrabold text-rose-100">
-                      -{lastResult!.sixHpDamage} ST
+                      -{lastResult!.sixHpDamage} Sinh Lực
                     </span>
                   )}
                   {spinFxStage === 'six_reverse' && (lastResult?.sixBonusTickets ?? 0) > 0 && (
@@ -6210,12 +6266,12 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
                   )}
                   {lastResult.orksMisfireTriggered && (
                     <span className="text-xs font-bold text-amber-300">
-                      Kẹt Nòng (-25% · +3W)
+                      Kẹt Nòng (-25% thưởng)
                     </span>
                   )}
                   {(lastResult.tyranidsBiomassGained ?? 0) > 0 && (
                     <span className="text-xs font-bold text-fuchsia-300">
-                      +{lastResult.tyranidsBiomassGained} SK
+                      +{lastResult.tyranidsBiomassGained} Sinh Khối
                     </span>
                   )}
                   {(lastResult.tyranidsClonedCells?.length ?? 0) > 0 && (
@@ -6340,8 +6396,9 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
           </div>
 
           {/* ── 3D SLOPED FRONT CONTROL DECK (RED + [3] + [7] + SPIN/PAYOFF) ── */}
-          <div className="slot-3d-deck mt-2 shrink-0 rounded-xl px-3 py-2">
-            <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="slot-3d-deck frame-forge-deck relative z-[10] mt-2 shrink-0 px-3 py-2">
+            <ControlDeckFrame />
+            <div className="relative z-[3] flex flex-wrap items-center justify-between gap-3">
               {/* Physical 3D Red Dome Button with Floating Hologram Above */}
               <HologramAnchor
                 placement="top"
@@ -6810,7 +6867,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
 
         {/* ── RIGHT-SIDE 3D SCULPTED IMPERIAL BRASS LEVER ASSEMBLY ── */}
         <div
-          className={`hidden sm:flex absolute right-0 z-20 flex-col items-center select-none transition-all duration-300 ${
+          className={`slot-lever-wrapper hidden sm:flex absolute right-0 z-20 flex-col items-center select-none transition-all duration-300 ${
             featuredDeityDef
               ? 'top-[75%] -translate-y-1/2 scale-[0.88] origin-left'
               : 'top-1/2 -translate-y-1/2'
@@ -6831,9 +6888,10 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
               onPointerCancel={() => {
                 draggingLeverRef.current = false;
                 setIsDraggingLever(false);
+                leverNotchRef.current = -1;
                 setLeverPull(0);
               }}
-              className={`relative flex h-64 w-14 items-center justify-center focus:outline-none ${
+              className={`group relative flex h-68 w-16 items-center justify-center focus:outline-none ${
                 canSpinNow
                   ? 'cursor-grab active:cursor-grabbing'
                   : isSpinBusy
@@ -6841,99 +6899,318 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
                     : 'cursor-pointer'
               }`}
             >
-              {/* Bolted Imperial Brass & Iron Cabinet Mounting Bracket */}
+              {/* 1. Cast-Brass Gothic Cathedral Mounting Housing (bolted flush to cabinet) */}
               <div
                 aria-hidden="true"
-                className="absolute left-0 top-1/2 -translate-y-1/2 h-32 w-6 rounded-r-xl border-y-2 border-r-2 border-amber-500/55 bg-gradient-to-b from-[#4A3724] via-[#241A12] to-[#0E0A07] shadow-[6px_4px_16px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,230,170,0.2)]"
+                className="absolute left-0 top-1/2 -translate-y-1/2 h-36 w-7 rounded-r-xl border-y-2 border-r-2 border-amber-500/65 bg-gradient-to-b from-[#543E27] via-[#221810] to-[#0D0906] shadow-[6px_6px_18px_rgba(0,0,0,0.9),inset_0_1px_0_rgba(254,243,199,0.28),inset_-2px_0_4px_rgba(0,0,0,0.75)]"
               >
-                <span className="absolute top-2.5 left-1.5 h-1.5 w-1.5 rounded-full bg-amber-300/80 shadow-[0_1px_1px_rgba(0,0,0,0.9)]" />
-                <span className="absolute bottom-2.5 left-1.5 h-1.5 w-1.5 rounded-full bg-amber-300/80 shadow-[0_1px_1px_rgba(0,0,0,0.9)]" />
-                <div className="absolute right-1.5 top-5 bottom-5 w-1.5 rounded-full bg-[#090705] border border-amber-900/80 shadow-[inset_0_2px_4px_rgba(0,0,0,1)]" />
-                <span
-                  className={`absolute left-1.5 top-1/2 -translate-y-1/2 h-8 w-1 rounded-full transition-colors ${
-                    armedTributeSpin && canSpinNow
-                      ? ''
-                      : canSpinNow
-                        ? 'bg-[#EF4444] shadow-[0_0_8px_#EF4444]'
-                        : roundInProgress
-                          ? 'bg-amber-400 shadow-[0_0_6px_#F59E0B]'
-                          : 'bg-stone-600'
-                  }`}
-                  style={
-                    armedTributeSpin && canSpinNow
-                      ? {
-                          backgroundColor: armedTributeSpin.accentHex,
-                          boxShadow: `0 0 12px ${armedTributeSpin.accentHex}`,
-                        }
-                      : undefined
-                  }
-                />
+                {/* Gothic upper & lower brass finial caps */}
+                <span className="absolute -top-1.5 left-0 right-1 h-1.5 rounded-tr-md border-t border-r border-amber-400/70 bg-gradient-to-r from-[#3D2B1A] to-[#8C6232]" />
+                <span className="absolute -bottom-1.5 left-0 right-1 h-1.5 rounded-br-md border-b border-r border-amber-400/70 bg-gradient-to-r from-[#3D2B1A] to-[#8C6232]" />
+
+                {/* 4 Forged Brass Corner Rivets */}
+                <span className="absolute top-2 left-1.5 h-1.5 w-1.5 rounded-full bg-gradient-to-br from-amber-200 to-amber-800 shadow-[0_1px_1px_rgba(0,0,0,0.95)]" />
+                <span className="absolute top-2 right-1.5 h-1.5 w-1.5 rounded-full bg-gradient-to-br from-amber-200 to-amber-800 shadow-[0_1px_1px_rgba(0,0,0,0.95)]" />
+                <span className="absolute bottom-2 left-1.5 h-1.5 w-1.5 rounded-full bg-gradient-to-br from-amber-200 to-amber-800 shadow-[0_1px_1px_rgba(0,0,0,0.95)]" />
+                <span className="absolute bottom-2 right-1.5 h-1.5 w-1.5 rounded-full bg-gradient-to-br from-amber-200 to-amber-800 shadow-[0_1px_1px_rgba(0,0,0,0.95)]" />
+
+                {/* Recessed Mechanical Lever Travel Track */}
+                <div className="absolute right-1.5 top-5 bottom-5 w-1.5 rounded-full bg-[#070504] border border-amber-800/80 shadow-[inset_0_2px_5px_rgba(0,0,0,1)]" />
+
+                {/* 4-Pip Sanctity Tension Gauge (lights sequentially during drag or glows ready) */}
+                <div className="absolute left-1.5 top-1/2 -translate-y-1/2 flex flex-col gap-1.5">
+                  {[0, 1, 2, 3].map((pipIdx) => {
+                    const dragLit = leverPull >= 0.14 + pipIdx * 0.14;
+                    const readyLit = canSpinNow && (leverPull === 0 ? pipIdx <= 1 : dragLit);
+                    const accentHex =
+                      armedTributeSpin && canSpinNow
+                        ? armedTributeSpin.accentHex
+                        : dragLit
+                          ? '#FBBF24'
+                          : readyLit
+                            ? '#EF4444'
+                            : roundInProgress
+                              ? '#B45309'
+                              : '#44403C';
+                    const isGlowing = dragLit || readyLit;
+                    return (
+                      <span
+                        key={pipIdx}
+                        className="h-1.5 w-1.5 rounded-full border border-black/80 transition-colors duration-100"
+                        style={{
+                          backgroundColor: accentHex,
+                          boxShadow: isGlowing ? `0 0 7px ${accentHex}` : undefined,
+                        }}
+                      />
+                    );
+                  })}
+                </div>
               </div>
 
-              {/* Cylindrical Brass Pivot Drum & Collar */}
+              {/* 2. Rotating Mechanicus 8-Tooth Brass Cogwheel Pivot Hub */}
               <div
                 aria-hidden="true"
-                className="absolute left-3.5 top-1/2 -translate-y-1/2 h-11 w-6 rounded-r-full border border-amber-400/45 bg-gradient-to-b from-amber-300 via-amber-700 to-stone-900 shadow-[4px_4px_10px_rgba(0,0,0,0.85)]"
+                className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 h-12 w-12"
               >
-                <div className="absolute right-1 top-1/2 -translate-y-1/2 h-5 w-2.5 rounded-full bg-gradient-to-b from-amber-200/80 to-stone-800 border border-amber-400/50" />
+                <svg
+                  viewBox="0 0 48 48"
+                  className="h-full w-full drop-shadow-[0_4px_8px_rgba(0,0,0,0.9)]"
+                  style={{
+                    transition: isDraggingLever
+                      ? 'none'
+                      : leverPull > 0.5
+                        ? 'transform 130ms cubic-bezier(0.22, 1, 0.36, 1)'
+                        : 'transform 340ms cubic-bezier(0.34, 1.56, 0.64, 1)',
+                    transform: `rotate(${leverAngleDeg * 2.15}deg)`,
+                  }}
+                >
+                  <defs>
+                    <linearGradient id="leverCogBrass" x1="0" y1="0" x2="1" y2="1">
+                      <stop offset="0%" stopColor="#FDE68A" />
+                      <stop offset="45%" stopColor="#B45309" />
+                      <stop offset="100%" stopColor="#291D12" />
+                    </linearGradient>
+                  </defs>
+                  {/* 8-tooth cogwheel */}
+                  <path
+                    d="M21 3h6l1 5.2a16.5 16.5 0 0 1 4.1 1.7l4.4-3 4.2 4.2-3 4.4a16.5 16.5 0 0 1 1.7 4.1L45 21v6l-5.2 1a16.5 16.5 0 0 1-1.7 4.1l3 4.4-4.2 4.2-4.4-3a16.5 16.5 0 0 1-4.1 1.7L27 45h-6l-1-5.2a16.5 16.5 0 0 1-4.1-1.7l-4.4 3-4.2-4.2 3-4.4a16.5 16.5 0 0 1-1.7-4.1L3 27v-6l5.2-1a16.5 16.5 0 0 1 1.7-4.1l-3-4.4 4.2-4.2 4.4 3a16.5 16.5 0 0 1 4.1-1.7z"
+                    fill="url(#leverCogBrass)"
+                    stroke="#1C140D"
+                    strokeWidth="1.4"
+                  />
+                  {/* Inner recessed dark iron ring */}
+                  <circle cx="24" cy="24" r="11.5" fill="#17110C" stroke="#D97706" strokeWidth="1.2" />
+                  <circle cx="24" cy="24" r="6.5" fill="#3B2918" stroke="#F59E0B" strokeWidth="1" />
+                  <circle cx="24" cy="24" r="2.2" fill="#FEF3C7" />
+                </svg>
               </div>
 
-              {/* Connected Rotating Burnished Steel Shaft + Crimson Wax-Seal Grip Orb */}
+              {/* Brushed Brass Axle Collar */}
               <div
                 aria-hidden="true"
-                className={`pointer-events-none absolute left-[24px] top-1/2 origin-bottom ${
-                  isDraggingLever ? 'transition-none' : 'transition-transform duration-150'
-                }`}
+                className="absolute left-4 top-1/2 -translate-y-1/2 h-9 w-5 rounded-r-full border border-amber-400/55 bg-gradient-to-b from-amber-200 via-amber-700 to-stone-950 shadow-[4px_4px_10px_rgba(0,0,0,0.9)]"
+              >
+                <div className="absolute right-1 top-1/2 -translate-y-1/2 h-4 w-2 rounded-full bg-gradient-to-b from-amber-100/90 to-stone-900 border border-amber-400/60" />
+              </div>
+
+              {/* 3. Connected Fluted Steel & Brass Lever Arm + Purity Seal + Reliquary Orb */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute left-[25px] top-1/2 origin-bottom"
                 style={{
-                  width: '12px',
-                  height: '98px',
-                  marginTop: '-98px',
+                  width: '14px',
+                  height: '102px',
+                  marginTop: '-102px',
                   willChange: 'transform',
+                  transition: isDraggingLever
+                    ? 'none'
+                    : leverPull > 0.5
+                      ? 'transform 130ms cubic-bezier(0.22, 1, 0.36, 1)'
+                      : 'transform 340ms cubic-bezier(0.34, 1.56, 0.64, 1)',
                   transform: `rotate(${leverAngleDeg}deg)`,
                 }}
               >
+                {/* Fluted Burnished Steel Shaft */}
                 <div
-                  className="mx-auto h-full w-3 rounded-full border-x border-stone-950/80 shadow-[2px_4px_10px_rgba(0,0,0,0.8)]"
+                  className="relative mx-auto h-full w-3 rounded-full border-x border-stone-950/90 shadow-[3px_4px_12px_rgba(0,0,0,0.85)]"
                   style={{
                     background:
-                      'linear-gradient(90deg, #57534E 0%, #E7E5E4 34%, #A8A29E 68%, #292524 100%)',
-                  }}
-                />
-
-                <div
-                  className="absolute left-1/2 -top-1 -translate-x-1/2 h-3.5 w-5 rounded-sm border border-amber-300/60 shadow-md"
-                  style={{
-                    background:
-                      'linear-gradient(90deg, #78350F 0%, #F59E0B 40%, #78350F 100%)',
-                  }}
-                />
-
-                <div
-                  className={`absolute left-1/2 -top-10 -translate-x-1/2 h-11 w-11 rounded-full border-2 transition-all duration-150 ${
-                    canSpinNow
-                      ? 'border-amber-200/90 shadow-[0_0_24px_rgba(220,38,38,0.85),0_8px_14px_rgba(0,0,0,0.75)]'
-                      : 'border-amber-400/65 shadow-[0_0_14px_rgba(245,158,11,0.35),0_8px_14px_rgba(0,0,0,0.75)]'
-                  }`}
-                  style={{
-                    transform: `rotate(${-leverAngleDeg}deg)`,
-                    background:
-                      armedTributeSpin && canSpinNow
-                        ? `radial-gradient(circle at 32% 28%, #FFFBEB 0%, ${armedTributeSpin.accentHex} 34%, #78350F 74%, #1C1206 100%)`
-                        : canSpinNow
-                          ? 'radial-gradient(circle at 32% 28%, #FEF2F2 0%, #EF4444 26%, #B91C1C 64%, #450A0A 100%)'
-                          : 'radial-gradient(circle at 32% 28%, #FEF3C7 0%, #D97706 28%, #44403C 72%, #1C1917 100%)',
-                    boxShadow:
-                      armedTributeSpin && canSpinNow
-                        ? `0 0 28px ${armedTributeSpin.accentHex}CC, 0 8px 14px rgba(0,0,0,0.75)`
-                        : undefined,
+                      'linear-gradient(90deg, #44403C 0%, #F5F5F4 32%, #A8A29E 64%, #1C1917 100%)',
                   }}
                 >
-                  <span className="absolute top-1.5 left-2 h-2.5 w-4 -rotate-25 rounded-full bg-white/70 blur-[0.5px]" />
-                  <span
-                    className={`absolute inset-x-1.5 top-1/2 -translate-y-1/2 h-[2px] rounded-full opacity-55 ${
-                      canSpinNow ? 'bg-amber-200' : 'bg-amber-300/60'
+                  {/* Subtle central engraved fluting groove */}
+                  <span className="absolute inset-y-4 left-1/2 -translate-x-1/2 w-[1.5px] rounded-full bg-stone-900/45" />
+                </div>
+
+                {/* Lower Brass Knurled Reinforcement Ring */}
+                <div
+                  className="absolute left-1/2 bottom-3 -translate-x-1/2 h-2.5 w-4.5 rounded-sm border border-amber-300/60 shadow-sm"
+                  style={{
+                    background:
+                      'linear-gradient(90deg, #5C2D0C 0%, #F59E0B 45%, #3B1A06 100%)',
+                  }}
+                />
+
+                {/* Upper Ornate Brass Crown Ferrule */}
+                <div
+                  className="absolute left-1/2 -top-1.5 -translate-x-1/2 h-4 w-6 rounded-sm border border-amber-200/75 shadow-[0_3px_8px_rgba(0,0,0,0.8)]"
+                  style={{
+                    background:
+                      'linear-gradient(90deg, #78350F 0%, #FDE68A 38%, #D97706 68%, #451A03 100%)',
+                  }}
+                >
+                  <span className="absolute inset-x-0.5 top-1/2 -translate-y-1/2 h-px bg-amber-950/75" />
+                </div>
+
+                {/* Crimson Wax Purity Seal + Twin Fluttering Parchment Prayer Ribbons */}
+                <div
+                  className="absolute -right-2.5 top-4 h-12 w-7"
+                  style={{
+                    transform: `rotate(${-leverAngleDeg * 0.55}deg)`,
+                    transformOrigin: '4px 4px',
+                  }}
+                >
+                  <svg
+                    viewBox="0 0 28 48"
+                    className="h-full w-full overflow-visible drop-shadow-[0_3px_4px_rgba(0,0,0,0.75)] animate-lever-seal-sway"
+                  >
+                    {/* Back parchment prayer ribbon */}
+                    <path
+                      d="M12 10 L17 11 L22 39 L17.5 36 L14 41 Z"
+                      fill="#D6C39A"
+                      stroke="#573B1A"
+                      strokeWidth="0.9"
+                    />
+                    {/* Front parchment prayer ribbon with tiny litany ink marks */}
+                    <path
+                      d="M8 10 L14 11 L15 44 L10.5 40.5 L6.5 45 Z"
+                      fill="#EFE2BE"
+                      stroke="#6E4B20"
+                      strokeWidth="0.9"
+                    />
+                    <path
+                      d="M9.5 18h3M9.3 22h3.2M9.2 26h2.8M9 30h3.1M9 34h2.5"
+                      stroke="#5C3D1E"
+                      strokeWidth="0.85"
+                      strokeLinecap="round"
+                    />
+                    {/* Scalloped Crimson Wax Seal Stamp */}
+                    <circle cx="11" cy="9" r="5.3" fill="#7F1D1D" stroke="#450A0A" strokeWidth="1" />
+                    <circle cx="11" cy="9" r="3.6" fill="#DC2626" stroke="#FCA5A5" strokeWidth="0.55" />
+                    <path
+                      d="M11 6.8v4.4M8.8 9h4.4"
+                      stroke="#FEF2F2"
+                      strokeWidth="0.9"
+                      strokeLinecap="round"
+                    />
+                  </svg>
+                </div>
+
+                {/* 4. Sculpted Brass-Caged Sacred Reliquary Orb Grip */}
+                <div
+                  className="absolute left-1/2 -top-12 -translate-x-1/2 h-12 w-12"
+                  style={{
+                    transform: `rotate(${-leverAngleDeg}deg)`,
+                  }}
+                >
+                  {/* Breathing Sanctuary Ember Halo when ready */}
+                  {canSpinNow && (
+                    <span
+                      className="pointer-events-none absolute -inset-1.5 rounded-full animate-lever-orb-pulse"
+                      style={{
+                        background:
+                          armedTributeSpin
+                            ? `radial-gradient(circle, ${armedTributeSpin.accentHex}75 0%, ${armedTributeSpin.accentHex}22 55%, transparent 74%)`
+                            : 'radial-gradient(circle, rgba(239,68,68,0.68) 0%, rgba(245,158,11,0.22) 55%, transparent 74%)',
+                      }}
+                    />
+                  )}
+
+                  {/* Expanding Sanctified Golden Release Shockwave Ring on Lever Pull */}
+                  {leverFlashSeq > 0 && (
+                    <span
+                      key={`lever-snap-${leverFlashSeq}`}
+                      className="pointer-events-none absolute inset-0 rounded-full border-2 animate-lever-snap-ring"
+                      style={{
+                        borderColor:
+                          armedTributeSpin?.accentHex ?? '#FDE68A',
+                        boxShadow: `0 0 14px ${armedTributeSpin?.accentHex ?? '#F59E0B'}`,
+                      }}
+                    />
+                  )}
+
+                  {/* Main Faceted Ruby / Tribute-Gold Reliquary Core */}
+                  <div
+                    className={`relative h-full w-full rounded-full border-2 transition-all duration-150 group-hover:scale-105 ${
+                      canSpinNow
+                        ? 'border-amber-200/95 shadow-[0_0_24px_rgba(220,38,38,0.85),0_8px_16px_rgba(0,0,0,0.85)]'
+                        : 'border-amber-500/65 shadow-[0_0_12px_rgba(217,119,6,0.32),0_8px_14px_rgba(0,0,0,0.85)]'
                     }`}
-                  />
+                    style={{
+                      background:
+                        armedTributeSpin && canSpinNow
+                          ? `radial-gradient(circle at 34% 28%, #FFFBEB 0%, ${armedTributeSpin.accentHex} 34%, #78350F 74%, #1A1004 100%)`
+                          : canSpinNow
+                            ? 'radial-gradient(circle at 34% 28%, #FEF2F2 0%, #EF4444 26%, #991B1B 64%, #350606 100%)'
+                            : 'radial-gradient(circle at 34% 28%, #FEF3C7 0%, #B45309 30%, #44403C 72%, #171412 100%)',
+                      boxShadow:
+                        armedTributeSpin && canSpinNow
+                          ? `0 0 28px ${armedTributeSpin.accentHex}D4, 0 8px 16px rgba(0,0,0,0.85)`
+                          : undefined,
+                    }}
+                  >
+                    {/* Ornate Gothic Brass Filigree Cage & Central Imperial Star Sigil */}
+                    <svg
+                      viewBox="0 0 48 48"
+                      className="pointer-events-none absolute inset-0 h-full w-full"
+                    >
+                      <defs>
+                        <linearGradient id="orbCageGold" x1="0" y1="0" x2="1" y2="1">
+                          <stop offset="0%" stopColor="#FEF3C7" />
+                          <stop offset="48%" stopColor="#D97706" />
+                          <stop offset="100%" stopColor="#78350F" />
+                        </linearGradient>
+                      </defs>
+                      {/* Curved meridian brass cage ribs */}
+                      <ellipse
+                        cx="24"
+                        cy="24"
+                        rx="10.5"
+                        ry="21.5"
+                        fill="none"
+                        stroke="url(#orbCageGold)"
+                        strokeWidth="1.5"
+                        opacity="0.82"
+                      />
+                      {/* Equatorial gilded brass belt */}
+                      <path
+                        d="M3 24 Q24 29 45 24"
+                        fill="none"
+                        stroke="url(#orbCageGold)"
+                        strokeWidth="1.8"
+                        opacity="0.9"
+                      />
+                      {/* Top crown finial crest */}
+                      <path
+                        d="M19 4.5 L24 1.2 L29 4.5"
+                        fill="none"
+                        stroke="#FDE68A"
+                        strokeWidth="1.6"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                      {/* Specular crystal glint */}
+                      <ellipse
+                        cx="16.5"
+                        cy="14.5"
+                        rx="4.2"
+                        ry="2.2"
+                        transform="rotate(-28 16.5 14.5)"
+                        fill="#FFFFFF"
+                        opacity="0.58"
+                      />
+                      {/* Central Sanctified 8-Point Imperial Star Crest */}
+                      <path
+                        d="M24 16.5 L25.6 22.1 L31 24 L25.6 25.9 L24 31.5 L22.4 25.9 L17 24 L22.4 22.1 Z"
+                        fill="#FEF3C7"
+                        stroke="#78350F"
+                        strokeWidth="0.7"
+                        opacity={canSpinNow ? '0.96' : '0.68'}
+                      />
+                      <circle
+                        cx="24"
+                        cy="24"
+                        r="1.9"
+                        fill={
+                          armedTributeSpin && canSpinNow
+                            ? armedTributeSpin.accentHex
+                            : canSpinNow
+                              ? '#DC2626'
+                              : '#B45309'
+                        }
+                      />
+                    </svg>
+                  </div>
                 </div>
               </div>
             </button>

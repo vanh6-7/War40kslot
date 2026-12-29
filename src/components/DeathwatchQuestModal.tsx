@@ -134,11 +134,11 @@ export const DeathwatchQuestModal: React.FC<DeathwatchQuestModalProps> = ({
         chips.push(`+${Math.round(val * m)} gốc ${symName}`);
       }
     }
-    if (p.maxHp > 0) chips.push(`+${p.maxHp} SL tối đa`);
-    if (p.shieldPerDeadline > 0) chips.push(`+${p.shieldPerDeadline} Giáp/CD`);
+    if (p.maxHp > 0) chips.push(`+${p.maxHp} Sinh Lực tối đa`);
+    if (p.shieldPerDeadline > 0) chips.push(`+${p.shieldPerDeadline} Giáp/Chiến Dịch`);
     if (p.extraSlots > 0) chips.push(`+${p.extraSlots} Ô Thánh Tích`);
     if (p.extraSpins > 0) chips.push(`+${p.extraSpins} Lượt/Đợt`);
-    if (p.extraRedCharges > 0) chips.push(`+${p.extraRedCharges} Sạc Nút R`);
+    if (p.extraRedCharges > 0) chips.push(`+${p.extraRedCharges} Năng lượng Khai Hỏa`);
     return chips;
   }, [state.permBonuses, stats.deathwatchPermMult]);
 
@@ -259,7 +259,7 @@ export const DeathwatchQuestModal: React.FC<DeathwatchQuestModalProps> = ({
               )}
               {stats.deathwatchTier >= 3 && (
                 <span className="rounded border border-sky-400/35 bg-sky-950/50 px-1.5 py-0.5 text-sky-200">
-                  +{stats.deathwatchTier >= 5 && q.tier >= 3 ? '25%' : '15%'} cuối CD này
+                  +{stats.deathwatchTier >= 5 && q.tier >= 3 ? '25%' : '15%'} thưởng cuối Chiến Dịch này
                 </span>
               )}
               {hasSeal && (
@@ -292,7 +292,7 @@ export const DeathwatchQuestModal: React.FC<DeathwatchQuestModalProps> = ({
               )}
             </span>
             <span className="font-bold shrink-0">
-              {penaltyHp === 0 ? '0 SL' : `-${penaltyHp} SL`}
+              {penaltyHp === 0 ? '0 Sinh Lực' : `-${penaltyHp} Sinh Lực`}
             </span>
           </div>
 
@@ -375,7 +375,7 @@ export const DeathwatchQuestModal: React.FC<DeathwatchQuestModalProps> = ({
               </h2>
               <p className="mt-0.5 text-xs text-stone-400">
                 {isInitialPickMode
-                  ? 'Hoàn thành nhiệm vụ để nhận thưởng chỉ số vĩnh viễn suốt trận. Thất bại chịu phạt Sinh Lực đi qua Giáp (không bao giờ chí tử, tối thiểu còn 1 SL).'
+                  ? 'Hoàn thành nhiệm vụ để nhận thưởng chỉ số vĩnh viễn suốt trận. Thất bại chịu phạt Sinh Lực đi qua Giáp (không bao giờ chí tử, tối thiểu còn 1 Sinh Lực).'
                   : isSubQuestPickMode
                     ? 'Bạn đã hoàn thành Thánh Lệnh ngay trong Đợt 1 — chọn thêm 1 nhiệm vụ từ danh sách còn lại của Chiến Dịch này!'
                     : 'Thánh Lệnh sẽ được quyết toán ngay khi hoàn tất điều kiện hoặc khi nộp cống nạp cuối Chiến Dịch.'}

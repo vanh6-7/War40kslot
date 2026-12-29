@@ -32,7 +32,7 @@ export const AUGMENTS: AugmentDef[] = [
     tier: 'silver',
     description:
       'Tăng độ chuẩn xác đội hình cơ bản: +0.55× Ký hiệu, +0.45× Đội hình, +8 Phúc Đức, giảm 10% phí Đổi Quân Nhu và +0.6 giá trị cho Ngang-3, Dọc-3.',
-    detail: '+0.55× KH · +0.45× ĐH · +8 PĐ · -10% Đổi · +0.6 Ngang-3 & Dọc-3',
+    detail: '+0.55× Ký hiệu · +0.45× Đội hình · +8 Phúc Đức · -10% Đổi · +0.6 Ngang-3 & Dọc-3',
     iconKey: 'auspex',
   },
   {
@@ -56,7 +56,7 @@ export const AUGMENTS: AugmentDef[] = [
     name: 'Hiệu Chỉnh Ma Trận Necron',
     tier: 'silver',
     description: 'Cộng vĩnh viễn +0.55× Hệ số Đội hình, +0.35× Ký hiệu và +0.5 giá trị cho Ngang-4, Chéo-3.',
-    detail: '+0.55× ĐH · +0.35× KH · +0.5 Ngang-4 & Chéo-3',
+    detail: '+0.55× Đội hình · +0.35× Ký hiệu · +0.5 Ngang-4 & Chéo-3',
     iconKey: 'geometry',
   },
   {
@@ -80,7 +80,7 @@ export const AUGMENTS: AugmentDef[] = [
     name: 'Trường Gellar Sơ Cấp',
     tier: 'silver',
     description: '25% xác suất thanh tẩy mọi Ngôi Sao Hỗn Mang, giảm 30% Throne mất khi rơi 3 Ngôi Sao, kèm +0.45× Ký hiệu và +6 Phúc Đức.',
-    detail: '25% chặn Ngôi Sao · -30% mất Throne · +0.45× KH · +6 PĐ',
+    detail: '25% chặn Ngôi Sao · -30% mất Throne · +0.45× Ký hiệu · +6 Phúc Đức',
     iconKey: 'ward6',
   },
   {
@@ -88,7 +88,7 @@ export const AUGMENTS: AugmentDef[] = [
     name: 'Tế Phẩm Khe Nứt Warp',
     tier: 'silver',
     description: '+0.55× Ký hiệu và +0.45× Đội hình. Mỗi khi thấy Ngôi Sao Hỗn Mang ở 3 ô giữa, nhận ngay thưởng Throne theo Chiến Dịch.',
-    detail: '+0.55× KH · +0.45× ĐH · Thưởng Throne theo mỗi Ngôi Sao',
+    detail: '+0.55× Ký hiệu · +0.45× Đội hình · Thưởng Throne theo mỗi Ngôi Sao',
     iconKey: 'six',
   },
   {
@@ -96,7 +96,7 @@ export const AUGMENTS: AugmentDef[] = [
     name: 'Áo Choàng Tàng Hình Raven',
     tier: 'silver',
     description: '+0.45× Ký hiệu và +0.35× Đội hình. Hỗ trợ Raven Guard: Mỗi lượt quay trượt cộng thêm +0.35× chỉ số bùng nổ và 20% hoàn lại +1 lượt.',
-    detail: '+0.45× KH · +0.35× ĐH · +0.35× bùng nổ/trượt · 20% hoàn lượt',
+    detail: '+0.45× Ký hiệu · +0.35× Đội hình · +0.35× bùng nổ/trượt · 20% hoàn lượt',
     iconKey: 'ambush',
   },
   {
@@ -120,7 +120,7 @@ export const AUGMENTS: AugmentDef[] = [
     name: 'Sổ Sách Rogue Trader',
     tier: 'silver',
     description: 'Nhận ngay +300 Throne, tăng +10% trần két giữ Throne qua Chiến Dịch, giảm 16% phí Đổi Quân Nhu và +0.40× Ký hiệu.',
-    detail: '+300 Throne · +10% Trần két · Giảm 16% Đổi · +0.40× KH',
+    detail: '+300 Throne · +10% Trần két · Giảm 16% phí Đổi · +0.40× Ký hiệu',
     iconKey: 'ledger',
   },
   {
@@ -128,7 +128,7 @@ export const AUGMENTS: AugmentDef[] = [
     name: 'Xưởng Đạn Munitorum',
     tier: 'silver',
     description: 'Cộng +2 giá trị gốc cho Đạn Bolter, Ấn Thanh Tẩy, Cơ Giáo, tăng +6 trọng số Cơ Giáo, +0.50× Ký hiệu và +0.40× Đội hình.',
-    detail: '+2 Giá trị Quân Nhu · +6 Tỉ lệ Cơ Giáo · +0.50× KH · +0.40× ĐH',
+    detail: '+2 Giá trị Quân Nhu · +6 Tỉ lệ Cơ Giáo · +0.50× Ký hiệu · +0.40× Đội hình',
     iconKey: 'fertilizer',
   },
   {
@@ -136,7 +136,7 @@ export const AUGMENTS: AugmentDef[] = [
     name: 'Mảnh Pha Lê Tzeentch',
     tier: 'silver',
     description: 'Cộng +5.0 giá trị Pháo Đài Khung và EXTERMINATUS, +0.65× Đội hình, +0.45× Ký hiệu và +1 mặt tối thiểu cho Xúc Xắc Warp.',
-    detail: '+5.0 Pháo Đài & EXTERMINATUS · +0.65× ĐH · +0.45× KH · +1 Mặt',
+    detail: '+5.0 Pháo Đài & EXTERMINATUS · +0.65× Đội hình · +0.45× Ký hiệu · +1 Mặt',
     iconKey: 'doomshard',
   },
   {
@@ -144,7 +144,7 @@ export const AUGMENTS: AugmentDef[] = [
     name: 'Tụ Điện Plasma Khai Hỏa',
     tier: 'silver',
     description: 'Cộng +1 năng lượng Nút Khai Hỏa tối đa cho mọi Thánh Tích, sạc đầy ngay lập tức, kèm +0.60× Ký hiệu và +0.48× Đội hình.',
-    detail: '+1 Năng lượng · Sạc đầy ngay · +0.60× KH · +0.48× ĐH',
+    detail: '+1 Năng lượng · Sạc đầy ngay · +0.60× Ký hiệu · +0.48× Đội hình',
     iconKey: 'battery',
   },
   {
@@ -152,7 +152,7 @@ export const AUGMENTS: AugmentDef[] = [
     name: 'Tấm Ceramite Sơ Khởi',
     tier: 'silver',
     description: 'Tăng +15 Sinh Lực tối đa, tạo ngay +12 Giáp, cộng +6 Giáp mỗi Chiến Dịch mới, kèm +0.40× Ký hiệu và +0.32× Đội hình.',
-    detail: '+15 SL tối đa · +12 Giáp · +6/Kỳ · +0.40× KH · +0.32× ĐH',
+    detail: '+15 Sinh Lực tối đa · +12 Giáp · +6 Giáp/Chiến Dịch · +0.40× Ký hiệu · +0.32× Đội hình',
     iconKey: 'ironward',
   },
   {
@@ -160,7 +160,7 @@ export const AUGMENTS: AugmentDef[] = [
     name: 'Chén Thánh Sanguinius',
     tier: 'silver',
     description: 'Hiến ngay 10 Sinh Lực (tối thiểu còn 1) để nhận +4 Lệnh Ấn và mỗi 10 Sinh Lực đã mất cộng +0.35× Ký hiệu.',
-    detail: 'Hiến 10 Sinh Lực · +4 Lệnh Ấn · +0.35× Ký hiệu/10 SL mất',
+    detail: 'Hiến 10 Sinh Lực · +4 Lệnh Ấn · +0.35× Ký hiệu mỗi 10 Sinh Lực mất',
     iconKey: 'blooddividend',
   },
   {
@@ -168,7 +168,7 @@ export const AUGMENTS: AugmentDef[] = [
     name: 'Ống Dược Phẩm Apothecary',
     tier: 'silver',
     description: 'Hồi ngay +25 Sinh Lực, tự hồi +5 Sinh Lực sau mỗi Chiến Dịch thắng, +0.35× Ký hiệu và mỗi 10 Sinh Lực hiện tại cộng +0.20× Đội hình.',
-    detail: '+25 SL ngay · +5/Kỳ · +0.35× KH · +0.20× ĐH/10 SL',
+    detail: '+25 Sinh Lực ngay · +5/Chiến Dịch · +0.35× Ký hiệu · +0.20× Đội hình mỗi 10 Sinh Lực',
     iconKey: 'vitalspring',
   },
   {
@@ -177,7 +177,7 @@ export const AUGMENTS: AugmentDef[] = [
     tier: 'silver',
     description:
       'Mỗi ô Chiến Hồn đã hấp thụ cộng thêm +0.003× Ký hiệu và +0.002× Đội hình, tặng +1 XP thưởng mỗi lượt hấp thụ, nhân ×1.15 Throne xuất ra và +0.50× Ký hiệu gốc.',
-    detail: '+0.003× KH & +0.002× ĐH/ô · +1 XP/lượt · ×1.15 Throne · +0.50× KH',
+    detail: '+0.003× Ký hiệu & +0.002× Đội hình/ô · +1 XP/lượt · ×1.15 Throne · +0.50× Ký hiệu',
     iconKey: 'beasttreat',
   },
 
@@ -195,7 +195,7 @@ export const AUGMENTS: AugmentDef[] = [
     name: 'Kho Ngân Khố Administratum',
     tier: 'gold',
     description: 'Nhận lãi +5% Throne cuối mỗi Đợt (tối đa 5% Thuế hoặc +8.000 Throne), nhận ngay +500 Throne, kèm +1.40× Ký hiệu và +1.10× Đội hình.',
-    detail: '+5% Lãi Đợt · +500 Throne · +1.40× KH · +1.10× ĐH',
+    detail: '+5% Lãi Đợt · +500 Throne · +1.40× Ký hiệu · +1.10× Đội hình',
     iconKey: 'vault',
   },
   {
@@ -203,7 +203,7 @@ export const AUGMENTS: AugmentDef[] = [
     name: 'Lăng Kính Webway',
     tier: 'gold',
     description: '+1.80× Hệ số Đội hình, +1.20× Ký hiệu và +1.5 giá trị cho Mũi Nhọn V, Khiên Λ, Sóng Zig, Sóng Zag và Thập Tự Đế Chế.',
-    detail: '+1.80× ĐH · +1.20× KH · +1.5 Đội hình nâng cao',
+    detail: '+1.80× Đội hình · +1.20× Ký hiệu · +1.5 Đội hình nâng cao',
     iconKey: 'prism',
   },
   {
@@ -211,7 +211,7 @@ export const AUGMENTS: AugmentDef[] = [
     name: 'Lò Phản Ứng Plasma Đế Chế',
     tier: 'gold',
     description: '+6 giá trị và +6 trọng số cho Aquila và Lõi Plasma, kèm +1.50× Ký hiệu và +1.20× Đội hình.',
-    detail: '+6 Giá trị & +6 Tỉ lệ Aquila/Plasma · +1.50× KH · +1.20× ĐH',
+    detail: '+6 Giá trị & +6 Tỉ lệ Aquila/Plasma · +1.50× Ký hiệu · +1.20× Đội hình',
     iconKey: 'seven',
   },
   {
@@ -219,7 +219,7 @@ export const AUGMENTS: AugmentDef[] = [
     name: 'Cần Gạt Quá Tải Omnissiah',
     tier: 'gold',
     description: '+2 lượt mỗi Đợt, +14 Phúc Đức, +1.00× Ký hiệu và nhận ngay +3 Lệnh Ấn.',
-    detail: '+2 Lượt/Đợt · +14 PĐ · +1.00× KH · +3 Lệnh Ấn',
+    detail: '+2 Lượt/Đợt · +14 Phúc Đức · +1.00× Ký hiệu · +3 Lệnh Ấn',
     iconKey: 'lever',
   },
   {
@@ -228,7 +228,7 @@ export const AUGMENTS: AugmentDef[] = [
     tier: 'gold',
     description:
       'Giảm 35% phí Đổi Quân Nhu, hoàn thêm +45% Throne khi bán Thánh Tích, nhận ngay +3 Lệnh Ấn và +450 Throne, kèm +1.45× Ký hiệu và +1.15× Đội hình.',
-    detail: '-35% Đổi · +45% bán · +3 Ấn · +450 Φ · +1.45× KH · +1.15× ĐH',
+    detail: '-35% phí Đổi · +45% giá bán · +3 Lệnh Ấn · +450 Throne · +1.45× Ký hiệu · +1.15× Đội hình',
     iconKey: 'vip',
   },
   {
@@ -236,7 +236,7 @@ export const AUGMENTS: AugmentDef[] = [
     name: 'Tế Đàn Ngôi Sao Hỗn Mang',
     tier: 'gold',
     description: '+2.5% tỉ lệ Ngôi Sao Hỗn Mang từ Chiến Dịch 10, +2.20× Ký hiệu và +1.80× Đội hình. Giảm 40% Throne mất khi rơi 3 Ngôi Sao Hỗn Mang.',
-    detail: '+2.20× KH · +1.80× ĐH · Giảm 40% mất Throne',
+    detail: '+2.20× Ký hiệu · +1.80× Đội hình · Giảm 40% mất Throne',
     iconKey: 'altar666',
   },
   {
@@ -244,7 +244,7 @@ export const AUGMENTS: AugmentDef[] = [
     name: 'Ấn Thanh Trừng Ordo Malleus',
     tier: 'gold',
     description: '40% xác suất thanh tẩy mọi Ngôi Sao Hỗn Mang, đồng thời cộng +1.70× Ký hiệu, +1.35× Đội hình và +16 Phúc Đức.',
-    detail: '40% chặn Ngôi Sao · +1.70× KH · +1.35× ĐH · +16 PĐ',
+    detail: '40% chặn Ngôi Sao · +1.70× Ký hiệu · +1.35× Đội hình · +16 Phúc Đức',
     iconKey: 'holy',
   },
   {
@@ -252,7 +252,7 @@ export const AUGMENTS: AugmentDef[] = [
     name: 'Học Viện Sĩ Quan Ultramar',
     tier: 'gold',
     description: 'Nhận ngay +24 XP, giảm 22% giá mua XP, đồng thời mỗi Quân Hàm cộng +0.22× Ký hiệu và +0.18× Đội hình.',
-    detail: '+24 XP · Giảm 22% giá XP · +0.22× KH & +0.18× ĐH/Cấp',
+    detail: '+24 XP · Giảm 22% giá XP · +0.22× Ký hiệu & +0.18× Đội hình mỗi Cấp',
     iconKey: 'academy',
   },
   {
@@ -260,7 +260,7 @@ export const AUGMENTS: AugmentDef[] = [
     name: 'Bẫy Phục Kích Corax',
     tier: 'gold',
     description: '+1.40× Ký hiệu và +1.10× Đội hình. Hỗ trợ Raven Guard: Bỏ qua Ngang-3, giữ lại 30% chuỗi sau cú nổ và +0.65× chỉ số bùng nổ mỗi lượt trượt.',
-    detail: '+1.40× KH · +1.10× ĐH · Bỏ Ngang-3 · Giữ 30% · +0.65×/trượt',
+    detail: '+1.40× Ký hiệu · +1.10× Đội hình · Bỏ Ngang-3 · Giữ 30% · +0.65×/trượt',
     iconKey: 'storm',
   },
   {
@@ -276,7 +276,7 @@ export const AUGMENTS: AugmentDef[] = [
     name: 'Thánh Ân Ecclesiarchy',
     tier: 'gold',
     description: 'Mở quyền chọn Ký hiệu Thánh Hóa: cộng +14 trọng số và +5 giá trị, kèm +1.50× Ký hiệu và +1.20× Đội hình.',
-    detail: '+14 trọng số & +5 giá trị Thánh Hóa · +1.50× KH · +1.20× ĐH',
+    detail: '+14 trọng số & +5 giá trị Thánh Hóa · +1.50× Ký hiệu · +1.20× Đội hình',
     iconKey: 'divine',
   },
   {
@@ -284,15 +284,15 @@ export const AUGMENTS: AugmentDef[] = [
     name: 'Độc Quyền Hành Tinh Mỏ',
     tier: 'gold',
     description: 'Tăng thêm +16% trần két giữ Throne qua Chiến Dịch, tăng +6% lãi cuối Đợt (tới 4% Thuế), kèm +1.60× Ký hiệu và +1.30× Đội hình.',
-    detail: '+16% Trần két · +6% Lãi · +1.60× KH · +1.30× ĐH',
+    detail: '+16% Trần két · +6% Lãi · +1.60× Ký hiệu · +1.30× Đội hình',
     iconKey: 'monopoly',
   },
   {
     id: 'gold_chaos_dice_forge',
     name: 'Lò Đúc Xúc Xắc Warp',
     tier: 'gold',
-    description: 'Cộng +1 viên Xúc Xắc Warp, +1 ô chuyển hóa, +10.0 giá trị EXTERMINATUS, +1.80× Đội hình và +1.40× Ký hiệu.',
-    detail: '+1 Xúc xắc & +1 Ô · +10.0 EXTERMINATUS · +1.80× ĐH · +1.40× KH',
+    description: 'Cộng +1 viên Xúc Xắc Warp, +1 ô chuyển hóa, +6.0 giá trị EXTERMINATUS, +1.80× Đội hình và +1.40× Ký hiệu.',
+    detail: '+1 Xúc xắc & +1 Ô · +6.0 EXTERMINATUS · +1.80× Đội hình · +1.40× Ký hiệu',
     iconKey: 'diceforge',
   },
   {
@@ -300,7 +300,7 @@ export const AUGMENTS: AugmentDef[] = [
     name: 'Xưởng Đóng Ấn Terra',
     tier: 'gold',
     description: 'Nhận ngay +5 Lệnh Ấn, +2 Lệnh Ấn khi nộp thuế sớm, +14% rơi thêm Lệnh Ấn khi trúng đội hình lớn, kèm +1.10× Ký hiệu và +0.90× Đội hình.',
-    detail: '+5 Lệnh Ấn · +2 nộp sớm · +14% rơi Ấn · +1.10× KH · +0.90× ĐH',
+    detail: '+5 Lệnh Ấn · +2 nộp sớm · +14% rơi Lệnh Ấn · +1.10× Ký hiệu · +0.90× Đội hình',
     iconKey: 'mint',
   },
   {
@@ -308,7 +308,7 @@ export const AUGMENTS: AugmentDef[] = [
     name: 'Hầm Thánh Vật Custodes',
     tier: 'gold',
     description: 'Cộng +6 giá trị gốc cho Sọ Cơ Giới, Lõi Plasma, Hòm Thánh và Aquila, kèm +1.60× Ký hiệu, +1.25× Đội hình và +12 Phúc Đức.',
-    detail: '+6 Giá trị Thánh Vật · +1.60× KH · +1.25× ĐH · +12 PĐ',
+    detail: '+6 Giá trị Thánh Vật · +1.60× Ký hiệu · +1.25× Đội hình · +12 Phúc Đức',
     iconKey: 'treasure',
   },
   {
@@ -316,7 +316,7 @@ export const AUGMENTS: AugmentDef[] = [
     name: 'Động Cơ Warp Khẩn Cấp',
     tier: 'gold',
     description: 'Cộng +2 lượt mỗi Đợt, +1.70× Đội hình, +1.35× Ký hiệu và +25% Throne hoàn lại khi bán Thánh Tích.',
-    detail: '+2 Lượt/Đợt · +1.70× ĐH · +1.35× KH · +25% Throne bán',
+    detail: '+2 Lượt/Đợt · +1.70× Đội hình · +1.35× Ký hiệu · +25% Throne bán',
     iconKey: 'chronos',
   },
   {
@@ -324,7 +324,7 @@ export const AUGMENTS: AugmentDef[] = [
     name: 'Pháo Đài Bất Hoại Dorn',
     tier: 'gold',
     description: '+30 Sinh Lực tối đa, +10 Giáp mỗi Chiến Dịch và +2 Giáp cuối Đợt. Mỗi 10 Sinh Lực hiện tại cộng +0.45× Ký hiệu và +0.36× Đội hình.',
-    detail: '+30 SL tối đa · +10 Giáp/Kỳ & +2/Đợt · +0.45× KH/10 SL',
+    detail: '+30 Sinh Lực tối đa · +10 Giáp/Chiến Dịch & +2/Đợt · +0.45× Ký hiệu mỗi 10 Sinh Lực',
     iconKey: 'aegisfortress',
   },
   {
@@ -332,7 +332,7 @@ export const AUGMENTS: AugmentDef[] = [
     name: 'Huyết Khế Tử Thần Liên Đới',
     tier: 'gold',
     description: 'Mỗi 10 Sinh Lực đã mất cộng +0.85× Ký hiệu, +0.68× Đội hình và +4 Phúc Đức. Khi Sinh Lực ≤ 40% cộng thêm +1 lượt mỗi Đợt.',
-    detail: '+0.85× KH & +0.68× ĐH/10 SL mất · +1 Lượt khi ≤ 40% SL',
+    detail: '+0.85× Ký hiệu & +0.68× Đội hình mỗi 10 Sinh Lực mất · +1 Lượt khi ≤ 40% Sinh Lực',
     iconKey: 'berserkerpact',
   },
   {
@@ -341,7 +341,7 @@ export const AUGMENTS: AugmentDef[] = [
     tier: 'gold',
     description:
       'Giảm 40% Sinh Lực tiêu hao khi mua Thánh Tích bằng Máu, tăng +20 Sinh Lực tối đa, hồi ngay +20 Sinh Lực, tạo +14 Giáp, giảm 10% sát thương nhận vào, kèm +1.65× Ký hiệu và +1.30× Đội hình.',
-    detail: '-40% giá SL · +20 SL tối đa & hồi · +14 Giáp · -10% ST · +1.65× KH · +1.30× ĐH',
+    detail: '-40% giá Sinh Lực · +20 Sinh Lực tối đa & hồi · +14 Giáp · -10% sát thương · +1.65× Ký hiệu · +1.30× Đội hình',
     iconKey: 'bloodvip',
   },
   {
@@ -350,7 +350,7 @@ export const AUGMENTS: AugmentDef[] = [
     tier: 'gold',
     description:
       'Tăng +30% tốc độ XP Chiến Hồn, mỗi Cấp Chiến Hồn cộng +0.45× Ký hiệu, +0.36× Đội hình và +2 Phúc Đức, nhân ×1.25 Throne xuất ra.',
-    detail: '+30% XP · +0.45× KH, +0.36× ĐH & +2 PĐ/cấp · ×1.25 Throne',
+    detail: '+30% XP · +0.45× Ký hiệu, +0.36× Đội hình & +2 Phúc Đức/cấp · ×1.25 Throne',
     iconKey: 'beastsymbiosis',
   },
 
@@ -360,7 +360,7 @@ export const AUGMENTS: AugmentDef[] = [
     name: 'STC Thời Kỳ Hắc Ám Công Nghệ',
     tier: 'prismatic',
     description: '+6.20× Hệ số Ký hiệu, +5.00× Hệ số Đội hình, +36 Phúc Đức và nhân ×1.10 tổng thưởng cuối.',
-    detail: '+6.20× KH · +5.00× ĐH · +36 PĐ · ×1.10 Tổng thưởng',
+    detail: '+6.20× Ký hiệu · +5.00× Đội hình · +36 Phúc Đức · ×1.10 Tổng thưởng',
     iconKey: 'singularity',
   },
   {
@@ -368,7 +368,7 @@ export const AUGMENTS: AugmentDef[] = [
     name: 'Hầm Chứa Ngai Vàng',
     tier: 'prismatic',
     description: 'Mở ngay +1 ô chứa Thánh Tích, nhận +7 Lệnh Ấn và +45 XP, kèm +2.50× Ký hiệu và +2.00× Đội hình.',
-    detail: '+1 Ô · +7 Lệnh Ấn · +45 XP · +2.50× KH · +2.00× ĐH',
+    detail: '+1 Ô · +7 Lệnh Ấn · +45 XP · +2.50× Ký hiệu · +2.00× Đội hình',
     iconKey: 'chest',
   },
   {
@@ -376,7 +376,7 @@ export const AUGMENTS: AugmentDef[] = [
     name: 'Đại Kiến Trúc Sư Phalanx',
     tier: 'prismatic',
     description: '+5.50× Hệ số Đội hình, +4.00× Ký hiệu và +4.5 giá trị cho Con Mắt, Đôi Cánh, Pháo Đài Khung và EXTERMINATUS.',
-    detail: '+5.50× ĐH · +4.00× KH · +4.5 Đại Trận Pháp & EXTERMINATUS',
+    detail: '+5.50× Đội hình · +4.00× Ký hiệu · +4.5 Đại Trận Pháp & EXTERMINATUS',
     iconKey: 'architect',
   },
   {
@@ -384,7 +384,7 @@ export const AUGMENTS: AugmentDef[] = [
     name: 'Khế Ước Tứ Thần Hỗn Mang',
     tier: 'prismatic',
     description: '+10.0× Ký hiệu, +8.0× Đội hình và nhân ×1.28 tổng thưởng cuối. Đổi lại chịu 20% Huyết Thuế mỗi lượt quay.',
-    detail: '+10.0× KH · +8.0× ĐH · ×1.28 Thưởng cuối · 20% Thuế',
+    detail: '+10.0× Ký hiệu · +8.0× Đội hình · ×1.28 Thưởng cuối · 20% Thuế',
     iconKey: 'devil',
   },
   {
@@ -392,7 +392,7 @@ export const AUGMENTS: AugmentDef[] = [
     name: 'Động Cơ Vĩnh Cửu Titan',
     tier: 'prismatic',
     description: '+3 lượt mỗi Đợt, +26 Phúc Đức, +4.20× Ký hiệu và +3.40× Đội hình.',
-    detail: '+3 Lượt/Đợt · +26 PĐ · +4.20× KH · +3.40× ĐH',
+    detail: '+3 Lượt/Đợt · +26 Phúc Đức · +4.20× Ký hiệu · +3.40× Đội hình',
     iconKey: 'wheel',
   },
   {
@@ -408,7 +408,7 @@ export const AUGMENTS: AugmentDef[] = [
     name: 'Nghịch Chuyển Bão Warp',
     tier: 'prismatic',
     description: 'Đảo ngược hoàn toàn 3 Ngôi Sao Hỗn Mang: Không mất Throne mà thưởng ngay +95% thưởng đợt (tối đa 12% Thuế, giảm dần nếu lặp) và +1 Lệnh Ấn. Cộng +3.5% tỉ lệ Ngôi Sao, +4.60× Ký hiệu và +3.60× Đội hình.',
-    detail: 'Đảo ngược 3 Ngôi Sao (+95%, trần 12% Thuế) · +4.60× KH · +3.60× ĐH',
+    detail: 'Đảo ngược 3 Ngôi Sao (+95%, trần 12% Thuế) · +4.60× Ký hiệu · +3.60× Đội hình',
     iconKey: 'reverse666',
   },
   {
@@ -424,7 +424,7 @@ export const AUGMENTS: AugmentDef[] = [
     name: 'Thăng Hoa Nguyên Thể Cấp 17',
     tier: 'prismatic',
     description: 'Nhận ngay +55 XP. Mỗi Quân Hàm của bạn cộng +0.60× Ký hiệu và +0.48× Đội hình.',
-    detail: '+55 XP · +0.60× Ký hiệu & +0.48× Đội hình/Cấp',
+    detail: '+55 XP · +0.60× Ký hiệu & +0.48× Đội hình mỗi Cấp',
     iconKey: 'ascend',
   },
   {
@@ -432,7 +432,7 @@ export const AUGMENTS: AugmentDef[] = [
     name: 'Hạm Đội Hắc Thuyền Inquisition',
     tier: 'prismatic',
     description: 'Nhận ngay +140 Lệnh Đen, giảm 35% giá Kho Mật, thưởng +6 Lệnh Đen mỗi lượt trúng, kèm +3.80× Ký hiệu và +3.00× Đội hình.',
-    detail: '+140 Lệnh Đen · -35% Kho Mật · +6/trúng · +3.80× KH · +3.00× ĐH',
+    detail: '+140 Lệnh Đen · -35% Kho Mật · +6/trúng · +3.80× Ký hiệu · +3.00× Đội hình',
     iconKey: 'armada',
   },
   {
@@ -440,7 +440,7 @@ export const AUGMENTS: AugmentDef[] = [
     name: 'Đại Kho Thuế Thập Phân',
     tier: 'prismatic',
     description: 'Nhận ngay +180 Điểm Cống Phẩm, nhân ×1.65 tốc độ tích Cống Phẩm, kèm +4.20× Ký hiệu và +4.20× Đội hình.',
-    detail: '+180 Cống Phẩm · ×1.65 tốc độ · +4.20× KH · +4.20× ĐH',
+    detail: '+180 Cống Phẩm · ×1.65 tốc độ · +4.20× Ký hiệu · +4.20× Đội hình',
     iconKey: 'overflow',
   },
   {
@@ -448,7 +448,7 @@ export const AUGMENTS: AugmentDef[] = [
     name: 'Cờ Hiệu Nguyên Thể Giáng Lâm',
     tier: 'prismatic',
     description: 'Mở ngay +1 ô Thánh Tích, +24 Phúc Đức và nhân ×1.15 tổng thưởng cuối nếu đã triệu hồi Nguyên Thể/Thần.',
-    detail: '+1 Ô · +24 PĐ · ×1.15 Tổng thưởng (khi có Nguyên Thể)',
+    detail: '+1 Ô · +24 Phúc Đức · ×1.15 Tổng thưởng (khi có Nguyên Thể)',
     iconKey: 'herald',
   },
   {
@@ -456,15 +456,15 @@ export const AUGMENTS: AugmentDef[] = [
     name: 'Thánh Tích Omnissiah Tối Thượng',
     tier: 'prismatic',
     description: 'Cộng +14 giá trị và +24 trọng số Bánh Răng Cơ Giáo, +5.40× Ký hiệu, +4.40× Đội hình và +34 Phúc Đức.',
-    detail: '+14 Giá trị & +24 Tỉ lệ Cơ Giáo · +5.40× KH · +4.40× ĐH',
+    detail: '+14 Giá trị & +24 Tỉ lệ Cơ Giáo · +5.40× Ký hiệu · +4.40× Đội hình',
     iconKey: 'miracle',
   },
   {
     id: 'prismatic_apocalypse_engine',
     name: 'Cỗ Máy Hủy Diệt Exterminatus',
     tier: 'prismatic',
-    description: 'Xúc Xắc Biến Ảo: +1 viên xúc xắc, mặt tối thiểu 4, +1 ô chuyển hóa, +18% thưởng & +18.0 giá trị EXTERMINATUS, +3.80× Đội hình và +3.50× Ký hiệu.',
-    detail: '+1 Xúc xắc (≥4) · +1 Ô · +18% & +18.0 EXTERMINATUS · +3.80× ĐH · +3.50× KH',
+    description: 'Xúc Xắc Biến Ảo: +1 viên xúc xắc, mặt tối thiểu 4, +1 ô chuyển hóa, +12% thưởng & +10.0 giá trị EXTERMINATUS, +4.50× Đội hình và +4.50× Ký hiệu.',
+    detail: '+1 Xúc xắc (≥4) · +1 Ô · +12% & +10.0 EXTERMINATUS · +4.50× Đội hình · +4.50× Ký hiệu',
     iconKey: 'apocalypse',
   },
   {
@@ -472,7 +472,7 @@ export const AUGMENTS: AugmentDef[] = [
     name: 'Ngân Khố Cung Điện Terra',
     tier: 'prismatic',
     description: 'Tăng thêm +20% trần két giữ Throne qua Chiến Dịch, +12% lãi cuối Đợt (tới 6.5% Thuế), giảm 30% phí Đổi Quân Nhu, +4.50× Ký hiệu và +3.60× Đội hình.',
-    detail: '+20% Trần két · +12% Lãi · -30% Đổi · +4.50× KH · +3.60× ĐH',
+    detail: '+20% Trần két · +12% Lãi · -30% phí Đổi · +4.50× Ký hiệu · +3.60× Đội hình',
     iconKey: 'treasury',
   },
   {
@@ -488,7 +488,7 @@ export const AUGMENTS: AugmentDef[] = [
     name: 'Lò Rèn Thánh Tích Mars',
     tier: 'prismatic',
     description: 'Mở ngay +1 ô chứa Thánh Tích và nhận +6 Lệnh Ấn. Mỗi Thánh Tích Huyền Thoại đang trang bị cộng +2.20× Ký hiệu và +1.75× Đội hình.',
-    detail: '+1 Ô · +6 Lệnh Ấn · +2.20× KH & +1.75× ĐH/Huyền Thoại',
+    detail: '+1 Ô · +6 Lệnh Ấn · +2.20× Ký hiệu & +1.75× Đội hình mỗi Huyền Thoại',
     iconKey: 'forge',
   },
   {
@@ -504,7 +504,7 @@ export const AUGMENTS: AugmentDef[] = [
     name: 'Pháo Phá Vây Nova Cannon',
     tier: 'prismatic',
     description: 'Cắt giảm 45% tổng thuế mỗi lượt, nhân ×1.14 tổng thưởng cuối, +2 lượt mỗi Đợt, +2.50× Ký hiệu và +22 Phúc Đức.',
-    detail: '-45% Thuế · ×1.14 Tổng thưởng · +2 Lượt · +2.50× KH · +22 PĐ',
+    detail: '-45% Thuế · ×1.14 Tổng thưởng · +2 Lượt · +2.50× Ký hiệu · +22 Phúc Đức',
     iconKey: 'voidbreaker',
   },
   {
@@ -512,7 +512,7 @@ export const AUGMENTS: AugmentDef[] = [
     name: 'Cộng Hưởng Astronomican',
     tier: 'prismatic',
     description: 'Cộng +55 Phúc Đức, +12% xác suất Bạo kích Tiên Tri, +4.80× Đội hình và +4.20× Ký hiệu.',
-    detail: '+55 Phúc Đức · +12% Bạo kích Tiên Tri · +4.80× ĐH · +4.20× KH',
+    detail: '+55 Phúc Đức · +12% Bạo kích Tiên Tri · +4.80× Đội hình · +4.20× Ký hiệu',
     iconKey: 'resonance',
   },
   {
@@ -520,7 +520,7 @@ export const AUGMENTS: AugmentDef[] = [
     name: 'Siêu Nạp Lò Plasma Khai Hỏa',
     tier: 'prismatic',
     description: 'Cộng +4 năng lượng Nút Khai Hỏa tối đa, sạc đầy ngay, +4.80× Ký hiệu, +3.80× Đội hình và +3 lượt mỗi Đợt.',
-    detail: '+4 Năng lượng Khai Hỏa · +4.80× KH · +3.80× ĐH · +3 Lượt',
+    detail: '+4 Năng lượng Khai Hỏa · +4.80× Ký hiệu · +3.80× Đội hình · +3 Lượt',
     iconKey: 'overdrive',
   },
   {
@@ -536,31 +536,31 @@ export const AUGMENTS: AugmentDef[] = [
     name: 'Vương Miện Sắt Đen',
     tier: 'prismatic',
     description: 'Mở ngay +1 ô Thánh Tích, +3.40× Ký hiệu, +3.40× Đội hình, +24 Phúc Đức và +1 lượt mỗi Đợt. Cái giá: Chịu thêm +8% thuế lượt quay.',
-    detail: '+1 Ô · +3.40× KH · +3.40× ĐH · +24 PĐ · +1 Lượt · +8% Thuế',
+    detail: '+1 Ô · +3.40× Ký hiệu · +3.40× Đội hình · +24 Phúc Đức · +1 Lượt · +8% Thuế',
     iconKey: 'chaoscrown',
   },
   {
     id: 'prismatic_immortal_citadel',
     name: 'Thành Trì Bất Diệt Terra',
     tier: 'prismatic',
-    description: '+45 Sinh Lực tối đa, hồi đầy 100% Sinh Lực và tạo ngay +20 Giáp. Cộng +10 Giáp mỗi Chiến Dịch; mỗi 10 Sinh Lực hiện tại cộng +0.55× KH & +0.44× ĐH. Giảm 18% sát thương.',
-    detail: '+45 SL · Hồi đầy & +20 Giáp · +0.55× KH/10 SL · -18% ST',
+    description: '+45 Sinh Lực tối đa, hồi đầy 100% Sinh Lực và tạo ngay +20 Giáp. Cộng +10 Giáp mỗi Chiến Dịch; mỗi 10 Sinh Lực hiện tại cộng +0.55× Ký hiệu và +0.44× Đội hình. Giảm 18% sát thương.',
+    detail: '+45 Sinh Lực · Hồi đầy & +20 Giáp · +0.55× Ký hiệu mỗi 10 Sinh Lực · -18% sát thương',
     iconKey: 'immortalcitadel',
   },
   {
     id: 'prismatic_crimson_ascension',
     name: 'Thăng Hoa Thiên Thần Đỏ',
     tier: 'prismatic',
-    description: 'Đưa Sinh Lực hiện tại xuống 35% (tối thiểu 15) và tạo ngay +18 Giáp. Mỗi 10 Sinh Lực đã mất (tối đa 10 tầng) cộng +1.15× KH, +0.92× ĐH và +8 PĐ. Nhân ×1.16 thưởng cuối khi SL ≤ 40%.',
-    detail: 'Còn 35% SL & +18 Giáp · +1.15× KH/10 SL mất · ×1.16 thưởng',
+    description: 'Đưa Sinh Lực hiện tại xuống 35% (tối thiểu 15) và tạo ngay +18 Giáp. Mỗi 10 Sinh Lực đã mất (tối đa 10 tầng) cộng +1.15× Ký hiệu, +0.92× Đội hình và +8 Phúc Đức. Nhân ×1.16 thưởng cuối khi Sinh Lực ≤ 40%.',
+    detail: 'Còn 35% Sinh Lực & +18 Giáp · +1.15× Ký hiệu mỗi 10 Sinh Lực mất · ×1.16 thưởng cuối',
     iconKey: 'crimsonascension',
   },
   {
     id: 'prismatic_soul_forged_vault',
     name: 'Cỗ Quan Tài Dreadnought Rèn Hồn',
     tier: 'prismatic',
-    description: 'Cổ vật duy nhất mở ngay +2 Ô Thánh Tích, nhận +5 Lệnh Ấn, tự hồi +6 SL & +6 Giáp/Kỳ, kèm +3.60× KH & +2.90× ĐH. Cái giá nặng: -30 Sinh Lực tối đa và +10% thuế lượt quay.',
-    detail: '+2 Ô · +5 Lệnh Ấn · +3.60× KH · Cái giá: -30 SL tối đa & +10% Thuế',
+    description: 'Cổ vật duy nhất mở ngay +2 Ô Thánh Tích, nhận +5 Lệnh Ấn, tự hồi +6 Sinh Lực và +6 Giáp mỗi Chiến Dịch, kèm +3.60× Ký hiệu và +2.90× Đội hình. Cái giá nặng: -30 Sinh Lực tối đa và +10% thuế lượt quay.',
+    detail: '+2 Ô · +5 Lệnh Ấn · +3.60× Ký hiệu · Cái giá: -30 Sinh Lực tối đa & +10% Thuế',
     iconKey: 'soulforgedvault',
   },
   {
@@ -569,7 +569,7 @@ export const AUGMENTS: AugmentDef[] = [
     tier: 'prismatic',
     description:
       'Mỗi Cấp Chiến Hồn cộng +0.75× Ký hiệu, +0.60× Đội hình và +4 Phúc Đức, tăng +40% tốc độ XP, nhân ×1.40 Throne xuất ra và +2 lượt mỗi Đợt. Nếu Chiến Hồn đã nâng cấp, nhân ×1.16 tổng thưởng cuối.',
-    detail: '+0.75× KH, +0.60× ĐH, +4 PĐ/cấp · +40% XP · ×1.40 Throne · ×1.16 Nâng Cấp',
+    detail: '+0.75× Ký hiệu, +0.60× Đội hình, +4 Phúc Đức/cấp · +40% XP · ×1.40 Throne · ×1.16 Nâng Cấp',
     iconKey: 'beastoverlord',
   },
 ];

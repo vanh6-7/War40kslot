@@ -4,6 +4,7 @@ import { audioEngine } from '../engine/audio';
 import { formatMoney } from '../engine/slotEngine';
 import { CoinPhiIcon, TributeChestIcon } from './SymbolIcons';
 import { Crown, Sparkles, Ticket, TrendingUp } from 'lucide-react';
+import { getStageDimensions, toStageRect } from '../utils/viewportScale';
 
 interface TributeChestRevealModalProps {
   reveal: PendingTributeChestReveal;
@@ -106,34 +107,32 @@ export const TributeChestRevealModal: React.FC<TributeChestRevealModalProps> = (
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const reducedMotion =
-      typeof window !== 'undefined' &&
-      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    if (reducedMotion) return;
-
     let rafId = 0;
     let dpr = Math.min(window.devicePixelRatio || 1, 2);
 
     const resize = () => {
       dpr = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = Math.floor(window.innerWidth * dpr);
-      canvas.height = Math.floor(window.innerHeight * dpr);
-      canvas.style.width = `${window.innerWidth}px`;
-      canvas.style.height = `${window.innerHeight}px`;
+      const stage = getStageDimensions();
+      canvas.width = Math.floor(stage.width * dpr);
+      canvas.height = Math.floor(stage.height * dpr);
+      canvas.style.width = `${stage.width}px`;
+      canvas.style.height = `${stage.height}px`;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
     resize();
     window.addEventListener('resize', resize);
 
     const getChestOrigin = () => {
-      const rect = chestBtnRef.current?.getBoundingClientRect();
+      const domRect = chestBtnRef.current?.getBoundingClientRect();
+      const rect = domRect ? toStageRect(domRect) : null;
       if (rect && rect.width > 0) {
         return {
           cx: rect.left + rect.width * 0.5,
           cy: rect.top + rect.height * 0.48,
         };
       }
-      return { cx: window.innerWidth * 0.5, cy: window.innerHeight * 0.4 };
+      const stage = getStageDimensions();
+      return { cx: stage.width * 0.5, cy: stage.height * 0.4 };
     };
 
     const particles: FxParticle[] = [];
@@ -325,8 +324,9 @@ export const TributeChestRevealModal: React.FC<TributeChestRevealModalProps> = (
       lastTs = now;
       elapsed += dt;
 
-      const vw = window.innerWidth;
-      const vh = window.innerHeight;
+      const stage = getStageDimensions();
+      const vw = stage.width;
+      const vh = stage.height;
       ctx.clearRect(0, 0, vw, vh);
 
       const { cx, cy } = getChestOrigin();
@@ -946,15 +946,15 @@ export const TributeChestRevealModal: React.FC<TributeChestRevealModalProps> = (
                     </div>
                     <div className="flex items-center justify-center gap-1 font-semibold text-emerald-300">
                       <Ticket className="h-3 w-3" />
-                      <span>+{d.tickets} Ấn · +{d.xp} XP</span>
+                      <span>+{d.tickets} Lệnh Ấn · +{d.xp} XP</span>
                     </div>
                     {(d.permSymMult > 0 || d.permPatMult > 0) && (
                       <div className="flex items-center justify-center gap-1 text-[10.5px] font-semibold text-sky-300">
                         <TrendingUp className="h-3 w-3" />
                         <span>
-                          {d.permSymMult > 0 ? `+${d.permSymMult.toFixed(2)}× KH` : ''}
+                          {d.permSymMult > 0 ? `+${d.permSymMult.toFixed(2)}× Ký hiệu` : ''}
                           {d.permSymMult > 0 && d.permPatMult > 0 ? ' · ' : ''}
-                          {d.permPatMult > 0 ? `+${d.permPatMult.toFixed(2)}× ĐH` : ''}
+                          {d.permPatMult > 0 ? `+${d.permPatMult.toFixed(2)}× Đội hình` : ''}
                         </span>
                       </div>
                     )}
@@ -978,7 +978,7 @@ export const TributeChestRevealModal: React.FC<TributeChestRevealModalProps> = (
                   <span className="text-amber-200">+{reveal.totalXp} XP</span>
                   {(reveal.totalPermSymMult > 0 || reveal.totalPermPatMult > 0) && (
                     <span className="text-sky-300">
-                      {' '}· +{reveal.totalPermSymMult.toFixed(2)}× KH · +{reveal.totalPermPatMult.toFixed(2)}× ĐH
+                      {' '}· +{reveal.totalPermSymMult.toFixed(2)}× Ký hiệu · +{reveal.totalPermPatMult.toFixed(2)}× Đội hình
                     </span>
                   )}
                 </div>

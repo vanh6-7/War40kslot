@@ -3,6 +3,7 @@ import { BossDef } from '../types/game';
 import { BossPixelAvatar } from './BossPixelAvatars';
 import { AeldariFxCanvas } from './AeldariFxCanvas';
 import { RavenGuardFxCanvas } from './RavenGuardFxCanvas';
+import { getStageDimensions, toStageRect } from '../utils/viewportScale';
 
 export interface BossKillSealFxState {
   seq: number;
@@ -148,20 +149,21 @@ export const TicketFlightOverlay: React.FC<{ fx: TicketFlightFxState | null }> =
       setCoords(null);
       return;
     }
+    const stage = getStageDimensions();
     const fromEl = document.querySelector('[data-pay-debt-btn]');
     const toEl = document.querySelector('[data-header-tickets]');
     if (!fromEl || !toEl) {
       // Fallback approximate screen trajectory (center-top to header-right)
       setCoords({
-        startX: window.innerWidth * 0.5,
-        startY: window.innerHeight * 0.28,
-        dx: window.innerWidth * 0.12,
-        dy: -window.innerHeight * 0.22,
+        startX: stage.width * 0.5,
+        startY: stage.height * 0.28,
+        dx: stage.width * 0.12,
+        dy: -stage.height * 0.22,
       });
       return;
     }
-    const fromRect = fromEl.getBoundingClientRect();
-    const toRect = toEl.getBoundingClientRect();
+    const fromRect = toStageRect(fromEl.getBoundingClientRect());
+    const toRect = toStageRect(toEl.getBoundingClientRect());
     const startX = fromRect.left + fromRect.width / 2;
     const startY = fromRect.top + fromRect.height / 2;
     const endX = toRect.left + toRect.width / 2;
@@ -786,16 +788,17 @@ export const ShieldBreakOverlay: React.FC<{ fx: ShieldBreakFxState | null }> = (
       setSkullVec(null);
       return;
     }
+    const stage = getStageDimensions();
     const shieldEl =
       document.querySelector('[data-shield-bar]') ??
       document.querySelector('[data-slot-grid]');
     const khorneEl = document.querySelector('[data-khorne-skull-badge]');
-    const sRect = shieldEl?.getBoundingClientRect();
-    const startX = sRect ? sRect.left + sRect.width / 2 : window.innerWidth * 0.5;
-    const startY = sRect ? sRect.top + sRect.height / 2 : window.innerHeight * 0.34;
+    const sRect = shieldEl ? toStageRect(shieldEl.getBoundingClientRect()) : undefined;
+    const startX = sRect ? sRect.left + sRect.width / 2 : stage.width * 0.5;
+    const startY = sRect ? sRect.top + sRect.height / 2 : stage.height * 0.34;
 
     if (fx.isKhorne && khorneEl) {
-      const kRect = khorneEl.getBoundingClientRect();
+      const kRect = toStageRect(khorneEl.getBoundingClientRect());
       setSkullVec({
         startX,
         startY,

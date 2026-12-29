@@ -1,6 +1,7 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App.tsx';
+import { ViewportScaler } from './components/ViewportScaler';
 import './index.css';
 
 interface ErrorBoundaryState {
@@ -58,7 +59,9 @@ if (rootElement) {
   rootElement.setAttribute('data-mounted', '1');
   createRoot(rootElement).render(
     <AppErrorBoundary>
-      <App />
+      <ViewportScaler>
+        <App />
+      </ViewportScaler>
     </AppErrorBoundary>
   );
 }

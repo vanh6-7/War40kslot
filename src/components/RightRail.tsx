@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { CHARM_MAP, RARITY_META } from '../data/charms';
 import { maskDeityNamesInText } from '../data/deities';
 import { DeathwatchSoftWarnings } from '../data/deathwatchQuests';
@@ -19,6 +19,12 @@ import { BeastId, BeastState, ChaosRunState, ComputedStats, OwnedCharm, ShopSlot
 import { HologramAnchor, HologramTone } from './HologramPopover';
 import { CharmPixelAvatar } from './PixelAvatars';
 import { ReadableDescription } from './ReadableText';
+import { ArmoryCrateFrame, RelicsCaseFrame } from './PanelFrames';
+import {
+  RelicPurchaseBurst,
+  RelicPurchaseFxOverlay,
+  RelicSellBurst,
+} from './RelicPurchaseFxOverlay';
 import {
   Lock,
   Unlock,
@@ -122,6 +128,210 @@ export const RightRail: React.FC<RightRailProps> = React.memo(({
   deathwatchWarnings,
 }) => {
   const [rackView, setRackView] = useState<'list' | 'grid'>('list');
+  const asideRef = useRef<HTMLElement | null>(null);
+  const rackScrollRef = useRef<HTMLDivElement | null>(null);
+  const purchaseSeqRef = useRef(0);
+  const sellSeqRef = useRef(0);
+  const timersRef = useRef<number[]>([]);
+  const prevOwnedUidsRef = useRef<Set<string> | null>(null);
+  const prevShopSigRef = useRef<string | null>(null);
+  const [purchaseBursts, setPurchaseBursts] = useState<RelicPurchaseBurst[]>([]);
+  const [sellBursts, setSellBursts] = useState<RelicSellBurst[]>([]);
+  const [rerollAnimSeq, setRerollAnimSeq] = useState(0);
+  const [recentSoldSlots, setRecentSoldSlots] = useState<
+    Record<string, { colorHex: string; label: string }>
+  >({});
+  const [recentEquippedUids, setRecentEquippedUids] = useState<Record<string, number>>({});
+  const [rackPulseSeq, setRackPulseSeq] = useState(0);
+
+  useEffect(() => {
+    return () => {
+      timersRef.current.forEach((id) => window.clearTimeout(id));
+      timersRef.current = [];
+    };
+  }, []);
+
+  // Detect any Armory refresh (click, keyboard D, or new campaign) via slot UID signature
+  const shopUidSig = useMemo(() => shopSlots.map((s) => s.uid).join('|'), [shopSlots]);
+  useEffect(() => {
+    if (prevShopSigRef.current === null) {
+      prevShopSigRef.current = shopUidSig;
+      return;
+    }
+    if (shopUidSig && shopUidSig !== prevShopSigRef.current) {
+      prevShopSigRef.current = shopUidSig;
+      setRerollAnimSeq((s) => s + 1);
+    }
+  }, [shopUidSig]);
+
+  // Detect newly equipped Relics so they animate in with a golden consecration sweep
+  useEffect(() => {
+    const currentSet = new Set(ownedCharms.map((c) => c.uid));
+    if (prevOwnedUidsRef.current === null) {
+      prevOwnedUidsRef.current = currentSet;
+      return;
+    }
+    const added: string[] = [];
+    for (const c of ownedCharms) {
+      if (!prevOwnedUidsRef.current.has(c.uid)) {
+        added.push(c.uid);
+      }
+    }
+    prevOwnedUidsRef.current = currentSet;
+
+    if (added.length > 0 && added.length <= 2) {
+      const seq = Date.now();
+      setRecentEquippedUids((prev) => {
+        const next = { ...prev };
+        for (const uid of added) next[uid] = seq;
+        return next;
+      });
+      setRackPulseSeq((s) => s + 1);
+      // Scroll rack to show the freshly equipped Relic
+      window.requestAnimationFrame(() => {
+        const el = rackScrollRef.current;
+        if (el && el.scrollHeight > el.clientHeight + 8) {
+          el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' });
+        }
+      });
+      const tId = window.setTimeout(() => {
+        setRecentEquippedUids((prev) => {
+          const next = { ...prev };
+          for (const uid of added) {
+            if (next[uid] === seq) delete next[uid];
+          }
+          return next;
+        });
+      }, 950);
+      timersRef.current.push(tId);
+    }
+  }, [ownedCharms]);
+
+  const handleBuyWithFx = (
+    slotUid: string,
+    charmId: string,
+    effectiveHpCost: number,
+    cardEl: HTMLElement | null
+  ) => {
+    const def = CHARM_MAP[charmId];
+    const asideEl = asideRef.current;
+    if (def && asideEl) {
+      const rarityMeta = RARITY_META[def.rarity];
+      const asideRect = asideEl.getBoundingClientRect();
+      const scale =
+        asideEl.offsetWidth > 0 ? asideRect.width / asideEl.offsetWidth : 1;
+
+      let fromX = asideEl.offsetWidth * 0.5;
+      let fromY = asideEl.offsetHeight * 0.68;
+      if (cardEl) {
+        const r = cardEl.getBoundingClientRect();
+        fromX = (r.left + Math.min(r.width * 0.28, 56) - asideRect.left) / scale;
+        fromY = (r.top + r.height * 0.5 - asideRect.top) / scale;
+      }
+
+      let toX = asideEl.offsetWidth * 0.5;
+      let toY = def.consumable ? Math.max(48, fromY - 82) : asideEl.offsetHeight * 0.24;
+      if (!def.consumable && rackScrollRef.current) {
+        const rackRect = rackScrollRef.current.getBoundingClientRect();
+        toX = (rackRect.left + rackRect.width * 0.5 - asideRect.left) / scale;
+        const fillBias = Math.min(0.84, 0.24 + ownedCharms.length * 0.14);
+        toY = (rackRect.top + rackRect.height * fillBias - asideRect.top) / scale;
+      }
+
+      const costParts: string[] = [];
+      if (def.cost > 0) costParts.push(`-${def.cost} Ấn`);
+      if (effectiveHpCost > 0) costParts.push(`-${effectiveHpCost} HP`);
+      const costLabel = costParts.join(' · ');
+
+      const id = (purchaseSeqRef.current += 1);
+      const burst: RelicPurchaseBurst = {
+        id,
+        charmName: def.name,
+        iconKey: def.iconKey,
+        rarity: def.rarity,
+        accentHex: def.isBeast ? '#A3E635' : rarityMeta.colorHex,
+        fromX,
+        fromY,
+        toX,
+        toY,
+        consumable: Boolean(def.consumable),
+        isBeast: Boolean(def.isBeast),
+        isBloodPact: effectiveHpCost > 0,
+        costLabel,
+      };
+      setPurchaseBursts((prev) => [...prev.slice(-5), burst]);
+      setRecentSoldSlots((prev) => ({
+        ...prev,
+        [slotUid]: {
+          colorHex: burst.accentHex,
+          label: def.consumable ? 'ĐÃ KÍCH HOẠT' : 'ĐÃ TRƯNG DỤNG',
+        },
+      }));
+
+      const tBurst = window.setTimeout(() => {
+        setPurchaseBursts((prev) => prev.filter((item) => item.id !== id));
+      }, 980);
+      const tSold = window.setTimeout(() => {
+        setRecentSoldSlots((prev) => {
+          if (!prev[slotUid]) return prev;
+          const next = { ...prev };
+          delete next[slotUid];
+          return next;
+        });
+      }, 900);
+      timersRef.current.push(tBurst, tSold);
+    }
+
+    onBuyCharm(slotUid);
+  };
+
+  const handleSellWithFx = (
+    ownedUid: string,
+    charmId: string,
+    refund: { tickets: number; coins: number },
+    cardEl: HTMLElement | null
+  ) => {
+    const def = CHARM_MAP[charmId];
+    const asideEl = asideRef.current;
+    if (asideEl) {
+      const rarityMeta = def ? RARITY_META[def.rarity] : null;
+      const asideRect = asideEl.getBoundingClientRect();
+      const scale =
+        asideEl.offsetWidth > 0 ? asideRect.width / asideEl.offsetWidth : 1;
+
+      let fromX = asideEl.offsetWidth * 0.5;
+      let fromY = asideEl.offsetHeight * 0.22;
+      if (cardEl) {
+        const r = cardEl.getBoundingClientRect();
+        fromX = (r.left + r.width * 0.5 - asideRect.left) / scale;
+        fromY = (r.top + r.height * 0.5 - asideRect.top) / scale;
+      }
+
+      const refundLabel =
+        refund.tickets > 0
+          ? `+${refund.tickets} Ấn · +${formatMoney(refund.coins)} Φ`
+          : `+${formatMoney(refund.coins)} Φ`;
+
+      const id = (sellSeqRef.current += 1);
+      const burst: RelicSellBurst = {
+        id,
+        accentHex: def?.isBeast ? '#A3E635' : (rarityMeta?.colorHex ?? '#FBBF24'),
+        fromX,
+        fromY,
+        refundCoins: refund.coins,
+        refundTickets: refund.tickets,
+        refundLabel,
+      };
+      setSellBursts((prev) => [...prev.slice(-5), burst]);
+      const tSell = window.setTimeout(() => {
+        setSellBursts((prev) => prev.filter((item) => item.id !== id));
+      }, 880);
+      timersRef.current.push(tSell);
+    }
+
+    onSellCharm(ownedUid);
+  };
+
   const rollHighlightSet = useMemo(
     () => new Set(shopRollHighlightUids),
     [shopRollHighlightUids]
@@ -219,15 +429,29 @@ export const RightRail: React.FC<RightRailProps> = React.memo(({
   };
 
   return (
-    <aside className="flex h-full flex-col gap-2.5 overflow-hidden">
+    <aside ref={asideRef} className="relative flex h-full flex-col gap-2.5 overflow-visible">
+      <RelicPurchaseFxOverlay bursts={purchaseBursts} sellBursts={sellBursts} />
       {/* ── Equipped Relics Rack ── */}
-      <section className="flex min-h-0 flex-[0.95] flex-col rounded-xl border border-amber-500/30 bg-[#15110E]/95 p-3 shadow-[0_6px_18px_rgba(0,0,0,0.5)]">
+      <section className="frame-relics-case relative flex min-h-0 flex-[0.95] flex-col p-3">
+        <RelicsCaseFrame />
+        {rackPulseSeq > 0 && (
+          <div
+            key={`rack-glow-${rackPulseSeq}`}
+            aria-hidden="true"
+            className="animate-relic-rack-pulse pointer-events-none absolute inset-0 z-[3] rounded-[inherit]"
+          />
+        )}
         <div className="mb-2 flex items-center justify-between gap-2">
           <div className="flex items-baseline gap-2 min-w-0">
             <h2 className="font-display text-sm font-bold text-amber-100 tracking-wide truncate">
               Thánh Tích Trang Bị
             </h2>
-            <span className="font-mono-num text-xs text-amber-300 shrink-0">
+            <span
+              key={`rack-cnt-${rackPulseSeq}`}
+              className={`font-mono-num text-xs text-amber-300 shrink-0 ${
+                rackPulseSeq > 0 ? 'animate-win-pop text-amber-200' : ''
+              }`}
+            >
               {ownedCharms.length}/{maxSlots}
             </span>
           </div>
@@ -261,6 +485,7 @@ export const RightRail: React.FC<RightRailProps> = React.memo(({
         </div>
 
         <div
+          ref={rackScrollRef}
           className={`vault-scroll flex-1 overflow-y-auto pr-1 ${
             rackView === 'grid' && ownedCharms.length > 0
               ? 'grid grid-cols-4 auto-rows-max gap-1.5 content-start'
@@ -535,10 +760,22 @@ export const RightRail: React.FC<RightRailProps> = React.memo(({
                     content={equippedHolo}
                   >
                     <div
-                      className={`group relative flex flex-col items-center justify-center rounded-lg border ${
+                      data-equipped-card
+                      className={`group relative overflow-hidden flex flex-col items-center justify-center rounded-lg border ${
                         isActiveBeast ? 'border-lime-400/65 bg-[#0C1A12]' : `${rarityMeta.borderClass} bg-[#1A1410]`
-                      } p-1.5 transition-colors hover:bg-[#231B15]`}
+                      } p-1.5 transition-colors hover:bg-[#231B15] ${
+                        recentEquippedUids[owned.uid] ? 'animate-relic-equipped-arrive ring-1 ring-amber-300/80' : ''
+                      }`}
                     >
+                      {recentEquippedUids[owned.uid] && (
+                        <span
+                          aria-hidden="true"
+                          className="animate-relic-arrive-sweep pointer-events-none absolute inset-y-0 left-0 z-20 w-2/3"
+                          style={{
+                            background: `linear-gradient(90deg, transparent 0%, ${rarityMeta.colorHex}66 48%, rgba(254,249,195,0.75) 62%, transparent 100%)`,
+                          }}
+                        />
+                      )}
                       <div data-beast-target={isActiveBeast ? 'true' : undefined}>
                         <CharmPixelAvatar
                           iconKey={effectiveIconKey}
@@ -594,7 +831,15 @@ export const RightRail: React.FC<RightRailProps> = React.memo(({
                         type="button"
                         onClick={(e) => {
                           e.stopPropagation();
-                          onSellCharm(owned.uid);
+                          const cardEl = e.currentTarget.closest(
+                            '[data-equipped-card]'
+                          ) as HTMLElement | null;
+                          handleSellWithFx(
+                            owned.uid,
+                            owned.charmId,
+                            refund,
+                            cardEl ?? e.currentTarget
+                          );
                         }}
                         disabled={disabled}
                         aria-label={`Thanh lý ${def.name}`}
@@ -618,12 +863,26 @@ export const RightRail: React.FC<RightRailProps> = React.memo(({
                   content={equippedHolo}
                 >
                   <div
-                    className={`rounded-lg border ${
+                    data-equipped-card
+                    className={`relative overflow-hidden rounded-lg border ${
                       isActiveBeast
                         ? 'border-lime-400/55 bg-gradient-to-r from-lime-950/35 to-[#1A1410]'
                         : `${rarityMeta.borderClass} bg-[#1A1410]`
-                    } p-2 transition-colors hover:bg-[#231B15]`}
+                    } p-2 transition-colors hover:bg-[#231B15] ${
+                      recentEquippedUids[owned.uid]
+                        ? 'animate-relic-equipped-arrive ring-1 ring-amber-300/85'
+                        : ''
+                    }`}
                   >
+                    {recentEquippedUids[owned.uid] && (
+                      <span
+                        aria-hidden="true"
+                        className="animate-relic-arrive-sweep pointer-events-none absolute inset-y-0 left-0 z-20 w-1/2"
+                        style={{
+                          background: `linear-gradient(90deg, transparent 0%, ${rarityMeta.colorHex}66 46%, rgba(254,249,195,0.78) 60%, transparent 100%)`,
+                        }}
+                      />
+                    )}
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2.5 min-w-0">
                         <div
@@ -719,7 +978,17 @@ export const RightRail: React.FC<RightRailProps> = React.memo(({
 
                       <button
                         type="button"
-                        onClick={() => onSellCharm(owned.uid)}
+                        onClick={(e) => {
+                          const cardEl = e.currentTarget.closest(
+                            '[data-equipped-card]'
+                          ) as HTMLElement | null;
+                          handleSellWithFx(
+                            owned.uid,
+                            owned.charmId,
+                            refund,
+                            cardEl ?? e.currentTarget
+                          );
+                        }}
                         disabled={disabled}
                         className="inline-flex items-center gap-1 rounded-md border border-stone-700 bg-[#100C09] px-1.5 py-1 text-[10px] font-medium text-stone-300 transition-colors hover:border-rose-400/70 hover:text-rose-300 disabled:opacity-40 cursor-pointer whitespace-nowrap shrink-0"
                         title={`Thanh lý thu hồi ${refund.tickets > 0 ? `+${refund.tickets} Ấn & ` : ''}+${formatMoney(refund.coins)} Φ`}
@@ -741,7 +1010,8 @@ export const RightRail: React.FC<RightRailProps> = React.memo(({
       </section>
 
       {/* ── 8-Slot Imperial Requisition Armory ── */}
-      <section className="flex min-h-0 flex-[1.25] flex-col rounded-xl border border-amber-500/35 bg-[#15110E]/95 p-3 shadow-[0_6px_18px_rgba(0,0,0,0.5)]">
+      <section className="frame-armory-crate relative flex min-h-0 flex-[1.25] flex-col p-3">
+        <ArmoryCrateFrame />
         <div className="mb-2 flex items-center justify-between gap-2">
           <div>
             <h2 className="font-display text-sm font-bold text-amber-100 tracking-wide">
@@ -828,7 +1098,10 @@ export const RightRail: React.FC<RightRailProps> = React.memo(({
                     !
                   </span>
                 )}
-                <RefreshCw className="h-3 w-3" />
+                <RefreshCw
+                  key={`reroll-ic-${rerollAnimSeq}`}
+                  className={`h-3 w-3 ${rerollAnimSeq > 0 ? 'animate-shop-reroll-spin' : ''}`}
+                />
                 <span className="font-mono-num">Đổi · {formatMoney(rerollCost)} Φ</span>
               </button>
             </HologramAnchor>
@@ -836,15 +1109,46 @@ export const RightRail: React.FC<RightRailProps> = React.memo(({
         </div>
 
         <div className="vault-scroll flex-1 space-y-1.5 overflow-y-auto pr-1">
-          {shopSlots.map((slot) => {
+          {shopSlots.map((slot, slotIdx) => {
             if (slot.sold) {
+              const soldFx = recentSoldSlots[slot.uid];
               return (
                 <div
                   key={slot.uid}
-                  className="flex h-[52px] items-center justify-center gap-1.5 rounded-lg border border-dashed border-stone-800/90 bg-[#100C09] text-[11px] text-stone-500"
+                  className={`relative overflow-hidden flex h-[52px] items-center justify-center gap-1.5 rounded-lg border border-dashed text-[11px] transition-colors ${
+                    soldFx
+                      ? 'border-amber-400/65 bg-gradient-to-r from-amber-950/45 via-[#18120B] to-amber-950/45 text-amber-200'
+                      : 'border-stone-800/90 bg-[#100C09] text-stone-500'
+                  }`}
                 >
-                  <Check className="h-3.5 w-3.5 text-emerald-500/70" />
-                  <span>Đã mua ô này</span>
+                  {soldFx ? (
+                    <>
+                      <span
+                        aria-hidden="true"
+                        className="animate-relic-arrive-sweep pointer-events-none absolute inset-y-0 left-0 w-1/2"
+                        style={{
+                          background: `linear-gradient(90deg, transparent 0%, ${soldFx.colorHex}55 50%, transparent 100%)`,
+                        }}
+                      />
+                      <span
+                        className="animate-relic-sold-stamp inline-flex items-center gap-1.5 rounded border px-2 py-0.5 font-display text-[10px] font-black uppercase tracking-wider"
+                        style={{
+                          borderColor: `${soldFx.colorHex}99`,
+                          color: '#FEF3C7',
+                          backgroundColor: 'rgba(26, 15, 9, 0.9)',
+                          boxShadow: `0 0 12px ${soldFx.colorHex}55`,
+                        }}
+                      >
+                        <Check className="h-3.5 w-3.5 text-emerald-300" />
+                        <span>{soldFx.label}</span>
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      <Check className="h-3.5 w-3.5 text-emerald-500/70" />
+                      <span>Đã mua ô này</span>
+                    </>
+                  )}
                 </div>
               );
             }
@@ -939,7 +1243,7 @@ export const RightRail: React.FC<RightRailProps> = React.memo(({
 
                     {hasHpCost && (
                       <div className="rounded bg-red-950/45 border border-red-500/35 px-2 py-1 text-[10px] text-red-200 leading-snug">
-                        Hiến tế trực tiếp <strong className="font-mono-num">{effectiveHpCost} Sinh Lực</strong> (bỏ qua Giáp, cần giữ tối thiểu 1 HP).
+                        Hiến tế trực tiếp <strong className="font-mono-num">{effectiveHpCost} Sinh Lực</strong> (bỏ qua Giáp, cần giữ tối thiểu 1 Sinh Lực).
                       </div>
                     )}
 
@@ -951,7 +1255,7 @@ export const RightRail: React.FC<RightRailProps> = React.memo(({
                             Kỹ năng Nút Khai Hỏa
                           </span>
                           <span className="font-mono-num text-amber-300">
-                            {def.redButton.maxEnergy} NL
+                            {def.redButton.maxEnergy} Năng lượng
                           </span>
                         </div>
                         <p className="mt-0.5 text-[10px] text-red-100/90 leading-snug">
@@ -978,7 +1282,7 @@ export const RightRail: React.FC<RightRailProps> = React.memo(({
                           Nút Khai Hỏa: ?
                         </span>
                         <span className="font-mono-num text-amber-300">
-                          {def.redButton.maxEnergy} NL
+                          {def.redButton.maxEnergy} Năng lượng
                         </span>
                       </div>
                     )}
@@ -1033,6 +1337,7 @@ export const RightRail: React.FC<RightRailProps> = React.memo(({
                 content={shopHolo}
               >
                 <div
+                  data-shop-card
                   className={`relative overflow-hidden rounded-lg border ${
                     unlocksTraitMilestone
                       ? 'border-emerald-400/65 bg-gradient-to-r from-emerald-950/35 to-[#1A1410]'
@@ -1041,7 +1346,14 @@ export const RightRail: React.FC<RightRailProps> = React.memo(({
                         : hasHpCost
                           ? 'border-rose-500/45 bg-gradient-to-r from-rose-950/25 to-[#1A1410]'
                           : `${rarityMeta.borderClass} bg-[#1A1410]`
-                  } p-2 transition-all hover:bg-[#231B15]`}
+                  } p-2 transition-all hover:bg-[#231B15] ${
+                    rerollAnimSeq > 0 ? 'animate-shop-shutter-flip' : ''
+                  }`}
+                  style={
+                    rerollAnimSeq > 0
+                      ? { animationDelay: `${slotIdx * 24}ms` }
+                      : undefined
+                  }
                 >
                   {shopRollSeq > 0 && rollHighlightSet.has(slot.uid) && (
                     <span
@@ -1161,7 +1473,10 @@ export const RightRail: React.FC<RightRailProps> = React.memo(({
 
                     <button
                       type="button"
-                      onClick={() => onBuyCharm(slot.uid)}
+                      onClick={(e) => {
+                        const cardEl = e.currentTarget.closest('[data-shop-card]') as HTMLElement | null;
+                        handleBuyWithFx(slot.uid, slot.charmId, effectiveHpCost, cardEl ?? e.currentTarget);
+                      }}
                       disabled={!canBuy}
                       className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 font-mono-num text-xs font-bold transition-all duration-150 whitespace-nowrap shrink-0 ${
                         canBuy

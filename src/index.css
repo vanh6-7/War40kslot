@@ -18,7 +18,9 @@
   html,
   body,
   #root {
+    min-height: 100%;
     height: 100%;
+    overflow-x: hidden;
     font-family: var(--font-sans);
     background-color: #0B0908;
     color: #EFE5D1;
@@ -150,7 +152,6 @@
 
 .slot-3d-cabinet {
   transform: rotateX(2.5deg);
-  transform-style: preserve-3d;
   box-shadow:
     0 26px 56px rgba(0, 0, 0, 0.86),
     0 0 0 1px rgba(201, 154, 59, 0.42),
@@ -166,6 +167,41 @@
     0 14px 28px rgba(0, 0, 0, 0.8),
     inset 0 1px 0 rgba(212, 175, 55, 0.38),
     inset 0 -6px 14px rgba(0, 0, 0, 0.72);
+}
+
+/* Preserve exact original desktop 3-column layout whenever ViewportScaler scales down a small/resized window */
+.viewport-scaled .app-main-grid {
+  grid-template-columns: 308px minmax(0, 1fr) 384px !important;
+  overflow: hidden !important;
+}
+
+.viewport-scaled .app-col-left {
+  order: 1 !important;
+}
+
+.viewport-scaled .app-col-center {
+  order: 2 !important;
+}
+
+.viewport-scaled .app-col-right {
+  order: 3 !important;
+}
+
+.viewport-scaled .slot-reel-cavity {
+  min-height: 0 !important;
+}
+
+.viewport-scaled .slot-lever-wrapper {
+  display: flex !important;
+}
+
+.viewport-scaled .slot-stage-normal {
+  padding-right: 3.5rem !important;
+}
+
+.viewport-scaled .slot-stage-deity {
+  padding-left: 3.5rem !important;
+  padding-right: 3.5rem !important;
 }
 
 /* Tactile 3D Cast-Iron & Brass Keycap Switches */
@@ -273,31 +309,89 @@
 
 @keyframes reelDrop {
   0% {
-    transform: translateY(-34%) scale(0.92);
-    opacity: 0.4;
+    transform: translate3d(0, -52%, 0) scaleY(1.08) scaleX(0.95);
+    opacity: 0.52;
   }
-  60% {
-    transform: translateY(8%) scale(1.06);
+  52% {
+    transform: translate3d(0, 11%, 0) scaleY(0.92) scaleX(1.05);
+    opacity: 1;
+  }
+  78% {
+    transform: translate3d(0, -3.5%, 0) scaleY(1.025) scaleX(0.99);
     opacity: 1;
   }
   100% {
-    transform: translateY(0) scale(1);
+    transform: translate3d(0, 0, 0) scaleY(1) scaleX(1);
     opacity: 1;
   }
 }
 
-@keyframes reelBlurSpin {
+@keyframes reelStripScroll {
   0% {
-    transform: translate3d(0, -34%, 0) scaleY(1.06);
-    opacity: 0.62;
-  }
-  50% {
-    transform: translate3d(0, 34%, 0) scaleY(0.95);
-    opacity: 0.96;
+    transform: translate3d(0, -33.3333%, 0);
   }
   100% {
-    transform: translate3d(0, -34%, 0) scaleY(1.06);
-    opacity: 0.62;
+    transform: translate3d(0, 0%, 0);
+  }
+}
+
+@keyframes reelStreakFlow {
+  0% {
+    transform: translate3d(0, -110%, 0);
+    opacity: 0.1;
+  }
+  50% {
+    opacity: 0.44;
+  }
+  100% {
+    transform: translate3d(0, 115%, 0);
+    opacity: 0.1;
+  }
+}
+
+@keyframes reelLockFlash {
+  0% {
+    opacity: 0.88;
+    transform: scale(1.015);
+  }
+  45% {
+    opacity: 0.4;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1);
+  }
+}
+
+@keyframes leverOrbPulse {
+  0%, 100% {
+    opacity: 0.52;
+    transform: scale(0.95);
+  }
+  50% {
+    opacity: 0.94;
+    transform: scale(1.08);
+  }
+}
+
+@keyframes leverSealSway {
+  0%, 100% {
+    transform: rotate(-3.5deg);
+  }
+  50% {
+    transform: rotate(4.2deg);
+  }
+}
+
+@keyframes leverSnapRing {
+  0% {
+    opacity: 0.95;
+    transform: scale(0.72);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.92);
   }
 }
 
@@ -550,13 +644,51 @@
 }
 
 .animate-reel-drop {
-  animation: reelDrop 190ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: reelDrop 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
   will-change: transform, opacity;
 }
 
-.animate-reel-spin {
-  animation: reelBlurSpin 80ms linear infinite;
+.animate-reel-strip {
+  animation: reelStripScroll var(--reel-cycle-ms, 108ms) linear infinite;
+  will-change: transform;
+}
+
+.animate-reel-streak {
+  animation: reelStreakFlow calc(var(--reel-cycle-ms, 108ms) * 1.45) linear infinite;
   will-change: transform, opacity;
+}
+
+.animate-reel-lock-flash {
+  animation: reelLockFlash 260ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  will-change: transform, opacity;
+}
+
+.animate-lever-orb-pulse {
+  animation: leverOrbPulse 2.1s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.animate-lever-seal-sway {
+  transform-origin: 50% 0%;
+  animation: leverSealSway 2.9s ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-lever-snap-ring {
+  animation: leverSnapRing 380ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  will-change: transform, opacity;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-reel-strip,
+  .animate-reel-streak,
+  .animate-lever-seal-sway,
+  .animate-lever-orb-pulse {
+    animation: none !important;
+  }
+  .animate-reel-drop {
+    animation-duration: 90ms !important;
+  }
 }
 
 .animate-win-pop {
@@ -2510,6 +2642,146 @@
   }
 }
 
+@keyframes chainBackdropSnap {
+  0% {
+    opacity: 0;
+  }
+  38% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes chainImpactFlash {
+  0% {
+    opacity: 0;
+    box-shadow: inset 0 0 0px rgba(251, 146, 60, 0);
+  }
+  18% {
+    opacity: 1;
+    background: radial-gradient(circle at center, rgba(254, 215, 170, 0.55) 0%, rgba(244, 63, 94, 0.36) 52%, transparent 82%);
+    box-shadow: inset 0 0 22px rgba(251, 146, 60, 0.85);
+  }
+  100% {
+    opacity: 0;
+    background: radial-gradient(circle at center, rgba(244, 63, 94, 0) 0%, transparent 100%);
+    box-shadow: inset 0 0 0px rgba(244, 63, 94, 0);
+  }
+}
+
+@keyframes chainWhipAcrossA {
+  0% {
+    opacity: 0;
+    transform: translate3d(-24%, -24%, 0) scale(1.62) rotate(-6deg);
+  }
+  52% {
+    opacity: 1;
+    transform: translate3d(2%, 2%, 0) scale(0.94) rotate(1.2deg);
+  }
+  76% {
+    opacity: 1;
+    transform: translate3d(-0.8%, -0.8%, 0) scale(1.03) rotate(-0.5deg);
+  }
+  100% {
+    opacity: 0.96;
+    transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
+  }
+}
+
+@keyframes chainWhipAcrossB {
+  0% {
+    opacity: 0;
+    transform: translate3d(24%, -24%, 0) scale(1.62) rotate(6deg);
+  }
+  52% {
+    opacity: 1;
+    transform: translate3d(-2%, 2%, 0) scale(0.94) rotate(-1.2deg);
+  }
+  76% {
+    opacity: 1;
+    transform: translate3d(0.8%, -0.8%, 0) scale(1.03) rotate(0.5deg);
+  }
+  100% {
+    opacity: 0.96;
+    transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
+  }
+}
+
+@keyframes chainCornerBoltClamp {
+  0% {
+    opacity: 0;
+    transform: scale(2.1);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(0.86);
+  }
+  100% {
+    opacity: 0.95;
+    transform: scale(1);
+  }
+}
+
+@keyframes chainShockwaveRing {
+  0% {
+    opacity: 0;
+    transform: scale(0.25);
+  }
+  20% {
+    opacity: 0.95;
+    transform: scale(0.75);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(2.25);
+  }
+}
+
+@keyframes chainLockSparkFly {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) rotate(var(--srot, 0deg)) scaleX(0.4);
+  }
+  16% {
+    opacity: 1;
+    transform: translate3d(calc(var(--sx, 24px) * 0.3), calc(var(--sy, -20px) * 0.3), 0) rotate(var(--srot, 0deg)) scaleX(1.25);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--sx, 24px), var(--sy, -20px), 0) rotate(var(--srot, 0deg)) scaleX(0.25);
+  }
+}
+
+@keyframes chainPadlockSlam {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -14px, 0) scale(2.15) rotate(-7deg);
+  }
+  48% {
+    opacity: 1;
+    transform: translate3d(0, 2px, 0) scale(0.88) rotate(2deg);
+  }
+  72% {
+    opacity: 1;
+    transform: translate3d(0, -1px, 0) scale(1.06) rotate(-0.8deg);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
+  }
+}
+
+@keyframes chainSealGlow {
+  0%, 100% {
+    filter: drop-shadow(0 0 4px rgba(225, 29, 72, 0.45));
+  }
+  50% {
+    filter: drop-shadow(0 0 9px rgba(251, 113, 133, 0.78));
+  }
+}
+
 @keyframes chainSparkBurst {
   0% {
     opacity: 1;
@@ -2523,6 +2795,48 @@
 
 .animate-chain-slam {
   animation: chainSlamIn 190ms cubic-bezier(0.18, 0.94, 0.25, 1) both;
+}
+
+.animate-chain-backdrop {
+  animation: chainBackdropSnap 260ms ease-out both;
+}
+
+.animate-chain-flash {
+  animation: chainImpactFlash 320ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-chain-whip-a {
+  animation: chainWhipAcrossA 230ms cubic-bezier(0.16, 0.96, 0.26, 1) both;
+  will-change: transform, opacity;
+}
+
+.animate-chain-whip-b {
+  animation: chainWhipAcrossB 235ms cubic-bezier(0.16, 0.96, 0.26, 1) both;
+  will-change: transform, opacity;
+}
+
+.animate-chain-bolt {
+  animation: chainCornerBoltClamp 180ms cubic-bezier(0.18, 0.94, 0.25, 1) both;
+  will-change: transform, opacity;
+}
+
+.animate-chain-shockwave {
+  animation: chainShockwaveRing 360ms cubic-bezier(0.12, 0.88, 0.24, 1) both;
+  will-change: transform, opacity;
+}
+
+.animate-chain-lock-spark {
+  animation: chainLockSparkFly 340ms cubic-bezier(0.14, 0.88, 0.24, 1) both;
+  will-change: transform, opacity;
+}
+
+.animate-chain-padlock {
+  animation: chainPadlockSlam 260ms cubic-bezier(0.16, 0.96, 0.24, 1) both;
+  will-change: transform, opacity;
+}
+
+.animate-chain-seal-glow {
+  animation: chainSealGlow 2.4s ease-in-out 420ms infinite;
 }
 
 .animate-chain-spark {
@@ -3460,6 +3774,765 @@
 .animate-bm-vault-shake {
   animation: bmVaultShake 260ms cubic-bezier(0.16, 1, 0.3, 1);
   will-change: transform;
+}
+
+/* ============================================================================
+ * BESPOKE WARHAMMER 40K ARCHITECTURAL PANEL FRAMES
+ * Each HUD module carries a distinct forged material & silhouette without
+ * altering flex/grid layout geometry or clipping protruding overlays.
+ * ============================================================================ */
+
+/* Top HUD Header: Forged Cathedral Architrave */
+.frame-top-hud {
+  position: relative;
+  background:
+    linear-gradient(180deg, rgba(28, 21, 15, 0.97) 0%, rgba(16, 12, 9, 0.98) 100%);
+  border-bottom: 1px solid rgba(217, 155, 38, 0.42);
+  box-shadow:
+    0 5px 22px rgba(0, 0, 0, 0.72),
+    inset 0 -1px 0 rgba(254, 240, 138, 0.14),
+    inset 0 1px 0 rgba(254, 243, 199, 0.08);
+}
+
+/* 1. Quân Hàm & XP: Imperial Brass Command Plaque */
+.frame-rank-plaque {
+  border-radius: 6px 14px 6px 14px;
+  border: 1.5px solid rgba(217, 155, 38, 0.48);
+  background:
+    repeating-linear-gradient(
+      -35deg,
+      rgba(255, 232, 170, 0.022) 0px,
+      rgba(255, 232, 170, 0.022) 2px,
+      transparent 2px,
+      transparent 8px
+    ),
+    linear-gradient(168deg, rgba(33, 24, 16, 0.96) 0%, rgba(20, 15, 11, 0.97) 58%, rgba(28, 17, 12, 0.96) 100%);
+  box-shadow:
+    0 8px 20px rgba(0, 0, 0, 0.58),
+    inset 0 1px 0 rgba(254, 240, 138, 0.18),
+    inset 0 -2px 10px rgba(0, 0, 0, 0.65);
+}
+
+.frame-rank-plaque:hover {
+  border-color: rgba(251, 191, 36, 0.68);
+}
+
+/* 2. Binh Chủng: Gothic Cathedral Reliquary Codex */
+.frame-traits-codex {
+  border-radius: 14px 14px 8px 8px;
+  border: 1.5px solid rgba(196, 146, 52, 0.42);
+  background:
+    radial-gradient(ellipse 90% 35% at 50% 0%, rgba(217, 119, 6, 0.09), transparent 72%),
+    linear-gradient(180deg, rgba(25, 19, 14, 0.96) 0%, rgba(16, 12, 9, 0.97) 52%, rgba(21, 14, 11, 0.97) 100%);
+  box-shadow:
+    0 8px 22px rgba(0, 0, 0, 0.56),
+    inset 0 0 0 1px rgba(120, 53, 15, 0.28),
+    inset 0 10px 24px rgba(0, 0, 0, 0.45);
+}
+
+/* 3. Cổ Vật STC: Mechanicus Archeotech Data-Vault */
+.frame-stc-vault {
+  border-radius: 4px 10px 4px 10px;
+  border: 1.5px solid rgba(217, 119, 6, 0.46);
+  background:
+    linear-gradient(rgba(245, 158, 11, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(245, 158, 11, 0.03) 1px, transparent 1px),
+    linear-gradient(160deg, rgba(24, 18, 13, 0.97) 0%, rgba(14, 11, 9, 0.98) 100%);
+  background-size: 16px 16px, 16px 16px, 100% 100%;
+  box-shadow:
+    0 6px 18px rgba(0, 0, 0, 0.58),
+    inset 0 0 18px rgba(180, 83, 9, 0.10),
+    inset 0 1px 0 rgba(253, 224, 71, 0.14);
+}
+
+/* 5. Thánh Tích Trang Bị: Sanctified Reliquary Display Case */
+.frame-relics-case {
+  border-radius: 16px;
+  border: 1.5px solid rgba(234, 179, 8, 0.44);
+  background:
+    radial-gradient(ellipse 85% 42% at 50% 0%, rgba(250, 204, 21, 0.08), transparent 72%),
+    radial-gradient(ellipse 75% 45% at 50% 100%, rgba(159, 18, 57, 0.11), transparent 72%),
+    linear-gradient(180deg, rgba(25, 16, 14, 0.96) 0%, rgba(16, 11, 10, 0.97) 58%, rgba(22, 13, 12, 0.97) 100%);
+  box-shadow:
+    0 8px 24px rgba(0, 0, 0, 0.62),
+    inset 0 1px 0 rgba(254, 240, 138, 0.2),
+    inset 0 0 22px rgba(0, 0, 0, 0.62);
+}
+
+/* 6. Kho Quân Nhu (8 Ô): Munitorum Bolted Steel Armory Locker */
+.frame-armory-crate {
+  border-radius: 6px;
+  border: 1.5px solid rgba(148, 163, 184, 0.34);
+  background:
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.014) 0px,
+      rgba(255, 255, 255, 0.014) 1px,
+      transparent 1px,
+      transparent 22px
+    ),
+    linear-gradient(180deg, rgba(23, 22, 23, 0.97) 0%, rgba(17, 15, 15, 0.98) 48%, rgba(21, 17, 15, 0.97) 100%);
+  box-shadow:
+    0 8px 24px rgba(0, 0, 0, 0.66),
+    inset 0 0 0 1px rgba(217, 119, 6, 0.22),
+    inset 0 6px 16px rgba(0, 0, 0, 0.52);
+}
+
+/* 7. Chiến Dịch / Boss Header: Tactical Bridge Vox-Console */
+.frame-campaign-vox {
+  border-radius: 10px 10px 14px 14px;
+  border: 1.5px solid rgba(217, 155, 38, 0.48);
+  background:
+    linear-gradient(90deg, rgba(217, 119, 6, 0.08) 0%, transparent 18%, transparent 82%, rgba(217, 119, 6, 0.08) 100%),
+    linear-gradient(180deg, rgba(29, 22, 16, 0.98) 0%, rgba(18, 14, 10, 0.97) 55%, rgba(11, 9, 7, 0.98) 100%);
+  box-shadow:
+    0 10px 30px rgba(0, 0, 0, 0.7),
+    0 0 22px rgba(217, 119, 6, 0.13),
+    inset 0 1px 0 rgba(254, 240, 138, 0.16),
+    inset 0 -2px 10px rgba(0, 0, 0, 0.68);
+}
+
+.frame-campaign-vox-boss {
+  border-color: rgba(244, 63, 94, 0.55);
+  background:
+    linear-gradient(90deg, rgba(225, 29, 72, 0.13) 0%, transparent 20%, transparent 80%, rgba(225, 29, 72, 0.13) 100%),
+    linear-gradient(180deg, rgba(34, 16, 18, 0.98) 0%, rgba(20, 12, 12, 0.97) 55%, rgba(12, 8, 9, 0.98) 100%);
+  box-shadow:
+    0 10px 30px rgba(0, 0, 0, 0.74),
+    0 0 24px rgba(225, 29, 72, 0.18),
+    inset 0 1px 0 rgba(253, 164, 175, 0.16),
+    inset 0 -2px 10px rgba(0, 0, 0, 0.7);
+}
+
+/* 8. Slot Machine Chassis, Marquee, Reel Viewport & Sloped Forge Deck */
+.frame-cogitator-chassis {
+  background:
+    radial-gradient(ellipse 80% 45% at 50% 0%, rgba(217, 155, 38, 0.10), transparent 70%),
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 232, 170, 0.014) 0px,
+      rgba(255, 232, 170, 0.014) 2px,
+      transparent 2px,
+      transparent 14px
+    ),
+    linear-gradient(180deg, rgba(28, 21, 15, 0.97) 0%, rgba(17, 13, 10, 0.98) 55%, rgba(12, 9, 8, 0.99) 100%);
+}
+
+.frame-marquee-housing {
+  border-radius: 10px 10px 14px 14px;
+  border: 1.5px solid rgba(217, 155, 38, 0.44);
+  background:
+    linear-gradient(180deg, rgba(19, 14, 10, 0.98) 0%, rgba(10, 8, 6, 0.99) 100%);
+  box-shadow:
+    inset 0 4px 16px rgba(0, 0, 0, 0.95),
+    inset 0 1px 0 rgba(254, 240, 138, 0.12),
+    0 2px 8px rgba(0, 0, 0, 0.5);
+}
+
+.frame-forge-deck {
+  border-radius: 8px 8px 14px 14px;
+  border: 1.5px solid rgba(201, 154, 59, 0.42);
+  background:
+    repeating-linear-gradient(
+      -45deg,
+      rgba(255, 255, 255, 0.015) 0px,
+      rgba(255, 255, 255, 0.015) 3px,
+      transparent 3px,
+      transparent 10px
+    ),
+    linear-gradient(180deg, rgba(31, 24, 18, 0.98) 0%, rgba(18, 14, 11, 0.98) 65%, rgba(12, 10, 8, 0.99) 100%);
+}
+
+/* ============================================================================
+ * RELIC PURCHASE & CONSECRATION VFX (Kho Quân Nhu -> Thánh Tích Trang Bị)
+ * ============================================================================ */
+
+@keyframes relicOriginRing {
+  0% {
+    opacity: 0.95;
+    transform: scale(0.32);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.95);
+  }
+}
+
+@keyframes relicLandRing {
+  0% {
+    opacity: 0;
+    transform: scale(0.35);
+  }
+  20% {
+    opacity: 0.95;
+    transform: scale(0.85);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(2.2);
+  }
+}
+
+@keyframes relicBurstSpark {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) rotate(var(--srot, 0deg)) scaleX(0.45);
+  }
+  18% {
+    opacity: 1;
+    transform: translate3d(calc(var(--dx, 24px) * 0.32), calc(var(--dy, -20px) * 0.32), 0) rotate(var(--srot, 0deg)) scaleX(1.25);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--dx, 24px), var(--dy, -20px), 0) rotate(var(--srot, 0deg)) scaleX(0.2);
+  }
+}
+
+@keyframes relicCostFloat {
+  0% {
+    opacity: 0;
+    transform: translate3d(-50%, 6px, 0) scale(0.85);
+  }
+  18% {
+    opacity: 1;
+    transform: translate3d(-50%, -6px, 0) scale(1.06);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(-50%, -32px, 0) scale(0.95);
+  }
+}
+
+@keyframes relicArcFlight {
+  0% {
+    opacity: 0;
+    transform: translate3d(var(--fx-x0, 0px), var(--fx-y0, 0px), 0) scale(0.72) rotate(-8deg);
+  }
+  14% {
+    opacity: 1;
+    transform: translate3d(var(--fx-x0, 0px), var(--fx-y0, 0px), 0) scale(1.18) rotate(-4deg);
+  }
+  52% {
+    opacity: 1;
+    transform: translate3d(var(--fx-mx, 0px), var(--fx-my, 0px), 0) scale(1.28) rotate(4deg);
+  }
+  86% {
+    opacity: 1;
+    transform: translate3d(var(--fx-x1, 0px), var(--fx-y1, 0px), 0) scale(1.05) rotate(0deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--fx-x1, 0px), var(--fx-y1, 0px), 0) scale(0.55) rotate(0deg);
+  }
+}
+
+@keyframes relicArcTrail {
+  0% {
+    opacity: 0;
+    transform: translate3d(var(--fx-x0, 0px), var(--fx-y0, 0px), 0) scale(0.5);
+  }
+  20% {
+    opacity: 0.9;
+    transform: translate3d(var(--fx-x0, 0px), var(--fx-y0, 0px), 0) scale(1);
+  }
+  55% {
+    opacity: 0.78;
+    transform: translate3d(var(--fx-mx, 0px), var(--fx-my, 0px), 0) scale(0.85);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--fx-x1, 0px), var(--fx-y1, 0px), 0) scale(0.2);
+  }
+}
+
+@keyframes relicLandBadge {
+  0% {
+    opacity: 0;
+    transform: translate3d(-50%, 6px, 0) scale(0.75);
+  }
+  22% {
+    opacity: 1;
+    transform: translate3d(-50%, -4px, 0) scale(1.08);
+  }
+  72% {
+    opacity: 1;
+    transform: translate3d(-50%, -14px, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(-50%, -26px, 0) scale(0.92);
+  }
+}
+
+@keyframes relicEquippedArrive {
+  0% {
+    opacity: 0.35;
+    transform: scale(0.88) translateY(8px);
+    filter: brightness(1.65);
+  }
+  45% {
+    opacity: 1;
+    transform: scale(1.035) translateY(-1px);
+    filter: brightness(1.32);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+    filter: brightness(1);
+  }
+}
+
+@keyframes relicArriveSweep {
+  0% {
+    opacity: 0;
+    transform: translateX(-110%) skewX(-18deg);
+  }
+  25% {
+    opacity: 0.95;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(220%) skewX(-18deg);
+  }
+}
+
+@keyframes relicSoldStamp {
+  0% {
+    opacity: 0;
+    transform: scale(1.75) rotate(-8deg);
+  }
+  55% {
+    opacity: 1;
+    transform: scale(0.94) rotate(1.5deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+@keyframes relicRackPulse {
+  0% {
+    box-shadow:
+      0 8px 24px rgba(0, 0, 0, 0.62),
+      0 0 0 0 rgba(250, 204, 21, 0),
+      inset 0 0 22px rgba(0, 0, 0, 0.62);
+  }
+  35% {
+    box-shadow:
+      0 8px 28px rgba(0, 0, 0, 0.68),
+      0 0 26px rgba(250, 204, 21, 0.45),
+      inset 0 0 26px rgba(250, 204, 21, 0.22);
+  }
+  100% {
+    box-shadow:
+      0 8px 24px rgba(0, 0, 0, 0.62),
+      0 0 0 0 rgba(250, 204, 21, 0),
+      inset 0 0 22px rgba(0, 0, 0, 0.62);
+  }
+}
+
+.animate-relic-origin-ring {
+  animation: relicOriginRing 360ms cubic-bezier(0.14, 0.88, 0.24, 1) forwards;
+  will-change: transform, opacity;
+}
+
+.animate-relic-land-ring {
+  animation: relicLandRing 420ms cubic-bezier(0.14, 0.88, 0.24, 1) both;
+  will-change: transform, opacity;
+}
+
+.animate-relic-spark {
+  animation: relicBurstSpark 380ms cubic-bezier(0.14, 0.88, 0.24, 1) both;
+  will-change: transform, opacity;
+}
+
+.animate-relic-cost-float {
+  animation: relicCostFloat 680ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  will-change: transform, opacity;
+}
+
+.animate-relic-arc-flight {
+  animation: relicArcFlight 440ms cubic-bezier(0.22, 0.88, 0.32, 1) forwards;
+  will-change: transform, opacity;
+}
+
+.animate-relic-arc-trail {
+  animation: relicArcTrail 440ms cubic-bezier(0.22, 0.88, 0.32, 1) both;
+  will-change: transform, opacity;
+}
+
+.animate-relic-land-badge {
+  animation: relicLandBadge 640ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform, opacity;
+}
+
+.animate-relic-equipped-arrive {
+  animation: relicEquippedArrive 520ms cubic-bezier(0.16, 0.96, 0.28, 1) both;
+  will-change: transform, opacity, filter;
+}
+
+.animate-relic-arrive-sweep {
+  animation: relicArriveSweep 620ms cubic-bezier(0.16, 1, 0.3, 1) 120ms both;
+  will-change: transform, opacity;
+}
+
+.animate-relic-sold-stamp {
+  animation: relicSoldStamp 260ms cubic-bezier(0.18, 0.94, 0.25, 1) both;
+  will-change: transform, opacity;
+}
+
+.animate-relic-rack-pulse {
+  animation: relicRackPulse 620ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* ============================================================================
+ * HIGH-PRIORITY VFX PACK:
+ * 1) Iron Chain Shatter  2) Shop Reroll Shutters  3) Relic Sell Dissolution  4) XP & Rank Up
+ * ============================================================================ */
+
+/* 1. Iron Chain Shatter (matches IronChainLockOverlay) */
+@keyframes chainBreakFlash {
+  0% {
+    opacity: 0.95;
+    background: radial-gradient(circle at center, rgba(255, 251, 235, 0.85) 0%, rgba(251, 146, 60, 0.55) 45%, transparent 80%);
+  }
+  100% {
+    opacity: 0;
+    background: radial-gradient(circle at center, rgba(251, 146, 60, 0) 0%, transparent 100%);
+  }
+}
+
+@keyframes chainBreakRing {
+  0% {
+    opacity: 0.95;
+    transform: scale(0.3);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(2.35);
+  }
+}
+
+@keyframes chainPadlockSplitL {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(1.1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(-34px, -18px, 0) rotate(-62deg) scale(0.55);
+  }
+}
+
+@keyframes chainPadlockSplitR {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(1.1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(36px, -14px, 0) rotate(68deg) scale(0.55);
+  }
+}
+
+@keyframes chainLinkFly {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(1.05);
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--bx, 38px), var(--by, -30px), 0) rotate(var(--brot, 140deg)) scale(0.45);
+  }
+}
+
+@keyframes chainBreakBanner {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0) scale(0.75);
+  }
+  22% {
+    opacity: 1;
+    transform: translate3d(0, -10px, 0) scale(1.12);
+  }
+  70% {
+    opacity: 1;
+    transform: translate3d(0, -22px, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, -32px, 0) scale(0.92);
+  }
+}
+
+.animate-chain-break-flash {
+  animation: chainBreakFlash 320ms ease-out forwards;
+  will-change: opacity;
+}
+
+.animate-chain-break-ring {
+  animation: chainBreakRing 420ms cubic-bezier(0.14, 0.88, 0.24, 1) forwards;
+  will-change: transform, opacity;
+}
+
+.animate-chain-padlock-split-l {
+  animation: chainPadlockSplitL 460ms cubic-bezier(0.16, 0.88, 0.28, 1) forwards;
+  will-change: transform, opacity;
+}
+
+.animate-chain-padlock-split-r {
+  animation: chainPadlockSplitR 460ms cubic-bezier(0.16, 0.88, 0.28, 1) forwards;
+  will-change: transform, opacity;
+}
+
+.animate-chain-link-fly {
+  animation: chainLinkFly 500ms cubic-bezier(0.15, 0.88, 0.26, 1) both;
+  will-change: transform, opacity;
+}
+
+.animate-chain-break-banner {
+  animation: chainBreakBanner 580ms cubic-bezier(0.16, 0.96, 0.26, 1) forwards;
+  will-change: transform, opacity;
+}
+
+/* 2. Munitorum Armory Reroll Staggered Shutter Flip */
+@keyframes shopCardShutterFlip {
+  0% {
+    opacity: 0.15;
+    transform: perspective(480px) rotateX(-52deg) translateY(-6px) scale(0.97);
+    filter: brightness(1.38);
+  }
+  62% {
+    opacity: 1;
+    transform: perspective(480px) rotateX(6deg) translateY(0) scale(1.01);
+    filter: brightness(1.1);
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(480px) rotateX(0deg) translateY(0) scale(1);
+    filter: brightness(1);
+  }
+}
+
+@keyframes shopRerollIconSpin {
+  0% {
+    transform: rotate(0deg) scale(1);
+  }
+  45% {
+    transform: rotate(210deg) scale(1.18);
+  }
+  100% {
+    transform: rotate(360deg) scale(1);
+  }
+}
+
+.animate-shop-shutter-flip {
+  transform-origin: top center;
+  animation: shopCardShutterFlip 280ms cubic-bezier(0.16, 0.96, 0.28, 1) both;
+  will-change: transform, opacity, filter;
+}
+
+.animate-shop-reroll-spin {
+  animation: shopRerollIconSpin 360ms cubic-bezier(0.18, 0.92, 0.28, 1);
+  will-change: transform;
+}
+
+/* 3. Relic Sell Golden Dissolution & Refund Flight */
+@keyframes relicSellDissolveRing {
+  0% {
+    opacity: 0.95;
+    transform: scale(0.4);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(2.1);
+  }
+}
+
+@keyframes relicSellDustMote {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) scale(0.5);
+  }
+  20% {
+    opacity: 1;
+    transform: translate3d(calc(var(--dx, 20px) * 0.3), calc(var(--dy, -20px) * 0.3), 0) scale(1.2);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--dx, 20px), var(--dy, -20px), 0) scale(0.15);
+  }
+}
+
+@keyframes relicSellOrbFlight {
+  0% {
+    opacity: 0;
+    transform: translate3d(var(--sx0, 0px), var(--sy0, 0px), 0) scale(0.6);
+  }
+  16% {
+    opacity: 1;
+    transform: translate3d(var(--sx0, 0px), var(--sy0, 0px), 0) scale(1.15);
+  }
+  58% {
+    opacity: 1;
+    transform: translate3d(var(--smx, 0px), var(--smy, 0px), 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--sx1, 0px), var(--sy1, 0px), 0) scale(0.45);
+  }
+}
+
+@keyframes relicSellTagFloat {
+  0% {
+    opacity: 0;
+    transform: translate3d(-50%, 6px, 0) scale(0.8);
+  }
+  20% {
+    opacity: 1;
+    transform: translate3d(-50%, -8px, 0) scale(1.08);
+  }
+  75% {
+    opacity: 1;
+    transform: translate3d(-50%, -22px, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(-50%, -36px, 0) scale(0.92);
+  }
+}
+
+.animate-relic-sell-ring {
+  animation: relicSellDissolveRing 420ms cubic-bezier(0.14, 0.88, 0.24, 1) forwards;
+  will-change: transform, opacity;
+}
+
+.animate-relic-sell-dust {
+  animation: relicSellDustMote 520ms cubic-bezier(0.14, 0.88, 0.24, 1) both;
+  will-change: transform, opacity;
+}
+
+.animate-relic-sell-orb {
+  animation: relicSellOrbFlight 520ms cubic-bezier(0.22, 0.88, 0.32, 1) both;
+  will-change: transform, opacity;
+}
+
+.animate-relic-sell-tag {
+  animation: relicSellTagFloat 760ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  will-change: transform, opacity;
+}
+
+/* 4. XP Buy Charge & Military Rank Up Celebration */
+@keyframes xpChargeSweep {
+  0% {
+    opacity: 0;
+    transform: translateX(-100%);
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(220%);
+  }
+}
+
+@keyframes xpGainFloatPop {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0) scale(0.75);
+  }
+  22% {
+    opacity: 1;
+    transform: translate3d(0, -6px, 0) scale(1.1);
+  }
+  75% {
+    opacity: 1;
+    transform: translate3d(0, -16px, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, -24px, 0) scale(0.9);
+  }
+}
+
+@keyframes rankUpPlaqueGlow {
+  0% {
+    box-shadow:
+      0 0 0 0 rgba(251, 191, 36, 0),
+      inset 0 0 0 0 rgba(254, 240, 138, 0);
+  }
+  28% {
+    box-shadow:
+      0 0 28px 4px rgba(251, 191, 36, 0.65),
+      inset 0 0 24px rgba(254, 240, 138, 0.38);
+  }
+  100% {
+    box-shadow:
+      0 0 0 0 rgba(251, 191, 36, 0),
+      inset 0 0 0 0 rgba(254, 240, 138, 0);
+  }
+}
+
+@keyframes rankUpLightSweep {
+  0% {
+    opacity: 0;
+    transform: translateX(-110%) skewX(-20deg);
+  }
+  22% {
+    opacity: 0.95;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(230%) skewX(-20deg);
+  }
+}
+
+@keyframes rankUpPillPop {
+  0% {
+    opacity: 0;
+    transform: translate3d(-50%, 8px, 0) scale(0.72);
+  }
+  18% {
+    opacity: 1;
+    transform: translate3d(-50%, -2px, 0) scale(1.08);
+  }
+  78% {
+    opacity: 1;
+    transform: translate3d(-50%, -4px, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(-50%, -14px, 0) scale(0.94);
+  }
+}
+
+.animate-xp-charge-sweep {
+  animation: xpChargeSweep 420ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  will-change: transform, opacity;
+}
+
+.animate-xp-gain-float {
+  animation: xpGainFloatPop 680ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  will-change: transform, opacity;
+}
+
+.animate-rank-up-glow {
+  animation: rankUpPlaqueGlow 880ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-rank-up-sweep {
+  animation: rankUpLightSweep 720ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  will-change: transform, opacity;
+}
+
+.animate-rank-up-pill {
+  animation: rankUpPillPop 1550ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  will-change: transform, opacity;
 }
 
 

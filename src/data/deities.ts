@@ -152,7 +152,7 @@ export const DEITIES: Record<TraitId, DeityDef> = {
     questUnit: 'lượt chịu thuế',
     powerName: 'Đại Phủ Đầu Lâu Đỏ',
     powerSummary:
-      '+2 mốc Khorne. Nhân ×1.21 tổng thưởng cuối, giảm thêm 15% sát thương SL, 25% biến Huyết Thuế thành ×1.15 thưởng, và nhân ×1.35 giá trị cơ bản của Đầu Lâu Đỏ ở mỗi lượt quay thứ 8.',
+      '+2 mốc Khorne. Nhân ×1.21 tổng thưởng cuối, giảm thêm 15% sát thương Sinh Lực, 25% biến Huyết Thuế thành ×1.15 thưởng, và nhân ×1.35 giá trị cơ bản của Đầu Lâu Đỏ ở mỗi lượt quay thứ 8.',
     animationStyle: 'baal_bloodfire',
   },
   hex666: {
@@ -426,7 +426,7 @@ export const DEITIES: Record<TraitId, DeityDef> = {
     questUnit: 'XP Chiến Hồn',
     powerName: 'Búa Rèn Bất Tử',
     powerSummary:
-      'Không cộng mốc binh chủng. Cộng thẳng +15.0× Ký hiệu, +12.0× Đội hình, +28 Phúc Đức, nhân ×2.0 tốc độ XP Chiến Hồn, ×1.15 hệ số xuất Throne và phá trần Cấp 10: Chiến Hồn tiếp tục lên Cấp 11–20, mỗi cấp vượt 10 cộng thêm +1.5× Ký hiệu, +1.2× Đội hình và +7% tổng thưởng cuối (tối đa +30× KH, +24× ĐH và ×1.70).',
+      'Không cộng mốc binh chủng. Cộng thẳng +15.0× Ký hiệu, +12.0× Đội hình, +28 Phúc Đức, nhân ×2.0 tốc độ XP Chiến Hồn, ×1.15 hệ số xuất Throne và phá trần Cấp 10: Chiến Hồn tiếp tục lên Cấp 11–20, mỗi cấp vượt 10 cộng thêm +1.5× Ký hiệu, +1.2× Đội hình và +7% tổng thưởng cuối (tối đa +30× Ký hiệu, +24× Đội hình và ×1.70).',
     animationStyle: 'beast_roar',
   },
   nurgle: {
@@ -477,7 +477,7 @@ export const DEITIES: Record<TraitId, DeityDef> = {
     questUnit: 'phát DAKKA (hoặc 25 WAAAGH!)',
     powerName: 'Bàn Tay Song Thần — Brutal & Kunnin’',
     powerSummary:
-      '+2 mốc Orks. Xóa hoàn toàn tỉ lệ Kẹt Nòng (0%). Mỗi lượt tự động tung luân phiên 1 trong 2 đòn: Cú Đấm Gork (đập toàn bộ 1 cột thành ký hiệu giá trị cao nhất cột đó + gắn dấu DAKK cả 3 ô) hoặc Mưu Mẹo Mork (gắn dấu DAKK ×2 lên toàn bộ đội hình lớn nhất, cộng thêm tối đa +40% thưởng đội hình đó & hoàn +3 điểm WAAAGH!).',
+      '+2 mốc Orks. Xóa hoàn toàn tỉ lệ Kẹt Nòng (0%). Mỗi lượt tự động tung luân phiên 1 trong 2 đòn: Cú Đấm Gork (đập toàn bộ 1 cột thành ký hiệu giá trị cao nhất cột đó + gắn dấu DAKKA cả 3 ô) hoặc Mưu Mẹo Mork (gắn dấu DAKKA ×2 lên toàn bộ đội hình lớn nhất, cộng thêm tối đa +40% thưởng đội hình đó & hoàn +3 điểm WAAAGH!).',
     animationStyle: 'orks_waaagh',
   },
   tyranids: {
@@ -494,7 +494,7 @@ export const DEITIES: Record<TraitId, DeityDef> = {
     questUnit: 'Sinh Khối',
     powerName: 'Ý Thức Tổ Ong',
     powerSummary:
-      '+2 mốc Tyranids. Tự mở khóa ngay các Đột Biến Thích Nghi dưới mốc 480 SK (và tăng Đột Biến 800 SK thành ×1.30). Mỗi lượt quay nuốt 1 ô yếu nhất biến thành bản sao của ký hiệu giá trị cao nhất trên bảng & cộng +15 Sinh Khối.',
+      '+2 mốc Tyranids. Tự động mở khóa ngay 2 Đột Biến đầu (80 Sinh Khối Nhân Bản và 240 Sinh Khối Bóng Tối Warp) và nâng Đột Biến 800 Sinh Khối từ ×1.08 lên ×1.18 tổng thưởng cuối. Mỗi lượt quay nuốt 1 ô yếu nhất biến thành bản sao của ký hiệu giá trị cao nhất trên bảng và cộng +15 Sinh Khối.',
     animationStyle: 'tyranids_swarm',
   },
   knights: {
@@ -511,7 +511,7 @@ export const DEITIES: Record<TraitId, DeityDef> = {
     questUnit: 'đội hình chạm 2×2',
     powerName: 'Kẻ Phá Xiềng Tự Do',
     powerSummary:
-      '+2 mốc Kỵ Sĩ Đế Chế. 100% mỗi lượt xuất hiện Ô 2×2 tại vị trí tối ưu (ưu tiên khóa Trùm hoặc nhiều ô trùng nhất), phá được cả 3 Ngôi Sao, mỗi khóa Trùm/Ngôi Sao bị nghiền thưởng +4 Giáp và cộng thêm +25% Cộng Hưởng Titan.',
+      '+2 mốc Kỵ Sĩ Đế Chế. 100% mỗi lượt xuất hiện Ô 2×2 tại vị trí tối ưu (ưu tiên khóa Trùm hoặc nhiều ô trùng nhất), phá được cả 3 Ngôi Sao, mỗi khóa Trùm/Ngôi Sao bị nghiền thưởng +4 Giáp và cộng thêm +10% Cộng Hưởng Titan.',
     animationStyle: 'knight_drop',
   },
   deathwatch: {

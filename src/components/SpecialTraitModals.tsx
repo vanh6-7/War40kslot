@@ -79,8 +79,8 @@ export function getTributePerChestPreview(
     tierIndex === 7 ? 'legendary' : tierIndex === 5 ? 'epic' : null;
 
   const parts: string[] = [];
-  if (permSymMult > 0) parts.push(`+${permSymMult.toFixed(2)}× KH/Hòm`);
-  if (permPatMult > 0) parts.push(`+${permPatMult.toFixed(2)}× ĐH/Hòm`);
+  if (permSymMult > 0) parts.push(`+${permSymMult.toFixed(2)}× Ký hiệu/Hòm`);
+  if (permPatMult > 0) parts.push(`+${permPatMult.toFixed(2)}× Đội hình/Hòm`);
   if (grantsSlot) parts.push('+1 Ô Thánh Tích (1 lần/Hòm)');
   if (grantsFreeRarity === 'epic') parts.push('Tặng 1 Thánh Tích Thánh Chế');
   if (grantsFreeRarity === 'legendary') parts.push('Tặng 1 Thánh Tích Hoàng Kim');

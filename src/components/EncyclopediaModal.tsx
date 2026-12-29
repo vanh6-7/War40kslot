@@ -403,7 +403,7 @@ const CharmCard = memo(
               {(charm.hpCost ?? 0) > 0 && (
                 <span className="inline-flex items-center gap-0.5 text-red-300">
                   <Heart className="h-3 w-3 fill-red-400/50" />
-                  {charm.hpCost} SL
+                  {charm.hpCost} Sinh Lực
                 </span>
               )}
             </div>
@@ -422,7 +422,7 @@ const CharmCard = memo(
                 Nút Khai Hỏa
               </span>
               <span className="font-mono-num font-bold text-amber-300 shrink-0">
-                {charm.redButton.maxEnergy} NL
+                {charm.redButton.maxEnergy} Năng lượng
               </span>
             </div>
             <ReadableDescription text={charm.redButton.effectText} compact className="text-red-200/95" />
@@ -1427,7 +1427,7 @@ export const EncyclopediaModal: React.FC<EncyclopediaModalProps> = ({
                       Chiến Dịch mới) hấp thụ sát thương từ <strong>3 Ngôi Sao Hỗn Mang</strong> và{' '}
                       <strong>Phạt Thiếu Cống</strong> trước khi trừ vào Sinh Lực. Thánh Tích mua bằng{' '}
                       <strong>Sinh Lực</strong> bỏ qua Giáp và luôn giữ tối thiểu{' '}
-                      <strong className="font-mono-num">1 SL</strong>.
+                      <strong className="font-mono-num">1 Sinh Lực</strong>.
                     </p>
                   </div>
                 </div>

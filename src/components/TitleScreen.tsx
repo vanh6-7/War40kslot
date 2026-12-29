@@ -346,7 +346,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = React.memo(({
   }, [onStart, disableKeyboard]);
 
   return (
-    <div className="relative h-dvh w-full overflow-hidden bg-[#0A0807] text-[#EDE3D2] select-none">
+    <div className="relative h-full w-full overflow-hidden bg-[#0A0807] text-[#EDE3D2] select-none">
       {/* Grimdark Imperial Cathedral Backdrop */}
       <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_46%,#2A1A10_0%,#120C09_56%,#070504_100%)]">
         <img

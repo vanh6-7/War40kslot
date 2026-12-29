@@ -381,6 +381,13 @@ class VaultAudioEngine {
   private jackpotAudio: HTMLAudioElement | null = null;
   private jackpotStopTimer: ReturnType<typeof setTimeout> | null = null;
   private jackpotFadeInterval: ReturnType<typeof setInterval> | null = null;
+  private sfxReverbSend: GainNode | null = null;
+  private reelSpinTimer: ReturnType<typeof setInterval> | null = null;
+  private reelSpinWatchdog: ReturnType<typeof setTimeout> | null = null;
+  private reelSpinStep: number = 0;
+  private reelSpinRemainingCols: number = 5;
+  private reelSpinDroneGain: GainNode | null = null;
+  private reelSpinDroneNodes: AudioNode[] = [];
 
   constructor() {
     this.loadSettings();
@@ -1243,6 +1250,7 @@ class VaultAudioEngine {
     this.saveSettings();
     if (muted) {
       this.stopJackpotSfx();
+      this.stopReelSpinLoop();
       this.pauseBgm();
     } else if (this.bgmWanted && this.bgmVolume > 0.001) {
       this.ensureBgmPlaying();
@@ -1445,14 +1453,387 @@ class VaultAudioEngine {
     }
   }
 
-  public playLeverPull() {
-    this.playTone(170, 0.1, 'sawtooth', 0.14, 0, 95);
-    this.playTone(280, 0.08, 'triangle', 0.12, 0.05, 420);
+  /** Shared dark Gothic stone cathedral reverb send for sacred slot mechanics */
+  private getSfxCathedralSend(ctx: AudioContext): GainNode | null {
+    if (this.sfxReverbSend) return this.sfxReverbSend;
+    try {
+      const send = ctx.createGain();
+      send.gain.setValueAtTime(0.46, ctx.currentTime);
+
+      const convolver = ctx.createConvolver();
+      // Compact 1.85s stone vault tail so slot bells & chants stay crisp during fast spins
+      const duration = 1.85;
+      const rate = ctx.sampleRate;
+      const length = Math.floor(rate * duration);
+      const impulse = ctx.createBuffer(2, length, rate);
+      for (let ch = 0; ch < 2; ch++) {
+        const data = impulse.getChannelData(ch);
+        let lp = 0;
+        for (let i = 0; i < length; i++) {
+          const t = i / length;
+          const decay = Math.pow(1 - t, 2.9);
+          const white = Math.random() * 2 - 1;
+          lp = lp * 0.76 + white * 0.24;
+          data[i] = lp * decay * (ch === 0 ? 1.0 : 0.94);
+        }
+      }
+      convolver.buffer = impulse;
+
+      const hp = ctx.createBiquadFilter();
+      hp.type = 'highpass';
+      hp.frequency.setValueAtTime(240, ctx.currentTime);
+
+      const lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.setValueAtTime(3200, ctx.currentTime);
+
+      send.connect(convolver);
+      convolver.connect(hp);
+      hp.connect(lp);
+      lp.connect(ctx.destination);
+
+      this.sfxReverbSend = send;
+      return send;
+    } catch {
+      return null;
+    }
   }
 
+  /** Synthesize a resonant bronze cathedral sanctuary bell partial cluster */
+  private playSacredBellNote(
+    freq: number,
+    duration: number,
+    volume: number,
+    delay: number = 0,
+    wetMix: number = 0.52
+  ) {
+    if (this.muted || this.sfxVolume <= 0.001) return;
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const scaled = Math.max(0.0001, volume * this.sfxVolume);
+    try {
+      const now = ctx.currentTime + delay;
+      const wetSend = this.getSfxCathedralSend(ctx);
+      // Authentic bell partials: fundamental, octave, and minor-tenth/metallic 2.756x shimmer
+      const partials: ReadonlyArray<readonly [number, number, number]> = [
+        [1.0, 1.0, 1.0],
+        [2.0, 0.34, 0.72],
+        [2.756, 0.14, 0.45],
+      ];
+
+      partials.forEach(([ratio, ampMul, durMul]) => {
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = ratio === 1.0 ? 'triangle' : 'sine';
+        osc.frequency.setValueAtTime(freq * ratio, now);
+
+        const peak = Math.max(0.0001, scaled * ampMul);
+        const pDur = Math.max(0.05, duration * durMul);
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.linearRampToValueAtTime(peak, now + 0.007);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + pDur);
+
+        osc.connect(g);
+        g.connect(ctx.destination);
+        if (wetSend && wetMix > 0) {
+          const wetTap = ctx.createGain();
+          wetTap.gain.setValueAtTime(wetMix, now);
+          g.connect(wetTap);
+          wetTap.connect(wetSend);
+        }
+        osc.start(now);
+        osc.stop(now + pDur + 0.03);
+      });
+    } catch {
+      // ignore WebAudio errors
+    }
+  }
+
+  /** Crisp brass gear-tooth click played as the player physically drags the reliquary lever down */
+  public playLeverRatchet(notchIndex: number = 0) {
+    if (this.muted || this.sfxVolume <= 0.001) return;
+    const pitch = 780 + Math.min(4, Math.max(0, notchIndex)) * 115;
+    this.playNoiseBurst(0.022, 0.11, 0, 1550 + notchIndex * 220, 'bandpass', 0.003, 2.8);
+    this.playTone(pitch, 0.042, 'triangle', 0.075, 0, pitch * 0.76, 0.25);
+  }
+
+  /** Heavy Gothic mechanical lever throw + bronze censer shimmer + liturgical pipe breath */
+  public playLeverPull() {
+    if (this.muted || this.sfxVolume <= 0.001) return;
+    // 1. Rapid forged-brass gear ratchet engagement (3 teeth)
+    this.playNoiseBurst(0.02, 0.11, 0, 1650, 'bandpass', 0.003, 2.5);
+    this.playNoiseBurst(0.02, 0.12, 0.024, 1950, 'bandpass', 0.003, 2.6);
+    this.playNoiseBurst(0.024, 0.14, 0.048, 2250, 'bandpass', 0.003, 2.8);
+
+    // 2. Heavy iron cabinet clunk + coiled spring latch snap
+    this.playTone(152, 0.11, 'sawtooth', 0.15, 0.015, 56, 0.35);
+    this.playTone(96, 0.13, 'sine', 0.18, 0.018, 44, 0.35);
+    this.playTone(340, 0.095, 'triangle', 0.11, 0.06, 520, 0.35);
+
+    // 3. Sacred censer bronze chain glint & solemn cathedral D2/A2 organ-pipe breath
+    this.playSacredBellNote(587.33, 0.28, 0.065, 0.045, 0.65); // D5 bronze glint
+    const ctx = this.ensureContext();
+    if (ctx) {
+      try {
+        const now = ctx.currentTime + 0.03;
+        const wetSend = this.getSfxCathedralSend(ctx);
+        const vol = Math.max(0.0001, 0.055 * this.sfxVolume);
+        [146.83, 220.0].forEach((freq, idx) => {
+          const osc = ctx.createOscillator();
+          const filter = ctx.createBiquadFilter();
+          const g = ctx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(freq, now);
+          filter.type = 'lowpass';
+          filter.frequency.setValueAtTime(idx === 0 ? 440 : 620, now);
+          g.gain.setValueAtTime(0.0001, now);
+          g.gain.linearRampToValueAtTime(vol * (idx === 0 ? 1 : 0.72), now + 0.07);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + 0.36);
+          osc.connect(filter);
+          filter.connect(g);
+          g.connect(ctx.destination);
+          if (wetSend) {
+            g.connect(wetSend);
+          }
+          osc.start(now);
+          osc.stop(now + 0.4);
+        });
+      } catch {
+        // ignore
+      }
+    }
+  }
+
+  /** Continuous Sacred Slot Machine reel movement loop: mechanical pawl ticks + monastic cathedral organ/carillon */
+  public startReelSpinLoop(speedMode: 'normal' | 'fast' | 'turbo' = 'normal') {
+    this.stopReelSpinLoop();
+    if (this.muted || this.sfxVolume <= 0.001) return;
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+
+    this.reelSpinStep = 0;
+    this.reelSpinRemainingCols = 5;
+
+    // 1. Subtle continuous mechanical drum whir + monastic cathedral choir/organ breath bed
+    try {
+      const now = ctx.currentTime;
+      const wetSend = this.getSfxCathedralSend(ctx);
+      const bedGain = ctx.createGain();
+      const targetBed = Math.max(0.0001, 0.048 * this.sfxVolume);
+      bedGain.gain.setValueAtTime(0.0001, now);
+      bedGain.gain.linearRampToValueAtTime(targetBed, now + 0.065);
+      bedGain.connect(ctx.destination);
+      if (wetSend) {
+        const wetBed = ctx.createGain();
+        wetBed.gain.setValueAtTime(0.55, now);
+        bedGain.connect(wetBed);
+        wetBed.connect(wetSend);
+      }
+      this.reelSpinDroneGain = bedGain;
+
+      const createdNodes: AudioNode[] = [];
+      // Low mechanical drum motor hum
+      const motorOsc = ctx.createOscillator();
+      const motorGain = ctx.createGain();
+      motorOsc.type = 'triangle';
+      motorOsc.frequency.setValueAtTime(speedMode === 'turbo' ? 92 : speedMode === 'fast' ? 80 : 68, now);
+      motorGain.gain.setValueAtTime(0.52, now);
+      motorOsc.connect(motorGain);
+      motorGain.connect(bedGain);
+      motorOsc.start(now);
+      createdNodes.push(motorOsc);
+
+      // Soft rolling drum air friction (looped noise through low bandpass)
+      const noiseSrc = ctx.createBufferSource();
+      noiseSrc.buffer = this.getBgmNoiseBuffer(ctx);
+      noiseSrc.loop = true;
+      const noiseBp = ctx.createBiquadFilter();
+      noiseBp.type = 'bandpass';
+      noiseBp.frequency.setValueAtTime(290, now);
+      noiseBp.Q.setValueAtTime(1.8, now);
+      const noiseGain = ctx.createGain();
+      noiseGain.gain.setValueAtTime(0.42, now);
+      noiseSrc.connect(noiseBp);
+      noiseBp.connect(noiseGain);
+      noiseGain.connect(bedGain);
+      noiseSrc.start(now);
+      createdNodes.push(noiseSrc);
+
+      // Ethereal Gregorian monastic vowel drone (D3 + A3 through cathedral choir formant ~640Hz)
+      [146.83, 220.0].forEach((freq, i) => {
+        const choirOsc = ctx.createOscillator();
+        const formant = ctx.createBiquadFilter();
+        const choirG = ctx.createGain();
+        choirOsc.type = 'sawtooth';
+        choirOsc.frequency.setValueAtTime(freq, now);
+        choirOsc.detune.setValueAtTime(i === 0 ? -4 : 5, now);
+        formant.type = 'bandpass';
+        formant.frequency.setValueAtTime(i === 0 ? 580 : 760, now);
+        formant.Q.setValueAtTime(3.2, now);
+        choirG.gain.setValueAtTime(i === 0 ? 0.55 : 0.42, now);
+        choirOsc.connect(formant);
+        formant.connect(choirG);
+        choirG.connect(bedGain);
+        choirOsc.start(now);
+        createdNodes.push(choirOsc);
+      });
+
+      this.reelSpinDroneNodes = createdNodes;
+    } catch {
+      // ignore drone setup errors
+    }
+
+    // 2. Rhythmic slot-machine pawl clicks + delicate liturgical D-Minor carillon chime steps
+    const intervalMs = speedMode === 'turbo' ? 34 : speedMode === 'fast' ? 46 : 60;
+    const sacredArp = [587.33, 698.46, 880.0, 783.99, 659.25, 880.0, 1046.5, 880.0]; // D5 F5 A5 G5 E5 A5 C6 A5
+    const chimeEvery = speedMode === 'turbo' ? 3 : 2;
+
+    const fireSpinTick = () => {
+      if (this.muted || this.sfxVolume <= 0.001) {
+        this.stopReelSpinLoop();
+        return;
+      }
+      const step = this.reelSpinStep++;
+      const colsRatio = Math.max(0.32, this.reelSpinRemainingCols / 5);
+
+      // Authentic mechanical slot-reel pawl click-clack (alternating tooth resonance)
+      const isEven = step % 2 === 0;
+      const clickFreq = (isEven ? 1820 : 2280) + (this.reelSpinRemainingCols - 3) * 90;
+      this.playNoiseBurst(
+        0.015,
+        (isEven ? 0.088 : 0.072) * colsRatio,
+        0,
+        clickFreq,
+        'bandpass',
+        0.0025,
+        3.2
+      );
+      // Warm wooden/brass reel drum tooth body
+      const bodyFreq = (isEven ? 310 : 275) + this.reelSpinRemainingCols * 14;
+      this.playTone(bodyFreq, 0.026, 'triangle', 0.056 * colsRatio, 0, bodyFreq * 0.62, 0.25);
+
+      // Religious / cathedral carillon chime accent every 2-3 mechanical clicks
+      if (step % chimeEvery === 0) {
+        const noteIdx = Math.floor(step / chimeEvery) % sacredArp.length;
+        const chimeFreq = sacredArp[noteIdx];
+        this.playSacredBellNote(
+          chimeFreq,
+          speedMode === 'turbo' ? 0.14 : 0.22,
+          0.032 * colsRatio,
+          0,
+          0.62
+        );
+      }
+    };
+
+    fireSpinTick();
+    this.reelSpinTimer = setInterval(fireSpinTick, intervalMs);
+    // Safety watchdog so spin audio can never hang if a timer is interrupted
+    this.reelSpinWatchdog = setTimeout(() => {
+      this.stopReelSpinLoop();
+    }, 2600);
+  }
+
+  /** Smoothly thin mechanical reel click density as each column locks into place */
+  public updateReelSpinRemaining(remainingCols: number) {
+    this.reelSpinRemainingCols = Math.max(0, Math.min(5, remainingCols));
+    if (this.reelSpinRemainingCols <= 0) {
+      this.stopReelSpinLoop();
+      return;
+    }
+    if (this.reelSpinDroneGain && this.ctx) {
+      try {
+        const now = this.ctx.currentTime;
+        const nextLevel = Math.max(0.0001, 0.048 * this.sfxVolume * (0.35 + (this.reelSpinRemainingCols / 5) * 0.65));
+        this.reelSpinDroneGain.gain.cancelScheduledValues(now);
+        this.reelSpinDroneGain.gain.setTargetAtTime(nextLevel, now, 0.04);
+      } catch {
+        // ignore
+      }
+    }
+  }
+
+  /** Cleanly release continuous spinning reel audio & monastic cathedral breath */
+  public stopReelSpinLoop() {
+    if (this.reelSpinTimer !== null) {
+      clearInterval(this.reelSpinTimer);
+      this.reelSpinTimer = null;
+    }
+    if (this.reelSpinWatchdog !== null) {
+      clearTimeout(this.reelSpinWatchdog);
+      this.reelSpinWatchdog = null;
+    }
+    const droneGain = this.reelSpinDroneGain;
+    const nodes = this.reelSpinDroneNodes;
+    this.reelSpinDroneGain = null;
+    this.reelSpinDroneNodes = [];
+
+    if (droneGain && this.ctx) {
+      try {
+        const now = this.ctx.currentTime;
+        droneGain.gain.cancelScheduledValues(now);
+        droneGain.gain.setValueAtTime(Math.max(0.0001, droneGain.gain.value), now);
+        droneGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.09);
+        window.setTimeout(() => {
+          nodes.forEach((n) => {
+            try {
+              (n as OscillatorNode).stop?.();
+            } catch {
+              // already stopped
+            }
+            try {
+              n.disconnect();
+            } catch {
+              // ignore
+            }
+          });
+          try {
+            droneGain.disconnect();
+          } catch {
+            // ignore
+          }
+        }, 120);
+      } catch {
+        // ignore cleanup errors
+      }
+    } else if (nodes.length > 0) {
+      nodes.forEach((n) => {
+        try {
+          (n as OscillatorNode).stop?.();
+          n.disconnect();
+        } catch {
+          // ignore
+        }
+      });
+    }
+  }
+
+  /** Heavy mechanical slot-drum THUNK + brass latch CLICK + ascending bronze sanctuary bell */
   public playReelStop(colIndex: number) {
-    const baseFreq = 140 + colIndex * 24;
-    this.playTone(baseFreq, 0.08, 'triangle', 0.14, 0, baseFreq * 0.72);
+    if (this.muted || this.sfxVolume <= 0.001) return;
+    const clampedCol = Math.max(0, Math.min(4, colIndex));
+
+    // 1. Heavy physical slot-drum stop thud + crisp mechanical latch click
+    const thudStart = 122 + clampedCol * 11;
+    this.playTone(thudStart, 0.095, 'sine', 0.2, 0, 46, 0.3);
+    this.playTone(thudStart * 1.45, 0.06, 'triangle', 0.12, 0, thudStart * 0.65, 0.25);
+    this.playNoiseBurst(0.024, 0.13, 0, 1420 + clampedCol * 165, 'bandpass', 0.0025, 2.4);
+
+    // 2. Ascending D-Minor liturgical sanctuary bell cadence across the 5 reels (D4 -> F4 -> A4 -> C5 -> D5)
+    const sanctuaryScale = [293.66, 349.23, 440.0, 523.25, 587.33];
+    const bellFreq = sanctuaryScale[clampedCol];
+    const isFinalCol = clampedCol === 4;
+    this.playSacredBellNote(
+      bellFreq,
+      isFinalCol ? 0.56 : 0.34,
+      isFinalCol ? 0.115 : 0.085,
+      0.006,
+      0.56
+    );
+    // Final reel locks with a solemn cathedral fifth shimmer (A5)
+    if (isFinalCol) {
+      this.playSacredBellNote(880.0, 0.62, 0.055, 0.032, 0.68);
+    }
   }
 
   /** Musical harmonic pattern hit tuned by symbol group and step index */
@@ -1561,32 +1942,80 @@ class VaultAudioEngine {
   }
 
   /** Crisp ticket-register latch + rarity chime when buying a Charm */
-  public playCharmBuy(rarity: Rarity = 'common') {
-    this.playTone(340, 0.05, 'square', 0.13, 0, 580);
-    this.playTone(720, 0.07, 'triangle', 0.15, 0.03);
+  public playCharmBuy(rarity: Rarity = 'common', isHpPact: boolean = false) {
+    if (this.muted) return;
+    // Tactile Imperial wax-seal requisition stamp thump
+    this.playNoiseBurst(0.045, 0.085, 0, 2600, 'bandpass');
+    this.playTone(160, 0.085, 'triangle', 0.14, 0, 72);
+    this.playTone(340, 0.055, 'square', 0.11, 0.012, 580);
+    this.playTone(720, 0.075, 'triangle', 0.14, 0.035);
+
+    if (isHpPact) {
+      // Deep crimson blood-oath resonance
+      this.playTone(118, 0.24, 'sawtooth', 0.1, 0.02, 82, 0.35);
+    }
 
     if (rarity === 'legendary') {
       const notes = [587.33, 739.99, 880, 1174.66, 1479.98];
       notes.forEach((n, idx) => {
-        this.playTone(n, 0.28, 'triangle', 0.18, 0.05 + idx * 0.042);
+        this.playTone(n, 0.32, 'triangle', 0.17, 0.05 + idx * 0.042);
+        this.playTone(n * 2, 0.18, 'sine', 0.055, 0.065 + idx * 0.042);
       });
     } else if (rarity === 'epic') {
       const notes = [523.25, 659.25, 783.99, 1046.5];
       notes.forEach((n, idx) => {
-        this.playTone(n, 0.22, 'triangle', 0.17, 0.05 + idx * 0.042);
+        this.playTone(n, 0.25, 'triangle', 0.16, 0.05 + idx * 0.042);
+        this.playTone(n * 1.5, 0.14, 'sine', 0.045, 0.065 + idx * 0.042);
       });
     } else if (rarity === 'rare') {
-      this.playTone(587.33, 0.14, 'triangle', 0.16, 0.05);
-      this.playTone(880, 0.18, 'sine', 0.17, 0.095);
+      this.playTone(587.33, 0.16, 'triangle', 0.15, 0.05);
+      this.playTone(880, 0.2, 'sine', 0.16, 0.095);
+      this.playTone(1174.66, 0.15, 'sine', 0.065, 0.13);
     } else {
-      this.playTone(523.25, 0.11, 'triangle', 0.15, 0.05);
-      this.playTone(783.99, 0.15, 'sine', 0.16, 0.09);
+      this.playTone(523.25, 0.12, 'triangle', 0.14, 0.05);
+      this.playTone(783.99, 0.16, 'sine', 0.15, 0.09);
     }
   }
 
   public playBuy() {
     this.playTone(440, 0.09, 'triangle', 0.14, 0);
     this.playTone(659.25, 0.14, 'triangle', 0.16, 0.055);
+  }
+
+  /** Heavy Munitorum steel latch + rapid mechanical 8-slot shutter cascade when rerolling Armory */
+  public playShopReroll() {
+    if (this.muted) return;
+    this.playNoiseBurst(0.055, 0.11, 0, 1900, 'bandpass');
+    this.playTone(195, 0.075, 'square', 0.09, 0, 120, 0.28);
+    // Crisp staggered card-shutter flutter
+    [820, 960, 1120, 1260, 1440].forEach((freq, idx) => {
+      const t = 0.025 + idx * 0.024;
+      this.playNoiseBurst(0.022, 0.045, t, 3600 + idx * 240, 'highpass');
+      this.playTone(freq, 0.04, 'triangle', 0.055, t, freq * 1.08);
+    });
+  }
+
+  /** Golden relic dissolution chime + Throne coin cascade (+ ticket seal ping if tickets refunded) */
+  public playCharmSell(hasTicketRefund: boolean = false) {
+    if (this.muted) return;
+    this.playNoiseBurst(0.09, 0.07, 0, 4200, 'highpass');
+    this.playTone(587.33, 0.09, 'triangle', 0.11, 0, 740);
+    this.playTone(987.77, 0.14, 'sine', 0.11, 0.045, 1174.66);
+    this.playTone(1318.51, 0.18, 'sine', 0.085, 0.09, 1396.91);
+    if (hasTicketRefund) {
+      this.playTone(1760, 0.22, 'triangle', 0.075, 0.125, 1864.66);
+    }
+  }
+
+  /** Snappy Imperial Cogitator XP charge chirp (scales slightly for bulk x5 / rank-push clicks) */
+  public playXpGain(clicks: number = 1) {
+    if (this.muted) return;
+    const bulk = clicks > 1;
+    this.playTone(466.16, 0.075, 'triangle', 0.12, 0, 587.33);
+    this.playTone(698.46, 0.11, 'sine', 0.12, 0.042, bulk ? 932.33 : 783.99);
+    if (bulk) {
+      this.playTone(1046.5, 0.16, 'triangle', 0.1, 0.085, 1174.66);
+    }
   }
 
   private playTraitBrass(
@@ -2986,10 +3415,16 @@ class VaultAudioEngine {
   }
 
   public playLevelUp() {
-    const notes = [440, 554.37, 659.25, 880];
+    if (this.muted) return;
+    const notes = [440, 554.37, 659.25, 880, 1108.73];
     notes.forEach((n, i) => {
-      this.playTone(n, 0.24, 'triangle', 0.18, i * 0.07);
+      this.playTone(n, 0.28, 'triangle', 0.16, i * 0.058);
+      if (i >= 2) {
+        this.playTone(n * 2, 0.2, 'sine', 0.05, i * 0.058 + 0.015);
+      }
     });
+    // Warm brass base chord underneath
+    this.playTone(220, 0.36, 'sawtooth', 0.07, 0.04, 220, 0.3);
   }
 
   public playDeadlineClear() {
@@ -4063,12 +4498,41 @@ class VaultAudioEngine {
     }
   }
 
-  /** Heavy iron chain links slamming onto Boss-locked cells */
-  playChainLockSlam() {
+  /** Heavy forged iron chain links whipping, rattling, slamming & bolting onto Boss-locked cells */
+  playChainLockSlam(cellCount = 1, fast = false) {
     if (this.muted) return;
-    this.playNoiseBurst(0.09, 0.16, 0, 2400, 'bandpass');
-    this.playTone(210, 0.13, 'square', 0.14, 0, 74, 0.35);
-    this.playTone(480, 0.08, 'triangle', 0.08, 0.03, 180);
+    const count = Math.max(1, Math.min(4, cellCount));
+    const stepDelay = fast ? 0.036 : 0.068;
+
+    for (let i = 0; i < count; i++) {
+      const t0 = i * stepDelay;
+      const volScale = i === 0 ? 1 : 0.78;
+
+      // 1) Rapid metallic chain link rattle as iron whips across cell
+      this.playNoiseBurst(0.065, 0.11 * volScale, t0, 3200, 'bandpass');
+      [1720, 2410, 3080, 2690].forEach((freq, k) => {
+        this.playTone(
+          freq + i * 75,
+          0.042,
+          'triangle',
+          0.042 * volScale,
+          t0 + k * (fast ? 0.011 : 0.018),
+          freq * 0.88
+        );
+      });
+
+      // 2) Heavy crossed-chain iron anvil slam (sub thud + resonant steel ring)
+      const slamT = t0 + (fast ? 0.055 : 0.095);
+      this.playNoiseBurst(0.08, 0.17 * volScale, slamT, 1850, 'bandpass');
+      this.playTone(175, 0.15, 'square', 0.14 * volScale, slamT, 52, 0.32);
+      this.playTone(590 + i * 28, 0.16, 'triangle', 0.075 * volScale, slamT, 440);
+      this.playTone(935 + i * 42, 0.12, 'sine', 0.045 * volScale, slamT + 0.005, 860);
+
+      // 3) Heavy gothic padlock bolt clunking shut
+      const boltT = t0 + (fast ? 0.088 : 0.145);
+      this.playNoiseBurst(0.038, 0.12 * volScale, boltT, 4200, 'highpass');
+      this.playTone(1240, 0.055, 'square', 0.055 * volScale, boltT, 390, 0.25);
+    }
   }
 
   /** Locked iron chains bursting into fiery sparks (Khorne / Orks / Eisenhorn) */

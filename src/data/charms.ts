@@ -52,43 +52,43 @@ export const TRIBUTE_TIERS: TributeRewardTier[] = [
   {
     points: 220,
     label: 'Hòm Thép Ceramite',
-    summary: 'Mỗi Hòm: 3.9% Mục tiêu · +1 Ấn · +2 XP',
+    summary: 'Mỗi Hòm: 3.9% Mục tiêu · +1 Lệnh Ấn · +2 XP',
     accentHex: '#A8A29E',
   },
   {
     points: 380,
     label: 'Hòm Bạc Thiên Tướng',
-    summary: 'Mỗi Hòm: 5.0% Mục tiêu · +1 Ấn · +3 XP · +0.03× KH vĩnh viễn',
+    summary: 'Mỗi Hòm: 5.0% Mục tiêu · +1 Lệnh Ấn · +3 XP · +0.03× Ký hiệu vĩnh viễn',
     accentHex: '#CBD5E1',
   },
   {
     points: 600,
     label: 'Hòm Ngọc Cơ Giáo',
-    summary: 'Mỗi Hòm: 6.1% Mục tiêu · +2 Ấn · +4 XP · +0.04× KH & +0.03× ĐH vĩnh viễn',
+    summary: 'Mỗi Hòm: 6.1% Mục tiêu · +2 Lệnh Ấn · +4 XP · +0.04× Ký hiệu & +0.03× Đội hình vĩnh viễn',
     accentHex: '#34D399',
   },
   {
     points: 880,
     label: 'Hòm Vàng Aquila',
-    summary: 'Mỗi Hòm: 7.2% Mục tiêu · +2 Ấn · +6 XP · +0.07× KH & +0.06× ĐH vĩnh viễn',
+    summary: 'Mỗi Hòm: 7.2% Mục tiêu · +2 Lệnh Ấn · +6 XP · +0.07× Ký hiệu & +0.06× Đội hình vĩnh viễn',
     accentHex: '#FACC15',
   },
   {
     points: 1220,
     label: 'Hòm Bạch Kim Custodes',
-    summary: 'Mỗi Hòm: 8.3% Mục tiêu · +2 Ấn · +8 XP · +0.10× KH & +0.08× ĐH · Tặng 1 Thánh Chế (1 lần)',
+    summary: 'Mỗi Hòm: 8.3% Mục tiêu · +2 Lệnh Ấn · +8 XP · +0.10× Ký hiệu & +0.08× Đội hình · Tặng 1 Thánh Chế (1 lần)',
     accentHex: '#60A5FA',
   },
   {
     points: 1650,
     label: 'Hòm Tinh Thể Terra',
-    summary: 'Mỗi Hòm: 9.4% Mục tiêu · +3 Ấn · +11 XP · +0.13× KH & +0.10× ĐH vĩnh viễn',
+    summary: 'Mỗi Hòm: 9.4% Mục tiêu · +3 Lệnh Ấn · +11 XP · +0.13× Ký hiệu & +0.10× Đội hình vĩnh viễn',
     accentHex: '#38BDF8',
   },
   {
     points: 2200,
     label: 'Đại Khố Ngai Vàng',
-    summary: 'Mỗi Hòm: 11.0% Mục tiêu · +4 Ấn · +14 XP · +0.18× KH & +0.14× ĐH · +1 Ô & 1 Hoàng Kim (1 lần)',
+    summary: 'Mỗi Hòm: 11.0% Mục tiêu · +4 Lệnh Ấn · +14 XP · +0.18× Ký hiệu & +0.14× Đội hình · +1 Ô & 1 Hoàng Kim (1 lần)',
     accentHex: '#F59E0B',
   },
 ];
@@ -909,7 +909,7 @@ export const CHARMS: CharmDef[] = [
     rarity: 'epic',
     cost: 13,
     traits: ['doomsday_dice', 'cursed'],
-    description: '+1.40× Ký hiệu, +1.10× Đội hình, +1 ô chuyển hóa Xúc Xắc Biến Ảo, +8.0 giá trị và +8% thưởng EXTERMINATUS. Chịu thêm 2% thuế.',
+    description: '+1.40× Ký hiệu, +1.10× Đội hình, +1 ô chuyển hóa Xúc Xắc Biến Ảo, +5.0 giá trị và +6% thưởng EXTERMINATUS. Chịu thêm 2% thuế.',
     iconKey: 'hellcube',
   },
   {
@@ -918,7 +918,7 @@ export const CHARMS: CharmDef[] = [
     rarity: 'epic',
     cost: 14,
     traits: ['doomsday_dice', 'harmony'],
-    description: 'Mỗi Binh Chủng kích hoạt cộng +0.18× Ký hiệu, +0.15× Đội hình và +1.5 giá trị EXTERMINATUS. Tăng mặt tối thiểu Xúc Xắc Biến Ảo (+1).',
+    description: 'Mỗi Binh Chủng kích hoạt cộng +0.18× Ký hiệu, +0.15× Đội hình và +1.0 giá trị EXTERMINATUS. Tăng mặt tối thiểu Xúc Xắc Biến Ảo (+1).',
     iconKey: 'cataclysmdie',
   },
 
@@ -1032,8 +1032,8 @@ export const CHARMS: CharmDef[] = [
     rarity: 'legendary',
     cost: 20,
     traits: ['doomsday_dice', 'gilded'],
-    description: '+3.20× Ký hiệu, +2.60× Đội hình, +20 Phúc Đức, +1 ô chuyển hóa Xúc Xắc Biến Ảo (tối đa 9 ô/lượt), +16.0 giá trị và +15% thưởng EXTERMINATUS. Nút Khai Hỏa: Ép mọi lượt trong Đợt tung mặt 6 tối đa.',
-    redButton: { maxEnergy: 1, effectText: 'Ép mọi lượt quay trong Đợt tung Xúc Xắc Biến Ảo ra mặt 6 (tối đa 9 ô/lượt)' },
+    description: '+3.20× Ký hiệu, +2.60× Đội hình, +20 Phúc Đức, +1 ô chuyển hóa Xúc Xắc Biến Ảo (theo trần mốc tối đa 6 ô/lượt), +10.0 giá trị và +10% thưởng EXTERMINATUS. Nút Khai Hỏa: Ép mọi lượt trong Đợt tung mặt 6 tối đa.',
+    redButton: { maxEnergy: 1, effectText: 'Ép mọi lượt quay trong Đợt tung Xúc Xắc Biến Ảo ra mặt 6 (tối đa theo trần mốc)' },
     iconKey: 'omegadie',
   },
 
@@ -1417,7 +1417,7 @@ export const CHARMS: CharmDef[] = [
     cost: 19,
     traits: ['nurgle'],
     description:
-      'Thánh Tích Hoàng Kim đơn hệ Nurgle. Cộng +6.80× Ký hiệu, +5.40× Đội hình, +34 Phúc Đức, +120% thưởng cuối và +20 Sinh Lực tối đa. Tăng trần Ô Dịch Hạch thêm +2 ô; mỗi Ô Dịch Hạch Tầng 7 kích hoạt cộng +8% thưởng cuối lượt đó (tối đa 6 ô = +48%). Nút Khai Hỏa: Gieo 3 Ô Dịch Hạch Tầng 4 và hồi +10 Sinh Lực.',
+      'Thánh Tích Hoàng Kim đơn hệ Nurgle. Cộng +6.80× Ký hiệu, +5.40× Đội hình, +34 Phúc Đức, +120% thưởng cuối và +20 Sinh Lực tối đa. Tăng trần Ô Dịch Hạch thêm +2 ô; mỗi Ô Dịch Hạch Tầng 7 kích hoạt cộng +4% thưởng cuối lượt đó (tối đa 6 ô = +24%). Nút Khai Hỏa: Gieo 3 Ô Dịch Hạch Tầng 4 và hồi +10 Sinh Lực.',
     redButton: { maxEnergy: 1, effectText: 'Gieo ngay 3 Ô Dịch Hạch Tầng 4 trên bảng & hồi +10 Sinh Lực' },
     iconKey: 'nurgle_lantern',
   },
@@ -1460,7 +1460,7 @@ export const CHARMS: CharmDef[] = [
     cost: 6,
     traits: ['slaanesh', 'hex666'],
     description:
-      'Cộng +1.00× Ký hiệu, +0.80× Đội hình, +12 Phúc Đức và giảm 15% Throne mất khi rơi 3 Ngôi Sao Hỗn Mang. Mỗi tầng Hưng Phấn cộng thêm +0.20× Ký hiệu.',
+      'Cộng +1.00× Ký hiệu, +0.80× Đội hình, +12 Phúc Đức và giảm 15% Throne mất khi rơi 3 Ngôi Sao Hỗn Mang. Mỗi tầng Hưng Phấn cộng thêm +0.25× Ký hiệu.',
     iconKey: 'slaanesh_chalice',
   },
   {
@@ -1480,7 +1480,7 @@ export const CHARMS: CharmDef[] = [
     cost: 11,
     traits: ['slaanesh', 'bloodfury'],
     description:
-      'Cộng +2.50× Ký hiệu, +2.00× Đội hình và +18 Sinh Lực tối đa. Mỗi 10 Sinh Lực đã mất (tối đa 10 tầng) cộng thêm +0.35× Ký hiệu và +2 Phúc Đức.',
+      'Cộng +2.60× Ký hiệu, +2.10× Đội hình và +24 Sinh Lực tối đa. Mỗi 10 Sinh Lực đã mất (tối đa 10 tầng) cộng thêm +0.45× Ký hiệu và +3 Phúc Đức.',
     iconKey: 'slaanesh_whip',
   },
   {
@@ -1554,7 +1554,7 @@ export const CHARMS: CharmDef[] = [
     cost: 10,
     traits: ['orks', 'tribute'],
     description:
-      'Cộng +2.20× Ký hiệu, +1.75× Đội hình và +5 giá trị cho Đạn Bolter, Sọ Máy, Hòm Thánh & Aquila. Dấu DAKK rơi vào 4 ký hiệu vàng này cộng thêm +15% giá trị.',
+      'Cộng +2.20× Ký hiệu, +1.75× Đội hình và +5 giá trị cho Đạn Bolter, Sọ Máy, Hòm Thánh & Aquila. Dấu DAKKA rơi vào 4 ký hiệu vàng này cộng thêm +15% giá trị.',
     iconKey: 'orks_badmoons',
   },
   {
@@ -1574,7 +1574,7 @@ export const CHARMS: CharmDef[] = [
     cost: 14,
     traits: ['orks', 'doomsday_dice'],
     description:
-      'Cộng +4.00× Ký hiệu, +3.20× ĐH, +22 Phúc Đức và +50% thưởng cuối. Nút Khai Hỏa (1 NL): Bắn Snotling xuyên Warp nạp ngay +6 điểm WAAAGH!, xả thêm +4 phát Dakka trong lượt tới và biến 2 ô ngẫu nhiên thành biểu tượng mạnh nhất trên bảng.',
+      'Cộng +4.00× Ký hiệu, +3.20× Đội hình, +22 Phúc Đức và +50% thưởng cuối. Nút Khai Hỏa (1 Năng lượng): Bắn Snotling xuyên Warp nạp ngay +6 điểm WAAAGH!, xả thêm +4 phát Dakka trong lượt tới và biến 2 ô ngẫu nhiên thành biểu tượng mạnh nhất trên bảng.',
     redButton: {
       maxEnergy: 1,
       effectText: 'Nạp +6 WAAAGH!, +4 phát Dakka & hóa 2 ô thành ký hiệu mạnh nhất lượt tới',
@@ -1588,7 +1588,7 @@ export const CHARMS: CharmDef[] = [
     cost: 19,
     traits: ['orks'],
     description:
-      'Thánh Tích Hoàng Kim đơn hệ Orks. Cộng +7.60× Ký hiệu, +6.00× Đội hình, +36 Phúc Đức, +150% thưởng cuối và +20 Sinh Lực tối đa. Trong lúc bật WAAAGH!!!, dấu DAKK được phép chồng lên tới 3 tầng trên cùng 1 ô, và mỗi lần bật WAAAGH!!! sẽ hồi +6 Sinh Lực.',
+      'Thánh Tích Hoàng Kim đơn hệ Orks. Cộng +7.60× Ký hiệu, +6.00× Đội hình, +36 Phúc Đức, +150% thưởng cuối và +20 Sinh Lực tối đa. Trong lúc bật WAAAGH!!!, dấu DAKKA được phép chồng lên tới 3 tầng trên cùng 1 ô, và mỗi lần bật WAAAGH!!! sẽ hồi +6 Sinh Lực.',
     iconKey: 'orks_stompa',
   },
   // =========================================================================
@@ -1641,7 +1641,7 @@ export const CHARMS: CharmDef[] = [
     cost: 10,
     traits: ['tyranids', 'scholar'],
     description:
-      'Cộng +2.10× Ký hiệu, +1.70× Đội hình, +16 Phúc Đức, +15% tốc độ Sinh Khối, giảm 10% giá mua XP và cộng +0.18× Ký hiệu mỗi Quân Hàm.',
+      'Cộng +1.90× Ký hiệu, +1.55× Đội hình, +16 Phúc Đức, +15% tốc độ Sinh Khối, giảm 10% giá mua XP và cộng +0.10× Ký hiệu mỗi Quân Hàm.',
     iconKey: 'tyranids_zoanthrope',
   },
   {
@@ -1651,7 +1651,7 @@ export const CHARMS: CharmDef[] = [
     cost: 11,
     traits: ['tyranids', 'alchemist'],
     description:
-      'Cộng +2.50× Ký hiệu (+0.35× mỗi Cổ Vật STC) và +1.95× Đội hình. Thanh lý Thánh Tích cho gấp đôi Sinh Khối (+24 SK) và hoàn thêm +15% Throne.',
+      'Cộng +2.20× Ký hiệu (+0.20× mỗi Cổ Vật STC) và +1.80× Đội hình. Thanh lý Thánh Tích cho gấp đôi Sinh Khối (+24 Sinh Khối) và hoàn thêm +15% Throne.',
     iconKey: 'tyranids_pool',
   },
   {
@@ -1662,10 +1662,10 @@ export const CHARMS: CharmDef[] = [
     hpCost: 10,
     traits: ['tyranids', 'bloodfury'],
     description:
-      'Cộng +3.80× Ký hiệu, +3.00× Đội hình, +24 Phúc Đức và +50% thưởng cuối. Nút Khai Hỏa (1 NL): Hiến 6 Sinh Lực để nhận ngay +35 Sinh Khối và tăng +2 ô Nhân Bản suốt Đợt.',
+      'Cộng +3.80× Ký hiệu, +3.00× Đội hình, +24 Phúc Đức và +50% thưởng cuối. Nút Khai Hỏa (1 Năng lượng): Hiến 6 Sinh Lực để nhận ngay +35 Sinh Khối và tăng +1 ô Nhân Bản suốt Đợt.',
     redButton: {
       maxEnergy: 1,
-      effectText: 'Hiến 6 SL nhận ngay +35 Sinh Khối & +2 ô Nhân Bản suốt Đợt',
+      effectText: 'Hiến 6 Sinh Lực nhận ngay +35 Sinh Khối & +1 ô Nhân Bản suốt Đợt',
     },
     iconKey: 'tyranids_norn',
   },
@@ -1676,7 +1676,7 @@ export const CHARMS: CharmDef[] = [
     cost: 19,
     traits: ['tyranids'],
     description:
-      'Thánh Tích Hoàng Kim đơn hệ Tyranids. Cộng +7.20× Ký hiệu, +5.80× Đội hình, +34 Phúc Đức, +135% thưởng cuối và +24 Sinh Lực tối đa. Chặn thêm 30% Ngôi Sao Hỗn Mang; mỗi Ngôi Sao bị chặn thưởng +10 Sinh Khối và +18% thưởng cuối trong Đợt đó.',
+      'Thánh Tích Hoàng Kim đơn hệ Tyranids. Cộng +5.80× Ký hiệu, +4.65× Đội hình, +34 Phúc Đức, +100% thưởng cuối và +24 Sinh Lực tối đa. Chặn thêm 30% Ngôi Sao Hỗn Mang; mỗi Ngôi Sao bị chặn thưởng +10 Sinh Khối và +10% thưởng cuối trong Đợt đó (tối đa +80%).',
     iconKey: 'tyranids_leviathan',
   },
 
@@ -1700,7 +1700,7 @@ export const CHARMS: CharmDef[] = [
     cost: 4,
     traits: ['knights', 'clockwork'],
     description:
-      'Cộng +0.35× Ký hiệu và +0.28× Đội hình. Nút Khai Hỏa (2 NL): Tăng thêm +1 nhịp đếm chu kỳ Kỵ Sĩ (ép tiến gần lượt giáng Ô Khổng Lồ 2×2 hơn).',
+      'Cộng +0.35× Ký hiệu và +0.28× Đội hình. Nút Khai Hỏa (2 Năng lượng): Tăng thêm +1 nhịp đếm chu kỳ Kỵ Sĩ (ép tiến gần lượt giáng Ô Khổng Lồ 2×2 hơn).',
     redButton: {
       maxEnergy: 2,
       effectText: 'Tăng +1 nhịp đếm chu kỳ giáng Ô Khổng Lồ 2×2',
@@ -1744,7 +1744,7 @@ export const CHARMS: CharmDef[] = [
     cost: 11,
     traits: ['knights', 'geometer'],
     description:
-      'Cộng +2.20× Ký hiệu, +1.75× Đội hình và +16 Phúc Đức. Cộng thêm +2.0 giá trị đội hình cho mọi đội hình từ 4 ô trở lên có chạm vào Ô Khổng Lồ 2×2.',
+      'Cộng +2.20× Ký hiệu, +1.75× Đội hình và +16 Phúc Đức. Cộng thêm +1.2 giá trị đội hình cho mọi đội hình từ 4 ô trở lên có chạm vào Ô Khổng Lồ 2×2.',
     iconKey: 'knights_auspex',
   },
   {
@@ -1754,7 +1754,7 @@ export const CHARMS: CharmDef[] = [
     cost: 14,
     traits: ['knights', 'gilded'],
     description:
-      'Cộng +3.80× Ký hiệu, +3.00× Đội hình, +22 Phúc Đức và +45% thưởng cuối. Nút Khai Hỏa (1 NL): Ép lượt quay tiếp theo 100% giáng Ô Khổng Lồ 2×2 mang Đại Bàng Aquila hoặc Lõi Plasma.',
+      'Cộng +3.80× Ký hiệu, +3.00× Đội hình, +22 Phúc Đức và +45% thưởng cuối. Nút Khai Hỏa (1 Năng lượng): Ép lượt quay tiếp theo 100% giáng Ô Khổng Lồ 2×2 mang Đại Bàng Aquila hoặc Lõi Plasma.',
     redButton: {
       maxEnergy: 1,
       effectText: 'Lượt kế tiếp 100% giáng Ô 2×2 mang Aquila hoặc Lõi Plasma',
@@ -1768,7 +1768,7 @@ export const CHARMS: CharmDef[] = [
     cost: 19,
     traits: ['knights'],
     description:
-      'Thánh Tích Hoàng Kim đơn hệ Kỵ Sĩ Đế Chế. Cộng +7.20× Ký hiệu, +5.80× Đội hình, +34 Phúc Đức, +135% thưởng cuối và +20 Sinh Lực tối đa. Mở rộng Cộng Hưởng Titan sang cả các đội hình kề cạnh khối 2×2 và tăng thêm +25% Cộng Hưởng Titan.',
+      'Thánh Tích Hoàng Kim đơn hệ Kỵ Sĩ Đế Chế. Cộng +5.40× Ký hiệu, +4.30× Đội hình, +30 Phúc Đức, +90% thưởng cuối và +20 Sinh Lực tối đa. Mở rộng Cộng Hưởng Titan sang cả các đội hình kề cạnh khối 2×2 và tăng thêm +10% Cộng Hưởng Titan.',
     iconKey: 'knights_imperator',
   },
 
@@ -1802,7 +1802,7 @@ export const CHARMS: CharmDef[] = [
     cost: 11,
     traits: ['deathwatch', 'geometer'],
     description:
-      'Cộng +2.10× Ký hiệu, +1.70× Đội hình và +14 Phúc Đức. Mỗi Thánh Lệnh đã hoàn thành trong ván (tối đa 20 tầng) cộng thêm +0.35× Ký hiệu và +0.28× Đội hình.',
+      'Cộng +2.10× Ký hiệu, +1.70× Đội hình và +14 Phúc Đức. Mỗi Thánh Lệnh đã hoàn thành trong ván (tối đa 20 tầng) cộng thêm +0.28× Ký hiệu và +0.22× Đội hình.',
     iconKey: 'dw_xenophase',
   },
   {
@@ -1812,7 +1812,7 @@ export const CHARMS: CharmDef[] = [
     cost: 14,
     traits: ['deathwatch', 'tribute'],
     description:
-      'Cộng +3.80× Ký hiệu, +3.00× Đội hình, +22 Phúc Đức và +40% thưởng cuối. Nút Khai Hỏa (1 NL): Nếu chưa nhận Thánh Lệnh Chiến Dịch này, đổi mới miễn phí bảng 4 Thánh Lệnh; nếu đang làm nhiệm vụ đếm tiến độ, cộng thẳng +1 tiến độ cho nhiệm vụ bậc cao nhất.',
+      'Cộng +3.80× Ký hiệu, +3.00× Đội hình, +22 Phúc Đức và +40% thưởng cuối. Nút Khai Hỏa (1 Năng lượng): Nếu chưa nhận Thánh Lệnh Chiến Dịch này, đổi mới miễn phí bảng 4 Thánh Lệnh; nếu đang làm nhiệm vụ đếm tiến độ, cộng thẳng +1 tiến độ cho nhiệm vụ bậc cao nhất.',
     redButton: {
       maxEnergy: 1,
       effectText: 'Đổi mới bảng Thánh Lệnh (nếu chưa chọn) hoặc +1 tiến độ nhiệm vụ đếm bậc cao nhất',
@@ -1826,7 +1826,7 @@ export const CHARMS: CharmDef[] = [
     cost: 19,
     traits: ['deathwatch'],
     description:
-      'Thánh Tích Hoàng Kim đơn hệ Biệt Đội Tử Vệ. Cộng +7.40× Ký hiệu, +5.90× Đội hình, +36 Phúc Đức, +135% thưởng cuối và +20 Sinh Lực tối đa. Miễn 100% phạt -SL khi thất bại Thánh Lệnh; hoàn thành bất kỳ Thánh Lệnh nào ngay trong Đợt 1 nhận thêm +30% thưởng chỉ số vĩnh viễn.',
+      'Thánh Tích Hoàng Kim đơn hệ Biệt Đội Tử Vệ. Cộng +6.20× Ký hiệu, +4.95× Đội hình, +34 Phúc Đức, +110% thưởng cuối và +20 Sinh Lực tối đa. Miễn 100% phạt mất Sinh Lực khi thất bại Thánh Lệnh; hoàn thành bất kỳ Thánh Lệnh nào ngay trong Đợt 1 nhận thêm +30% thưởng chỉ số vĩnh viễn.',
     iconKey: 'dw_seal',
   },
 ];

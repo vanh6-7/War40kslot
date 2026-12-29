@@ -814,13 +814,16 @@ export const SpinFxCanvas: React.FC<SpinFxCanvasProps> = React.memo(({ burst }) 
       }
     };
     syncSize();
+    let ro: ResizeObserver | null = null;
     if (typeof ResizeObserver !== 'undefined') {
-      const ro = new ResizeObserver(syncSize);
+      ro = new ResizeObserver(syncSize);
       ro.observe(canvas);
-      return () => ro.disconnect();
     }
     window.addEventListener('resize', syncSize);
-    return () => window.removeEventListener('resize', syncSize);
+    return () => {
+      ro?.disconnect();
+      window.removeEventListener('resize', syncSize);
+    };
   }, []);
 
   const ensureLoop = () => {

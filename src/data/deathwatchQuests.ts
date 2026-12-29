@@ -175,7 +175,7 @@ export function formatDeathwatchReward(reward: DeathwatchReward, scale = 1): str
   const rInt = (v: number) => Math.max(1, Math.round(v * s));
   switch (reward.kind) {
     case 'sym_pat':
-      return `+${r2(reward.symMult ?? 0).toFixed(2)}× KH · +${r2(reward.patMult ?? 0).toFixed(2)}× ĐH (vĩnh viễn)`;
+      return `+${r2(reward.symMult ?? 0).toFixed(2)}× Ký hiệu · +${r2(reward.patMult ?? 0).toFixed(2)}× Đội hình (vĩnh viễn)`;
     case 'luck':
       return `+${rInt(reward.luck ?? 0)} Phúc Đức (vĩnh viễn)`;
     case 'sym_val_fruit':
@@ -194,11 +194,11 @@ export function formatDeathwatchReward(reward: DeathwatchReward, scale = 1): str
     case 'big_pattern_flat':
       return `+${r2(reward.bigPatternFlat ?? 1).toFixed(1)} giá trị mọi Đại Trận ≥5 ô (vĩnh viễn)`;
     case 'red_charge':
-      return `+${reward.extraRedCharges ?? 1} lượt sạc Nút Khai Hỏa R (vĩnh viễn)`;
+      return `+${reward.extraRedCharges ?? 1} Năng lượng Nút Khai Hỏa (vĩnh viễn)`;
     case 'sym_pat_final':
-      return `+${r2(reward.symMult ?? 0).toFixed(2)}× KH · +${r2(reward.patMult ?? 0).toFixed(2)}× ĐH · +${Math.round((reward.finalMultBonus ?? 0) * s * 100)}% cuối`;
+      return `+${r2(reward.symMult ?? 0).toFixed(2)}× Ký hiệu · +${r2(reward.patMult ?? 0).toFixed(2)}× Đội hình · +${Math.round((reward.finalMultBonus ?? 0) * s * 100)}% thưởng cuối`;
     case 'luck_hp':
-      return `+${rInt(reward.luck ?? 0)} Phúc Đức · +${rInt(reward.maxHp ?? 0)} SL tối đa (vĩnh viễn)`;
+      return `+${rInt(reward.luck ?? 0)} Phúc Đức · +${rInt(reward.maxHp ?? 0)} Sinh Lực tối đa (vĩnh viễn)`;
     case 'extra_slot':
       return `+${reward.extraSlots ?? 1} Ô Thánh Tích (vĩnh viễn)`;
     case 'extra_spin':
@@ -583,7 +583,7 @@ export const DEATHWATCH_QUEST_DEFS: DeathwatchQuestDef[] = [
     forbidsHealOrShieldBuy: true,
     getTarget: () => 10,
     getDescription: () =>
-      'Không mua hồi SL/Giáp trong Chiến Dịch và chịu mất/hiến ≥ 10 SL trước khi nộp cống.',
+      'Không mua hồi Sinh Lực/Giáp trong Chiến Dịch và chịu mất hoặc hiến ≥ 10 Sinh Lực trước khi nộp cống.',
     isEligible: (ctx) => ctx.hp > 20,
   },
   {
@@ -764,7 +764,7 @@ export const DEATHWATCH_QUEST_DEFS: DeathwatchQuestDef[] = [
     getTarget: (p) => (p === 2 ? 2 : 1),
     getDescription: (p) =>
       p === 2
-        ? 'Trúng 1 EXTERMINATUS bằng Thánh Vật HOẶC trúng 2 lần EXTERMINATUS trong CD.'
+        ? 'Trúng 1 EXTERMINATUS bằng Thánh Vật HOẶC trúng 2 lần EXTERMINATUS trong Chiến Dịch.'
         : 'Trúng 1 lần EXTERMINATUS toàn bảng 15 ô.',
     isEligible: () => true,
   },
@@ -800,7 +800,7 @@ export const DEATHWATCH_QUEST_DEFS: DeathwatchQuestDef[] = [
     canBoostProgress: false,
     getTarget: () => 1,
     getDescription: () =>
-      'Hạ Trùm (CD 10+) với 0 sát thương SL nhận vào (kể cả mua đồ SL/R) & nộp ở Đợt 1–2.',
+      'Hạ Trùm (từ Chiến Dịch 10+) không mất bất kỳ Sinh Lực nào (kể cả mua đồ bằng Máu/Nút Khai Hỏa) & nộp ở Đợt 1–2.',
     isEligible: (ctx) => Boolean(ctx.activeBoss) && ctx.deadline >= 10 && ctx.roundsUsed === 0,
   },
   {
@@ -830,7 +830,7 @@ export const DEATHWATCH_QUEST_DEFS: DeathwatchQuestDef[] = [
     kind: 'payoff',
     canBoostProgress: false,
     getTarget: () => 1,
-    getDescription: () => 'Nộp cống nạp (CD 10+) khi Sinh Lực hiện tại ≤ 20% tối đa (hoặc ≤ 15 SL).',
+    getDescription: () => 'Nộp cống nạp (từ Chiến Dịch 10+) khi Sinh Lực hiện tại ≤ 20% tối đa (hoặc ≤ 15 Sinh Lực).',
     isEligible: (ctx) => ctx.deadline >= 10,
   },
   {
@@ -1520,7 +1520,7 @@ export function getDeathwatchActiveWarnings(
       if (!w.warnConsume) w.warnConsume = `Thánh Lệnh "${q.name}" cấm mua vật phẩm tiêu hao!`;
     }
     if (q.forbidsHealOrShieldBuy && !w.warnHealOrShield) {
-      w.warnHealOrShield = `Thánh Lệnh "${q.name}" cấm mua hồi SL/Giáp!`;
+      w.warnHealOrShield = `Thánh Lệnh "${q.name}" cấm mua hồi Sinh Lực/Giáp!`;
     }
     if (q.forbidsEmergency && !w.warnEmergency) {
       w.warnEmergency = `Thánh Lệnh "${q.name}" cấm dùng Quân Nhu Khẩn Cấp!`;

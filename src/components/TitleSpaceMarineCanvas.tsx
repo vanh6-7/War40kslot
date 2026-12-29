@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { audioEngine } from '../engine/audio';
+import { getStageDimensions, toStageRect } from '../utils/viewportScale';
 
 interface TitleSpaceMarineCanvasProps {
   /** Ref to the "40K" DOM element so the Space Marine aims & fires accurately into it */
@@ -993,21 +994,16 @@ export const TitleSpaceMarineCanvas: React.FC<TitleSpaceMarineCanvasProps> = Rea
       const ctx = canvas.getContext('2d');
       if (!ctx) return;
 
-      // Respect prefers-reduced-motion gracefully
-      const reducedMotion =
-        typeof window !== 'undefined' &&
-        window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-      if (reducedMotion) return;
-
       let rafId = 0;
       let dpr = Math.min(window.devicePixelRatio || 1, 2);
 
       const resize = () => {
         dpr = Math.min(window.devicePixelRatio || 1, 2);
-        canvas.width = Math.floor(window.innerWidth * dpr);
-        canvas.height = Math.floor(window.innerHeight * dpr);
-        canvas.style.width = `${window.innerWidth}px`;
-        canvas.style.height = `${window.innerHeight}px`;
+        const stage = getStageDimensions();
+        canvas.width = Math.floor(stage.width * dpr);
+        canvas.height = Math.floor(stage.height * dpr);
+        canvas.style.width = `${stage.width}px`;
+        canvas.style.height = `${stage.height}px`;
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         ctx.imageSmoothingEnabled = false;
       };
@@ -1016,11 +1012,14 @@ export const TitleSpaceMarineCanvas: React.FC<TitleSpaceMarineCanvasProps> = Rea
 
       // Compute responsive stage anchor coordinates relative to "40K"
       const getStageGeometry = () => {
-        const vw = window.innerWidth;
-        const vh = window.innerHeight;
-        const rect = targetRef.current?.getBoundingClientRect();
+        const stage = getStageDimensions();
+        const vw = stage.width;
+        const vh = stage.height;
+        const domRect = targetRef.current?.getBoundingClientRect();
+        const rawRect = domRect ? toStageRect(domRect) : null;
+        const rect = rawRect && rawRect.width > 0 && rawRect.height > 0 ? rawRect : null;
 
-        const scale = vw < 520 ? 1.9 : vw < 900 ? 2.25 : 2.55;
+        const scale = vw < 520 ? 1.95 : vw < 900 ? 2.3 : 2.6;
         const targetX = rect ? rect.left + rect.width * 0.56 : vw * 0.52;
         const targetY = rect ? rect.top + rect.height * 0.52 : vh * 0.27;
 
@@ -1029,7 +1028,7 @@ export const TitleSpaceMarineCanvas: React.FC<TitleSpaceMarineCanvasProps> = Rea
           : Math.min(vh - 36, vh * 0.44);
 
         const preferredStandX = rect
-          ? Math.min(vw - 68, Math.max(rect.right + (vw < 640 ? 52 : 122), vw * 0.64))
+          ? Math.min(vw - 72, Math.max(rect.right + (vw < 640 ? 52 : 122), vw * 0.64))
           : vw * 0.78;
 
         return { vw, vh, scale, targetX, targetY, floorY, standX: preferredStandX };
@@ -1038,11 +1037,12 @@ export const TitleSpaceMarineCanvas: React.FC<TitleSpaceMarineCanvasProps> = Rea
       // Cameo state machine
       let phase: MarinePhase = 'HIDDEN';
       let phaseTime = 0;
-      let nextSpawnDelay = 2.1;
+      let nextSpawnDelay = 0.75;
 
-      let marineX = window.innerWidth + 90;
-      let marineY = window.innerHeight * 0.4;
-      let standX = window.innerWidth * 0.78;
+      const initStage = getStageDimensions();
+      let marineX = initStage.width + 48;
+      let marineY = initStage.height * 0.4;
+      let standX = initStage.width * 0.78;
       let facing: -1 | 1 = -1;
       let walkCycle = 0;
       let walkBlend = 0;
@@ -1150,7 +1150,7 @@ export const TitleSpaceMarineCanvas: React.FC<TitleSpaceMarineCanvasProps> = Rea
         phase = 'WALK_IN';
         phaseTime = 0;
         facing = -1;
-        marineX = g.vw + 76;
+        marineX = g.vw + 48;
         marineY = g.floorY;
         standX = g.standX;
         walkCycle = 0;
@@ -1181,10 +1181,13 @@ export const TitleSpaceMarineCanvas: React.FC<TitleSpaceMarineCanvasProps> = Rea
         const u = g.scale * 0.56;
         ctx.clearRect(0, 0, g.vw, g.vh);
 
-        // Keep vertical anchor synced cleanly on window resize
+        // Keep anchors synced cleanly on window resize or browser zoom
         if (phase !== 'HIDDEN') {
           marineY += (g.floorY - marineY) * Math.min(1, dt * 8);
           standX = g.standX;
+          if (phase === 'AIM' || phase === 'SHOOT' || phase === 'DEJECTED') {
+            marineX += (standX - marineX) * Math.min(1, dt * 8);
+          }
         }
 
         // Cool down barrel gradually outside active fire
@@ -1200,9 +1203,9 @@ export const TitleSpaceMarineCanvas: React.FC<TitleSpaceMarineCanvasProps> = Rea
           }
         } else if (phase === 'WALK_IN') {
           phaseTime += dt;
-          const speed = g.vw < 640 ? 94 : 132;
+          const speed = g.vw < 640 ? 115 : 168;
           marineX -= speed * dt;
-          walkCycle += dt * 7.6;
+          walkCycle += dt * 8.0;
           walkBlend += (1 - walkBlend) * Math.min(1, dt * 10);
           aimAngle += (-0.06 - aimAngle) * Math.min(1, dt * 6);
 
@@ -1613,7 +1616,7 @@ export const TitleSpaceMarineCanvas: React.FC<TitleSpaceMarineCanvasProps> = Rea
       <canvas
         ref={canvasRef}
         aria-hidden="true"
-        className="pointer-events-none fixed inset-0 z-[12] [image-rendering:pixelated]"
+        className="pointer-events-none fixed inset-0 z-[15] [image-rendering:pixelated]"
       />
     );
   }

@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { formatMoney } from '../engine/slotEngine';
 import { PatternCoord } from '../types/game';
+import { getStageDimensions, toStageRect } from '../utils/viewportScale';
 
 /* ============================================================================
  * SHARED GRID MEASUREMENT & CANVAS MATH HELPERS
@@ -281,17 +282,18 @@ export const ScholarXpFxOverlay: React.FC<{
       setCoords(null);
       return;
     }
+    const stage = getStageDimensions();
     const xpEl = document.querySelector('[data-xp-buy-btn]') as HTMLElement | null;
     const gridEl = document.querySelector('[data-slot-grid]') as HTMLElement | null;
-    const xpRect = xpEl?.getBoundingClientRect();
-    const gridRect = gridEl?.getBoundingClientRect();
+    const xpRect = xpEl ? toStageRect(xpEl.getBoundingClientRect()) : undefined;
+    const gridRect = gridEl ? toStageRect(gridEl.getBoundingClientRect()) : undefined;
 
     const rawTx = xpRect ? xpRect.left + xpRect.width * 0.5 : 130;
     const rawTy = xpRect ? xpRect.top + xpRect.height * 0.5 : 140;
-    const tx = Math.max(76, Math.min(window.innerWidth - 76, rawTx));
-    const ty = Math.max(36, Math.min(window.innerHeight - 48, rawTy));
-    const sx = gridRect ? gridRect.left + gridRect.width * 0.5 : window.innerWidth * 0.5;
-    const sy = gridRect ? gridRect.top + gridRect.height * 0.5 : window.innerHeight * 0.45;
+    const tx = Math.max(76, Math.min(stage.width - 76, rawTx));
+    const ty = Math.max(36, Math.min(stage.height - 48, rawTy));
+    const sx = gridRect ? gridRect.left + gridRect.width * 0.5 : stage.width * 0.5;
+    const sy = gridRect ? gridRect.top + gridRect.height * 0.5 : stage.height * 0.45;
     setCoords({ tx, ty, sx, sy });
   }, [event]);
 
@@ -303,8 +305,9 @@ export const ScholarXpFxOverlay: React.FC<{
     if (!ctx) return;
 
     const dpr = Math.min(2, window.devicePixelRatio || 1);
-    const width = window.innerWidth;
-    const height = window.innerHeight;
+    const stage = getStageDimensions();
+    const width = stage.width;
+    const height = stage.height;
     canvas.width = Math.round(width * dpr);
     canvas.height = Math.round(height * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);

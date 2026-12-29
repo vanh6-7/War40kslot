@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import { CoreSymbolId, TraitId } from '../types/game';
 import { TraitPixelAvatar } from './PixelAvatars';
 import { CenterpieceKind, TRAIT_FX_PROFILES } from './traitFxProfiles';
+import { getStageDimensions } from '../utils/viewportScale';
 
 export type TraitEscalationKind = 'activate' | 'upgrade' | 'capstone';
 
@@ -1434,8 +1435,9 @@ export const TraitActivationFxOverlay: React.FC<TraitActivationFxOverlayProps> =
       const canvas = canvasRef.current;
       if (!canvas) return;
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const cw = window.innerWidth || canvas.clientWidth || 1280;
-      const ch = window.innerHeight || canvas.clientHeight || 720;
+      const stage = getStageDimensions();
+      const cw = stage.width || canvas.clientWidth || 1280;
+      const ch = stage.height || canvas.clientHeight || 720;
       canvasSizeRef.current = { cw, ch, dpr };
       const targetW = Math.max(1, Math.floor(cw * dpr));
       const targetH = Math.max(1, Math.floor(ch * dpr));
@@ -1607,8 +1609,9 @@ export const TraitActivationFxOverlay: React.FC<TraitActivationFxOverlayProps> =
   useEffect(() => {
     if (events.length === 0) return;
 
-    const vw = typeof window !== 'undefined' ? window.innerWidth : 1280;
-    const vh = typeof window !== 'undefined' ? window.innerHeight : 720;
+    const stage = getStageDimensions();
+    const vw = stage.width;
+    const vh = stage.height;
 
     const spawnBurst = (ev: TraitActivationEvent, waveScale: number = 1, includeCenterpiece = false) => {
       const profile = TRAIT_FX_PROFILES[ev.traitId];

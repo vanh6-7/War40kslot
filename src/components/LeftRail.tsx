@@ -43,6 +43,12 @@ import {
 import { DEATHWATCH_TIER_META, DeathwatchSoftWarnings } from '../data/deathwatchQuests';
 import { AugmentCoreIcon, SymbolSvg } from './SymbolIcons';
 import { TraitPixelAvatar } from './PixelAvatars';
+import {
+  MiniVaultFrame,
+  RankPlaqueFrame,
+  StcVaultFrame,
+  TraitsCodexFrame,
+} from './PanelFrames';
 import { HologramAnchor } from './HologramPopover';
 import { ArrowUpCircle, Gift, Anchor, BookOpen, Lock, Crown, Cpu, Layers, Pin, PinOff, Target, ScrollText, AlertTriangle } from 'lucide-react';
 
@@ -177,33 +183,85 @@ export const LeftRail: React.FC<LeftRailProps> = React.memo(({
     [awakenedDeityIds, unlockedDeities]
   );
 
-  // Rank-up rarity-unlock celebration popup + gold XP bar flash
+  // XP gain charge + Every-Rank-Up plaque celebration + milestone rarity-unlock popup
   const prevLevelRef = useRef<number>(level);
+  const prevXpRef = useRef<number>(xp);
+  const prevMaxSlotsRef = useRef<number>(maxSlots);
   const rankUnlockSeqRef = useRef<number>(0);
+  const xpFxSeqRef = useRef<number>(0);
+  const fxTimersRef = useRef<number[]>([]);
   const [rankUnlockFx, setRankUnlockFx] = useState<{
     seq: number;
     label: string;
   } | null>(null);
+  const [regularRankUpFx, setRegularRankUpFx] = useState<{
+    seq: number;
+    label: string;
+  } | null>(null);
+  const [rankUpPulseSeq, setRankUpPulseSeq] = useState<number>(0);
+  const [xpGainFx, setXpGainFx] = useState<{
+    seq: number;
+    delta: number;
+  } | null>(null);
 
   useEffect(() => {
-    const prev = prevLevelRef.current;
+    return () => {
+      fxTimersRef.current.forEach((id) => window.clearTimeout(id));
+      fxTimersRef.current = [];
+    };
+  }, []);
+
+  useEffect(() => {
+    const prevLv = prevLevelRef.current;
+    const prevXp = prevXpRef.current;
+    const prevSlots = prevMaxSlotsRef.current;
     prevLevelRef.current = level;
-    if (level <= prev) return;
+    prevXpRef.current = xp;
+    prevMaxSlotsRef.current = maxSlots;
+
+    // Ignore full run resets where level drops
+    if (level < prevLv) return;
+
+    let xpDelta = 0;
+    if (level === prevLv) {
+      xpDelta = Math.max(0, xp - prevXp);
+    } else {
+      let crossed = 0;
+      for (let lv = prevLv; lv < level; lv += 1) {
+        crossed += getLevelConfig(lv).xpToNext;
+      }
+      xpDelta = Math.max(0, crossed - prevXp + xp);
+    }
+
+    if (xpDelta > 0) {
+      const nextXpSeq = (xpFxSeqRef.current += 1);
+      setXpGainFx({ seq: nextXpSeq, delta: xpDelta });
+      const xpTimer = window.setTimeout(() => {
+        setXpGainFx((cur) => (cur && cur.seq === nextXpSeq ? null : cur));
+      }, 720);
+      fxTimersRef.current.push(xpTimer);
+    }
+
+    if (level <= prevLv) return;
+
+    // Trigger golden plaque glow + diagonal sweep on EVERY Rank Up
+    setRankUpPulseSeq((s) => s + 1);
 
     let unlockedLabel: string | null = null;
-    if (prev < 17 && level >= 17) {
+    if (prevLv < 17 && level >= 17) {
       unlockedLabel = '★ MỞ KHÓA QUÂN HÀM TỐI ĐA!';
-    } else if (prev < 9 && level >= 9) {
+    } else if (prevLv < 9 && level >= 9) {
       unlockedLabel = '★ MỞ KHÓA HOÀNG KIM!';
-    } else if (prev < 5 && level >= 5) {
+    } else if (prevLv < 5 && level >= 5) {
       unlockedLabel = '★ MỞ KHÓA THÁNH CHẾ!';
-    } else if (prev < 2 && level >= 2) {
+    } else if (prevLv < 2 && level >= 2) {
       unlockedLabel = '★ MỞ KHÓA CỔ VẬT!';
     }
 
     if (unlockedLabel) {
       audioEngine.playRankUnlockFanfare();
       const nextSeq = (rankUnlockSeqRef.current += 1);
+      setRegularRankUpFx(null);
       setRankUnlockFx({
         seq: nextSeq,
         label: unlockedLabel,
@@ -211,9 +269,23 @@ export const LeftRail: React.FC<LeftRailProps> = React.memo(({
       const id = window.setTimeout(() => {
         setRankUnlockFx((cur) => (cur && cur.seq === nextSeq ? null : cur));
       }, 2250);
-      return () => window.clearTimeout(id);
+      fxTimersRef.current.push(id);
+    } else {
+      const slotDelta = Math.max(0, maxSlots - prevSlots);
+      const nextSeq = (rankUnlockSeqRef.current += 1);
+      setRegularRankUpFx({
+        seq: nextSeq,
+        label:
+          slotDelta > 0
+            ? `★ QUÂN HÀM ${level} · +${slotDelta} Ô THÁNH TÍCH!`
+            : `★ THĂNG QUÂN HÀM ${level}!`,
+      });
+      const id = window.setTimeout(() => {
+        setRegularRankUpFx((cur) => (cur && cur.seq === nextSeq ? null : cur));
+      }, 1600);
+      fxTimersRef.current.push(id);
     }
-  }, [level]);
+  }, [level, xp, maxSlots]);
 
   // Hidden faction "Bắt tay tạm thời" unlock SFX + micro-shake burst
   const prevChaosUndividedRef = useRef<boolean>(stats.chaosUndividedActive);
@@ -512,8 +584,31 @@ export const LeftRail: React.FC<LeftRailProps> = React.memo(({
         widthClass="w-80"
         content={levelHologramContent}
       >
-        <section className="relative rounded-xl border border-amber-500/30 bg-[#15110E]/95 p-3 shadow-[0_6px_18px_rgba(0,0,0,0.5)] transition-colors hover:border-amber-400/55">
-          {rankUnlockFx && (
+        <section className="frame-rank-plaque relative p-3 transition-colors">
+          <RankPlaqueFrame />
+          {rankUpPulseSeq > 0 && (
+            <>
+              <div
+                key={`rank-glow-${rankUpPulseSeq}`}
+                aria-hidden="true"
+                className="animate-rank-up-glow pointer-events-none absolute inset-0 z-[2] rounded-[inherit]"
+              />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 z-[3] overflow-hidden rounded-[inherit]"
+              >
+                <span
+                  key={`rank-sweep-${rankUpPulseSeq}`}
+                  className="animate-rank-up-sweep absolute inset-y-0 left-0 w-1/2"
+                  style={{
+                    background:
+                      'linear-gradient(90deg, transparent 0%, rgba(251,191,36,0.42) 48%, rgba(254,249,195,0.72) 62%, transparent 100%)',
+                  }}
+                />
+              </div>
+            </>
+          )}
+          {rankUnlockFx ? (
             <div
               key={rankUnlockFx.seq}
               aria-hidden="true"
@@ -521,11 +616,24 @@ export const LeftRail: React.FC<LeftRailProps> = React.memo(({
             >
               {rankUnlockFx.label}
             </div>
-          )}
+          ) : regularRankUpFx ? (
+            <div
+              key={regularRankUpFx.seq}
+              aria-hidden="true"
+              className="animate-rank-up-pill pointer-events-none absolute -top-2.5 left-1/2 z-30 whitespace-nowrap rounded-md border border-amber-300/90 bg-gradient-to-r from-[#281608]/95 via-[#43230A]/95 to-[#281608]/95 px-2.5 py-0.5 font-display text-[10px] font-black uppercase tracking-wider text-amber-100 shadow-[0_0_16px_rgba(251,191,36,0.75)]"
+            >
+              {regularRankUpFx.label}
+            </div>
+          ) : null}
           <div className="flex items-center justify-between gap-2">
             <div>
               <div className="flex items-baseline gap-2">
-                <span className="font-display text-base font-bold text-amber-100">
+                <span
+                  key={`rank-title-${rankUpPulseSeq}`}
+                  className={`font-display text-base font-bold text-amber-100 ${
+                    rankUpPulseSeq > 0 ? 'animate-win-pop text-amber-200' : ''
+                  }`}
+                >
                   Quân Hàm {level}/{MAX_LEVEL}
                 </span>
                 <span className="font-mono-num text-xs text-stone-400">
@@ -588,20 +696,43 @@ export const LeftRail: React.FC<LeftRailProps> = React.memo(({
             )}
           </div>
 
-          <div
-            className={`mt-2 h-1.5 w-full overflow-hidden rounded-full bg-[#0A0806] border border-amber-500/25 ${
-              rankUnlockFx ? 'animate-xp-bar-gold-flash' : ''
-            }`}
-          >
+          <div className="relative mt-2">
+            {xpGainFx && (
+              <span
+                key={`xp-float-${xpGainFx.seq}`}
+                aria-hidden="true"
+                className="animate-xp-gain-float pointer-events-none absolute -top-4 right-0 z-30 whitespace-nowrap rounded border border-amber-300/80 bg-[#231407]/95 px-1.5 py-0.5 font-mono-num text-[10px] font-black text-amber-200 shadow-[0_0_10px_rgba(251,191,36,0.65)]"
+              >
+                +{xpGainFx.delta} XP
+              </span>
+            )}
             <div
-              className="h-full rounded-full transition-all duration-300"
-              style={{
-                width: `${xpPercent}%`,
-                background: rankUnlockFx
-                  ? 'linear-gradient(90deg, #F59E0B, #FEF08A, #FACC15)'
-                  : 'linear-gradient(90deg, #B91C1C, #F59E0B)',
-              }}
-            />
+              className={`relative h-1.5 w-full overflow-hidden rounded-full bg-[#0A0806] border border-amber-500/25 ${
+                rankUnlockFx || regularRankUpFx ? 'animate-xp-bar-gold-flash' : ''
+              }`}
+            >
+              <div
+                className="h-full rounded-full transition-all duration-300"
+                style={{
+                  width: `${xpPercent}%`,
+                  background:
+                    rankUnlockFx || regularRankUpFx
+                      ? 'linear-gradient(90deg, #F59E0B, #FEF08A, #FACC15)'
+                      : 'linear-gradient(90deg, #B91C1C, #F59E0B)',
+                }}
+              />
+              {xpGainFx && (
+                <span
+                  key={`xp-sweep-${xpGainFx.seq}`}
+                  aria-hidden="true"
+                  className="animate-xp-charge-sweep pointer-events-none absolute inset-y-0 left-0 w-1/2"
+                  style={{
+                    background:
+                      'linear-gradient(90deg, transparent 0%, rgba(254,240,138,0.88) 55%, transparent 100%)',
+                  }}
+                />
+              )}
+            </div>
           </div>
 
           {!isMaxLevel && clicksToNextLevel > 1 && (onBuyXpBulk || onBuyXpToNextLevel) && (
@@ -710,7 +841,8 @@ export const LeftRail: React.FC<LeftRailProps> = React.memo(({
                 </div>
               }
             >
-              <div className="rounded-xl border border-amber-400/45 bg-[#1E1310]/95 p-2.5">
+              <div className="relative rounded-lg border border-amber-400/45 bg-[#1E1310]/95 p-2.5 shadow-[inset_0_1px_0_rgba(253,224,71,0.16)]">
+                <MiniVaultFrame variant="sororitas" />
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2 min-w-0">
                     <div
@@ -794,7 +926,7 @@ export const LeftRail: React.FC<LeftRailProps> = React.memo(({
               }
             >
               <div
-                className="rounded-xl border bg-[#1B150B]/95 p-2.5 transition-all"
+                className="relative rounded-lg border bg-[#1B150B]/95 p-2.5 transition-all"
                 style={{
                   borderColor: armedTributeSpin
                     ? armedTributeSpin.accentHex
@@ -804,6 +936,7 @@ export const LeftRail: React.FC<LeftRailProps> = React.memo(({
                   boxShadow: armedTributeSpin ? `0 0 18px ${armedTributeSpin.accentHex}44` : undefined,
                 }}
               >
+                <MiniVaultFrame variant="tribute" />
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2 min-w-0">
                     <Gift
@@ -916,7 +1049,8 @@ export const LeftRail: React.FC<LeftRailProps> = React.memo(({
                 </div>
               }
             >
-              <div className="rounded-xl border border-red-500/45 bg-[#1E110E]/95 p-2.5">
+              <div className="relative rounded-md border border-red-500/45 bg-[#1E110E]/95 p-2.5 shadow-[inset_0_1px_0_rgba(248,113,113,0.16)]">
+                <MiniVaultFrame variant="contraband" />
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2 min-w-0">
                     <Anchor className="h-4 w-4 shrink-0 text-red-400" />
@@ -985,7 +1119,7 @@ export const LeftRail: React.FC<LeftRailProps> = React.memo(({
                     </span>
                   </div>
                   <p className="text-[11px] text-stone-300 leading-relaxed">
-                    Chọn Thánh Lệnh đầu mỗi Chiến Dịch để tích lũy chỉ số vĩnh viễn. Thất bại bị trừ SL qua Giáp (không bao giờ chí tử).
+                    Chọn Thánh Lệnh đầu mỗi Chiến Dịch để tích lũy chỉ số vĩnh viễn. Thất bại bị trừ Sinh Lực qua Giáp (không bao giờ chí tử).
                   </p>
                   {deathwatchState.activeQuests.length > 0 && (
                     <div className="space-y-1 pt-1 border-t border-white/10">
@@ -1020,12 +1154,13 @@ export const LeftRail: React.FC<LeftRailProps> = React.memo(({
               }
             >
               <div
-                className={`rounded-xl border p-2.5 transition-all ${
+                className={`relative rounded-md border p-2.5 transition-all ${
                   dwCanPickInitial || dwCanPickSubQuest
                     ? 'border-red-400/80 bg-gradient-to-b from-[#231215]/95 to-[#151114]/95 shadow-[0_0_16px_rgba(239,68,68,0.25)]'
                     : 'border-slate-400/45 bg-[#151418]/95'
                 }`}
               >
+                <MiniVaultFrame variant="deathwatch" />
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2 min-w-0">
                     <ScrollText className="h-4 w-4 shrink-0 text-slate-200" />
@@ -1128,7 +1263,8 @@ export const LeftRail: React.FC<LeftRailProps> = React.memo(({
                 </div>
               }
             >
-              <div className="rounded-xl border border-stone-500/45 bg-[#161311]/95 p-2.5">
+              <div className="relative rounded-md border border-stone-500/45 bg-[#161311]/95 p-2.5">
+                <MiniVaultFrame variant="ravenguard" />
                 <div className="flex items-center justify-between gap-2">
                   <div className="min-w-0">
                     <div className="text-xs font-bold text-stone-100">
@@ -1160,7 +1296,8 @@ export const LeftRail: React.FC<LeftRailProps> = React.memo(({
       )}
 
       {/* ── Traits Panel (Hologram on hover for every Faction!) ── */}
-      <section className="flex min-h-0 flex-1 flex-col rounded-xl border border-amber-500/30 bg-[#15110E]/95 p-3 shadow-[0_6px_18px_rgba(0,0,0,0.5)]">
+      <section className="frame-traits-codex relative flex min-h-0 flex-1 flex-col p-3">
+        <TraitsCodexFrame />
         <div className="mb-1 flex items-center justify-between gap-1.5">
           <h2 className="font-display text-sm font-bold text-amber-100 tracking-wide truncate">
             Binh Chủng{' '}
@@ -1276,7 +1413,7 @@ export const LeftRail: React.FC<LeftRailProps> = React.memo(({
                           <div className="rounded border border-amber-400/45 bg-gradient-to-r from-amber-500/15 to-rose-950/55 px-2.5 py-1.5 text-[11px] text-amber-100 space-y-0.5">
                             <div className="font-bold text-amber-300">★ Hiệu lực đang kích hoạt:</div>
                             <div>• Xóa bỏ toàn bộ xung khắc Đại Cuộc Chơi (-20%)</div>
-                            <div>• Giảm 20% mọi cái giá bất lợi của Tứ Thần Hỗn Mang (trần Dịch Hạch +240% · Sóng Âm 105%)</div>
+                            <div>• Giảm 20% mọi cái giá bất lợi của Tứ Thần Hỗn Mang (trần Dịch Hạch +135% · Sóng Âm 75% tối đa 3 đội hình)</div>
                             <div>• 3 Ngôi Sao Hỗn Mang hàng giữa biến thành ô Wildcard vạn năng</div>
                           </div>
                         )}
@@ -1545,7 +1682,7 @@ export const LeftRail: React.FC<LeftRailProps> = React.memo(({
                               ★ BẮT TAY TẠM THỜI:
                               <span className="block font-normal text-amber-200/95">
                                 • Xóa xung khắc giữa các Thần Hỗn Mang
-                                <br />• Giảm 20% cái giá bất lợi (trần Dịch Hạch +240%, Sóng Âm 105%)
+                                <br />• Giảm 20% cái giá bất lợi (trần Dịch Hạch +135%, Sóng Âm 75% tối đa 3 đội hình)
                                 <br />• 3 Ngôi Sao Hỗn Mang giữa thành ô vạn năng
                               </span>
                             </div>
@@ -1574,12 +1711,12 @@ export const LeftRail: React.FC<LeftRailProps> = React.memo(({
                                   <strong>+{(stats.nurglePerStackBonus * 100).toFixed(1).replace(/\.0$/, '')}%</strong>/tầng
                                 </div>
                                 <div className="rounded bg-lime-950/50 px-1 py-0.5">
-                                  Hồi <strong>+{stats.nurgleEndRoundHeal}</strong> SL
+                                  Hồi <strong>+{stats.nurgleEndRoundHeal}</strong> Sinh Lực
                                 </div>
                               </div>
                               {stats.nurglePoisonedHpActive && (
                                 <div className="rounded border border-lime-400/50 bg-lime-950/65 px-1.5 py-0.5 text-[9.5px] font-bold text-lime-200 text-center">
-                                  ☠ Máu Nhiễm Độc: Tối đa 70 SL · Bị thương hồi ≤+{stats.nurglePoisonHealOnHit} SL
+                                  ☠ Máu Nhiễm Độc: Tối đa 70 Sinh Lực · Bị thương hồi ≤+{stats.nurglePoisonHealOnHit} Sinh Lực
                                 </div>
                               )}
                             </div>
@@ -1587,7 +1724,7 @@ export const LeftRail: React.FC<LeftRailProps> = React.memo(({
                           {item.trait.id === 'slaanesh' && stats.slaaneshTier > 0 && (
                             <div className="grid grid-cols-3 gap-1 text-pink-200 text-center">
                               <div className="rounded bg-pink-950/50 px-1 py-0.5">
-                                H.Phấn: <strong>{chaosState?.slaaneshEcstasy ?? 0}/{stats.slaaneshMaxEcstasy}</strong>
+                                Hưng Phấn: <strong>{chaosState?.slaaneshEcstasy ?? 0}/{stats.slaaneshMaxEcstasy}</strong>
                               </div>
                               <div className="rounded bg-pink-950/50 px-1 py-0.5">
                                 Sóng: <strong>{Math.round(stats.slaaneshEncoreRatio * 100)}%</strong>
@@ -1604,14 +1741,14 @@ export const LeftRail: React.FC<LeftRailProps> = React.memo(({
                                 <div className="flex items-center justify-between gap-2">
                                   <span>Chu kỳ Khorne: <strong>{kStep}/8</strong></span>
                                   {kStep === 6 && (
-                                    <span className="font-bold text-amber-300">Kế: Cười (-10% Φ, +1 Lượt)</span>
+                                    <span className="font-bold text-amber-300">Kế: Cười (-10% Throne, +1 Lượt)</span>
                                   )}
                                   {kStep === 7 && (
-                                    <span className="font-bold text-rose-300">Kế: Rìu Đầu Lâu Đỏ (-8 SL)!</span>
+                                    <span className="font-bold text-rose-300">Kế: Rìu Đầu Lâu Đỏ (-8 Sinh Lực)!</span>
                                   )}
                                 </div>
                                 <div className="text-[9.5px] text-rose-300/90">
-                                  Cấm Giáp · tối đa +2 SL/lượt · Đầu Lâu Đỏ: {stats.khorneRedSkullBaseValue} Φ/ô
+                                  Cấm Giáp · tối đa +2 Sinh Lực/lượt · Đầu Lâu Đỏ: {stats.khorneRedSkullBaseValue} Throne/ô
                                 </div>
                               </div>
                             );
@@ -1636,26 +1773,34 @@ export const LeftRail: React.FC<LeftRailProps> = React.memo(({
                             </span>
                           </div>
                           <div className="text-stone-300">
-                            Phá Khóa Trùm: {Math.round(stats.orksLockBreakChance * 100)}% · Kẹt Nòng: {Math.round(stats.orksMisfireChance * 100)}% · Bão: ×{stats.orksWaaaghMult.toFixed(2)} ({stats.orksWaaaghDuration}L)
+                            Phá Khóa Trùm: {Math.round(stats.orksLockBreakChance * 100)}% · Kẹt Nòng: {Math.round(stats.orksMisfireChance * 100)}% · Bão: ×{stats.orksWaaaghMult.toFixed(2)} ({stats.orksWaaaghDuration} lượt)
                           </div>
                         </div>
                       )}
 
                       {item.trait.id === 'tyranids' && stats.tyranidsTier > 0 && (
-                        <div className="rounded border border-fuchsia-400/40 bg-fuchsia-950/35 px-2 py-1.5 font-mono-num text-[10px] text-fuchsia-100 space-y-0.5">
+                        <div className="rounded border border-fuchsia-400/40 bg-fuchsia-950/35 px-2.5 py-1.5 font-mono-num text-[10px] text-fuchsia-100 space-y-1">
                           <div className="flex items-center justify-between">
                             <span className="font-bold text-fuchsia-200">
-                              🧬 Sinh Khối: {chaosState?.tyranidsBiomass ?? 0} SK (×{stats.tyranidsBiomassSpeedMult.toFixed(2)})
+                              🧬 Sinh Khối: {chaosState?.tyranidsBiomass ?? 0} (tốc độ ×{stats.tyranidsBiomassSpeedMult.toFixed(2)})
                             </span>
                             <span className="text-amber-300 font-bold">
                               Đột Biến {stats.tyranidsAdaptationLevel}/4
                             </span>
                           </div>
-                          <div className="text-[9px] text-stone-300 leading-snug">
-                            {stats.tyranidsAdaptationLevel >= 1 ? '✓' : '○'} 80 Nhân Bản ({stats.tyranidsCloneCount} ô · {Math.round(stats.tyranidsCloneChance * 100)}%) ·{' '}
-                            {stats.tyranidsAdaptationLevel >= 2 ? '✓' : '○'} 240 Bóng Tối Warp ·{' '}
-                            {stats.tyranidsAdaptationLevel >= 3 ? '✓' : '○'} 480 +4 SL/Giáp ·{' '}
-                            {stats.tyranidsAdaptationLevel >= 4 ? '✓' : '○'} 800 Đỉnh Cao (×{stats.tyranidsApexMult.toFixed(2)})
+                          <div className="space-y-0.5 text-[9.5px] leading-snug">
+                            <div className={stats.tyranidsAdaptationLevel >= 1 ? 'text-emerald-300' : 'text-stone-400'}>
+                              {stats.tyranidsAdaptationLevel >= 1 ? '✓' : '○'} <strong>80</strong> · Nhân Bản: chép biểu tượng nhiều nhất sang {stats.tyranidsCloneCount} ô yếu ({Math.round(stats.tyranidsCloneChance * 100)}%)
+                            </div>
+                            <div className={stats.tyranidsAdaptationLevel >= 2 ? 'text-emerald-300' : 'text-stone-400'}>
+                              {stats.tyranidsAdaptationLevel >= 2 ? '✓' : '○'} <strong>240</strong> · Bóng Tối Warp: giảm 35% hiệu ứng Trùm &amp; -15% Ngôi Sao Hỗn Mang
+                            </div>
+                            <div className={stats.tyranidsAdaptationLevel >= 3 ? 'text-emerald-300' : 'text-stone-400'}>
+                              {stats.tyranidsAdaptationLevel >= 3 ? '✓' : '○'} <strong>480</strong> · Giáp Vỏ Sống: hồi +4 Sinh Lực &amp; tạo +4 Giáp mỗi Chiến Dịch
+                            </div>
+                            <div className={stats.tyranidsAdaptationLevel >= 4 ? 'text-amber-300' : 'text-stone-400'}>
+                              {stats.tyranidsAdaptationLevel >= 4 ? '✓' : '○'} <strong>800</strong> · Tiến Hóa Đỉnh Cao: ×{stats.tyranidsApexMult.toFixed(2)} thưởng cuối + cộng thêm hệ số mỗi 100 Sinh Khối vượt mốc
+                            </div>
                           </div>
                         </div>
                       )}
@@ -1702,25 +1847,25 @@ export const LeftRail: React.FC<LeftRailProps> = React.memo(({
                               const p = deathwatchState.permBonuses;
                               const m = stats.deathwatchPermMult || 1;
                               const parts: string[] = [];
-                              if (p.symMult > 0) parts.push(`+${(p.symMult * m).toFixed(2)}× KH`);
-                              if (p.patMult > 0) parts.push(`+${(p.patMult * m).toFixed(2)}× ĐH`);
-                              if (p.luck > 0) parts.push(`+${Math.round(p.luck * m)} PĐ`);
+                              if (p.symMult > 0) parts.push(`+${(p.symMult * m).toFixed(2)}× Ký hiệu`);
+                              if (p.patMult > 0) parts.push(`+${(p.patMult * m).toFixed(2)}× Đội hình`);
+                              if (p.luck > 0) parts.push(`+${Math.round(p.luck * m)} Phúc Đức`);
                               if (p.finalMultBonus > 0) parts.push(`+${Math.round(p.finalMultBonus * m * 100)}% cuối`);
                               if (p.bigPatternFlat > 0) parts.push(`+${(p.bigPatternFlat * m).toFixed(1)} Đại Trận`);
-                              if (p.maxHp > 0) parts.push(`+${p.maxHp} SL`);
-                              if (p.shieldPerDeadline > 0) parts.push(`+${p.shieldPerDeadline} Giáp/CD`);
+                              if (p.maxHp > 0) parts.push(`+${p.maxHp} Sinh Lực`);
+                              if (p.shieldPerDeadline > 0) parts.push(`+${p.shieldPerDeadline} Giáp/Chiến Dịch`);
                               if (p.extraSlots > 0) parts.push(`+${p.extraSlots} Ô`);
                               if (p.extraSpins > 0) parts.push(`+${p.extraSpins} Lượt`);
-                              if (p.extraRedCharges > 0) parts.push(`+${p.extraRedCharges} Sạc R`);
+                              if (p.extraRedCharges > 0) parts.push(`+${p.extraRedCharges} Năng lượng Khai Hỏa`);
                               return parts.length > 0 ? parts.join(' · ') : 'Chưa tích lũy';
                             })()}
                           </div>
                           <div className="text-[9px] text-stone-300">
                             {stats.deathwatchPenaltyImmunity
                               ? '✓ Miễn 100% phạt thất bại'
-                              : `Giảm phạt: -${stats.deathwatchPenaltyReduction} SL`}
+                              : `Giảm phạt: -${stats.deathwatchPenaltyReduction} Sinh Lực`}
                             {stats.deathwatchTempFinalBonus > 0
-                              ? ` · Thưởng tạm CD này: +${Math.round(stats.deathwatchTempFinalBonus * 100)}%`
+                              ? ` · Thưởng tạm Chiến Dịch này: +${Math.round(stats.deathwatchTempFinalBonus * 100)}%`
                               : ''}
                           </div>
                         </div>
@@ -1742,7 +1887,7 @@ export const LeftRail: React.FC<LeftRailProps> = React.memo(({
                           )}
                           {(stats.shieldPerDeadline > 0 || stats.shieldPerRound > 0) && (
                             <div className="text-amber-200">
-                              Tạo Giáp: +{stats.shieldPerDeadline}/CD · +{stats.shieldPerRound}/Đợt
+                              Tạo Giáp: +{stats.shieldPerDeadline}/Chiến Dịch · +{stats.shieldPerRound}/Đợt
                             </div>
                           )}
                         </div>
@@ -1751,7 +1896,7 @@ export const LeftRail: React.FC<LeftRailProps> = React.memo(({
                       {item.trait.id === 'bloodfury' && (
                         <div className="rounded border border-red-500/40 bg-red-950/45 px-2 py-1.5 font-mono-num text-[10px] text-red-100 space-y-0.5">
                           <div className="flex items-center justify-between">
-                            <span>Sinh Lực đã mất: <strong className="text-red-300">{stats.missingHp} HP</strong></span>
+                            <span>Sinh Lực đã mất: <strong className="text-red-300">{stats.missingHp} Sinh Lực</strong></span>
                             <span>({stats.effectiveHp}/{stats.maxHp})</span>
                           </div>
                           <div className="text-amber-300">
@@ -2279,7 +2424,8 @@ export const LeftRail: React.FC<LeftRailProps> = React.memo(({
       </section>
 
       {/* ── Active Augments (STC Constructs) ── */}
-      <section className="rounded-xl border border-amber-500/30 bg-[#15110E]/95 p-3 shadow-[0_6px_18px_rgba(0,0,0,0.5)]">
+      <section className="frame-stc-vault relative p-3">
+        <StcVaultFrame />
         <div className="mb-2 flex items-center justify-between">
           <h2 className="font-display text-xs font-bold text-amber-100 tracking-wide">
             Cổ Vật STC ({augmentIds.length})

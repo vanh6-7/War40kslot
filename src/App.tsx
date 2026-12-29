@@ -661,6 +661,7 @@ export default function App() {
   const clearAllTimers = useCallback(() => {
     timersRef.current.forEach((id) => window.clearTimeout(id));
     timersRef.current = [];
+    audioEngine.stopReelSpinLoop();
   }, []);
 
   const clearTributeRevealTimer = useCallback(() => {
@@ -2634,6 +2635,7 @@ export default function App() {
     }
 
     audioEngine.playLeverPull();
+    audioEngine.startReelSpinLoop(isTurboMode ? 'turbo' : fastMode ? 'fast' : 'normal');
 
     // Isolate 65ms symbol-blur shuffles inside SlotMachine's grid so only 5 column stops update App state!
     const colDelay = isTurboMode ? 22 : fastMode ? 80 : 165;
@@ -2651,6 +2653,11 @@ export default function App() {
       scheduleTimer(() => {
         setSettledCols(col + 1);
         audioEngine.playReelStop(col);
+        if (col < 4) {
+          audioEngine.updateReelSpinRemaining(4 - col);
+        } else {
+          audioEngine.stopReelSpinLoop();
+        }
       }, preSpinTime + col * colDelay);
     }
 
@@ -2658,6 +2665,7 @@ export default function App() {
     const settleTotalMs =
       preSpinTime + 4 * colDelay + (isTurboMode ? 45 : fastMode ? 205 : colDelay + 50);
     scheduleTimer(() => {
+      audioEngine.stopReelSpinLoop();
       setIsSpinning(false);
       // Initial Boss locks & lock-shatters are now driven sequentially in Act 1 of result.timeline!
       if (!result.initialLockedCells || result.initialLockedCells.length === 0) {
@@ -3468,8 +3476,15 @@ export default function App() {
           // --- ACT 1: Mở Màn & Phá Khóa Nền ---
           case 'boss_lock_slam': {
             if (step.gridAfter) setGrid(step.gridAfter);
-            setLockedCells(step.lockedCellsAfter ?? []);
-            audioEngine.playChainLockSlam();
+            const slammedLocks = step.lockedCellsAfter ?? [];
+            setLockedCells(slammedLocks);
+            audioEngine.playChainLockSlam(slammedLocks.length, fastMode || isTurboMode);
+            if (slammedLocks.length > 0 && !isTurboMode) {
+              scheduleTimer(() => {
+                setShakeMachine(true);
+                scheduleTimer(() => setShakeMachine(false), fastMode ? 85 : 150);
+              }, fastMode ? 50 : 95);
+            }
             break;
           }
           case 'silver_bullet_snipe': {
@@ -4620,7 +4635,7 @@ export default function App() {
           orksWaaagh: nextWaaagh,
           tyranidsBiomass: (prev.tyranidsBiomass ?? 0) + tyranidsNornBiomass,
           tyranidsNornExtraClones:
-            (prev.tyranidsNornExtraClones ?? 0) + (tyranidsNornTriggered ? 2 : 0),
+            (prev.tyranidsNornExtraClones ?? 0) + (tyranidsNornTriggered ? 1 : 0),
           knightSpinCounter: (prev.knightSpinCounter ?? 0) + knightCounterAdd,
         };
       });
@@ -4711,7 +4726,7 @@ export default function App() {
     const xenosNote = [
       orksWaaaghAdd > 0 ? `+${orksWaaaghAdd} WAAAGH!` : null,
       orksShokkTriggered ? 'Shokk Gun sẵn sàng lượt tới' : null,
-      tyranidsNornBiomass > 0 ? `+${tyranidsNornBiomass} Sinh Khối & +2 Nhân Bản` : null,
+      tyranidsNornBiomass > 0 ? `+${tyranidsNornBiomass} Sinh Khối & +1 Nhân Bản` : null,
     ]
       .filter(Boolean)
       .join(' · ');
@@ -5504,7 +5519,7 @@ export default function App() {
             `Truyền Huyết Tương Sanguinius: Hồi +${healed} Sinh Lực · +${shielded} Giáp · +12 Phúc Đức đợt này.`
           );
         }
-        audioEngine.playCharmBuy(def.rarity);
+        audioEngine.playCharmBuy(def.rarity, effectiveHpCost > 0);
         const isHealOrShieldConsumable =
           def.id === 'vital_elixir' || def.id === 'crimson_transfusion';
         mutateDeathwatchFlags((f) => ({
@@ -5585,7 +5600,7 @@ export default function App() {
         boughtNonConsumable: true,
         boughtHealOrShield: f.boughtHealOrShield || isHealOrShieldCharm,
       }));
-      audioEngine.playCharmBuy(def.rarity);
+      audioEngine.playCharmBuy(def.rarity, effectiveHpCost > 0);
       showToast(
         def.isBeast
           ? `Đã triển khai Chiến Hồn: ${def.name}! Các Chiến Hồn khác sẽ tạm ẩn khỏi Quân Nhu.`
@@ -5674,7 +5689,7 @@ export default function App() {
         ...f,
         soldCharm: true,
       }));
-      audioEngine.playCoinGain();
+      audioEngine.playCharmSell(refund.tickets > 0);
       const sellBonusNote = [
         orksSellWaaagh > 0 ? `+${orksSellWaaagh} WAAAGH!` : null,
         tyranidsSellBiomass > 0 ? `+${tyranidsSellBiomass} Sinh Khối` : null,
@@ -5786,7 +5801,7 @@ export default function App() {
       ...f,
       rerollsInDeadline: f.rerollsInDeadline + 1,
     }));
-    audioEngine.playBuy();
+    audioEngine.playShopReroll();
   }, [
     isSpinBusy,
     coins,
@@ -5867,7 +5882,7 @@ export default function App() {
                 : `Đạt Quân Hàm ${curLv}/${MAX_LEVEL} · Thêm ô Thánh Tích & tăng tỉ lệ Thánh Tích hiếm.`
         );
       } else {
-        audioEngine.playBuy();
+        audioEngine.playXpGain(clicksDone);
       }
     },
     [isSpinBusy, level, xp, coins, stats.xpCostDiscount, recordCareerStats, showToast, mutateDeathwatchFlags]
@@ -7558,7 +7573,7 @@ export default function App() {
 
   return (
     <div
-      className={`felt-surface ${ambientTierClass} relative flex h-dvh w-full flex-col overflow-hidden text-stone-100 ${
+      className={`felt-surface ${ambientTierClass} relative flex h-full w-full flex-col overflow-hidden text-stone-100 ${
         hasOpenModal ? 'modal-open-pause-bg' : ''
       }`}
     >
@@ -7566,7 +7581,15 @@ export default function App() {
       <ForgeEmbersBackdrop active={deadline >= 48} />
 
       {/* Slim Top Imperial Cogitator HUD */}
-      <header className="flex shrink-0 items-center justify-between gap-4 border-b border-amber-500/30 bg-[#120E0B]/95 px-4 py-2 sm:px-6 shadow-[0_4px_20px_rgba(0,0,0,0.65)]">
+      <header className="frame-top-hud flex shrink-0 items-center justify-between gap-3 px-4 py-2 xl:px-6">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px] opacity-80"
+          style={{
+            background:
+              'linear-gradient(90deg, transparent 0%, rgba(180,83,9,0.5) 18%, rgba(253,224,71,0.8) 50%, rgba(180,83,9,0.5) 82%, transparent 100%)',
+          }}
+        />
         <div className="flex items-center gap-3 whitespace-nowrap shrink-0">
           <span className="inline-flex items-center gap-1.5 leading-none drop-shadow-[0_2px_4px_rgba(0,0,0,0.85)]">
             <span className="font-40k-title text-xl sm:text-2xl font-black tracking-wide text-transparent bg-clip-text bg-gradient-to-b from-[#FFFDF2] via-[#FACC15] to-[#B45309]">
@@ -7582,7 +7605,7 @@ export default function App() {
         </div>
 
         {/* Center Resource Counters with Hover Holograms */}
-        <div className="flex items-center gap-3 sm:gap-4">
+        <div className="flex items-center gap-3.5 sm:gap-5">
           <HologramAnchor
             placement="bottom"
             tone="amber"
@@ -7784,7 +7807,7 @@ export default function App() {
         </div>
 
         {/* Right Functional Controls */}
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-1.5 shrink-0">
           <button
             type="button"
             onClick={() => setShowAchievements(true)}
@@ -7796,7 +7819,7 @@ export default function App() {
             title={`Bảng Chiến Công (${unlockedAchievementCount}/${totalAchievementCount} · ${((unlockedAchievementCount / totalAchievementCount) * 100).toFixed(1)}%) — Phím A`}
           >
             <Trophy className="h-3.5 w-3.5 text-amber-300" />
-            <span className="hidden xl:inline">Chiến Công</span>
+            <span className="hidden md:inline">Chiến Công</span>
             <span className="font-mono-num text-[11px] text-amber-300">
               {unlockedAchievementCount}/{totalAchievementCount}
             </span>
@@ -7840,7 +7863,7 @@ export default function App() {
             title="Chiến Sử & Sao Lưu"
           >
             <History className="h-3.5 w-3.5 text-emerald-300" />
-            <span className="hidden xl:inline">Chiến Sử</span>
+            <span className="hidden lg:inline">Chiến Sử</span>
           </button>
 
           <button
@@ -7967,9 +7990,9 @@ export default function App() {
         </div>
       </header>
 
-      {/* Main 3-Column Cyberpunk Casino Workspace */}
-      <main className="mx-auto grid min-h-0 w-full max-w-[1880px] 2xl:max-w-none flex-1 grid-cols-1 gap-3.5 sm:gap-4 overflow-y-auto lg:overflow-hidden p-2 sm:p-3 lg:px-4 xl:px-6 lg:grid-cols-[292px_minmax(0,1fr)_364px] xl:grid-cols-[316px_minmax(0,1fr)_396px] 2xl:grid-cols-[336px_minmax(0,1fr)_424px]">
-        <div className="min-h-0 order-2 lg:order-1">
+      {/* Main 3-Column Imperial Cogitator Workspace */}
+      <main className="app-main-grid mx-auto grid min-h-0 w-full max-w-[1920px] 2xl:max-w-none flex-1 grid-cols-1 gap-3.5 2xl:gap-4 p-3 2xl:px-6 lg:grid-cols-[292px_minmax(0,1fr)_364px] xl:grid-cols-[308px_minmax(0,1fr)_384px] 2xl:grid-cols-[336px_minmax(0,1fr)_416px] lg:overflow-hidden">
+        <div className="app-col-left min-h-0 order-2 lg:order-1">
           <LeftRail
             level={level}
             xp={xp}
@@ -8015,7 +8038,7 @@ export default function App() {
           />
         </div>
 
-        <div className="min-h-0 order-1 lg:order-2">
+        <div className="app-col-center min-h-0 order-1 lg:order-2">
           <SlotMachine
             grid={grid}
             lockedCells={lockedCells}
@@ -8115,7 +8138,7 @@ export default function App() {
           />
         </div>
 
-        <div className="min-h-0 order-3">
+        <div className="app-col-right min-h-0 order-3">
           <RightRail
             ownedCharms={ownedCharms}
             maxSlots={maxSlots}

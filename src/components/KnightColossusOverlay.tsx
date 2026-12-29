@@ -8,6 +8,7 @@ import {
   SpinFxStage,
 } from '../types/game';
 import { SymbolSvg } from './SymbolIcons';
+import { toStageRect } from '../utils/viewportScale';
 
 interface KnightColossusOverlayProps {
   block: ColossusBlockState | null;
@@ -139,7 +140,7 @@ export const KnightColossusOverlay: React.FC<KnightColossusOverlayProps> = React
       }
 
       const measure = () => {
-        const host = container.getBoundingClientRect();
+        const host = toStageRect(container.getBoundingClientRect());
         if (host.width <= 0 || host.height <= 0) return;
         const parentGrid = container.parentElement;
         const tlEl = parentGrid?.querySelector<HTMLElement>(
@@ -151,8 +152,8 @@ export const KnightColossusOverlay: React.FC<KnightColossusOverlayProps> = React
 
         let nextRect: BoxRect;
         if (tlEl && brEl) {
-          const tl = tlEl.getBoundingClientRect();
-          const br = brEl.getBoundingClientRect();
+          const tl = toStageRect(tlEl.getBoundingClientRect());
+          const br = toStageRect(brEl.getBoundingClientRect());
           nextRect = {
             left: tl.left - host.left,
             top: tl.top - host.top,
@@ -182,7 +183,7 @@ export const KnightColossusOverlay: React.FC<KnightColossusOverlayProps> = React
               `[data-grid-cell="${r}-${c}"]`
             );
             if (el) {
-              const cr = el.getBoundingClientRect();
+              const cr = toStageRect(el.getBoundingClientRect());
               centers[`${r}-${c}`] = {
                 x: cr.left - host.left + cr.width * 0.5,
                 y: cr.top - host.top + cr.height * 0.5,

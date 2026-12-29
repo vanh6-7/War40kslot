@@ -1426,7 +1426,7 @@ const NON_META_ACHIEVEMENTS: AchievementDef[] = [
       {
         traitId: 'orks',
         title: 'Song Thần Da Xanh',
-        quote: 'Gork đập tan tành một cột, Mork giở mánh lừa DAKK×2 — WAAAGH!!! không bao giờ tắt!',
+        quote: 'Gork đập tan tành một cột, Mork giở mánh lừa DAKKA×2 — WAAAGH!!! không bao giờ tắt!',
         difficulty: 'very_hard',
       },
       {
@@ -1893,12 +1893,12 @@ const NON_META_ACHIEVEMENTS: AchievementDef[] = [
   {
     id: 'tyranids_apex_evolution',
     title: 'Đỉnh Cao Tiến Hóa',
-    description: 'Tích lũy đạt mốc 700 Sinh Khối và mở khóa Đột Biến 4 (Đỉnh Cao Tiến Hóa) của Tyranids trong một chiến dịch.',
+    description: 'Tích lũy đạt mốc 800 Sinh Khối và mở khóa Đột Biến 4 (Đỉnh Cao Tiến Hóa) của Tyranids trong một chiến dịch.',
     quote: 'Mọi gen ưu tú nhất của thiên hà đã hòa tan trong Hố Sinh Khối bất tận.',
     category: 'traits',
     difficulty: 'hard',
-    check: (s) => (s.maxTyranidsBiomassReached ?? 0) >= 700,
-    progress: (s) => ({ current: s.maxTyranidsBiomassReached ?? 0, target: 700 }),
+    check: (s) => (s.maxTyranidsBiomassReached ?? 0) >= 800,
+    progress: (s) => ({ current: s.maxTyranidsBiomassReached ?? 0, target: 800 }),
   },
   {
     id: 'tyranids_endless_swarm',
