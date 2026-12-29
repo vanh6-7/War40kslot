@@ -1267,14 +1267,25 @@ function drawCenterpiece(
     }
 
     case 'slaanesh_sonic': {
-      // Pulsing magenta-gold harmonic sonic waveform rings!
-      for (let w = 0; w < 3; w++) {
-        const r = (65 + w * 48 + easeOut * 140) * sc;
+      // 24-bar radial Noise Marine sonic equalizer + 4 harmonic waveforms + Slaanesh Mark of Excess
+      const baseR = (88 + easeOut * 110) * sc;
+      for (let i = 0; i < 24; i++) {
+        const ang = (Math.PI * 2 * i) / 24 + t * 0.6;
+        const barLen = (18 + Math.abs(Math.sin(i * 1.1 - t * 24)) * 52) * sc * (1 - t * 0.35);
         ctx.beginPath();
-        ctx.strokeStyle = w % 2 === 0 ? c.primary : c.secondary;
-        ctx.lineWidth = 4 - w * 0.8;
-        for (let a = 0; a <= Math.PI * 2 + 0.1; a += 0.12) {
-          const wobble = Math.sin(a * 6 + t * 18 + w * 2) * (14 * sc * (1 - t * 0.5));
+        ctx.strokeStyle = i % 3 === 0 ? '#FEF08A' : i % 2 === 0 ? c.primary : c.secondary;
+        ctx.lineWidth = (i % 4 === 0 ? 4.5 : 3) * sc;
+        ctx.moveTo(Math.cos(ang) * baseR, Math.sin(ang) * baseR);
+        ctx.lineTo(Math.cos(ang) * (baseR + barLen), Math.sin(ang) * (baseR + barLen));
+        ctx.stroke();
+      }
+      for (let w = 0; w < 4; w++) {
+        const r = (56 + w * 42 + easeOut * 145) * sc;
+        ctx.beginPath();
+        ctx.strokeStyle = w === 1 ? '#FEF08A' : w % 2 === 0 ? c.primary : c.secondary;
+        ctx.lineWidth = (4.2 - w * 0.7) * sc;
+        for (let a = 0; a <= Math.PI * 2 + 0.1; a += 0.1) {
+          const wobble = Math.sin(a * 6 + t * 20 + w * 1.8) * (16 * sc * (1 - t * 0.45));
           const x = Math.cos(a) * (r + wobble);
           const y = Math.sin(a) * (r + wobble);
           if (a === 0) ctx.moveTo(x, y);
@@ -1283,6 +1294,24 @@ function drawCenterpiece(
         ctx.closePath();
         ctx.stroke();
       }
+      // Blazing Slaanesh Mark of Excess filigree at center
+      const mr = (68 + easeOut * 28) * sc;
+      ctx.strokeStyle = '#FEF08A';
+      ctx.lineWidth = 3.5 * sc;
+      ctx.beginPath();
+      ctx.arc(0, 0, mr * 0.44, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.strokeStyle = c.primary;
+      ctx.beginPath();
+      ctx.arc(0, -mr * 0.56, mr * 0.42, Math.PI * 0.16, Math.PI * 0.84, false);
+      ctx.stroke();
+      ctx.strokeStyle = '#FEF08A';
+      ctx.beginPath();
+      ctx.moveTo(0, -mr * 0.92);
+      ctx.lineTo(0, mr * 0.96);
+      ctx.moveTo(-mr * 0.34, mr * 0.62);
+      ctx.lineTo(mr * 0.34, mr * 0.62);
+      ctx.stroke();
       break;
     }
 

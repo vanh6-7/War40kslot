@@ -716,6 +716,8 @@ export interface ActiveChaosFx {
   coinDrain?: number;
   hpLost?: number;
   redSkullValue?: number;
+  ecstasy?: number;
+  maxEcstasy?: number;
   /** When true (e.g. Act 1 parallel Nurgle spore spread), render board particles without a competing center banner */
   suppressBanner?: boolean;
 }

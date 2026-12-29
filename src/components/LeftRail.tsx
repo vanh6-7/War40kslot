@@ -576,7 +576,7 @@ export const LeftRail: React.FC<LeftRailProps> = React.memo(({
   );
 
   return (
-    <aside className="flex h-full flex-col gap-2.5 overflow-hidden">
+    <aside className="flex h-full min-w-0 w-full flex-col gap-2.5 overflow-hidden">
       {/* ── Military Rank 1-17 & XP Module with Floating Dataslate ── */}
       <HologramAnchor
         placement="right"
@@ -625,8 +625,8 @@ export const LeftRail: React.FC<LeftRailProps> = React.memo(({
               {regularRankUpFx.label}
             </div>
           ) : null}
-          <div className="flex items-center justify-between gap-2">
-            <div>
+          <div className="flex min-w-0 items-center justify-between gap-2">
+            <div className="min-w-0">
               <div className="flex items-baseline gap-2">
                 <span
                   key={`rank-title-${rankUpPulseSeq}`}
@@ -736,21 +736,21 @@ export const LeftRail: React.FC<LeftRailProps> = React.memo(({
           </div>
 
           {!isMaxLevel && clicksToNextLevel > 1 && (onBuyXpBulk || onBuyXpToNextLevel) && (
-            <div className="mt-2 grid grid-cols-2 gap-1.5">
+            <div className="mt-2 grid min-w-0 grid-cols-2 gap-1.5">
               {onBuyXpBulk && (
                 <button
                   type="button"
                   onClick={() => onBuyXpBulk(5)}
                   disabled={!canBuy5Xp}
                   title="Mua nhanh 5 lần (+20 XP)"
-                  className={`flex items-center justify-between rounded-md border px-2 py-1 text-[10px] font-bold transition-all whitespace-nowrap ${
+                  className={`flex min-w-0 items-center justify-between gap-1 rounded-md border px-2 py-1 text-[10px] font-bold transition-all whitespace-nowrap overflow-hidden ${
                     canBuy5Xp
                       ? 'border-amber-500/45 bg-amber-950/45 text-amber-100 hover:border-amber-300 hover:bg-amber-900/50 active:scale-[0.98] cursor-pointer'
                       : 'border-stone-800 bg-[#120E0B] text-stone-500 cursor-not-allowed'
                   }`}
                 >
-                  <span>×5 (+20 XP)</span>
-                  <span className="font-mono-num text-amber-300/90">
+                  <span className="truncate">×5 (+20 XP)</span>
+                  <span className="shrink-0 font-mono-num text-amber-300/90">
                     {formatMoney(cost5Clicks)} Φ
                   </span>
                 </button>
@@ -761,14 +761,14 @@ export const LeftRail: React.FC<LeftRailProps> = React.memo(({
                   onClick={onBuyXpToNextLevel}
                   disabled={!canBuyLevelUp}
                   title={`Mua đủ ${clicksToNextLevel} lần để lên thẳng Quân Hàm ${level + 1}`}
-                  className={`flex items-center justify-between rounded-md border px-2 py-1 text-[10px] font-bold transition-all whitespace-nowrap ${
+                  className={`flex min-w-0 items-center justify-between gap-1 rounded-md border px-2 py-1 text-[10px] font-bold transition-all whitespace-nowrap overflow-hidden ${
                     canBuyLevelUp
                       ? 'border-red-500/55 bg-red-950/45 text-amber-100 hover:border-amber-300 hover:bg-red-900/50 active:scale-[0.98] cursor-pointer'
                       : 'border-stone-800 bg-[#120E0B] text-stone-500 cursor-not-allowed'
                   }`}
                 >
-                  <span>Thăng QH {level + 1}</span>
-                  <span className="font-mono-num text-amber-300/90">
+                  <span className="truncate">Thăng QH {level + 1}</span>
+                  <span className="shrink-0 font-mono-num text-amber-300/90">
                     {formatMoney(costToNextLevel)} Φ
                   </span>
                 </button>
@@ -1721,19 +1721,66 @@ export const LeftRail: React.FC<LeftRailProps> = React.memo(({
                               )}
                             </div>
                           )}
-                          {item.trait.id === 'slaanesh' && stats.slaaneshTier > 0 && (
-                            <div className="grid grid-cols-3 gap-1 text-pink-200 text-center">
-                              <div className="rounded bg-pink-950/50 px-1 py-0.5">
-                                Hưng Phấn: <strong>{chaosState?.slaaneshEcstasy ?? 0}/{stats.slaaneshMaxEcstasy}</strong>
+                          {item.trait.id === 'slaanesh' && stats.slaaneshTier > 0 && (() => {
+                            const curEc = chaosState?.slaaneshEcstasy ?? 0;
+                            const maxEc = Math.max(6, stats.slaaneshMaxEcstasy || 6);
+                            const isPeak = curEc === 6 || curEc >= 12 || curEc >= maxEc;
+                            const segCount = maxEc >= 12 ? 12 : 6;
+                            return (
+                              <div className="space-y-1">
+                                <div className="grid grid-cols-3 gap-1 text-pink-200 text-center">
+                                  <div
+                                    key={`lr-slaanesh-ec-${curEc}`}
+                                    className={`rounded px-1 py-0.5 transition-all ${
+                                      isPeak
+                                        ? 'bg-gradient-to-r from-pink-900/75 to-amber-900/60 text-amber-100 ring-1 ring-amber-300/70'
+                                        : 'bg-pink-950/50'
+                                    } ${curEc > 0 ? 'animate-slaanesh-ecstasy-pop' : ''}`}
+                                  >
+                                    {isPeak ? '★ ' : '♪ '}
+                                    <strong>{curEc}/{maxEc}</strong>
+                                  </div>
+                                  <div className="rounded bg-pink-950/50 px-1 py-0.5">
+                                    Sóng: <strong>{Math.round(stats.slaaneshEncoreRatio * 100)}%</strong>
+                                  </div>
+                                  <div className="rounded bg-pink-950/50 px-1 py-0.5">
+                                    Đổi: <strong>{Math.min(3, chaosState?.slaaneshDeadlineRerolls ?? 0)}/3</strong>
+                                  </div>
+                                </div>
+                                {/* Segmented 6 / 12 Ecstasy Crescendo crystal meter */}
+                                <div
+                                  className="flex items-center gap-[2px] rounded bg-black/45 p-[2px] border border-pink-500/25"
+                                  title={`Thanh Hưng Phấn Slaanesh (${curEc}/${maxEc}) — đạt 6 hoặc 12 kích hoạt Hoàn Mỹ!`}
+                                >
+                                  {Array.from({ length: segCount }).map((_, idx) => {
+                                    const filled = idx < curEc;
+                                    const isSacredStep = idx === 5 || idx === 11;
+                                    const isOverdrive = idx >= 6;
+                                    return (
+                                      <span
+                                        key={idx}
+                                        className="h-1.5 flex-1 rounded-[1.5px] transition-all duration-200"
+                                        style={{
+                                          background: filled
+                                            ? isOverdrive || (isPeak && isSacredStep)
+                                              ? 'linear-gradient(90deg, #F59E0B, #FEF08A)'
+                                              : 'linear-gradient(90deg, #C026D3, #F472B6)'
+                                            : isSacredStep
+                                              ? 'rgba(253, 224, 71, 0.16)'
+                                              : 'rgba(244, 114, 182, 0.12)',
+                                          boxShadow: filled
+                                            ? isOverdrive || isPeak
+                                              ? '0 0 6px rgba(253,224,71,0.85)'
+                                              : '0 0 5px rgba(236,72,153,0.8)'
+                                            : 'none',
+                                        }}
+                                      />
+                                    );
+                                  })}
+                                </div>
                               </div>
-                              <div className="rounded bg-pink-950/50 px-1 py-0.5">
-                                Sóng: <strong>{Math.round(stats.slaaneshEncoreRatio * 100)}%</strong>
-                              </div>
-                              <div className="rounded bg-pink-950/50 px-1 py-0.5">
-                                Đổi: <strong>{Math.min(3, chaosState?.slaaneshDeadlineRerolls ?? 0)}/3</strong>
-                              </div>
-                            </div>
-                          )}
+                            );
+                          })()}
                           {item.trait.id === 'cursed' && stats.khorneTier > 0 && (() => {
                             const kStep = (chaosState?.khorneSpinCounter ?? 0) % 8;
                             return (

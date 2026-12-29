@@ -4352,23 +4352,29 @@ class VaultAudioEngine {
         break;
       }
       case 'slaanesh_encore': {
-        // Lush neon-synth sonic guitar chord + reverberant harmonic shimmer
-        const chord = [311.13, 392.0, 466.16, 622.25];
+        // Noise Marine Sonic Blaster bass drop + lush chorus power-chord + crystalline harmonic swell
+        this.playTone(92.5, 0.28, 'sawtooth', 0.16, 0, 55, 0.42);
+        this.playTone(65.41, 0.34, 'triangle', 0.18, 0.01, 48);
+        const chord = [311.13, 392.0, 466.16, 622.25, 932.33];
         chord.forEach((f, i) => {
-          this.playTone(f, 0.34, 'sawtooth', 0.075, i * 0.035, f * 1.02, 0.36);
+          this.playTone(f, 0.38, 'sawtooth', 0.068, i * 0.028, f * 1.028, 0.34);
+          this.playTone(f * 1.006, 0.32, 'triangle', 0.04, 0.02 + i * 0.028, f * 0.994);
         });
-        this.playNoiseBurst(0.18, 0.1, 0.02, 3400, 'bandpass');
-        this.playTone(932.33, 0.28, 'sine', 0.09, 0.12, 1244.5);
+        this.playNoiseBurst(0.22, 0.12, 0.015, 3600, 'bandpass');
+        this.playTone(1244.5, 0.32, 'sine', 0.09, 0.1, 1567.98);
         break;
       }
       case 'slaanesh_perfection': {
-        // Crystalline ascending harp arpeggio of excess perfection (x1.66)
-        const arp = [392.0, 493.88, 587.33, 783.99, 987.77, 1174.66];
+        // Grand Slaanesh Symphony of Excess (6/12 Peak): velvet sub-bloom + 6-note golden Lydian harp cascade + choir halo
+        this.playTone(73.42, 0.58, 'triangle', 0.18, 0, 98.0);
+        this.playTone(146.83, 0.52, 'sawtooth', 0.09, 0.02, 196.0, 0.26);
+        const arp = [392.0, 493.88, 587.33, 739.99, 987.77, 1174.66];
         arp.forEach((f, i) => {
-          this.playTone(f, 0.42, 'sine', 0.095, i * 0.048, f * 1.005);
-          this.playTone(f * 2, 0.2, 'triangle', 0.035, i * 0.048, f * 2);
+          this.playTone(f, 0.48, 'sine', 0.095, i * 0.044, f * 1.008);
+          this.playTone(f * 2, 0.28, 'triangle', 0.042, i * 0.044 + 0.01, f * 2.01);
         });
-        this.playNoiseBurst(0.24, 0.08, 0.14, 5200, 'highpass');
+        this.playTone(1479.98, 0.5, 'sine', 0.075, 0.26, 1567.98);
+        this.playNoiseBurst(0.28, 0.09, 0.12, 5600, 'highpass');
         break;
       }
       case 'chaos_undivided': {
@@ -4381,6 +4387,31 @@ class VaultAudioEngine {
         this.playTone(587.33, 0.44, 'sine', 0.085, 0.22, 440);
         break;
       }
+    }
+  }
+
+  /** Ascending harmonic chime when Slaanesh Ecstasy stacks climb (1→6→12), blooming into a golden chord at sacred 6 & 12 */
+  playSlaaneshEcstasyGain(level: number, maxLevel = 6) {
+    if (this.muted) return;
+    // Sensual Lydian ascending scale across 12 steps
+    const scale = [
+      392.0, 440.0, 493.88, 554.37, 587.33, 659.25,
+      739.99, 783.99, 880.0, 987.77, 1108.73, 1174.66,
+    ];
+    const idx = Math.max(0, Math.min(scale.length - 1, Math.round(level) - 1));
+    const root = scale[idx];
+    const isPeak = level === 6 || level >= 12 || level >= maxLevel;
+
+    // Velvet harmonic pluck + airy shimmer
+    this.playTone(root, 0.24, 'sine', 0.085, 0, root * 1.012);
+    this.playTone(root * 1.5, 0.22, 'triangle', 0.055, 0.04, root * 1.515);
+    this.playNoiseBurst(0.09, 0.045, 0.02, 4600, 'highpass');
+
+    if (isPeak) {
+      // Ecstatic golden peak resonance chord at Sacred 6 or 12
+      this.playTone(root * 0.5, 0.42, 'triangle', 0.1, 0.02, root * 0.505);
+      this.playTone(root * 1.25, 0.36, 'sine', 0.075, 0.06, root * 1.26);
+      this.playTone(root * 2.0, 0.38, 'sine', 0.08, 0.1, root * 2.02);
     }
   }
 

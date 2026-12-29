@@ -3988,12 +3988,20 @@ export default function App() {
               setShakeMachine(true);
             } else if (isSonicEncore) {
               const seq = (chaosFxSeqRef.current += 1);
+              const encoreCells = result.matches[matchIdx]?.cells ?? [];
+              const liveEcstasy =
+                result.nextChaosState?.slaaneshEcstasy ?? chaosState.slaaneshEcstasy;
               setChaosFx({
                 seq,
                 kind: 'slaanesh_encore',
                 count: result.slaaneshEncoreCount ?? 1,
+                cells: encoreCells,
+                ecstasy: liveEcstasy,
+                maxEcstasy: stats.slaaneshMaxEcstasy || 6,
               });
               audioEngine.playChaosFx('slaanesh_encore');
+              setShakeMachine(true);
+              scheduleTimer(() => setShakeMachine(false), isTurboMode ? 90 : 210);
             } else {
               audioEngine.playPatternHit(matchIdx, isBig, symId);
               if (result.matches[matchIdx]?.isColossusBoosted) {
@@ -4079,8 +4087,22 @@ export default function App() {
             const nurgleTier =
               chaosKind === 'nurgle_sevenfold' ? Number(payload.nurgleTier ?? 5) : undefined;
             const seq = (chaosFxSeqRef.current += 1);
-            setChaosFx({ seq, kind: chaosKind, multiplier, nurgleTier });
+            const liveEcstasy =
+              result.nextChaosState?.slaaneshEcstasy ?? chaosState.slaaneshEcstasy;
+            setChaosFx({
+              seq,
+              kind: chaosKind,
+              multiplier,
+              nurgleTier,
+              ecstasy: chaosKind === 'slaanesh_perfection' ? liveEcstasy : undefined,
+              maxEcstasy:
+                chaosKind === 'slaanesh_perfection' ? stats.slaaneshMaxEcstasy || 6 : undefined,
+            });
             audioEngine.playChaosFx(chaosKind, nurgleTier);
+            if (chaosKind === 'slaanesh_perfection') {
+              setShakeMachine(true);
+              scheduleTimer(() => setShakeMachine(false), isTurboMode ? 100 : 260);
+            }
             break;
           }
           case 'mult_orks_misfire': {
@@ -7992,7 +8014,7 @@ export default function App() {
 
       {/* Main 3-Column Imperial Cogitator Workspace */}
       <main className="app-main-grid mx-auto grid min-h-0 w-full max-w-[1920px] 2xl:max-w-none flex-1 grid-cols-1 gap-3.5 2xl:gap-4 p-3 2xl:px-6 lg:grid-cols-[292px_minmax(0,1fr)_364px] xl:grid-cols-[308px_minmax(0,1fr)_384px] 2xl:grid-cols-[336px_minmax(0,1fr)_416px] lg:overflow-hidden">
-        <div className="app-col-left min-h-0 order-2 lg:order-1">
+        <div className="app-col-left min-h-0 min-w-0 order-2 lg:order-1">
           <LeftRail
             level={level}
             xp={xp}
@@ -8038,7 +8060,7 @@ export default function App() {
           />
         </div>
 
-        <div className="app-col-center min-h-0 order-1 lg:order-2">
+        <div className="app-col-center min-h-0 min-w-0 order-1 lg:order-2">
           <SlotMachine
             grid={grid}
             lockedCells={lockedCells}

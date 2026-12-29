@@ -4535,5 +4535,237 @@
   will-change: transform, opacity;
 }
 
+/* ── Slaanesh Sonic Wave & Ecstasy Crescendo VFX ── */
+@keyframes slaaneshSonicCellPulse {
+  0% {
+    transform: scale(0.95);
+    filter: brightness(1.65) saturate(1.4);
+  }
+  26% {
+    transform: scale(1.06);
+    filter: brightness(1.38) saturate(1.3);
+  }
+  52% {
+    transform: scale(0.985);
+    filter: brightness(1.22) saturate(1.2);
+  }
+  76% {
+    transform: scale(1.03);
+    filter: brightness(1.15) saturate(1.15);
+  }
+  100% {
+    transform: scale(1);
+    filter: brightness(1.05) saturate(1.08);
+  }
+}
+
+@keyframes slaaneshCellRingExpand {
+  0% {
+    opacity: 0.95;
+    transform: scale(0.45);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.55);
+  }
+}
+
+@keyframes slaaneshBannerEntrance {
+  0% {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.84);
+    filter: brightness(1.6);
+  }
+  28% {
+    opacity: 1;
+    transform: translateY(2px) scale(1.05);
+    filter: brightness(1.18);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: brightness(1);
+  }
+}
+
+@keyframes slaaneshVignettePulse {
+  0% {
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.95;
+  }
+  55% {
+    opacity: 0.72;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes slaaneshEqBounce {
+  0%, 100% {
+    transform: scaleY(0.32);
+  }
+  45% {
+    transform: scaleY(1);
+  }
+  70% {
+    transform: scaleY(0.55);
+  }
+}
+
+@keyframes slaaneshEcstasyPop {
+  0% {
+    transform: scale(0.88);
+    filter: brightness(1.85);
+  }
+  38% {
+    transform: scale(1.16);
+    filter: brightness(1.35);
+  }
+  100% {
+    transform: scale(1);
+    filter: brightness(1);
+  }
+}
+
+@keyframes slaaneshEcstasyDecay {
+  0% {
+    transform: translateX(0);
+    filter: saturate(0.45) brightness(0.8);
+  }
+  25% {
+    transform: translateX(-3px);
+  }
+  50% {
+    transform: translateX(3px);
+  }
+  75% {
+    transform: translateX(-2px);
+  }
+  100% {
+    transform: translateX(0);
+    filter: saturate(1) brightness(1);
+  }
+}
+
+@keyframes slaaneshEcstasySurgeWave {
+  0% {
+    opacity: 0;
+    transform: translateY(42%) scaleY(0.6);
+  }
+  26% {
+    opacity: 0.92;
+    transform: translateY(4%) scaleY(1.06);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-48%) scaleY(0.85);
+  }
+}
+
+@keyframes slaaneshEcstasyNoteRise {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0) scale(0.55) rotate(-14deg);
+  }
+  24% {
+    opacity: 1;
+    transform: translate3d(var(--nx, 8px), -8px, 0) scale(1.12) rotate(8deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(calc(var(--nx, 8px) * 1.9), -58px, 0) scale(0.75) rotate(-12deg);
+  }
+}
+
+@keyframes slaaneshEcstasyBanner {
+  0% {
+    opacity: 0;
+    transform: translate3d(-50%, 10px, 0) scale(0.72);
+    filter: brightness(1.65);
+  }
+  18% {
+    opacity: 1;
+    transform: translate3d(-50%, -2px, 0) scale(1.08);
+    filter: brightness(1.2);
+  }
+  76% {
+    opacity: 1;
+    transform: translate3d(-50%, -6px, 0) scale(1);
+    filter: brightness(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(-50%, -18px, 0) scale(0.92);
+  }
+}
+
+@keyframes slaaneshPeakBreath {
+  0%, 100% {
+    opacity: 0.42;
+  }
+  50% {
+    opacity: 0.82;
+  }
+}
+
+.animate-slaanesh-sonic-cell {
+  animation: slaaneshSonicCellPulse 460ms cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: transform, filter;
+}
+
+.animate-slaanesh-cell-ring {
+  animation: slaaneshCellRingExpand 520ms cubic-bezier(0.14, 0.88, 0.24, 1) forwards;
+  will-change: transform, opacity;
+}
+
+.animate-slaanesh-banner {
+  animation: slaaneshBannerEntrance 340ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform, opacity, filter;
+}
+
+.animate-slaanesh-vignette {
+  animation: slaaneshVignettePulse 920ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  will-change: opacity;
+}
+
+.animate-slaanesh-eq-bar {
+  transform-origin: bottom center;
+  animation: slaaneshEqBounce 680ms ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-slaanesh-ecstasy-pop {
+  animation: slaaneshEcstasyPop 460ms cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: transform, filter;
+}
+
+.animate-slaanesh-ecstasy-decay {
+  animation: slaaneshEcstasyDecay 380ms ease-out;
+  will-change: transform, filter;
+}
+
+.animate-slaanesh-ecstasy-surge {
+  animation: slaaneshEcstasySurgeWave 860ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  will-change: transform, opacity;
+}
+
+.animate-slaanesh-ecstasy-note {
+  animation: slaaneshEcstasyNoteRise 880ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform, opacity;
+}
+
+.animate-slaanesh-ecstasy-banner {
+  animation: slaaneshEcstasyBanner 1180ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  will-change: transform, opacity, filter;
+}
+
+.animate-slaanesh-peak-border {
+  animation: slaaneshPeakBreath 2.1s ease-in-out infinite;
+  will-change: opacity;
+}
+
 
 

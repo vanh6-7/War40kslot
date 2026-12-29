@@ -16,7 +16,7 @@ interface Particle {
   life: number;
   maxLife: number;
   color: string;
-  shape: 'dot' | 'shard' | 'petal' | 'bubble' | 'pus' | 'fly';
+  shape: 'dot' | 'shard' | 'petal' | 'bubble' | 'pus' | 'fly' | 'note' | 'diamond';
   angle: number;
   spin: number;
   gravity: number;
@@ -122,12 +122,160 @@ function getSubline(fx: ActiveChaosFx): string {
     case 'khorne_axe_slam':
       return `${(fx.hpLost ?? 0) > 0 ? `-${fx.hpLost} SL · ` : ''}JACKPOT ${(fx.redSkullValue ?? 6).toLocaleString('vi-VN')} Φ/ô!`;
     case 'slaanesh_encore':
-      return `Vang vọng thêm ${fx.count ?? 1} đội hình!`;
+      return `Vang vọng thêm ${fx.count ?? 1} đội hình${fx.ecstasy ? ` · ♪ ${fx.ecstasy}/${fx.maxEcstasy ?? 6}` : ''}!`;
     case 'slaanesh_perfection':
-      return `6/12 Hưng Phấn · ×${(fx.multiplier ?? 1.30).toFixed(2)} thưởng!`;
+      return `${fx.ecstasy ?? 6}/${fx.maxEcstasy ?? 6} Hưng Phấn · ×${(fx.multiplier ?? 1.30).toFixed(2)} thưởng!`;
     case 'chaos_undivided':
       return '3 Ngôi Sao giữa hóa biểu tượng vạn năng!';
   }
+}
+
+/** Iconic Slaanesh Mark of Excess filigree (crescent horns, sacred ring, spear & crossbar) */
+function drawSlaaneshMark(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  radius: number,
+  alpha: number,
+  rot: number,
+  primaryColor = '#F472B6',
+  goldColor = '#FDE68A',
+) {
+  if (alpha <= 0.01) return;
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(rot);
+  ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.shadowColor = primaryColor;
+  ctx.shadowBlur = 16;
+
+  // Central sacred ring
+  ctx.strokeStyle = goldColor;
+  ctx.lineWidth = Math.max(2, radius * 0.075);
+  ctx.beginPath();
+  ctx.arc(0, 0, radius * 0.44, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // Upper twin crescent horns (Mark of Slaanesh)
+  ctx.strokeStyle = primaryColor;
+  ctx.lineWidth = Math.max(2.2, radius * 0.085);
+  ctx.beginPath();
+  ctx.arc(0, -radius * 0.56, radius * 0.42, Math.PI * 0.16, Math.PI * 0.84, false);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(0, -radius * 0.66, radius * 0.28, Math.PI * 0.12, Math.PI * 0.88, false);
+  ctx.stroke();
+
+  // Vertical lance + gilded crossbars
+  ctx.strokeStyle = goldColor;
+  ctx.lineWidth = Math.max(2, radius * 0.07);
+  ctx.beginPath();
+  ctx.moveTo(0, -radius * 0.96);
+  ctx.lineTo(0, radius * 0.98);
+  ctx.moveTo(-radius * 0.34, radius * 0.64);
+  ctx.lineTo(radius * 0.34, radius * 0.64);
+  ctx.moveTo(-radius * 0.22, -radius * 0.18);
+  ctx.lineTo(radius * 0.22, -radius * 0.18);
+  ctx.stroke();
+
+  // Spear tip at bottom
+  ctx.fillStyle = goldColor;
+  ctx.beginPath();
+  ctx.moveTo(0, radius * 1.12);
+  ctx.lineTo(-radius * 0.13, radius * 0.9);
+  ctx.lineTo(radius * 0.13, radius * 0.9);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.restore();
+}
+
+/** 28-bar mirrored Noise Marine audio spectrum equalizer curtain along top & bottom edges */
+function drawSonicEqualizerCurtain(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  tSec: number,
+  alpha: number,
+  intensity: number,
+  isPerfection: boolean,
+) {
+  if (alpha <= 0.01) return;
+  const barCount = 28;
+  const slotW = width / barCount;
+  const barW = Math.max(3, slotW * 0.56);
+  const maxBarH = Math.min(height * (isPerfection ? 0.25 : 0.19), isPerfection ? 74 : 56) * intensity;
+
+  ctx.save();
+  ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+  for (let i = 0; i < barCount; i++) {
+    const u = (i + 0.5) / barCount;
+    const edgeFocus = 0.58 + 0.42 * Math.sin(u * Math.PI);
+    const waveA = Math.abs(Math.sin(i * 0.68 + tSec * 19));
+    const waveB = Math.abs(Math.cos(i * 1.15 - tSec * 27));
+    const h = Math.max(5, (0.22 + 0.78 * (waveA * 0.62 + waveB * 0.38)) * maxBarH * edgeFocus);
+    const x = i * slotW + (slotW - barW) * 0.5;
+
+    // Bottom equalizer bar
+    const gradBot = ctx.createLinearGradient(x, height, x, height - h);
+    gradBot.addColorStop(0, 'rgba(192, 38, 211, 0.85)');
+    gradBot.addColorStop(0.55, 'rgba(236, 72, 153, 0.88)');
+    gradBot.addColorStop(1, isPerfection ? 'rgba(254, 240, 138, 0.96)' : 'rgba(253, 230, 138, 0.92)');
+    ctx.fillStyle = gradBot;
+    ctx.fillRect(x, height - h, barW, h);
+    // Glowing white-gold peak cap
+    ctx.fillStyle = '#FEF9C3';
+    ctx.fillRect(x, height - h - 2.5, barW, 2.5);
+
+    // Mirrored top equalizer bar (slightly subtler so banner stays crisp)
+    const hTop = h * 0.62;
+    const gradTop = ctx.createLinearGradient(x, 0, x, hTop);
+    gradTop.addColorStop(0, 'rgba(162, 28, 175, 0.78)');
+    gradTop.addColorStop(0.65, 'rgba(244, 114, 182, 0.72)');
+    gradTop.addColorStop(1, 'rgba(253, 230, 138, 0.85)');
+    ctx.fillStyle = gradTop;
+    ctx.fillRect(x, 0, barW, hTop);
+    ctx.fillStyle = '#FDE68A';
+    ctx.fillRect(x, hTop, barW, 2);
+  }
+  ctx.restore();
+}
+
+/** Crisp canvas musical eighth-note (♪) particle */
+function drawMusicalNote(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  size: number,
+  angle: number,
+  color: string,
+  alpha: number,
+) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(angle * 0.25);
+  ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+  ctx.fillStyle = color;
+  ctx.strokeStyle = color;
+  ctx.shadowColor = color;
+  ctx.shadowBlur = 8;
+
+  // Oval notehead
+  ctx.beginPath();
+  ctx.ellipse(0, 0, size * 0.85, size * 0.58, -0.35, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Stem + curved flag
+  ctx.lineWidth = Math.max(1.5, size * 0.28);
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(size * 0.68, -size * 0.1);
+  ctx.lineTo(size * 0.68, -size * 2.45);
+  ctx.quadraticCurveTo(size * 1.85, -size * 1.95, size * 1.45, -size * 1.0);
+  ctx.stroke();
+  ctx.restore();
 }
 
 function drawJaggedLine(
@@ -1007,23 +1155,41 @@ export const ChaosFxOverlay: React.FC<ChaosFxOverlayProps> = React.memo(
             });
           }
         } else if (fx.kind === 'slaanesh_perfection' || fx.kind === 'slaanesh_encore') {
-          const n = fx.kind === 'slaanesh_perfection' ? 32 : 20;
+          const isPerf = fx.kind === 'slaanesh_perfection';
+          const targetPts =
+            !isPerf && fx.cells && fx.cells.length > 0
+              ? fx.cells
+                  .map((c) => cellMap.get(`${c.row}-${c.col}`))
+                  .filter((v): v is { x: number; y: number; w: number; h: number } => Boolean(v))
+              : [{ x: cx, y: cy, w: width, h: height }];
+
+          const n = isPerf ? 48 : Math.max(28, targetPts.length * 9);
           for (let i = 0; i < n; i++) {
-            const ang = (Math.PI * 2 * i) / n + Math.random() * 0.25;
-            const spd = 65 + Math.random() * 195;
+            const origin = targetPts[i % targetPts.length];
+            const ang = (Math.PI * 2 * i) / n + (Math.random() - 0.5) * 0.35;
+            const spd = (isPerf ? 90 : 75) + Math.random() * (isPerf ? 245 : 195);
+            const shapeChoice: Particle['shape'] =
+              i % 3 === 0 ? 'note' : i % 3 === 1 ? 'diamond' : 'petal';
             particles.push({
-              x: cx,
-              y: cy,
+              x: origin.x + (Math.random() - 0.5) * 26,
+              y: origin.y + (Math.random() - 0.5) * 20,
               vx: Math.cos(ang) * spd,
-              vy: Math.sin(ang) * spd - 15,
-              size: 3.5 + Math.random() * 4,
+              vy: Math.sin(ang) * spd - (shapeChoice === 'note' ? 42 : 18),
+              size: shapeChoice === 'note' ? 4.2 + Math.random() * 2.6 : 3.6 + Math.random() * 4.4,
               life: 0,
-              maxLife: (0.52 + Math.random() * 0.35) * lifeScale,
-              color: i % 3 === 0 ? '#FEF3C7' : i % 2 === 0 ? '#F472B6' : '#E879F9',
-              shape: 'petal',
+              maxLife: (0.58 + Math.random() * 0.42) * lifeScale,
+              color:
+                i % 4 === 0
+                  ? '#FEF08A'
+                  : i % 3 === 0
+                    ? '#F9A8D4'
+                    : i % 2 === 0
+                      ? '#EC4899'
+                      : '#E879F9',
+              shape: shapeChoice,
               angle: ang,
-              spin: (Math.random() - 0.5) * 8,
-              gravity: 40,
+              spin: (Math.random() - 0.5) * 7,
+              gravity: shapeChoice === 'note' ? -24 : 36,
             });
           }
         } else if (fx.kind === 'nurgle_spread' || fx.kind === 'nurgle_sevenfold') {
@@ -1463,50 +1629,249 @@ export const ChaosFxOverlay: React.FC<ChaosFxOverlayProps> = React.memo(
 
           drawKhorneGreataxe(ctx, cx, axeY, axeBaseScale, axeAngle, axeAlpha, axeGlow);
         } else if (fx.kind === 'slaanesh_encore') {
-          // Horizontal neon-magenta sonic soundwaves rippling through the board
+          // Noise Marine Doom Siren Sonic Blaster Wavefront + Equalizer Curtain + Cell Shock-Rings
           const a = Math.sin(p * Math.PI);
-          ctx.fillStyle = `rgba(48, 8, 42, ${(0.22 * a).toFixed(3)})`;
+          const ecstasyBoost = 1 + Math.min(0.65, ((fx.ecstasy ?? 0) / Math.max(1, fx.maxEcstasy ?? 6)) * 0.55);
+
+          // 1) Deep royal-velvet acoustic atmospheric backdrop + radial bass bloom
+          const bgGrad = ctx.createRadialGradient(cx, cy, 12, cx, cy, Math.max(width, height) * 0.72);
+          bgGrad.addColorStop(0, `rgba(236, 72, 153, ${(0.24 * a).toFixed(3)})`);
+          bgGrad.addColorStop(0.45, `rgba(112, 26, 117, ${(0.22 * a).toFixed(3)})`);
+          bgGrad.addColorStop(1, `rgba(38, 5, 40, ${(0.34 * a).toFixed(3)})`);
+          ctx.fillStyle = bgGrad;
           ctx.fillRect(0, 0, width, height);
-          for (let w = 0; w < 3; w++) {
+
+          // 2) Live 28-bar top/bottom audio spectrum equalizer curtain
+          drawSonicEqualizerCurtain(ctx, width, height, tSec, a * 0.92, ecstasyBoost, false);
+
+          // 3) Subtle glowing Slaanesh Mark of Excess watermark pulsing behind waveforms
+          drawSlaaneshMark(
+            ctx,
+            cx,
+            cy,
+            minDim * (0.28 + 0.08 * Math.sin(p * Math.PI)),
+            a * 0.34,
+            Math.sin(tSec * 2.4) * 0.08,
+            '#F472B6',
+            '#FDE68A',
+          );
+
+          // 4) Expanding twin concentric Noise Marine bass-drop shockwave rings
+          for (let ring = 0; ring < 2; ring++) {
+            const rp = Math.max(0, Math.min(1, p * 1.25 - ring * 0.22));
+            if (rp <= 0 || rp >= 1) continue;
+            const ringAlpha = Math.sin(rp * Math.PI) * (ring === 0 ? 0.85 : 0.6);
+            const rX = width * (0.14 + rp * 0.52);
+            const rY = height * (0.18 + rp * 0.56);
             ctx.save();
+            ctx.translate(cx, cy);
             ctx.strokeStyle =
-              w === 1 ? `rgba(253, 230, 138, ${(0.88 * a).toFixed(3)})` : `rgba(244, 114, 182, ${(0.85 * a).toFixed(3)})`;
-            ctx.lineWidth = 3 - w * 0.5;
-            ctx.shadowColor = '#EC4899';
-            ctx.shadowBlur = 14;
+              ring === 0
+                ? `rgba(254, 240, 138, ${ringAlpha.toFixed(3)})`
+                : `rgba(244, 114, 182, ${ringAlpha.toFixed(3)})`;
+            ctx.lineWidth = (4.5 - ring * 1.4) * (1 - rp * 0.55);
+            ctx.shadowColor = ring === 0 ? '#F59E0B' : '#EC4899';
+            ctx.shadowBlur = 18;
             ctx.beginPath();
-            for (let x = 0; x <= width; x += 12) {
+            ctx.ellipse(0, 0, rX, rY, 0, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          // Compute focal Y from matched echoed cells (falls back to board center)
+          const cellPts = (fx.cells ?? [])
+            .map((c) => cellMap.get(`${c.row}-${c.col}`))
+            .filter((v): v is { x: number; y: number; w: number; h: number } => Boolean(v));
+          const waveFocalY =
+            cellPts.length > 0
+              ? cellPts.reduce((acc, pt) => acc + pt.y, 0) / cellPts.length
+              : cy;
+
+          // 5) 5-layer Multi-Harmonic Acoustic Ribbons ripping horizontally across the board
+          const ribbonDefs = [
+            { color: 'rgba(168, 85, 247, 0.72)', glow: '#A855F7', width: 5.2, freq: 8, speed: 18, amp: 36, yOff: -24 },
+            { color: 'rgba(236, 72, 153, 0.90)', glow: '#EC4899', width: 3.6, freq: 13, speed: 26, amp: 28, yOff: 22 },
+            { color: 'rgba(244, 114, 182, 0.88)', glow: '#F472B6', width: 2.8, freq: 18, speed: -22, amp: 22, yOff: -8 },
+            { color: 'rgba(253, 224, 71, 0.95)', glow: '#F59E0B', width: 3.2, freq: 11, speed: 29, amp: 20, yOff: 0 },
+            { color: 'rgba(255, 241, 242, 0.95)', glow: '#FBCFE8', width: 1.8, freq: 24, speed: 34, amp: 13, yOff: 0 },
+          ];
+          for (let w = 0; w < ribbonDefs.length; w++) {
+            const rd = ribbonDefs[w];
+            ctx.save();
+            ctx.globalAlpha = Math.max(0, Math.min(1, a));
+            ctx.strokeStyle = rd.color;
+            ctx.lineWidth = rd.width;
+            ctx.shadowColor = rd.glow;
+            ctx.shadowBlur = w >= 3 ? 18 : 13;
+            ctx.beginPath();
+            for (let x = 0; x <= width; x += 8) {
               const u = x / width;
-              const amp = Math.sin(u * Math.PI) * (24 + w * 14) * a;
-              const y = cy + (w - 1) * 28 + Math.sin(u * 14 - tSec * 22 + w * 1.4) * amp;
+              const env = Math.sin(u * Math.PI);
+              const standing =
+                Math.sin(u * rd.freq - tSec * rd.speed + w * 1.15) * 0.75 +
+                Math.sin(u * (rd.freq * 2.1) + tSec * (rd.speed * 0.7)) * 0.25;
+              const y = waveFocalY + rd.yOff * (1 - p * 0.3) + standing * rd.amp * env * a * ecstasyBoost;
               if (x === 0) ctx.moveTo(x, y);
               else ctx.lineTo(x, y);
             }
             ctx.stroke();
             ctx.restore();
           }
+
+          // 6) Targeted Cell Sonic Resonance Rings & Harmonic Chords linking echoed pattern cells
+          if (cellPts.length > 0) {
+            if (cellPts.length >= 2) {
+              ctx.save();
+              ctx.globalAlpha = a * 0.92;
+              ctx.strokeStyle = '#FDE68A';
+              ctx.lineWidth = 2.6;
+              ctx.shadowColor = '#EC4899';
+              ctx.shadowBlur = 16;
+              ctx.beginPath();
+              for (let i = 0; i < cellPts.length; i++) {
+                const pt = cellPts[i];
+                if (i === 0) {
+                  ctx.moveTo(pt.x, pt.y);
+                } else {
+                  const prev = cellPts[i - 1];
+                  const mx = (prev.x + pt.x) * 0.5;
+                  const my = (prev.y + pt.y) * 0.5 + Math.sin(tSec * 28 + i * 1.7) * 14 * a;
+                  ctx.quadraticCurveTo(mx, my, pt.x, pt.y);
+                }
+              }
+              ctx.stroke();
+              ctx.restore();
+            }
+
+            for (let i = 0; i < cellPts.length; i++) {
+              const pt = cellPts[i];
+              const baseR = Math.min(pt.w, pt.h) * 0.42;
+              const pulse1 = (p * 1.8 + i * 0.12) % 1;
+              ctx.save();
+              ctx.translate(pt.x, pt.y);
+              ctx.strokeStyle = `rgba(244, 114, 182, ${((1 - pulse1) * a * 0.92).toFixed(3)})`;
+              ctx.lineWidth = 2.8 * (1 - pulse1 * 0.5);
+              ctx.shadowColor = '#EC4899';
+              ctx.shadowBlur = 14;
+              ctx.beginPath();
+              ctx.arc(0, 0, baseR * (0.65 + pulse1 * 0.95), 0, Math.PI * 2);
+              ctx.stroke();
+
+              // Golden harmonic glint cross inside each echoed cell
+              const starR = baseR * (0.35 + 0.15 * Math.sin(tSec * 24 + i));
+              ctx.strokeStyle = `rgba(254, 240, 138, ${(0.82 * a).toFixed(3)})`;
+              ctx.lineWidth = 1.8;
+              ctx.beginPath();
+              ctx.moveTo(-starR, 0);
+              ctx.lineTo(starR, 0);
+              ctx.moveTo(0, -starR);
+              ctx.lineTo(0, starR);
+              ctx.stroke();
+              ctx.restore();
+            }
+          }
         } else if (fx.kind === 'slaanesh_perfection') {
-          // Luminous diamond-rose perfection aura & golden expanding halo
+          // Grand Slaanesh Symphony of Excess (6/12 Peak): Velvet Gold Rays + 6-Fold Mandala + Radial Equalizer + Mark of Excess
           const a = Math.sin(p * Math.PI);
-          const pg = ctx.createRadialGradient(cx, cy, 10, cx, cy, Math.max(width, height) * 0.7);
-          pg.addColorStop(0, `rgba(254, 243, 199, ${(0.42 * a).toFixed(3)})`);
-          pg.addColorStop(0.5, `rgba(244, 114, 182, ${(0.28 * a).toFixed(3)})`);
-          pg.addColorStop(1, 'rgba(76, 5, 65, 0)');
+          const pg = ctx.createRadialGradient(cx, cy, 8, cx, cy, Math.max(width, height) * 0.78);
+          pg.addColorStop(0, `rgba(254, 249, 195, ${(0.52 * a).toFixed(3)})`);
+          pg.addColorStop(0.32, `rgba(244, 114, 182, ${(0.40 * a).toFixed(3)})`);
+          pg.addColorStop(0.68, `rgba(134, 25, 143, ${(0.28 * a).toFixed(3)})`);
+          pg.addColorStop(1, 'rgba(38, 4, 38, 0.18)');
           ctx.fillStyle = pg;
           ctx.fillRect(0, 0, width, height);
 
+          // 1) 12 rotating gilded cathedral light rays blooming from center
           ctx.save();
           ctx.translate(cx, cy);
-          ctx.rotate(Math.PI * 0.25 + p * 0.5);
-          const dr = minDim * (0.18 + 0.34 * p);
-          ctx.strokeStyle = `rgba(253, 230, 138, ${(0.95 * a).toFixed(3)})`;
-          ctx.lineWidth = 3.5;
-          ctx.strokeRect(-dr, -dr, dr * 2, dr * 2);
-          ctx.rotate(Math.PI * 0.25);
-          ctx.strokeStyle = `rgba(244, 114, 182, ${(0.88 * a).toFixed(3)})`;
-          ctx.lineWidth = 2.5;
-          ctx.strokeRect(-dr * 0.82, -dr * 0.82, dr * 1.64, dr * 1.64);
+          ctx.rotate(tSec * 0.45);
+          const rayLen = Math.max(width, height) * 0.78;
+          for (let i = 0; i < 12; i++) {
+            const ang = (Math.PI * 2 * i) / 12;
+            ctx.save();
+            ctx.rotate(ang);
+            const rGrad = ctx.createLinearGradient(0, 0, rayLen, 0);
+            rGrad.addColorStop(0, i % 2 === 0 ? `rgba(254, 240, 138, ${(0.36 * a).toFixed(3)})` : `rgba(244, 114, 182, ${(0.32 * a).toFixed(3)})`);
+            rGrad.addColorStop(1, 'rgba(236, 72, 153, 0)');
+            ctx.fillStyle = rGrad;
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(rayLen, -16);
+            ctx.lineTo(rayLen, 16);
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+          }
           ctx.restore();
+
+          // 2) Full-intensity top/bottom audio spectrum equalizer curtain
+          drawSonicEqualizerCurtain(ctx, width, height, tSec * 1.25, a, 1.25, true);
+
+          // 3) 36-spoke circular radial audio equalizer halo around sacred 6-fold mandala
+          const mandalaR = minDim * (0.24 + 0.2 * Math.sin(p * Math.PI * 0.85));
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.globalAlpha = a * 0.95;
+          const spokes = 36;
+          for (let i = 0; i < spokes; i++) {
+            const ang = (Math.PI * 2 * i) / spokes + tSec * 0.7;
+            const eqAmp = 10 + Math.abs(Math.sin(i * 0.85 - tSec * 22)) * (minDim * 0.14);
+            const r0 = mandalaR * 0.92;
+            const r1 = r0 + eqAmp;
+            ctx.strokeStyle = i % 3 === 0 ? '#FEF08A' : i % 2 === 0 ? '#F472B6' : '#E879F9';
+            ctx.lineWidth = i % 6 === 0 ? 3.2 : 2;
+            ctx.shadowColor = i % 3 === 0 ? '#F59E0B' : '#EC4899';
+            ctx.shadowBlur = 10;
+            ctx.beginPath();
+            ctx.moveTo(Math.cos(ang) * r0, Math.sin(ang) * r0);
+            ctx.lineTo(Math.cos(ang) * r1, Math.sin(ang) * r1);
+            ctx.stroke();
+          }
+
+          // 4) Counter-rotating 6-fold Sacred Hexagram (Sacred Number 6 of Slaanesh)
+          for (let tri = 0; tri < 2; tri++) {
+            ctx.save();
+            ctx.rotate((tri === 0 ? 1 : -1) * (p * 0.9 + Math.PI / 6) + tri * (Math.PI / 3));
+            ctx.strokeStyle = tri === 0 ? `rgba(254, 240, 138, ${(0.95 * a).toFixed(3)})` : `rgba(244, 114, 182, ${(0.9 * a).toFixed(3)})`;
+            ctx.lineWidth = tri === 0 ? 3.2 : 2.4;
+            ctx.shadowColor = tri === 0 ? '#F59E0B' : '#EC4899';
+            ctx.shadowBlur = 16;
+            ctx.beginPath();
+            for (let v = 0; v < 3; v++) {
+              const va = (Math.PI * 2 * v) / 3 - Math.PI / 2;
+              const vx = Math.cos(va) * mandalaR * 0.96;
+              const vy = Math.sin(va) * mandalaR * 0.96;
+              if (v === 0) ctx.moveTo(vx, vy);
+              else ctx.lineTo(vx, vy);
+            }
+            ctx.closePath();
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          // Expanding gilded shockwave rings
+          for (let rr = 0; rr < 2; rr++) {
+            const rp = Math.max(0, Math.min(1, p * 1.18 - rr * 0.2));
+            if (rp <= 0 || rp >= 1) continue;
+            ctx.strokeStyle = rr === 0 ? `rgba(254, 240, 138, ${(Math.sin(rp * Math.PI) * 0.9).toFixed(3)})` : `rgba(236, 72, 153, ${(Math.sin(rp * Math.PI) * 0.85).toFixed(3)})`;
+            ctx.lineWidth = 4 - rr * 1.2;
+            ctx.beginPath();
+            ctx.arc(0, 0, minDim * (0.16 + rp * 0.72), 0, Math.PI * 2);
+            ctx.stroke();
+          }
+          ctx.restore();
+
+          // 5) Blazing Slaanesh Mark of Excess at heart of the Symphony
+          drawSlaaneshMark(
+            ctx,
+            cx,
+            cy,
+            mandalaR * 0.56,
+            a * 0.98,
+            Math.sin(tSec * 3.2) * 0.06,
+            '#F472B6',
+            '#FEF08A',
+          );
         } else if (fx.kind === 'chaos_undivided') {
           // Eight-Pointed Star of Chaos binding the 3 center sixes with void-gold arcs
           const a = Math.sin(p * Math.PI);
@@ -1574,6 +1939,22 @@ export const ChaosFxOverlay: React.FC<ChaosFxOverlayProps> = React.memo(
             ctx.lineTo(-pt.size * 0.4, -pt.size * 0.68);
             ctx.closePath();
             ctx.fill();
+          } else if (pt.shape === 'note') {
+            ctx.restore();
+            drawMusicalNote(ctx, pt.x, pt.y, pt.size, pt.angle, pt.color, Math.max(0, 1 - k * k));
+            continue;
+          } else if (pt.shape === 'diamond') {
+            ctx.translate(pt.x, pt.y);
+            ctx.rotate(pt.angle);
+            ctx.shadowColor = pt.color;
+            ctx.shadowBlur = 8;
+            ctx.beginPath();
+            ctx.moveTo(0, -pt.size * 1.45);
+            ctx.lineTo(pt.size * 0.72, 0);
+            ctx.lineTo(0, pt.size * 1.45);
+            ctx.lineTo(-pt.size * 0.72, 0);
+            ctx.closePath();
+            ctx.fill();
           } else if (pt.shape === 'petal') {
             ctx.translate(pt.x, pt.y);
             ctx.rotate(pt.angle);
@@ -1616,6 +1997,8 @@ export const ChaosFxOverlay: React.FC<ChaosFxOverlayProps> = React.memo(
     const meta = BANNER_META[fx.kind];
 
     const isKhorne = fx.kind === 'khorne_laugh' || fx.kind === 'khorne_axe_slam';
+    const isSlaanesh = fx.kind === 'slaanesh_encore' || fx.kind === 'slaanesh_perfection';
+    const isSlaaneshPerf = fx.kind === 'slaanesh_perfection';
 
     return (
       <div
@@ -1635,11 +2018,23 @@ export const ChaosFxOverlay: React.FC<ChaosFxOverlayProps> = React.memo(
             }}
           />
         )}
+        {isSlaanesh && (
+          <div
+            key={`slaanesh-vig-${fx.seq}`}
+            className="animate-slaanesh-vignette pointer-events-none absolute inset-0 rounded-xl border-2"
+            style={{
+              borderColor: isSlaaneshPerf ? 'rgba(253, 224, 71, 0.88)' : 'rgba(244, 114, 182, 0.82)',
+              boxShadow: isSlaaneshPerf
+                ? 'inset 0 0 68px rgba(236,72,153,0.75), inset 0 0 28px rgba(253,224,71,0.58)'
+                : 'inset 0 0 54px rgba(236,72,153,0.68), inset 0 0 20px rgba(192,38,211,0.5)',
+            }}
+          />
+        )}
         <canvas ref={canvasRef} className="absolute inset-0 h-full w-full" />
         {!fx.suppressBanner && (
           <div
             className={`absolute inset-x-0 flex justify-center px-2 ${
-              isKhorne ? 'top-2.5' : 'top-1.5'
+              isKhorne || isSlaanesh ? 'top-2' : 'top-1.5'
             }`}
           >
             {isKhorne ? (
@@ -1668,6 +2063,52 @@ export const ChaosFxOverlay: React.FC<ChaosFxOverlayProps> = React.memo(
                 </span>
                 <span className="h-4 w-px bg-amber-300/50" />
                 <span className="font-pixel text-[11px] font-black text-rose-200">
+                  {getSubline(fx)}
+                </span>
+              </div>
+            ) : isSlaanesh ? (
+              <div
+                key={`chaos-fx-banner-${fx.seq}-${fx.kind}`}
+                className="animate-slaanesh-banner inline-flex items-center gap-2.5 rounded-lg border-2 px-3.5 py-1.5 backdrop-blur-xs"
+                style={{
+                  borderColor: isSlaaneshPerf ? '#FDE047' : '#F472B6',
+                  background: isSlaaneshPerf
+                    ? 'linear-gradient(90deg, rgba(59,7,70,0.96) 0%, rgba(131,24,67,0.96) 50%, rgba(59,7,70,0.96) 100%)'
+                    : 'linear-gradient(90deg, rgba(46,7,54,0.95) 0%, rgba(96,14,72,0.96) 50%, rgba(46,7,54,0.95) 100%)',
+                  boxShadow: isSlaaneshPerf
+                    ? '0 8px 28px rgba(0,0,0,0.9), 0 0 36px rgba(236,72,153,0.9), inset 0 0 16px rgba(253,224,71,0.34)'
+                    : '0 8px 24px rgba(0,0,0,0.88), 0 0 28px rgba(236,72,153,0.82), inset 0 0 12px rgba(244,114,182,0.28)',
+                }}
+              >
+                {/* Live pulsing 4-bar Sonic Equalizer emblem */}
+                <span className="inline-flex h-4 items-end gap-[2px] shrink-0" aria-hidden="true">
+                  {[0, 1, 2, 3].map((b) => (
+                    <span
+                      key={b}
+                      className="animate-slaanesh-eq-bar w-[2.5px] rounded-full"
+                      style={{
+                        height: b === 1 || b === 2 ? '14px' : '10px',
+                        backgroundColor: b % 2 === 0 ? '#F472B6' : '#FDE047',
+                        animationDelay: `${b * 110}ms`,
+                        animationDuration: `${420 + b * 65}ms`,
+                      }}
+                    />
+                  ))}
+                </span>
+                <span
+                  className={`font-display text-xs sm:text-sm font-black tracking-wider uppercase ${
+                    isSlaaneshPerf ? 'text-amber-100' : 'text-pink-100'
+                  }`}
+                  style={{
+                    textShadow: isSlaaneshPerf
+                      ? '0 0 12px rgba(253,224,71,0.9)'
+                      : '0 0 10px rgba(236,72,153,0.95)',
+                  }}
+                >
+                  {isSlaaneshPerf ? '★ HOÀN MỸ SLAANESH' : '♪ SÓNG ÂM DƯ VANG'}
+                </span>
+                <span className="h-3.5 w-px bg-pink-300/45" />
+                <span className="font-pixel text-[10px] sm:text-[11px] font-black text-amber-200">
                   {getSubline(fx)}
                 </span>
               </div>

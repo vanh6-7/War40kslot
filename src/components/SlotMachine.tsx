@@ -1491,7 +1491,7 @@ const SlotReelCells: React.FC<SlotReelCellsProps> = React.memo(({
           const isCloneTargetResolve =
             isCloneTarget && tyranidsCloneFx?.phase === 'resolve';
           const highlightBorderClass = isSonicEncoreNow
-            ? 'border-pink-400 bg-[#2C0B24] ring-2 ring-pink-300/95 shadow-[0_0_28px_rgba(236,72,153,0.9),inset_0_0_16px_rgba(244,114,182,0.35)]'
+            ? 'animate-slaanesh-sonic-cell border-pink-300 bg-gradient-to-b from-[#3D0B34] via-[#2B0825] to-[#1D061C] ring-2 ring-amber-200/90 shadow-[0_0_32px_rgba(236,72,153,0.95),inset_0_0_22px_rgba(244,114,182,0.5)]'
             : isBlazingSeven
               ? 'ring-2 ring-amber-300 shadow-[0_0_26px_rgba(251,113,133,0.92)]'
               : isJackpotMatchNow
@@ -1731,6 +1731,42 @@ const SlotReelCells: React.FC<SlotReelCellsProps> = React.memo(({
                       </div>
                     )}
                 </>
+              )}
+
+              {isHighlighted && isSonicEncoreNow && !isColSpinning && (
+                <div
+                  key={`sonic-cell-${scoringStepSeq}-${key}`}
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 z-10 overflow-hidden rounded-xl"
+                >
+                  {/* Twin expanding acoustic shock-rings inside echoed cell */}
+                  <span
+                    className="animate-slaanesh-cell-ring absolute inset-2 rounded-full border-2 border-pink-300/90"
+                    style={{ boxShadow: '0 0 14px rgba(236,72,153,0.95)' }}
+                  />
+                  <span
+                    className="animate-slaanesh-cell-ring absolute inset-3 rounded-full border border-amber-200/90"
+                    style={{ animationDelay: '90ms', boxShadow: '0 0 10px rgba(253,224,71,0.85)' }}
+                  />
+                  {/* Micro 5-bar sonic equalizer pulsing along the bottom edge */}
+                  <div className="absolute inset-x-1.5 bottom-0.5 flex h-3 items-end justify-between gap-0.5 opacity-85">
+                    {[0, 1, 2, 3, 4].map((bi) => (
+                      <span
+                        key={bi}
+                        className="animate-slaanesh-eq-bar flex-1 rounded-t-xs"
+                        style={{
+                          height: bi === 2 ? '11px' : bi === 1 || bi === 3 ? '9px' : '7px',
+                          background:
+                            bi === 2
+                              ? 'linear-gradient(180deg, #FEF08A 0%, #EC4899 100%)'
+                              : 'linear-gradient(180deg, #F9A8D4 0%, #A21CAF 100%)',
+                          animationDelay: `${bi * 75}ms`,
+                          animationDuration: `${380 + bi * 55}ms`,
+                        }}
+                      />
+                    ))}
+                  </div>
+                </div>
               )}
 
               {isSix && !isBeastEaten && !isColSpinning && (
@@ -2841,6 +2877,78 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
     Boolean(orksFx) &&
     (orksFx?.kind === 'waaagh' || isOrksSpinFx);
   const isChaosFxActive = !isSpinning && Boolean(chaosFx);
+
+  // Slaanesh Ecstasy (Hưng Phấn) live stack tracker -> drives Crescendo Surge VFX, Peak Aura & ascending chime
+  const slaaneshEcstasy = chaosState?.slaaneshEcstasy ?? 0;
+  const slaaneshMaxEcstasy = Math.max(6, stats.slaaneshMaxEcstasy || 6);
+  const slaaneshIsPeak =
+    stats.slaaneshTier > 0 &&
+    (slaaneshEcstasy === 6 || slaaneshEcstasy >= 12 || slaaneshEcstasy >= slaaneshMaxEcstasy);
+  const prevSlaaneshEcstasyRef = useRef<number>(slaaneshEcstasy);
+  const prevSlaaneshTierRef = useRef<number>(stats.slaaneshTier);
+  const slaaneshSurgeSeqRef = useRef<number>(0);
+  const slaaneshTimersRef = useRef<number[]>([]);
+  const [ecstasySurgeFx, setEcstasySurgeFx] = useState<{
+    seq: number;
+    delta: number;
+    level: number;
+    maxLevel: number;
+    isPeak: boolean;
+  } | null>(null);
+  const [ecstasyDecayFx, setEcstasyDecayFx] = useState<{
+    seq: number;
+    delta: number;
+  } | null>(null);
+
+  useEffect(() => {
+    return () => {
+      slaaneshTimersRef.current.forEach((id) => window.clearTimeout(id));
+      slaaneshTimersRef.current = [];
+    };
+  }, []);
+
+  useEffect(() => {
+    const prevVal = prevSlaaneshEcstasyRef.current;
+    const prevTier = prevSlaaneshTierRef.current;
+    prevSlaaneshEcstasyRef.current = slaaneshEcstasy;
+    prevSlaaneshTierRef.current = stats.slaaneshTier;
+
+    if (stats.slaaneshTier <= 0) return;
+    // Ignore initial trait activation reset when previous tier was 0 and ecstasy is 0
+    if (prevTier <= 0 && slaaneshEcstasy === 0) return;
+
+    if (slaaneshEcstasy > prevVal) {
+      const delta = slaaneshEcstasy - prevVal;
+      const hitPeak =
+        slaaneshEcstasy === 6 ||
+        slaaneshEcstasy >= 12 ||
+        slaaneshEcstasy >= slaaneshMaxEcstasy;
+      const nextSeq = (slaaneshSurgeSeqRef.current += 1);
+      setEcstasyDecayFx(null);
+      setEcstasySurgeFx({
+        seq: nextSeq,
+        delta,
+        level: slaaneshEcstasy,
+        maxLevel: slaaneshMaxEcstasy,
+        isPeak: hitPeak,
+      });
+      audioEngine.playSlaaneshEcstasyGain(slaaneshEcstasy, slaaneshMaxEcstasy);
+      const dur = isTurboMode ? 520 : fastMode ? 840 : 1200;
+      const tId = window.setTimeout(() => {
+        setEcstasySurgeFx((cur) => (cur && cur.seq === nextSeq ? null : cur));
+      }, dur);
+      slaaneshTimersRef.current.push(tId);
+    } else if (slaaneshEcstasy < prevVal && prevTier > 0) {
+      const delta = prevVal - slaaneshEcstasy;
+      const nextSeq = (slaaneshSurgeSeqRef.current += 1);
+      setEcstasyDecayFx({ seq: nextSeq, delta });
+      const tId = window.setTimeout(() => {
+        setEcstasyDecayFx((cur) => (cur && cur.seq === nextSeq ? null : cur));
+      }, 620);
+      slaaneshTimersRef.current.push(tId);
+    }
+  }, [slaaneshEcstasy, slaaneshMaxEcstasy, stats.slaaneshTier, fastMode, isTurboMode]);
+
   const isMultBurst = !isSpinning && spinFxStage === 'mult_burst';
   const isSixSequence =
     !isSpinning &&
@@ -4198,7 +4306,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
     (lastResult?.sixSixSixCoinDelta ?? 0) < 0;
 
   return (
-    <div className="flex h-full min-h-0 flex-col justify-between gap-1.5 sm:gap-2">
+    <div className="flex h-full min-h-0 min-w-0 w-full flex-col justify-between gap-1.5 sm:gap-2">
       {/* ── Top Grimdark Campaign & Boss Header Bar ── */}
       <div
         className={`relative shrink-0 frame-campaign-vox px-3.5 sm:px-4 py-2 sm:py-2.5 transition-colors ${
@@ -4610,12 +4718,12 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
 
       {/* ── 3D CYBERPUNK SLOT MACHINE CABINET + RIGHT PULLABLE LEVER ── */}
       <div
-        className={`slot-3d-stage relative min-h-0 flex-1 flex items-stretch justify-center ${
+        className={`slot-3d-stage relative min-h-0 min-w-0 w-full flex-1 flex items-stretch justify-center ${
           featuredDeityDef ? 'slot-stage-deity px-2 sm:px-8 xl:px-14 pt-2' : 'slot-stage-normal pr-0 sm:pr-14'
         }`}
       >
         <div
-          className={`slot-3d-cabinet frame-cogitator-chassis relative min-h-0 flex-1 flex flex-col justify-between rounded-2xl border-2 p-2.5 sm:p-3 transition-colors ${
+          className={`slot-3d-cabinet frame-cogitator-chassis relative min-h-0 min-w-0 max-w-full flex-1 flex flex-col justify-between rounded-2xl border-2 p-2.5 sm:p-3 transition-colors ${
             is666Strike && !isSafe666
               ? 'border-rose-500 shadow-[0_0_38px_rgba(244,63,94,0.45),0_26px_54px_rgba(0,0,0,0.85)]'
               : isJackpotAuraActive
@@ -4783,7 +4891,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
           )}
 
           {/* Cabinet Top Brass Accent Bevel & Digital LED Payout Marquee */}
-          <div className="relative frame-marquee-housing mb-1.5 shrink-0 flex flex-col gap-1 px-3 sm:px-3.5 py-1.5">
+          <div className="relative frame-marquee-housing mb-1.5 shrink-0 min-w-0 max-w-full flex flex-col gap-1 px-3 sm:px-3.5 py-1.5">
             <MarqueeBezelFrame />
             {/* Row 1: Fixed-height Coin Counter + Truncated Single-line Status + Pinned Spins Badge */}
             <div className="flex h-[40px] sm:h-[44px] items-center justify-between gap-2.5">
@@ -4891,7 +4999,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
             </div>
 
             {/* Row 2: Fixed single-line Live Stats Readout (never wraps vertically) */}
-            <div className="vault-scroll flex h-[24px] items-center gap-x-2 overflow-x-auto overflow-y-hidden whitespace-nowrap border-t border-amber-500/15 pt-1 text-[11px] font-mono-num">
+            <div className="vault-scroll flex h-[26px] min-w-0 w-full max-w-full items-center gap-x-2 overflow-x-auto overflow-y-hidden whitespace-nowrap border-t border-amber-500/15 pt-1 pb-0.5 text-[11px] font-mono-num [&>*]:shrink-0">
               <span className="text-stone-300">
                 Biểu tượng <strong className="text-amber-300">×{stats.symbolMult.toFixed(2)}</strong>
               </span>
@@ -5040,14 +5148,105 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
                   ☢ {chaosState?.blightedCells.length ?? 0}/{Math.max(4, stats.nurgleMaxCells)}
                 </span>
               )}
-              {stats.slaaneshTier > 0 && (
-                <span
-                  className="rounded bg-pink-950/70 px-1.5 py-0.5 text-[10px] font-mono-num font-bold text-pink-200 border border-pink-400/55"
-                  title={`Slaanesh Hưng Phấn: ${chaosState?.slaaneshEcstasy ?? 0}/${stats.slaaneshMaxEcstasy} (+${((chaosState?.slaaneshEcstasy ?? 0) * 0.6).toFixed(1)}× Ký hiệu, +${(chaosState?.slaaneshEcstasy ?? 0) * 4} Phúc Đức · Sóng Âm ${Math.round(stats.slaaneshEncoreRatio * 100)}%)`}
-                >
-                  ♪ {chaosState?.slaaneshEcstasy ?? 0}/{stats.slaaneshMaxEcstasy}
-                </span>
-              )}
+              {stats.slaaneshTier > 0 && (() => {
+                const curEc = slaaneshEcstasy;
+                const maxEc = slaaneshMaxEcstasy;
+                const pipCount = 6;
+                const overdriveCount = Math.max(0, curEc - 6);
+                const eqSpeedMs = slaaneshIsPeak
+                  ? 380
+                  : curEc >= 4
+                    ? 520
+                    : curEc >= 1
+                      ? 720
+                      : 0;
+                return (
+                  <span
+                    key={`slaanesh-hud-${ecstasySurgeFx?.seq ?? 0}-${ecstasyDecayFx?.seq ?? 0}`}
+                    className={`relative inline-flex items-center gap-1.5 rounded px-1.5 py-0.5 text-[10px] font-mono-num font-bold border transition-all ${
+                      slaaneshIsPeak
+                        ? 'bg-gradient-to-r from-[#4A083E]/95 via-[#7A1154]/95 to-[#4A083E]/95 text-amber-100 border-amber-300/90 shadow-[0_0_16px_rgba(236,72,153,0.75),inset_0_0_8px_rgba(253,224,71,0.3)]'
+                        : curEc >= 4
+                          ? 'bg-pink-950/85 text-pink-100 border-pink-400/80 shadow-[0_0_10px_rgba(236,72,153,0.45)]'
+                          : 'bg-pink-950/70 text-pink-200 border-pink-400/55'
+                    } ${
+                      ecstasySurgeFx
+                        ? 'animate-slaanesh-ecstasy-pop'
+                        : ecstasyDecayFx
+                          ? 'animate-slaanesh-ecstasy-decay'
+                          : ''
+                    }`}
+                    title={`Slaanesh Hưng Phấn: ${curEc}/${maxEc} (+${(curEc * 0.6).toFixed(1)}× Ký hiệu, +${curEc * 4} Phúc Đức · Sóng Âm ${Math.round(stats.slaaneshEncoreRatio * 100)}%)${slaaneshIsPeak ? ' · ★ ĐỈNH HOÀN MỸ!' : ''}`}
+                  >
+                    {/* Live 3-bar mini equalizer icon */}
+                    <span className="inline-flex h-2.5 items-end gap-[1.5px]" aria-hidden="true">
+                      {[0, 1, 2].map((b) => (
+                        <span
+                          key={b}
+                          className={curEc > 0 ? 'animate-slaanesh-eq-bar w-[2px] rounded-full' : 'w-[2px] rounded-full opacity-45'}
+                          style={{
+                            height: curEc === 0 ? '4px' : b === 1 ? '10px' : '7px',
+                            backgroundColor: slaaneshIsPeak
+                              ? b === 1 ? '#FEF08A' : '#F472B6'
+                              : '#F472B6',
+                            animationDelay: `${b * 120}ms`,
+                            animationDuration: eqSpeedMs ? `${eqSpeedMs + b * 60}ms` : undefined,
+                          }}
+                        />
+                      ))}
+                    </span>
+                    <span>
+                      {slaaneshIsPeak ? '★ ' : '♪ '}
+                      {curEc}/{maxEc}
+                    </span>
+                    {/* 6 sacred harmonic pips (turn golden on 7..12 overdrive!) */}
+                    <span className="inline-flex items-center gap-[2px]" aria-hidden="true">
+                      {Array.from({ length: pipCount }).map((_, idx) => {
+                        const isOverdrive = idx < overdriveCount;
+                        const isLit = idx < curEc;
+                        return (
+                          <span
+                            key={idx}
+                            className="h-1.5 w-1.5 rounded-full transition-all duration-200"
+                            style={{
+                              backgroundColor: isOverdrive
+                                ? '#FEF08A'
+                                : isLit
+                                  ? slaaneshIsPeak
+                                    ? '#FDE047'
+                                    : '#F472B6'
+                                  : 'rgba(244,114,182,0.2)',
+                              boxShadow: isOverdrive
+                                ? '0 0 6px #F59E0B'
+                                : isLit
+                                  ? slaaneshIsPeak
+                                    ? '0 0 5px #FDE047'
+                                    : '0 0 5px #EC4899'
+                                  : 'none',
+                            }}
+                          />
+                        );
+                      })}
+                    </span>
+                    {ecstasySurgeFx && (
+                      <span
+                        aria-hidden="true"
+                        className="animate-xp-gain-float pointer-events-none absolute -top-4 right-0 whitespace-nowrap rounded border border-amber-300/80 bg-[#3B0733]/95 px-1 py-px text-[9px] font-black text-amber-200 shadow-[0_0_10px_rgba(236,72,153,0.85)]"
+                      >
+                        +{ecstasySurgeFx.delta}♪
+                      </span>
+                    )}
+                    {ecstasyDecayFx && (
+                      <span
+                        aria-hidden="true"
+                        className="animate-xp-gain-float pointer-events-none absolute -top-4 right-0 whitespace-nowrap rounded border border-fuchsia-400/50 bg-[#1B091D]/95 px-1 py-px text-[9px] font-bold text-fuchsia-300/90"
+                      >
+                        -{ecstasyDecayFx.delta}♪
+                      </span>
+                    )}
+                  </span>
+                );
+              })()}
               {stats.khorneTier > 0 && (() => {
                 const kStep = (chaosState?.khorneSpinCounter ?? 0) % 8;
                 const nextLaugh = kStep === 6;
@@ -5487,6 +5686,109 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
                   fastMode={fastMode}
                   isTurboMode={isTurboMode}
                 />
+
+                {/* Slaanesh Ambient Ecstasy Aura (intensifies 1→6→12 & breathes gold-magenta at Peak Perfection) */}
+                {stats.slaaneshTier > 0 && slaaneshEcstasy > 0 && (
+                  <div
+                    aria-hidden="true"
+                    className={`pointer-events-none absolute inset-0 z-[12] rounded-xl transition-opacity duration-300 ${
+                      slaaneshIsPeak ? 'animate-slaanesh-peak-border' : ''
+                    }`}
+                    style={{
+                      opacity: slaaneshIsPeak
+                        ? undefined
+                        : Math.min(0.55, 0.14 + (slaaneshEcstasy / slaaneshMaxEcstasy) * 0.4),
+                      boxShadow: slaaneshIsPeak
+                        ? 'inset 0 0 38px rgba(236,72,153,0.62), inset 0 0 16px rgba(253,224,71,0.45)'
+                        : `inset 0 0 ${14 + slaaneshEcstasy * 3}px rgba(236,72,153,0.42)`,
+                      border: slaaneshIsPeak
+                        ? '1.5px solid rgba(253,224,71,0.58)'
+                        : '1px solid rgba(244,114,182,0.28)',
+                    }}
+                  />
+                )}
+
+                {/* Slaanesh Ecstasy Stack Gain Crescendo Wave + Floating Musical Notes + Crest */}
+                {ecstasySurgeFx && (
+                  <div
+                    key={`ecstasy-surge-${ecstasySurgeFx.seq}`}
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 z-[28] overflow-hidden rounded-xl select-none"
+                  >
+                    {/* Rising velvet-magenta & gilded-gold harmonic curtain */}
+                    <div
+                      className="animate-slaanesh-ecstasy-surge absolute inset-x-0 bottom-0 h-2/3"
+                      style={{
+                        background: ecstasySurgeFx.isPeak
+                          ? 'linear-gradient(0deg, rgba(236,72,153,0.46) 0%, rgba(253,224,71,0.28) 45%, rgba(162,28,175,0) 100%)'
+                          : 'linear-gradient(0deg, rgba(236,72,153,0.34) 0%, rgba(244,114,182,0.16) 50%, rgba(162,28,175,0) 100%)',
+                        borderTop: ecstasySurgeFx.isPeak
+                          ? '2px solid rgba(254,240,138,0.85)'
+                          : '1.5px solid rgba(244,114,182,0.65)',
+                      }}
+                    />
+
+                    {/* Rising glowing musical notes & stars */}
+                    {[
+                      { left: '12%', sym: '♪', nx: '-10px', delay: 0 },
+                      { left: '24%', sym: '♫', nx: '12px', delay: 55 },
+                      { left: '38%', sym: '✦', nx: '-8px', delay: 95 },
+                      { left: '50%', sym: '♪', nx: '6px', delay: 30 },
+                      { left: '63%', sym: '♫', nx: '-12px', delay: 75 },
+                      { left: '76%', sym: '✦', nx: '10px', delay: 115 },
+                      { left: '87%', sym: '♪', nx: '-8px', delay: 45 },
+                    ].map((n, idx) => (
+                      <span
+                        key={idx}
+                        className="animate-slaanesh-ecstasy-note absolute bottom-5 font-display text-base font-black"
+                        style={
+                          {
+                            left: n.left,
+                            color:
+                              ecstasySurgeFx.isPeak || idx % 3 === 0
+                                ? '#FEF08A'
+                                : idx % 2 === 0
+                                  ? '#F9A8D4'
+                                  : '#E879F9',
+                            textShadow: ecstasySurgeFx.isPeak
+                              ? '0 0 12px rgba(253,224,71,0.95), 0 0 18px rgba(236,72,153,0.9)'
+                              : '0 0 10px rgba(236,72,153,0.95)',
+                            animationDelay: `${n.delay}ms`,
+                            '--nx': n.nx,
+                          } as React.CSSProperties
+                        }
+                      >
+                        {n.sym}
+                      </span>
+                    ))}
+
+                    {/* Bottom-center Crescendo Crest (zero overlap with top ChaosFxOverlay banner) */}
+                    <div
+                      className="animate-slaanesh-ecstasy-banner absolute bottom-2.5 left-1/2 inline-flex items-center gap-2 whitespace-nowrap rounded-lg border px-3 py-1 backdrop-blur-xs"
+                      style={{
+                        borderColor: ecstasySurgeFx.isPeak ? '#FDE047' : '#F472B6',
+                        background: ecstasySurgeFx.isPeak
+                          ? 'linear-gradient(90deg, rgba(64,8,62,0.96) 0%, rgba(131,24,67,0.96) 50%, rgba(64,8,62,0.96) 100%)'
+                          : 'linear-gradient(90deg, rgba(44,7,48,0.94) 0%, rgba(88,14,66,0.94) 50%, rgba(44,7,48,0.94) 100%)',
+                        boxShadow: ecstasySurgeFx.isPeak
+                          ? '0 4px 20px rgba(0,0,0,0.88), 0 0 26px rgba(253,224,71,0.75)'
+                          : '0 4px 16px rgba(0,0,0,0.85), 0 0 18px rgba(236,72,153,0.72)',
+                      }}
+                    >
+                      <span className="font-display text-[11px] font-black uppercase tracking-wider text-amber-100">
+                        {ecstasySurgeFx.isPeak
+                          ? ecstasySurgeFx.level >= 12
+                            ? '★ CỰC LẠC TỐI THƯỢNG'
+                            : '★ ĐỈNH HƯNG PHẤN'
+                          : `♪ +${ecstasySurgeFx.delta} HƯNG PHẤN`}
+                      </span>
+                      <span className="h-3 w-px bg-pink-300/45" />
+                      <span className="font-mono-num text-[11px] font-black text-pink-200">
+                        {ecstasySurgeFx.level}/{ecstasySurgeFx.maxLevel}
+                      </span>
+                    </div>
+                  </div>
+                )}
 
                 {/* Imperial Knights 2×2 Colossus Drop & Act 3 Titan Resonance Overlay */}
                 <KnightColossusOverlay
