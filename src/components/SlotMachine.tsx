@@ -455,7 +455,10 @@ const AnimatedDebtBar: React.FC<{
           <span ref={pctTextRef}>({renderDisplayPct}%)</span>
         </span>
       </div>
-      <div className="h-3 sm:h-3.5 w-full overflow-hidden rounded-full bg-[#0A0806] border border-amber-500/35 p-0.5 shadow-[inset_0_2px_8px_rgba(0,0,0,0.85)]">
+      <div
+        data-payoff-bar
+        className="h-3 sm:h-3.5 w-full overflow-hidden rounded-full bg-[#0A0806] border border-amber-500/35 p-0.5 shadow-[inset_0_2px_8px_rgba(0,0,0,0.85)]"
+      >
         <div
           ref={barFillRef}
           className="relative h-full rounded-full will-change-[width]"
@@ -6710,6 +6713,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
               >
                 <button
                   type="button"
+                  data-red-button
                   onClick={onPressRedButton}
                   disabled={!redButtonEnabled}
                   style={{ '--key-edge': redButtonEnabled ? '#7F1D1D' : '#292018' } as React.CSSProperties}

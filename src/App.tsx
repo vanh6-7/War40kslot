@@ -42,6 +42,13 @@ import {
   TraitActivationFxOverlay,
 } from './components/TraitActivationFxOverlay';
 import {
+  HudDeltaFloat,
+  PayoffTitheFxState,
+  PayoffTitheStampOverlay,
+  RedButtonRelicArcFxState,
+  RedButtonRelicArcOverlay,
+} from './components/HudAndIgnitionVfx';
+import {
   ACHIEVEMENTS,
   AchievementCareerStats,
   AchievementDef,
@@ -470,6 +477,12 @@ export default function App() {
   const [redButtonIgnitionFx, setRedButtonIgnitionFx] =
     useState<RedButtonIgnitionFxState | null>(null);
   const redButtonIgnitionSeqRef = useRef<number>(0);
+  const [redButtonArcFx, setRedButtonArcFx] =
+    useState<RedButtonRelicArcFxState | null>(null);
+  const redButtonArcSeqRef = useRef<number>(0);
+  const [payoffTitheFx, setPayoffTitheFx] =
+    useState<PayoffTitheFxState | null>(null);
+  const payoffTitheSeqRef = useRef<number>(0);
   const [brokenLockedFx, setBrokenLockedFx] = useState<{
     seq: number;
     cells: PatternCoord[];
@@ -4384,6 +4397,7 @@ export default function App() {
     };
 
     const activatedNames: string[] = [];
+    const activatedUids: string[] = [];
     const skippedForHp: string[] = [];
     let remainingHpBudget = Math.max(0, hpRef.current - 1);
     let extraSpinsGranted = 0;
@@ -4422,6 +4436,7 @@ export default function App() {
         remainingHpBudget -= sacrificeCost;
       }
       activatedNames.push(def.name);
+      activatedUids.push(oc.uid);
 
       switch (oc.charmId) {
         case 'lemon_picture':
@@ -4741,6 +4756,17 @@ export default function App() {
     window.setTimeout(() => {
       setRedButtonIgnitionFx((cur) => (cur && cur.seq === nextRedSeq ? null : cur));
     }, 560);
+    if (activatedUids.length > 0) {
+      const nextArcSeq = (redButtonArcSeqRef.current += 1);
+      setRedButtonArcFx({
+        seq: nextArcSeq,
+        activatedUids,
+        isMechanicus: hasMechanicusRedBonus,
+      });
+      window.setTimeout(() => {
+        setRedButtonArcFx((cur) => (cur && cur.seq === nextArcSeq ? null : cur));
+      }, 820);
+    }
     const clockworkNote =
       stats.clockworkRedButtonBonus > 0
         ? ` · Cơ Giáo Mars +${Math.round(stats.clockworkRedButtonBonus * 100)}% thưởng cuối cả Đợt`
@@ -4913,6 +4939,20 @@ export default function App() {
         setBossKillSealFx((cur) => (cur && cur.seq === nextSealSeq ? null : cur));
       }, 620);
     }
+
+    // #7 Golden Throne stream draining into Tribute bar + Imperial Completion Stamp
+    const nextTitheSeq = (payoffTitheSeqRef.current += 1);
+    setPayoffTitheFx({
+      seq: nextTitheSeq,
+      deadline,
+      debtAmount: deadlineConfig.debt,
+      wasEarly,
+      ticketReward: ticketReward + (deadlineConfig.boss?.rewardTickets ?? 0),
+      hasBossSeal: Boolean(defeatedBossDef),
+    });
+    window.setTimeout(() => {
+      setPayoffTitheFx((cur) => (cur && cur.seq === nextTitheSeq ? null : cur));
+    }, isTurboMode ? 620 : 1120);
 
     const bossTickets = deadlineConfig.boss?.rewardTickets ?? 0;
     const bossXp = deadlineConfig.boss?.rewardXp ?? 0;
@@ -7643,11 +7683,17 @@ export default function App() {
               </div>
             }
           >
-            <div className="flex items-center gap-1.5 cursor-help">
+            <div data-header-coins className="relative flex items-center gap-1.5 cursor-help">
               <CoinPhiIcon className="h-4 w-4 shrink-0" />
               <span className="font-mono-num text-sm sm:text-base font-bold text-amber-200">
                 {formatMoney(coins)}
               </span>
+              <HudDeltaFloat
+                value={coins}
+                tone="amber"
+                suffix=" Φ"
+                format={formatMoney}
+              />
             </div>
           </HologramAnchor>
 
@@ -7668,11 +7714,12 @@ export default function App() {
               </div>
             }
           >
-            <div data-header-tickets className="flex items-center gap-1.5 cursor-help">
+            <div data-header-tickets className="relative flex items-center gap-1.5 cursor-help">
               <Ticket className="h-4 w-4 text-emerald-400" />
               <span className="font-mono-num text-sm sm:text-base font-bold text-emerald-300">
                 {tickets}
               </span>
+              <HudDeltaFloat value={tickets} tone="emerald" suffix=" Ấn" />
             </div>
           </HologramAnchor>
 
@@ -7729,34 +7776,40 @@ export default function App() {
                 hpDamageFx ? 'animate-hp-bar-hit' : ''
               }`}
             >
-              {hpStatusMeta.tier === 'critical' || hpStatusMeta.tier === 'dead' ? (
-                <HeartCrack className="h-4 w-4 text-red-400 animate-pulse shrink-0" />
-              ) : (
-                <Heart
-                  className={`h-4 w-4 shrink-0 ${
-                    hpStatusMeta.tier === 'caution'
-                      ? 'text-amber-400'
-                      : 'text-red-400 fill-red-500/40'
+              <span className="relative inline-flex items-center gap-1.5">
+                {hpStatusMeta.tier === 'critical' || hpStatusMeta.tier === 'dead' ? (
+                  <HeartCrack className="h-4 w-4 text-red-400 animate-pulse shrink-0" />
+                ) : (
+                  <Heart
+                    className={`h-4 w-4 shrink-0 ${
+                      hpStatusMeta.tier === 'caution'
+                        ? 'text-amber-400'
+                        : 'text-red-400 fill-red-500/40'
+                    }`}
+                  />
+                )}
+                <span
+                  className={`font-mono-num text-sm sm:text-base font-bold ${
+                    hpStatusMeta.tier === 'critical' || hpStatusMeta.tier === 'dead'
+                      ? 'text-red-300'
+                      : hpStatusMeta.tier === 'caution'
+                        ? 'text-amber-300'
+                        : 'text-red-200'
                   }`}
-                />
-              )}
-              <span
-                className={`font-mono-num text-sm sm:text-base font-bold ${
-                  hpStatusMeta.tier === 'critical' || hpStatusMeta.tier === 'dead'
-                    ? 'text-red-300'
-                    : hpStatusMeta.tier === 'caution'
-                      ? 'text-amber-300'
-                      : 'text-red-200'
-                }`}
-              >
-                {hp}/{maxHp}
-              </span>
-              {shield > 0 && (
-                <span className="inline-flex items-center gap-0.5 rounded border border-amber-400/45 bg-amber-950/70 px-1.5 py-px font-mono-num text-[11px] font-bold text-amber-200">
-                  <Shield className="h-3 w-3 text-amber-300 fill-amber-400/30" />
-                  <span>+{shield}</span>
+                >
+                  {hp}/{maxHp}
                 </span>
-              )}
+                <HudDeltaFloat value={hp} tone="crimson" suffix=" SL" />
+              </span>
+              <span className="relative inline-flex items-center gap-1">
+                {shield > 0 && (
+                  <span className="inline-flex items-center gap-0.5 rounded border border-amber-400/45 bg-amber-950/70 px-1.5 py-px font-mono-num text-[11px] font-bold text-amber-200">
+                    <Shield className="h-3 w-3 text-amber-300 fill-amber-400/30" />
+                    <span>+{shield}</span>
+                  </span>
+                )}
+                <HudDeltaFloat value={shield} tone="sky" suffix=" Giáp" />
+              </span>
             </div>
           </HologramAnchor>
 
@@ -8188,15 +8241,23 @@ export default function App() {
             beastIdleCryFx={beastIdleCryFx}
             shopRollSeq={shopRollHighlight.seq}
             shopRollHighlightUids={shopRollHighlight.uids}
+            redButtonPulseSeq={redButtonArcFx?.seq ?? 0}
+            redButtonPulseUids={redButtonArcFx?.activatedUids}
             deathwatchWarnings={deathwatchWarnings}
           />
         </div>
       </main>
 
-      {/* Fixed Imperial VFX Overlays (Boss Kill Wax Seal, Early Ticket Flight, Shield Break / Khorne Shatter) */}
+      {/* Fixed Imperial VFX Overlays (Boss Kill Wax Seal, Early Ticket Flight, Shield Break / Khorne Shatter, Red Button Arcs, Tithe Stamp) */}
       <BossKillSealOverlay fx={bossKillSealFx} />
       <TicketFlightOverlay fx={ticketFlightFx} />
       <ShieldBreakOverlay fx={shieldBreakFx} />
+      <RedButtonRelicArcOverlay
+        fx={redButtonArcFx}
+        fastMode={fastMode}
+        isTurboMode={isTurboMode}
+      />
+      <PayoffTitheStampOverlay fx={payoffTitheFx} isTurboMode={isTurboMode} />
 
       {/* Tribute (Hòm Thập Luân) Modal */}
       {showTributeModal && (

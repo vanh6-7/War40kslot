@@ -4767,5 +4767,80 @@
   will-change: opacity;
 }
 
+/* ── #6 Red Button Relic Ignition Pulse & #7 Tithe Stamp + Top HUD Floating Deltas ── */
+@keyframes relicRedFirePulse {
+  0% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.9), inset 0 0 0 rgba(254, 240, 138, 0);
+  }
+  28% {
+    transform: scale(1.06);
+    box-shadow: 0 0 18px 2px rgba(239, 68, 68, 0.95), inset 0 0 14px rgba(254, 240, 138, 0.65);
+  }
+  100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(239, 68, 68, 0), inset 0 0 0 rgba(254, 240, 138, 0);
+  }
+}
 
+@keyframes titheStampSlam {
+  0% {
+    opacity: 0;
+    transform: translate3d(-50%, -50%, 0) scale(1.65) rotate(-5deg);
+    filter: brightness(1.7);
+  }
+  18% {
+    opacity: 1;
+    transform: translate3d(-50%, -50%, 0) scale(0.95) rotate(-1.5deg);
+    filter: brightness(1.22);
+  }
+  30% {
+    opacity: 1;
+    transform: translate3d(-50%, -50%, 0) scale(1.04) rotate(0deg);
+    filter: brightness(1.06);
+  }
+  74% {
+    opacity: 1;
+    transform: translate3d(-50%, -50%, 0) scale(1) rotate(0deg);
+    filter: brightness(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(-50%, -62%, 0) scale(0.94) rotate(0deg);
+    filter: brightness(1);
+  }
+}
 
+@keyframes hudDeltaFloatDown {
+  0% {
+    opacity: 0;
+    transform: translate3d(calc(-50% + var(--hdx, 0px)), -2px, 0) scale(0.75);
+  }
+  16% {
+    opacity: 1;
+    transform: translate3d(calc(-50% + var(--hdx, 0px)), 4px, 0) scale(1.08);
+  }
+  72% {
+    opacity: 1;
+    transform: translate3d(calc(-50% + var(--hdx, 0px)), 14px, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(calc(-50% + var(--hdx, 0px)), 24px, 0) scale(0.9);
+  }
+}
+
+.animate-relic-red-pulse {
+  animation: relicRedFirePulse 700ms cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: transform, box-shadow;
+}
+
+.animate-tithe-stamp-slam {
+  animation: titheStampSlam 1080ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  will-change: transform, opacity, filter;
+}
+
+.animate-hud-delta-float {
+  animation: hudDeltaFloatDown 1040ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  will-change: transform, opacity;
+}

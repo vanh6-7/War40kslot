@@ -68,6 +68,8 @@ interface RightRailProps {
   onToggleLockShop: () => void;
   shopRollSeq?: number;
   shopRollHighlightUids?: string[];
+  redButtonPulseSeq?: number;
+  redButtonPulseUids?: string[];
   deathwatchWarnings?: DeathwatchSoftWarnings;
 }
 
@@ -125,6 +127,8 @@ export const RightRail: React.FC<RightRailProps> = React.memo(({
   onToggleLockShop,
   shopRollSeq = 0,
   shopRollHighlightUids = [],
+  redButtonPulseSeq = 0,
+  redButtonPulseUids = [],
   deathwatchWarnings,
 }) => {
   const [rackView, setRackView] = useState<'list' | 'grid'>('list');
@@ -486,6 +490,7 @@ export const RightRail: React.FC<RightRailProps> = React.memo(({
 
         <div
           ref={rackScrollRef}
+          data-relics-rack
           className={`vault-scroll flex-1 overflow-y-auto pr-1 ${
             rackView === 'grid' && ownedCharms.length > 0
               ? 'grid grid-cols-4 auto-rows-max gap-1.5 content-start'
@@ -761,12 +766,24 @@ export const RightRail: React.FC<RightRailProps> = React.memo(({
                   >
                     <div
                       data-equipped-card
+                      data-charm-uid={owned.uid}
                       className={`group relative overflow-hidden flex flex-col items-center justify-center rounded-lg border ${
                         isActiveBeast ? 'border-lime-400/65 bg-[#0C1A12]' : `${rarityMeta.borderClass} bg-[#1A1410]`
                       } p-1.5 transition-colors hover:bg-[#231B15] ${
-                        recentEquippedUids[owned.uid] ? 'animate-relic-equipped-arrive ring-1 ring-amber-300/80' : ''
+                        redButtonPulseSeq > 0 && redButtonPulseUids.includes(owned.uid)
+                          ? 'ring-2 ring-rose-400/95 border-rose-300'
+                          : recentEquippedUids[owned.uid]
+                            ? 'animate-relic-equipped-arrive ring-1 ring-amber-300/80'
+                            : ''
                       }`}
                     >
+                      {redButtonPulseSeq > 0 && redButtonPulseUids.includes(owned.uid) && (
+                        <span
+                          key={`rb-pulse-g-${redButtonPulseSeq}`}
+                          aria-hidden="true"
+                          className="animate-relic-red-pulse pointer-events-none absolute inset-0 z-20 rounded-[inherit]"
+                        />
+                      )}
                       {recentEquippedUids[owned.uid] && (
                         <span
                           aria-hidden="true"
@@ -864,16 +881,26 @@ export const RightRail: React.FC<RightRailProps> = React.memo(({
                 >
                   <div
                     data-equipped-card
+                    data-charm-uid={owned.uid}
                     className={`relative overflow-hidden rounded-lg border ${
                       isActiveBeast
                         ? 'border-lime-400/55 bg-gradient-to-r from-lime-950/35 to-[#1A1410]'
                         : `${rarityMeta.borderClass} bg-[#1A1410]`
                     } p-2 transition-colors hover:bg-[#231B15] ${
-                      recentEquippedUids[owned.uid]
-                        ? 'animate-relic-equipped-arrive ring-1 ring-amber-300/85'
-                        : ''
+                      redButtonPulseSeq > 0 && redButtonPulseUids.includes(owned.uid)
+                        ? 'ring-2 ring-rose-400/95 border-rose-300'
+                        : recentEquippedUids[owned.uid]
+                          ? 'animate-relic-equipped-arrive ring-1 ring-amber-300/85'
+                          : ''
                     }`}
                   >
+                    {redButtonPulseSeq > 0 && redButtonPulseUids.includes(owned.uid) && (
+                      <span
+                        key={`rb-pulse-l-${redButtonPulseSeq}`}
+                        aria-hidden="true"
+                        className="animate-relic-red-pulse pointer-events-none absolute inset-0 z-20 rounded-[inherit]"
+                      />
+                    )}
                     {recentEquippedUids[owned.uid] && (
                       <span
                         aria-hidden="true"
