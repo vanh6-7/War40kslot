@@ -368,6 +368,7 @@ class VaultAudioEngine {
   private bgmPlaying: boolean = false;
   private bgmVolume: number = 0.48;
   private sfxVolume: number = 0.8;
+  private lastHoverSfxAt: number = 0;
   private bgmMasterGain: GainNode | null = null;
   private bgmDryBus: GainNode | null = null;
   private bgmWetSend: GainNode | null = null;
@@ -1982,16 +1983,55 @@ class VaultAudioEngine {
     this.playTone(659.25, 0.14, 'triangle', 0.16, 0.055);
   }
 
-  /** Heavy Munitorum steel latch + rapid mechanical 8-slot shutter cascade when rerolling Armory */
+  /** Soft warm brass micro-tick on UI hover (95ms cooldown throttled so scanning feels gentle) */
+  public playUiHover() {
+    if (this.muted || this.sfxVolume <= 0.001) return;
+    const now = performance.now();
+    if (now - this.lastHoverSfxAt < 95) return;
+    this.lastHoverSfxAt = now;
+    // Only play if AudioContext is already initialized & running (never force-resume on hover)
+    if (!this.ctx || this.ctx.state !== 'running') return;
+    this.playNoiseBurst(0.012, 0.018, 0, 2600, 'bandpass', 0.002, 2.2);
+    this.playTone(920, 0.024, 'sine', 0.014, 0, 1080, 0);
+  }
+
+  /** Crisp soft mechanical brass switch detent click for UI toggles and secondary buttons */
+  public playUiClick() {
+    if (this.muted || this.sfxVolume <= 0.001) return;
+    this.playNoiseBurst(0.016, 0.038, 0, 1950, 'bandpass', 0.002, 2.4);
+    this.playTone(480, 0.042, 'triangle', 0.048, 0, 340, 0.08);
+    this.playTone(1240, 0.022, 'sine', 0.02, 0.004, 1060, 0);
+  }
+
+  /** Distinct metallic Armory latch engage (lower resonant clunk) vs release (brighter spring snap) */
+  public playShopLock(locked: boolean) {
+    if (this.muted || this.sfxVolume <= 0.001) return;
+    if (locked) {
+      // Heavy warm latch engage
+      this.playNoiseBurst(0.028, 0.062, 0, 1280, 'bandpass', 0.003, 2.6);
+      this.playTone(290, 0.075, 'triangle', 0.085, 0, 165, 0.14);
+      this.playTone(148, 0.095, 'sine', 0.09, 0.018, 108, 0.16);
+      this.playTone(620, 0.035, 'triangle', 0.036, 0.032, 480, 0.08);
+    } else {
+      // Crisp spring release
+      this.playNoiseBurst(0.024, 0.048, 0, 2250, 'bandpass', 0.002, 2.2);
+      this.playTone(410, 0.055, 'triangle', 0.065, 0, 610, 0.1);
+      this.playTone(880, 0.065, 'sine', 0.042, 0.028, 1140, 0.08);
+    }
+  }
+
+  /** Refined Munitorum brass latch + soft mechanical 8-slot shutter flutter when rerolling Armory */
   public playShopReroll() {
-    if (this.muted) return;
-    this.playNoiseBurst(0.055, 0.11, 0, 1900, 'bandpass');
-    this.playTone(195, 0.075, 'square', 0.09, 0, 120, 0.28);
-    // Crisp staggered card-shutter flutter
-    [820, 960, 1120, 1260, 1440].forEach((freq, idx) => {
-      const t = 0.025 + idx * 0.024;
-      this.playNoiseBurst(0.022, 0.045, t, 3600 + idx * 240, 'highpass');
-      this.playTone(freq, 0.04, 'triangle', 0.055, t, freq * 1.08);
+    if (this.muted || this.sfxVolume <= 0.001) return;
+    // Warm damped brass latch body instead of harsh square click
+    this.playNoiseBurst(0.048, 0.078, 0, 1750, 'bandpass', 0.003, 2.1);
+    this.playTone(215, 0.082, 'triangle', 0.088, 0, 132, 0.2);
+    this.playTone(112, 0.09, 'sine', 0.072, 0.01, 78, 0.18);
+    // Gentle staggered card-shutter glide
+    [760, 880, 1010, 1140, 1290].forEach((freq, idx) => {
+      const t = 0.024 + idx * 0.024;
+      this.playNoiseBurst(0.02, 0.026, t, 3100 + idx * 200, 'bandpass', 0.002, 2.0);
+      this.playTone(freq, 0.036, 'triangle', 0.038, t, freq * 1.06, 0.08);
     });
   }
 
@@ -3439,6 +3479,47 @@ class VaultAudioEngine {
     this.duckBgm(800);
     this.playTone(110, 0.34, 'sawtooth', 0.18, 0, 92);
     this.playTone(104, 0.4, 'sawtooth', 0.16, 0.24, 82);
+  }
+
+  public playAugmentOpen() {
+    if (this.muted || this.sfxVolume <= 0.001) return;
+    this.duckBgm(650);
+    this.playNoiseBurst(0.08, 0.032, 0, 2200, 'bandpass', 0.015, 1.8);
+    this.playTone(293.66, 0.38, 'triangle', 0.085, 0, 293.66, 0.25);
+    this.playTone(440, 0.42, 'sine', 0.075, 0.045, 440, 0.28);
+    this.playTone(587.33, 0.48, 'sine', 0.065, 0.095, 587.33, 0.32);
+  }
+
+  public playAugmentSelect(tier: string = 'gold') {
+    if (this.muted || this.sfxVolume <= 0.001) return;
+    const isHigh = tier === 'prismatic' || tier === 'mythic' || tier === 'relic';
+    this.playNoiseBurst(0.055, 0.05, 0, 2600, 'bandpass', 0.003, 2.2);
+    const notes = isHigh
+      ? [392, 493.88, 587.33, 783.99, 1046.5]
+      : [392, 493.88, 587.33, 783.99];
+    notes.forEach((n, idx) => {
+      this.playTone(n, 0.34, 'triangle', 0.095, idx * 0.045, n * 1.005, 0.3);
+      this.playTone(n * 1.5, 0.2, 'sine', 0.032, 0.015 + idx * 0.045, n * 1.5, 0.24);
+    });
+  }
+
+  public playVictoryFanfare() {
+    if (this.muted || this.sfxVolume <= 0.001) return;
+    this.duckBgm(2400);
+    // Majestic ascending Imperial cathedral horn & bell chord
+    const fanfare = [
+      { f: 293.66, t: 0, d: 0.42, v: 0.12 },
+      { f: 369.99, t: 0.12, d: 0.42, v: 0.12 },
+      { f: 440.0, t: 0.24, d: 0.45, v: 0.13 },
+      { f: 587.33, t: 0.38, d: 0.95, v: 0.15 },
+      { f: 739.99, t: 0.44, d: 0.92, v: 0.11 },
+      { f: 880.0, t: 0.52, d: 1.05, v: 0.12 },
+    ];
+    fanfare.forEach((n) => {
+      this.playTone(n.f, n.d, 'triangle', n.v, n.t, n.f, 0.42);
+      this.playTone(n.f * 0.5, n.d, 'sine', n.v * 0.65, n.t, n.f * 0.5, 0.35);
+    });
+    this.playSacredBellNote(1174.66, 1.35, 0.085, 0.42, 0.72);
   }
 
   public playGameOver() {

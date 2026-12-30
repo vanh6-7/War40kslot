@@ -765,22 +765,22 @@ export function getAugmentTierForDeadline(deadlineCleared: number): AugmentTier 
 
 /**
  * Hand-Calibrated 5-Phase Hardcore Debt Curve (D1..D52 -> 60.0B):
- * - Phase 1 (D1–D10): Fair D1 (50) start, then tightened smooth ramp to D10 (44K).
+ * - Phase 1 (D1–D10): Firm D1 (90) start, then smooth tightened ramp to D10 (44K).
  * - Phase 2 (D11–D20): Consistent ~1.4–1.6× scaling toward Lv.9 Legendary unlock at D20 (3.2M).
  * - Phase 3 (D21–D35): Seamless ~1.31× climb bridging D20 (3.2M) into D35 (180M, Lv.14).
  * - Phase 4 (D36–D45): Tightened late-mid ramp reaching 4.5B at D45 (Lv.17 MAX).
  * - Phase 5 (D46–D52): Synergy-check endgame climax culminating at 60.0B Boss #50.
  */
 const DEBT_TABLE: number[] = [
-  50,             // D1
-  220,            // D2
-  550,            // D3  (Boss 1)
-  1200,           // D4  (Boss 2)
-  2450,           // D5  (Boss 3)
-  4700,           // D6  (Boss 4)
-  8600,           // D7  (Boss 5)
-  14500,          // D8  (Boss 6)
-  25000,          // D9  (Boss 7)
+  90,             // D1
+  360,            // D2
+  820,            // D3  (Boss 1)
+  1650,           // D4  (Boss 2)
+  3100,           // D5  (Boss 3)
+  5600,           // D6  (Boss 4)
+  9800,           // D7  (Boss 5)
+  15800,          // D8  (Boss 6)
+  26000,          // D9  (Boss 7)
   44000,          // D10 (Boss 8 — Mở Ngôi Sao)
   74000,          // D11 (Boss 9)
   120000,         // D12 (Boss 10)

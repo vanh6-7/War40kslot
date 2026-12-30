@@ -78,6 +78,12 @@ import {
   UltramarinesOathOverlay,
 } from './FactionMechanicsVfx';
 import {
+  BossAttackFxEvent,
+  BossAttackFxOverlay,
+  GrandJackpotClimaxOverlay,
+  LeverPullSparksBurst,
+} from './BossAndJackpotVfx';
+import {
   Zap,
   FastForward,
   Sparkles,
@@ -1939,6 +1945,48 @@ const SlotReelCells: React.FC<SlotReelCellsProps> = React.memo(({
                       }}
                     />
                   )}
+                  {/* 3D Reel Column Slam Impact Shockwave + 8 Forged Brass Sparks at column base */}
+                  {isJustSettled && !isFrozenCell && !isLocked && r === 2 && (
+                    <span
+                      key={`reel-slam-${settledCols}-${col}`}
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-x-0 -bottom-1 z-20 flex h-3 items-end justify-center overflow-visible"
+                    >
+                      <span
+                        className="absolute inset-x-0 bottom-0 h-1 rounded-full animate-reel-slam-wave"
+                        style={{
+                          background:
+                            'linear-gradient(90deg, transparent 0%, #FDE68A 25%, #FFFFFF 50%, #F59E0B 75%, transparent 100%)',
+                          boxShadow: '0 0 12px rgba(251,191,36,0.9)',
+                        }}
+                      />
+                      {[
+                        { x0: -26, x1: -44, y1: -24, c: '#FEF08A', d: 0 },
+                        { x0: -18, x1: -30, y1: -30, c: '#F59E0B', d: 14 },
+                        { x0: -8, x1: -18, y1: -22, c: '#FFFFFF', d: 22 },
+                        { x0: -2, x1: -8, y1: -34, c: '#FDE68A', d: 8 },
+                        { x0: 6, x1: 12, y1: -32, c: '#FACC15', d: 18 },
+                        { x0: 14, x1: 26, y1: -26, c: '#FB923C', d: 10 },
+                        { x0: 22, x1: 38, y1: -28, c: '#FEF08A', d: 26 },
+                        { x0: 28, x1: 48, y1: -20, c: '#FFFFFF', d: 16 },
+                      ].map((sp, sIdx) => (
+                        <span
+                          key={sIdx}
+                          className="absolute bottom-0 h-1.5 w-1.5 rounded-full animate-reel-slam-spark"
+                          style={
+                            {
+                              '--rsx0': `${sp.x0}px`,
+                              '--rsx1': `${sp.x1}px`,
+                              '--rsy1': `${sp.y1}px`,
+                              backgroundColor: sp.c,
+                              boxShadow: `0 0 6px ${sp.c}`,
+                              animationDelay: `${sp.d}ms`,
+                            } as React.CSSProperties
+                          }
+                        />
+                      ))}
+                    </span>
+                  )}
                   <div
                     className={`flex h-full w-full min-h-0 items-center justify-center ${
                       isBeastEaten && !isBlazingSeven
@@ -3445,6 +3493,94 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
         activeMatch?.patternId === 'jackpot',
     );
 
+  // ── Near-Miss / Anticipation Column Tension (full visual intensity in all speed modes) ──
+  const nearMissCols = useMemo(() => {
+    const out = new Map<number, 'danger' | 'jackpot'>();
+    if (!isSpinning || settledCols < 1 || settledCols >= 5) return out;
+
+    // 1. Crimson Danger: 2+ Chaos Stars ('six') in center row (cols 1..2) -> next spinning col
+    let centerSixCount = 0;
+    for (let c = 1; c <= 3 && c < settledCols; c++) {
+      if (grid[1]?.[c] === 'six') centerSixCount++;
+    }
+    if (centerSixCount >= 2 && settledCols <= 3) {
+      out.set(settledCols, 'danger');
+    }
+
+    // 2. Golden Jackpot Anticipation: 2+ high-tier matches in same row OR 3+ identical across settled cols
+    const highValueSet = new Set<SymbolId>(['seven', 'diamond', 'chest', 'bell']);
+    let hasGoldenTension = false;
+    for (let r = 0; r < 3 && !hasGoldenTension; r++) {
+      const counts = new Map<SymbolId, number>();
+      for (let c = 0; c < settledCols; c++) {
+        const sym = grid[r]?.[c];
+        if (!sym || sym === 'six') continue;
+        const next = (counts.get(sym) ?? 0) + 1;
+        counts.set(sym, next);
+        if ((highValueSet.has(sym) && next >= 2) || next >= 3) {
+          hasGoldenTension = true;
+          break;
+        }
+      }
+    }
+    if (hasGoldenTension && settledCols >= 2) {
+      if (!out.has(settledCols)) out.set(settledCols, 'jackpot');
+      if (settledCols + 1 < 5 && !out.has(settledCols + 1)) {
+        out.set(settledCols + 1, 'jackpot');
+      }
+    }
+
+    return out;
+  }, [isSpinning, settledCols, grid]);
+
+  // ── Boss Attack / Interference VFX Trigger (fires once per spin when Boss actively disrupts) ──
+  const [bossAttackFx, setBossAttackFx] = useState<BossAttackFxEvent | null>(null);
+  const lastBossFxSpinSeqRef = useRef(0);
+  useEffect(() => {
+    if (isSpinning || !activeBoss || !lastResult) return;
+    const seq = spinResultSeqRef.current;
+    if (seq <= 0 || seq === lastBossFxSpinSeqRef.current) return;
+
+    const lockedCount = lastResult.initialLockedCells?.length ?? 0;
+    const hasChaosPenalty =
+      activeBoss.modifierType === 'dice_chaos' &&
+      lastResult.bossChaosMultiplier !== undefined &&
+      lastResult.bossChaosMultiplier < 1;
+    const hasSixStrike = Boolean(lastResult.triggered666);
+
+    if (lockedCount === 0 && !hasChaosPenalty && !hasSixStrike) return;
+
+    lastBossFxSpinSeqRef.current = seq;
+    const accent = activeBoss.accentHex || '#F43F5E';
+
+    if (lockedCount > 0) {
+      setBossAttackFx({
+        seq,
+        accentHex: accent,
+        label: `${activeBoss.name} · Xiềng Xích`,
+        subLabel: `🔒 ${lockedCount} ô`,
+        targetCells: lastResult.initialLockedCells,
+        tone: 'crimson',
+      });
+    } else if (hasChaosPenalty && lastResult.bossChaosMultiplier !== undefined) {
+      setBossAttackFx({
+        seq,
+        accentHex: accent,
+        label: 'Xúc Xắc Trùm',
+        subLabel: `×${lastResult.bossChaosMultiplier.toFixed(2)}`,
+        tone: 'violet',
+      });
+    } else if (hasSixStrike) {
+      setBossAttackFx({
+        seq,
+        accentHex: accent,
+        label: `${activeBoss.name} · Trừng Phạt`,
+        subLabel: lastResult.sixHpDamage ? `-${lastResult.sixHpDamage} HP` : '6-6-6',
+        tone: 'crimson',
+      });
+    }
+  }, [isSpinning, activeBoss, lastResult]);
+
   // Synced Vault Carryover preview (matches App.tsx early payoff +6% / +3% bonus)
   const earlyVaultBonus = roundsUsed === 1 ? 0.06 : roundsUsed === 2 ? 0.03 : 0;
   const effectiveVaultRatio = stats.vaultCarryoverRatio + earlyVaultBonus;
@@ -3974,41 +4110,81 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
   }, [isSpinning, lastResult, activeMatch]);
 
   // ── Reusable Hologram Contents (memoized so hover portals don't reallocate trees every frame) ──
-  const crtPatternsBoardHolo = useMemo(
-    () => (
+  const crtPatternsBoardHolo = useMemo(() => {
+    const displayedPatterns = stats.fourHorsemenActive
+      ? PATTERN_DISPLAY_LIST.filter((p) => isLShapePattern(p.id))
+      : PATTERN_DISPLAY_LIST.filter((p) => !isLShapePattern(p.id));
+    const bestPattern = displayedPatterns.reduce<(typeof displayedPatterns)[number] | null>(
+      (best, p) => {
+        if (!best) return p;
+        const bestVal = stats.patternValues[best.id] ?? best.baseValue;
+        const curVal = stats.patternValues[p.id] ?? p.baseValue;
+        return curVal > bestVal ? p : best;
+      },
+      null,
+    );
+    const bestVal = bestPattern
+      ? (stats.patternValues[bestPattern.id] ?? bestPattern.baseValue)
+      : 1;
+    const synergyHint = stats.fourHorsemenActive
+      ? 'White Scars đang bật: ưu tiên Thánh Tích tăng ô & cụm chữ L.'
+      : bestPattern
+        ? `Ưu tiên đội hình ${bestPattern.code} (×${bestVal.toFixed(1)}) · nhấn P xem chi tiết.`
+        : 'Nhấn P để mở Bách Khoa 14 đội hình.';
+
+    return (
       <div className="crt-dither-board rounded-lg p-2.5 border border-amber-500/40">
         <div className="flex items-center justify-between text-[10px] font-pixel text-rose-400/90 border-b border-amber-500/25 pb-1 mb-1.5">
-          <span>{stats.fourHorsemenActive ? 'L-ONLY' : '3★'}</span>
+          <span>{stats.fourHorsemenActive ? 'L-ONLY' : `${displayedPatterns.length}★`}</span>
           <span className="text-amber-200 tracking-wider">
-            {stats.fourHorsemenActive ? '- CHỮ L ĐẠI BÌNH -' : '- ĐỘI HÌNH -'}
+            {stats.fourHorsemenActive ? '- CHỮ L ĐẠI BÌNH -' : '- BẢN ĐỒ ĐỘI HÌNH -'}
           </span>
-          <span>{stats.fourHorsemenActive ? 'L-ONLY' : '3★'}</span>
+          <span>{stats.fourHorsemenActive ? 'L-ONLY' : `${displayedPatterns.length}★`}</span>
         </div>
         {stats.fourHorsemenActive && (
           <div className="mb-1.5 rounded border border-rose-500/40 bg-rose-950/40 px-2 py-1 text-[10px] font-semibold text-rose-200">
-            White Scars đang kích hoạt: Chỉ tính 3 Đội Hình Chữ L · 14 đội hình thường bị vô hiệu hóa (trừ EXTERMINATUS 15 ô).
+            White Scars đang kích hoạt: Chỉ tính 3 Đội Hình Chữ L (trừ EXTERMINATUS 15 ô).
           </div>
         )}
-        <div className="space-y-1 max-h-[300px] overflow-hidden">
-          {(stats.fourHorsemenActive
-            ? PATTERN_DISPLAY_LIST.filter((p) => isLShapePattern(p.id))
-            : PATTERN_DISPLAY_LIST.filter((p) => !isLShapePattern(p.id)).slice(0, 11)
-          ).map((p) => (
-            <div key={p.id} className="flex items-center justify-between gap-2 text-[11px]">
-              <div className="flex items-center gap-2 min-w-0">
-                <MiniPatternMatrix cells={p.previewCells} />
-                <span className="font-mono-num font-bold text-stone-200 truncate">
-                  {p.code}
+        <div
+          className={
+            stats.fourHorsemenActive
+              ? 'space-y-1.5'
+              : 'grid grid-cols-2 gap-x-3 gap-y-1'
+          }
+        >
+          {displayedPatterns.map((p) => {
+            const val = stats.patternValues[p.id] ?? p.baseValue;
+            const isTop = bestPattern?.id === p.id;
+            return (
+              <div
+                key={p.id}
+                className={`flex items-center justify-between gap-1.5 rounded px-1 py-0.5 text-[10.5px] ${
+                  isTop ? 'bg-amber-500/15 ring-1 ring-amber-400/40' : ''
+                }`}
+              >
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <MiniPatternMatrix
+                    cells={p.previewCells}
+                    tone={p.id === 'jackpot' ? 'jackpot' : isTop ? 'cyan' : 'amber'}
+                  />
+                  <span className="font-mono-num font-bold text-stone-200 truncate">
+                    {p.code}
+                  </span>
+                </div>
+                <span className="inline-flex items-center gap-0.5 font-mono-num font-bold text-amber-300 shrink-0">
+                  <CoinPhiIcon className="h-2.5 w-2.5" />
+                  <span>×{val.toFixed(1)}</span>
                 </span>
               </div>
-              <span className="inline-flex items-center gap-1 font-mono-num font-bold text-amber-300 shrink-0">
-                <CoinPhiIcon className="h-3 w-3" />
-                <span>×{(stats.patternValues[p.id] ?? p.baseValue).toFixed(1)}</span>
-              </span>
-            </div>
-          ))}
+            );
+          })}
         </div>
-        <div className="mt-2 pt-1.5 border-t border-amber-500/25 flex items-center justify-between text-[11px]">
+        <div className="mt-2 rounded border border-amber-400/25 bg-[#120D08]/90 px-2 py-1 text-[10px] text-amber-200/95">
+          <span className="font-bold text-amber-300">Gợi ý: </span>
+          <span>{synergyHint}</span>
+        </div>
+        <div className="mt-1.5 pt-1.5 border-t border-amber-500/25 flex items-center justify-between text-[11px]">
           <span className="font-display font-bold text-amber-300 uppercase tracking-wider">
             Hệ Số Đội Hình
           </span>
@@ -4018,9 +4194,8 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
           </span>
         </div>
       </div>
-    ),
-    [stats.fourHorsemenActive, stats.patternValues, stats.patternMult],
-  );
+    );
+  }, [stats.fourHorsemenActive, stats.patternValues, stats.patternMult]);
 
   const crtSymbolsBoardHolo = useMemo(
     () => (
@@ -4433,12 +4608,16 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
             <HologramAnchor
               placement="bottom"
               tone="amber"
-              widthClass="w-72"
+              widthClass={stats.fourHorsemenActive ? 'w-72' : 'w-[410px]'}
               content={crtPatternsBoardHolo}
             >
               <button
                 type="button"
-                onClick={onOpenPatterns}
+                onMouseEnter={() => audioEngine.playUiHover()}
+                onClick={() => {
+                  audioEngine.playUiClick();
+                  onOpenPatterns();
+                }}
                 className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-bold transition-all shadow-sm cursor-pointer whitespace-nowrap shrink-0 ${
                   stats.fourHorsemenActive
                     ? 'border-rose-400/65 bg-[#221018] text-rose-200 hover:border-rose-300 hover:bg-[#2F1420] hover:text-white'
@@ -4458,7 +4637,11 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
             >
               <button
                 type="button"
-                onClick={onOpenPatterns}
+                onMouseEnter={() => audioEngine.playUiHover()}
+                onClick={() => {
+                  audioEngine.playUiClick();
+                  onOpenPatterns();
+                }}
                 className="inline-flex items-center gap-1 rounded-lg border border-amber-500/35 bg-[#19130D] px-2 py-1 text-[11px] font-bold text-amber-200 hover:border-amber-300 hover:bg-[#281E14] hover:text-amber-100 transition-all shadow-sm cursor-pointer whitespace-nowrap shrink-0"
               >
                 <Eye className="h-3.5 w-3.5" />
@@ -4667,7 +4850,10 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
 
         {/* Active Boss Mechanic Strip */}
         {activeBoss && (
-          <div className="mt-1.5 flex items-center gap-2 rounded-lg bg-rose-950/35 px-2.5 py-1 text-[11px] text-rose-200 border border-rose-500/30">
+          <div
+            data-boss-strip
+            className="mt-1.5 flex items-center gap-2 rounded-lg bg-rose-950/35 px-2.5 py-1 text-[11px] text-rose-200 border border-rose-500/30"
+          >
             <BossPixelAvatar
               bossId={activeBoss.id}
               accentHex={activeBoss.accentHex}
@@ -4769,17 +4955,20 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
 
           {/* Radiant Jackpot Aura Surrounding the Entire Slot Machine */}
           {isJackpotAuraActive && (
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute -inset-3.5 sm:-inset-5 z-0 rounded-[26px] animate-jackpot-aura"
-              style={{
-                background:
-                  'radial-gradient(ellipse at center, rgba(250,204,21,0.36) 0%, rgba(244,63,94,0.22) 52%, rgba(34,211,238,0.12) 78%, transparent 100%)',
-                boxShadow:
-                  '0 0 58px rgba(250,204,21,0.68), 0 0 96px rgba(244,63,94,0.38), inset 0 0 36px rgba(254,240,138,0.45)',
-                border: '2px solid rgba(253,224,71,0.75)',
-              }}
-            />
+            <>
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -inset-3.5 sm:-inset-5 z-0 rounded-[26px] animate-jackpot-aura"
+                style={{
+                  background:
+                    'radial-gradient(ellipse at center, rgba(250,204,21,0.42) 0%, rgba(244,63,94,0.26) 52%, rgba(34,211,238,0.14) 78%, transparent 100%)',
+                  boxShadow:
+                    '0 0 68px rgba(250,204,21,0.78), 0 0 112px rgba(244,63,94,0.46), inset 0 0 42px rgba(254,240,138,0.5)',
+                  border: '2px solid rgba(253,224,71,0.85)',
+                }}
+              />
+              <GrandJackpotClimaxOverlay active={isJackpotAuraActive} />
+            </>
           )}
 
           {/* Near-Death (<30% HP) / Active Bloodfury (<=40% HP) Heartbeat Crimson Corner Vignette */}
@@ -5440,6 +5629,61 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
                   tributeSpinAccentHex={tributeSpinAccentHex}
                 />
 
+                {/* Near-Miss / Anticipation Vertical Tension Rails (100% intensity in all modes) */}
+                {nearMissCols.size > 0 && (
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 z-[15] overflow-hidden rounded-lg"
+                  >
+                    {Array.from(nearMissCols.entries()).map(([colIdx, mode]) => {
+                      const isDanger = mode === 'danger';
+                      const railColor = isDanger ? '#F43F5E' : '#FACC15';
+                      return (
+                        <div
+                          key={`nm-col-${colIdx}-${mode}`}
+                          className="absolute inset-y-0 overflow-hidden rounded-lg border-2 animate-near-miss-pulse"
+                          style={{
+                            left: `${(colIdx / 5) * 100}%`,
+                            width: '20%',
+                            borderColor: isDanger
+                              ? 'rgba(244,63,94,0.88)'
+                              : 'rgba(253,224,71,0.88)',
+                            boxShadow: isDanger
+                              ? 'inset 0 0 26px rgba(244,63,94,0.36), 0 0 20px rgba(244,63,94,0.52)'
+                              : 'inset 0 0 26px rgba(250,204,21,0.32), 0 0 20px rgba(250,204,21,0.48)',
+                            background: isDanger
+                              ? 'linear-gradient(180deg, rgba(244,63,94,0.22) 0%, transparent 45%, rgba(244,63,94,0.22) 100%)'
+                              : 'linear-gradient(180deg, rgba(250,204,21,0.2) 0%, transparent 45%, rgba(250,204,21,0.2) 100%)',
+                          }}
+                        >
+                          {/* Scanning vertical energy bar */}
+                          <div
+                            className="absolute inset-x-0 h-16 animate-near-miss-scan"
+                            style={{
+                              background: `linear-gradient(180deg, transparent 0%, ${railColor}55 50%, transparent 100%)`,
+                            }}
+                          />
+                          {/* Top & Bottom crisp chevron markers */}
+                          <span
+                            className="absolute top-1 left-1/2 -translate-x-1/2 h-1.5 w-6 rounded-full"
+                            style={{
+                              backgroundColor: railColor,
+                              boxShadow: `0 0 10px ${railColor}`,
+                            }}
+                          />
+                          <span
+                            className="absolute bottom-1 left-1/2 -translate-x-1/2 h-1.5 w-6 rounded-full"
+                            style={{
+                              backgroundColor: railColor,
+                              boxShadow: `0 0 10px ${railColor}`,
+                            }}
+                          />
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+
                 {/* Pre-Scoring Board-Level Deity FX Overlays (render cleanly BEFORE scoring highlights!) */}
                 {isTransforming &&
                   (activeDeityEffects.length > 0 || isDoomsdayActiveNow) && (
@@ -5922,6 +6166,13 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
               </div>
             </div>
           </div>
+
+          {/* Boss Attack / Interference Strike Overlay (viewport stage coordinates) */}
+          <BossAttackFxOverlay
+            fx={bossAttackFx}
+            fastMode={fastMode}
+            isTurboMode={isTurboMode}
+          />
 
           {/* ── Bottom-Left Vox-Slate Pattern VFX Corner + Live Formula Bar ── */}
           <div
@@ -7188,6 +7439,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
             <button
               type="button"
               aria-label="Kéo cần vận hành Thánh Cơ"
+              onPointerEnter={() => audioEngine.playUiHover()}
               onPointerDown={handleLeverPointerDown}
               onPointerMove={handleLeverPointerMove}
               onPointerUp={handleLeverPointerUp}
@@ -7298,6 +7550,32 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
               >
                 <div className="absolute right-1 top-1/2 -translate-y-1/2 h-4 w-2 rounded-full bg-gradient-to-b from-amber-100/90 to-stone-900 border border-amber-400/60" />
               </div>
+
+              {/* Sweeping motion arc trail emitted when the 3D lever snaps down */}
+              {leverFlashSeq > 0 && (
+                <svg
+                  key={`lever-arc-${leverFlashSeq}`}
+                  aria-hidden="true"
+                  viewBox="0 0 90 140"
+                  className="pointer-events-none absolute left-[12px] top-1/2 -translate-y-1/2 h-[140px] w-[90px] overflow-visible animate-lever-arc-sweep"
+                  style={{ transformOrigin: '20px 70px' }}
+                >
+                  <defs>
+                    <linearGradient id="leverArcTrail" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor={armedTributeSpin?.accentHex ?? '#FEF08A'} stopOpacity="0.95" />
+                      <stop offset="55%" stopColor="#F59E0B" stopOpacity="0.45" />
+                      <stop offset="100%" stopColor="#EF4444" stopOpacity="0" />
+                    </linearGradient>
+                  </defs>
+                  <path
+                    d="M20 8 A 62 62 0 0 1 78 72"
+                    fill="none"
+                    stroke="url(#leverArcTrail)"
+                    strokeWidth="6"
+                    strokeLinecap="round"
+                  />
+                </svg>
+              )}
 
               {/* 3. Connected Fluted Steel & Brass Lever Arm + Purity Seal + Reliquary Orb */}
               <div
@@ -7412,17 +7690,23 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
                     />
                   )}
 
-                  {/* Expanding Sanctified Golden Release Shockwave Ring on Lever Pull */}
+                  {/* Expanding Sanctified Golden Release Shockwave Ring + 18 Forged Sparks on Lever Pull */}
                   {leverFlashSeq > 0 && (
-                    <span
-                      key={`lever-snap-${leverFlashSeq}`}
-                      className="pointer-events-none absolute inset-0 rounded-full border-2 animate-lever-snap-ring"
-                      style={{
-                        borderColor:
-                          armedTributeSpin?.accentHex ?? '#FDE68A',
-                        boxShadow: `0 0 14px ${armedTributeSpin?.accentHex ?? '#F59E0B'}`,
-                      }}
-                    />
+                    <>
+                      <span
+                        key={`lever-snap-${leverFlashSeq}`}
+                        className="pointer-events-none absolute inset-0 rounded-full border-2 animate-lever-snap-ring"
+                        style={{
+                          borderColor:
+                            armedTributeSpin?.accentHex ?? '#FDE68A',
+                          boxShadow: `0 0 14px ${armedTributeSpin?.accentHex ?? '#F59E0B'}`,
+                        }}
+                      />
+                      <LeverPullSparksBurst
+                        seq={leverFlashSeq}
+                        accentHex={armedTributeSpin?.accentHex ?? '#F59E0B'}
+                      />
+                    </>
                   )}
 
                   {/* Main Faceted Ruby / Tribute-Gold Reliquary Core */}

@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { AUGMENT_MAP, AUGMENT_TIER_META } from '../data/augments';
 import { CHARM_MAP } from '../data/charms';
 import {
@@ -21,6 +21,11 @@ import {
 } from '../types/game';
 import { formatRunDuration } from '../data/runStorage';
 import { ReadableDescription, ReadableDetailChips } from './ReadableText';
+import {
+  AugmentCeremonyCanvas,
+  DefeatCeremonyCanvas,
+  VictoryCeremonyCanvas,
+} from './ModalCeremonyVfx';
 import {
   RefreshCw,
   ShieldAlert,
@@ -65,10 +70,15 @@ export const AugmentModal: React.FC<AugmentModalProps> = ({
   onRerollSlot,
 }) => {
   const scheduledTierMeta = AUGMENT_TIER_META[getAugmentTierForDeadline(deadlineCleared)];
+  const [burstSeq, setBurstSeq] = useState(0);
   const upgradedAugId =
     upgradedSlotIndex !== null && choices[upgradedSlotIndex]
       ? choices[upgradedSlotIndex].id
       : null;
+
+  useEffect(() => {
+    audioEngine.playAugmentOpen();
+  }, []);
 
   useEffect(() => {
     if (upgradedSlotIndex !== null && upgradedSlotBonus && upgradedAugId) {
@@ -80,24 +90,100 @@ export const AugmentModal: React.FC<AugmentModalProps> = ({
   }, [upgradedSlotIndex, upgradedAugId, upgradedSlotBonus]);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#060504]/92 p-4">
-      <div className="max-h-[92dvh] w-full max-w-4xl overflow-y-auto vault-scroll rounded-2xl border border-amber-500/45 bg-[#15110E] p-6 sm:p-8 shadow-[0_24px_64px_rgba(0,0,0,0.92)]">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 overflow-hidden"
+      style={{
+        background: `radial-gradient(ellipse at center, ${scheduledTierMeta.colorHex}20 0%, rgba(12,9,6,0.92) 52%, rgba(4,3,2,0.97) 100%)`,
+      }}
+    >
+      <AugmentCeremonyCanvas
+        tierColorHex={scheduledTierMeta.colorHex}
+        burstSeq={burstSeq}
+      />
+
+      <div
+        className="relative z-10 max-h-[92dvh] w-full max-w-4xl overflow-y-auto vault-scroll rounded-2xl border-2 bg-[#14100C]/94 p-6 sm:p-8 animate-boss-intro-slam backdrop-blur-sm"
+        style={{
+          borderColor: `${scheduledTierMeta.colorHex}85`,
+          boxShadow: `0 0 64px ${scheduledTierMeta.colorHex}33, 0 28px 72px rgba(0,0,0,0.94), inset 0 1px 0 rgba(255,245,215,0.22)`,
+        }}
+      >
+        {/* Top glowing accent hairline */}
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-10 top-0 h-[2px] rounded-full opacity-90"
+          style={{
+            background: `linear-gradient(90deg, transparent 0%, ${scheduledTierMeta.colorHex} 50%, transparent 100%)`,
+            boxShadow: `0 0 14px ${scheduledTierMeta.colorHex}`,
+          }}
+        />
+
         <div className="flex flex-col items-center text-center">
-          <div className="mb-2 flex h-12 w-12 items-center justify-center rounded-xl border border-amber-500/30 bg-[#0B0908]">
-            <AugmentCoreIcon
-              tier={getAugmentTierForDeadline(deadlineCleared)}
-              className="h-8 w-8"
+          {/* Radiant Core Icon with rotating cogitator halo & expanding shockwave */}
+          <div className="relative mb-2 flex h-16 w-16 items-center justify-center">
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 rounded-full border-2 animate-boss-shock-ring"
+              style={{
+                borderColor: scheduledTierMeta.colorHex,
+                boxShadow: `0 0 20px ${scheduledTierMeta.colorHex}`,
+              }}
             />
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 64 64"
+              className="pointer-events-none absolute inset-0 h-full w-full animate-boss-halo-spin opacity-80"
+            >
+              <circle
+                cx="32"
+                cy="32"
+                r="29"
+                fill="none"
+                stroke={scheduledTierMeta.colorHex}
+                strokeWidth="1.2"
+                strokeDasharray="6 6"
+              />
+              <path
+                d="M32 1 L32 8 M32 56 L32 63 M1 32 L8 32 M56 32 L63 32"
+                stroke="#FEF3C7"
+                strokeWidth="1.4"
+                strokeLinecap="round"
+              />
+            </svg>
+            <div
+              className="relative z-10 flex h-12 w-12 items-center justify-center rounded-xl border bg-[#0B0908]"
+              style={{
+                borderColor: `${scheduledTierMeta.colorHex}75`,
+                boxShadow: `0 0 20px ${scheduledTierMeta.colorHex}44`,
+              }}
+            >
+              <AugmentCoreIcon
+                tier={getAugmentTierForDeadline(deadlineCleared)}
+                className="h-8 w-8"
+              />
+            </div>
           </div>
+
           <div className="flex items-center justify-center gap-2 text-xs font-semibold uppercase tracking-wider">
             <span className="text-amber-300">Chiến Lợi Phẩm Chiến Dịch {deadlineCleared}</span>
             <span className="text-stone-500">·</span>
-            <span style={{ color: scheduledTierMeta.colorHex }}>{scheduledTierMeta.label}</span>
+            <span
+              className="font-bold"
+              style={{
+                color: scheduledTierMeta.colorHex,
+                textShadow: `0 0 12px ${scheduledTierMeta.colorHex}66`,
+              }}
+            >
+              {scheduledTierMeta.label}
+            </span>
           </div>
-          <h2 className="mt-1 font-display text-2xl sm:text-3xl font-bold text-amber-100">
+          <h2
+            className="mt-1 font-display text-2xl sm:text-3xl font-extrabold text-amber-50"
+            style={{ textShadow: `0 0 24px ${scheduledTierMeta.colorHex}55` }}
+          >
             Chọn 1 Cổ Vật STC
           </h2>
-          <p className="mt-1.5 text-sm text-stone-400">
+          <p className="mt-1.5 text-sm text-stone-300/90">
             Bản vẽ STC cổ đại ban phúc vĩnh viễn suốt chiến dịch. Mỗi ô được phép Đổi Lại{' '}
             <strong className="text-amber-200">{maxRerollsPerSlot} lần</strong> miễn phí.
           </p>
@@ -132,12 +218,26 @@ export const AugmentModal: React.FC<AugmentModalProps> = ({
             return (
               <div
                 key={`${aug.id}_${idx}`}
-                className={`relative overflow-hidden flex flex-col justify-between rounded-xl border p-5 transition-all hover:brightness-105 ${
+                onMouseEnter={() => audioEngine.playUiHover()}
+                className={`group relative overflow-hidden flex flex-col justify-between rounded-xl border-2 p-5 transition-all duration-200 hover:-translate-y-1 hover:brightness-110 opacity-0 animate-modal-card-stagger ${
                   isUpgraded
-                    ? 'border-fuchsia-400/90 bg-gradient-to-b from-purple-950/85 via-[#22142B] to-[#1A1312] shadow-[0_0_28px_rgba(192,132,252,0.45),inset_0_0_18px_rgba(232,121,249,0.2)]'
+                    ? 'border-fuchsia-400/90 bg-gradient-to-b from-purple-950/88 via-[#22142B] to-[#1A1312] shadow-[0_0_32px_rgba(192,132,252,0.5),inset_0_0_20px_rgba(232,121,249,0.24)]'
                     : `${tierMeta.borderClass} bg-gradient-to-b ${tierMeta.bgGlow} bg-[#1C1612]`
                 }`}
+                style={{
+                  animationDelay: `${110 + idx * 95}ms`,
+                  boxShadow: isUpgraded
+                    ? undefined
+                    : `0 10px 30px rgba(0,0,0,0.65), 0 0 24px ${tierMeta.colorHex}26`,
+                }}
               >
+                {/* Continuous subtle diagonal sacred sheen across each STC card */}
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/3 bg-gradient-to-r from-transparent via-white/15 to-transparent animate-card-sheen"
+                  style={{ animationDelay: `${idx * 0.7}s` }}
+                />
+
                 {/* Animated Biologis Magos Genetic-Forge Sweep Beam */}
                 {isUpgraded && (
                   <div
@@ -155,11 +255,16 @@ export const AugmentModal: React.FC<AugmentModalProps> = ({
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2.5">
                       <div
-                        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border bg-[#0B0908] ${
+                        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border bg-[#0B0908] transition-transform duration-200 group-hover:scale-105 ${
                           isUpgraded
-                            ? 'border-fuchsia-400/80 shadow-[0_0_12px_rgba(217,70,239,0.6)]'
-                            : 'border-amber-500/20'
+                            ? 'border-fuchsia-400/80 shadow-[0_0_14px_rgba(217,70,239,0.65)]'
+                            : 'border-amber-500/25'
                         }`}
+                        style={{
+                          boxShadow: isUpgraded
+                            ? undefined
+                            : `0 0 12px ${tierMeta.colorHex}33`,
+                        }}
                       >
                         <AugmentCoreIcon tier={aug.tier} className="h-7 w-7" />
                       </div>
@@ -183,9 +288,9 @@ export const AugmentModal: React.FC<AugmentModalProps> = ({
                     {aug.name}
                   </h3>
                   <div className="mt-2">
-                    <ReadableDescription text={aug.description} className="text-stone-300" />
+                    <ReadableDescription text={aug.description} className="text-stone-200/90" />
                   </div>
-                  <div className="mt-3 rounded-lg border border-amber-500/20 bg-[#0B0908]/85 px-2.5 py-2 font-mono-num text-[11px] font-semibold text-amber-300">
+                  <div className="mt-3 rounded-lg border border-amber-500/25 bg-[#0B0908]/90 px-2.5 py-2 font-mono-num text-[11px] font-semibold text-amber-300">
                     <ReadableDetailChips text={aug.detail} />
                   </div>
                   {isUpgraded && upgradedSlotBonus && (
@@ -206,23 +311,35 @@ export const AugmentModal: React.FC<AugmentModalProps> = ({
                 <div className="relative z-10 mt-5 flex flex-col gap-2">
                   <button
                     type="button"
-                    onClick={() => onSelect(aug, idx)}
-                    className={`w-full rounded-lg py-2.5 text-xs font-bold transition-all hover:brightness-110 cursor-pointer ${
+                    onMouseEnter={() => audioEngine.playUiHover()}
+                    onClick={() => {
+                      setBurstSeq((s) => s + 1);
+                      audioEngine.playAugmentSelect(aug.tier);
+                      onSelect(aug, idx);
+                    }}
+                    className={`w-full rounded-lg py-2.5 text-xs font-extrabold uppercase tracking-wide transition-all hover:brightness-115 active:scale-[0.98] cursor-pointer ${
                       isUpgraded
-                        ? 'bg-gradient-to-r from-fuchsia-400 via-amber-300 to-amber-500 text-[#140717] shadow-[0_0_18px_rgba(232,121,249,0.45)]'
-                        : 'bg-gradient-to-b from-amber-400 to-amber-600 text-[#140B03]'
+                        ? 'bg-gradient-to-r from-fuchsia-400 via-amber-300 to-amber-500 text-[#140717] shadow-[0_0_22px_rgba(232,121,249,0.55)]'
+                        : 'bg-gradient-to-b from-amber-300 to-amber-600 text-[#140B03] shadow-[0_4px_16px_rgba(245,158,11,0.38)]'
                     }`}
                   >
                     {isUpgraded ? '★ Cài Đặt STC Nâng Cấp' : 'Cài Đặt STC Này'}
                   </button>
                   <button
                     type="button"
-                    onClick={() => onRerollSlot(idx)}
+                    onMouseEnter={() => {
+                      if (!outOfRerolls) audioEngine.playUiHover();
+                    }}
+                    onClick={() => {
+                      setBurstSeq((s) => s + 1);
+                      audioEngine.playShopReroll();
+                      onRerollSlot(idx);
+                    }}
                     disabled={outOfRerolls}
                     className={`inline-flex w-full items-center justify-center gap-1.5 rounded-lg border py-2 text-xs font-medium transition-colors ${
                       outOfRerolls
                         ? 'border-stone-800 text-stone-600 cursor-not-allowed'
-                        : 'border-amber-500/25 bg-[#0E0B09] text-stone-300 hover:border-amber-400 hover:text-amber-100 cursor-pointer'
+                        : 'border-amber-500/30 bg-[#0E0B09] text-stone-200 hover:border-amber-300 hover:text-amber-100 cursor-pointer'
                     }`}
                   >
                     <RefreshCw className="h-3.5 w-3.5" />
@@ -256,63 +373,222 @@ export const BossIntroModal: React.FC<BossIntroModalProps> = ({
   baseSixChance,
   onContinue,
 }) => {
+  const accent = boss.accentHex || '#EF4444';
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#060504]/92 p-4">
-      <div className="max-h-[92dvh] w-full max-w-lg overflow-y-auto vault-scroll rounded-2xl border border-red-600/65 bg-[#170C0C] p-6 sm:p-7 shadow-[0_24px_60px_rgba(185,28,28,0.28)]">
-        <div className="flex flex-col items-center text-center">
-          <BossPixelAvatar
-            bossId={boss.id}
-            accentHex={boss.accentHex}
-            sizeClass="h-32 w-32"
-            framed
-            animated
-            glow
-            label={boss.name}
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 overflow-hidden"
+      style={{
+        background: `radial-gradient(ellipse at center, ${accent}24 0%, rgba(16,6,6,0.92) 48%, rgba(4,3,3,0.97) 100%)`,
+      }}
+    >
+      {/* Subtle tactical scanline sheen behind the Boss card */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 opacity-20"
+        style={{
+          backgroundImage:
+            'repeating-linear-gradient(0deg, transparent 0px, transparent 3px, rgba(0,0,0,0.45) 3px, rgba(0,0,0,0.45) 4px)',
+        }}
+      />
+
+      <div
+        className="relative max-h-[92dvh] w-full max-w-lg overflow-hidden rounded-2xl border-2 bg-[#14090A] animate-boss-intro-slam"
+        style={{
+          borderColor: `${accent}B3`,
+          boxShadow: `0 0 60px ${accent}44, 0 28px 70px rgba(0,0,0,0.92), inset 0 1px 0 rgba(255,245,220,0.2)`,
+        }}
+      >
+        {/* Top scrolling warning hazard stripe */}
+        <div
+          aria-hidden="true"
+          className="relative h-2 w-full overflow-hidden border-b border-black/60"
+        >
+          <div
+            className="h-full w-[calc(100%+48px)] animate-boss-hazard-scroll"
+            style={{
+              backgroundImage: `repeating-linear-gradient(-45deg, ${accent} 0px, ${accent} 12px, #120708 12px, #120708 24px)`,
+            }}
           />
+        </div>
 
-          <div className="mt-4 inline-flex items-center gap-1.5 text-xs font-bold text-red-400">
-            <ShieldAlert className="h-4 w-4" />
-            <span>{boss.title}</span>
-          </div>
-
-          <h2 className="mt-1 font-display text-2xl font-bold text-amber-50">
-            {boss.name}
-          </h2>
-
-          <div className="mt-4 w-full rounded-xl border border-red-500/35 bg-[#221010] p-4 text-left space-y-2.5 text-xs">
-            <div>
-              <span className="font-semibold text-red-300">Cơ chế Trùm: </span>
-              <span className="text-stone-200 leading-relaxed">{boss.mechanicSummary}</span>
+        {/* Inner scrollable body */}
+        <div className="max-h-[calc(92dvh-16px)] overflow-y-auto vault-scroll px-6 py-6 sm:px-8 sm:py-7">
+          <div className="flex flex-col items-center text-center">
+            {/* Warning stamp header */}
+            <div
+              className="mb-4 inline-flex items-center gap-1.5 rounded border px-2.5 py-0.5 font-display text-[10px] font-black uppercase tracking-[0.2em]"
+              style={{
+                borderColor: `${accent}80`,
+                backgroundColor: `${accent}1E`,
+                color: '#FEF2F2',
+                boxShadow: `0 0 14px ${accent}33`,
+              }}
+            >
+              <ShieldAlert className="h-3.5 w-3.5" style={{ color: accent }} />
+              <span>Cảnh Báo Trùm · #{boss.index}</span>
             </div>
-            <div className="flex flex-wrap items-center justify-between gap-2">
+
+            {/* Boss avatar with expanding shockwave rings & rotating tactical halo */}
+            <div className="relative flex h-40 w-40 items-center justify-center">
+              {/* Outer expanding shockwave ring */}
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-1 rounded-full border-2 animate-boss-shock-ring"
+                style={{
+                  borderColor: accent,
+                  boxShadow: `0 0 26px ${accent}`,
+                }}
+              />
+              {/* Delayed secondary shockwave ring */}
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-3 rounded-full border animate-boss-shock-ring"
+                style={{
+                  borderColor: '#FEF3C7',
+                  animationDelay: '160ms',
+                }}
+              />
+              {/* Rotating cogitator crosshair halo */}
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 160 160"
+                className="pointer-events-none absolute inset-0 h-full w-full animate-boss-halo-spin opacity-80"
+              >
+                <circle
+                  cx="80"
+                  cy="80"
+                  r="72"
+                  fill="none"
+                  stroke={accent}
+                  strokeWidth="1.2"
+                  strokeDasharray="10 8"
+                  opacity="0.7"
+                />
+                <circle
+                  cx="80"
+                  cy="80"
+                  r="62"
+                  fill="none"
+                  stroke="#FDE68A"
+                  strokeWidth="0.9"
+                  strokeDasharray="3 9"
+                  opacity="0.55"
+                />
+                <path
+                  d="M80 2 L80 18 M80 142 L80 158 M2 80 L18 80 M142 80 L158 80"
+                  stroke={accent}
+                  strokeWidth="2.4"
+                  strokeLinecap="round"
+                />
+                <path
+                  d="M25 25 L34 34 M135 25 L126 34 M25 135 L34 126 M135 135 L126 126"
+                  stroke="#FDE68A"
+                  strokeWidth="1.4"
+                  strokeLinecap="round"
+                  opacity="0.75"
+                />
+              </svg>
+
+              {/* Soft inner halo glow */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-5 rounded-full blur-xl opacity-45"
+                style={{ backgroundColor: accent }}
+              />
+
+              <div className="relative z-10">
+                <BossPixelAvatar
+                  bossId={boss.id}
+                  accentHex={boss.accentHex}
+                  sizeClass="h-32 w-32"
+                  framed
+                  animated
+                  glow
+                  label={boss.name}
+                />
+              </div>
+            </div>
+
+            <div
+              className="mt-3 text-xs font-bold uppercase tracking-wider"
+              style={{ color: accent }}
+            >
+              {boss.title}
+            </div>
+
+            <h2
+              className="mt-1 font-display text-2xl sm:text-3xl font-black text-amber-50"
+              style={{ textShadow: `0 0 22px ${accent}66` }}
+            >
+              {boss.name}
+            </h2>
+
+            <div
+              className="mt-4 w-full rounded-xl border bg-[#1F0D0E]/90 p-4 text-left space-y-2.5 text-xs opacity-0 animate-boss-card-in"
+              style={{
+                borderColor: `${accent}55`,
+                animationDelay: '140ms',
+              }}
+            >
               <div>
-                <span className="font-semibold text-amber-300">Mục tiêu cống nạp: </span>
-                <span className="font-mono-num font-bold text-amber-200">
-                  {formatMoney(debt)} Φ
-                </span>
+                <span className="font-semibold text-red-300">Cơ chế Trùm: </span>
+                <span className="text-stone-100 leading-relaxed">{boss.mechanicSummary}</span>
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-2">
+                <div>
+                  <span className="font-semibold text-amber-300">Mục tiêu cống nạp: </span>
+                  <span className="font-mono-num font-bold text-amber-200">
+                    {formatMoney(debt)} Φ
+                  </span>
+                </div>
+                <div>
+                  <span className="font-semibold text-red-400">Ngôi Sao gốc: </span>
+                  <span className="font-mono-num font-bold text-red-200">
+                    {baseSixChance}%
+                  </span>
+                </div>
               </div>
               <div>
-                <span className="font-semibold text-red-400">Ngôi Sao gốc: </span>
-                <span className="font-mono-num font-bold text-red-200">
-                  {baseSixChance}%
+                <span className="font-semibold text-emerald-300">Phần thưởng thanh trừng: </span>
+                <span className="font-mono-num text-emerald-100">
+                  +{boss.rewardTickets} Lệnh Ấn · +{boss.rewardXp} XP
                 </span>
               </div>
             </div>
-            <div>
-              <span className="font-semibold text-emerald-300">Phần thưởng thanh trừng: </span>
-              <span className="font-mono-num text-emerald-100">
-                +{boss.rewardTickets} Lệnh Ấn · +{boss.rewardXp} XP
-              </span>
-            </div>
-          </div>
 
-          <button
-            type="button"
-            onClick={onContinue}
-            className="mt-6 w-full rounded-xl bg-gradient-to-b from-red-600 to-red-800 py-3 text-sm font-display font-bold text-amber-50 shadow-[0_6px_22px_rgba(185,28,28,0.45)] transition-all hover:brightness-110 cursor-pointer"
-          >
-            Nghênh Chiến Trùm #{boss.index}
-          </button>
+            <button
+              type="button"
+              onMouseEnter={() => audioEngine.playUiHover()}
+              onClick={() => {
+                audioEngine.playUiClick();
+                onContinue();
+              }}
+              className="mt-6 w-full rounded-xl border py-3 text-sm font-display font-extrabold uppercase tracking-wider text-amber-50 transition-all hover:brightness-115 active:scale-[0.99] cursor-pointer opacity-0 animate-boss-card-in"
+              style={{
+                borderColor: '#FCA5A5AA',
+                background: `linear-gradient(180deg, ${accent} 0%, #7F1D1D 100%)`,
+                boxShadow: `0 6px 26px ${accent}66, inset 0 1px 0 rgba(255,255,255,0.28)`,
+                animationDelay: '220ms',
+              }}
+            >
+              Nghênh Chiến Trùm #{boss.index}
+            </button>
+          </div>
+        </div>
+
+        {/* Bottom scrolling warning hazard stripe */}
+        <div
+          aria-hidden="true"
+          className="relative h-2 w-full overflow-hidden border-t border-black/60"
+        >
+          <div
+            className="h-full w-[calc(100%+48px)] animate-boss-hazard-scroll"
+            style={{
+              backgroundImage: `repeating-linear-gradient(45deg, ${accent} 0px, ${accent} 12px, #120708 12px, #120708 24px)`,
+              animationDirection: 'reverse',
+            }}
+          />
         </div>
       </div>
     </div>
@@ -402,29 +678,115 @@ export const EndGameModal: React.FC<EndGameModalProps> = ({
     });
   const guardianDeity = unlockedDeities.length > 0 ? DEITIES[unlockedDeities[0]] : null;
 
+  useEffect(() => {
+    if (victory) {
+      audioEngine.playVictoryFanfare();
+    }
+  }, [victory]);
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#060504]/92 p-3 sm:p-4">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 overflow-hidden"
+      style={{
+        background: victory
+          ? 'radial-gradient(ellipse at center, rgba(250,204,21,0.22) 0%, rgba(28,19,8,0.92) 50%, rgba(5,4,3,0.97) 100%)'
+          : 'radial-gradient(ellipse at center, rgba(190,18,60,0.24) 0%, rgba(22,7,8,0.92) 50%, rgba(5,3,3,0.97) 100%)',
+      }}
+    >
+      {victory ? <VictoryCeremonyCanvas /> : <DefeatCeremonyCanvas />}
+
       <div
-        className={`max-h-[92dvh] w-full max-w-2xl overflow-y-auto vault-scroll rounded-2xl border p-5 sm:p-7 text-center shadow-2xl ${
+        className={`relative z-10 max-h-[92dvh] w-full max-w-2xl overflow-y-auto vault-scroll rounded-2xl border-2 p-5 sm:p-7 text-center animate-boss-intro-slam backdrop-blur-sm ${
           victory
-            ? 'border-amber-400/65 bg-gradient-to-b from-[#211A0E] to-[#120E0B]'
-            : 'border-red-600/55 bg-gradient-to-b from-[#220E0E] to-[#110A0A]'
+            ? 'border-amber-300/75 bg-gradient-to-b from-[#231A0B]/95 to-[#120E0A]/96 shadow-[0_0_80px_rgba(250,204,21,0.32),0_28px_72px_rgba(0,0,0,0.92)]'
+            : 'border-red-500/70 bg-gradient-to-b from-[#240D0E]/95 to-[#110809]/96 shadow-[0_0_72px_rgba(220,38,38,0.34),0_28px_72px_rgba(0,0,0,0.94)]'
         }`}
       >
-        <div
-          className={`mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border-2 ${
-            victory
-              ? 'border-amber-300/70 bg-amber-950/60 text-amber-300 shadow-[0_0_24px_rgba(251,191,36,0.28)]'
-              : 'border-red-500/65 bg-red-950/60 text-red-400 shadow-[0_0_24px_rgba(220,38,38,0.28)]'
-          }`}
-        >
-          {victory ? <Trophy className="h-7 w-7" /> : <Skull className="h-7 w-7" />}
+        {/* Top radiant hairline accent */}
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-12 top-0 h-[2px] rounded-full"
+          style={{
+            background: victory
+              ? 'linear-gradient(90deg, transparent 0%, #FEF08A 50%, transparent 100%)'
+              : 'linear-gradient(90deg, transparent 0%, #F43F5E 50%, transparent 100%)',
+            boxShadow: victory
+              ? '0 0 18px rgba(254,240,138,0.9)'
+              : '0 0 18px rgba(244,63,94,0.85)',
+          }}
+        />
+
+        {/* Hero Trophy / Skull Emblem with rotating halo & dual shockwave rings */}
+        <div className="relative mx-auto flex h-24 w-24 items-center justify-center">
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-1 rounded-full border-2 animate-boss-shock-ring"
+            style={{
+              borderColor: victory ? '#FEF08A' : '#F43F5E',
+              boxShadow: victory ? '0 0 28px #FACC15' : '0 0 26px #E11D48',
+            }}
+          />
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-3 rounded-full border animate-boss-shock-ring"
+            style={{
+              borderColor: victory ? '#F59E0B' : '#FCA5A5',
+              animationDelay: '220ms',
+            }}
+          />
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 96 96"
+            className="pointer-events-none absolute inset-0 h-full w-full animate-boss-halo-spin opacity-85"
+          >
+            <circle
+              cx="48"
+              cy="48"
+              r="42"
+              fill="none"
+              stroke={victory ? '#FACC15' : '#EF4444'}
+              strokeWidth="1.5"
+              strokeDasharray={victory ? '10 6' : '6 10'}
+            />
+            <circle
+              cx="48"
+              cy="48"
+              r="36"
+              fill="none"
+              stroke={victory ? '#FEF3C7' : '#FB7185'}
+              strokeWidth="1"
+              strokeDasharray="3 8"
+              opacity="0.6"
+            />
+            <path
+              d="M48 2 L48 11 M48 85 L48 94 M2 48 L11 48 M85 48 L94 48"
+              stroke={victory ? '#FEF08A' : '#F43F5E'}
+              strokeWidth="2"
+              strokeLinecap="round"
+            />
+          </svg>
+          <div
+            className={`relative z-10 flex h-16 w-16 items-center justify-center rounded-2xl border-2 animate-endgame-crest-pop ${
+              victory
+                ? 'border-amber-200 bg-gradient-to-b from-amber-500/35 to-amber-950/90 text-amber-200 shadow-[0_0_32px_rgba(251,191,36,0.65)]'
+                : 'border-red-400/80 bg-gradient-to-b from-red-600/35 to-red-950/90 text-red-300 shadow-[0_0_32px_rgba(220,38,38,0.6)]'
+            }`}
+          >
+            {victory ? <Trophy className="h-8 w-8" /> : <Skull className="h-8 w-8" />}
+          </div>
         </div>
 
-        <h2 className="mt-3 font-display text-2xl font-bold text-amber-50">
+        <h2
+          className="mt-2 font-display text-2xl sm:text-3xl font-extrabold text-amber-50"
+          style={{
+            textShadow: victory
+              ? '0 0 26px rgba(250,204,21,0.6)'
+              : '0 0 26px rgba(244,63,94,0.55)',
+          }}
+        >
           {victory ? `Thanh Trừng Toàn Bộ ${TOTAL_BOSSES} Trùm` : defeatTitle}
         </h2>
-        <p className="mt-1 text-xs text-stone-300 leading-relaxed">
+        <p className="mt-1 text-xs text-stone-200/90 leading-relaxed">
           {victory
             ? `Bạn đã hạ gục Đế Vương Hư Không tại Chiến Dịch ${FINAL_CAMPAIGN_DEADLINE} và đăng quang chủ nhân Thánh Cơ 40K.`
             : defeatSubtitle}
@@ -648,8 +1010,12 @@ export const EndGameModal: React.FC<EndGameModalProps> = ({
           {onExitToTitle && (
             <button
               type="button"
-              onClick={onExitToTitle}
-              className="inline-flex items-center justify-center gap-2 rounded-xl border border-stone-600/80 bg-[#17120E] px-5 py-3 text-sm font-display font-bold text-stone-200 hover:border-amber-300/70 hover:bg-[#231B14] hover:text-amber-100 cursor-pointer whitespace-nowrap"
+              onMouseEnter={() => audioEngine.playUiHover()}
+              onClick={() => {
+                audioEngine.playUiClick();
+                onExitToTitle();
+              }}
+              className="inline-flex items-center justify-center gap-2 rounded-xl border border-stone-600/80 bg-[#17120E] px-5 py-3 text-sm font-display font-bold text-stone-200 hover:border-amber-300/70 hover:bg-[#231B14] hover:text-amber-100 cursor-pointer whitespace-nowrap transition-all"
             >
               <Home className="h-4 w-4 text-amber-300" />
               <span>Về Điện Chính</span>
@@ -658,8 +1024,12 @@ export const EndGameModal: React.FC<EndGameModalProps> = ({
           {onOpenHistory && (
             <button
               type="button"
-              onClick={onOpenHistory}
-              className="inline-flex items-center justify-center gap-2 rounded-xl border border-amber-500/40 bg-[#17120E] px-5 py-3 text-sm font-display font-bold text-amber-100 hover:border-amber-300 hover:bg-[#241B12] cursor-pointer whitespace-nowrap"
+              onMouseEnter={() => audioEngine.playUiHover()}
+              onClick={() => {
+                audioEngine.playUiClick();
+                onOpenHistory();
+              }}
+              className="inline-flex items-center justify-center gap-2 rounded-xl border border-amber-500/40 bg-[#17120E] px-5 py-3 text-sm font-display font-bold text-amber-100 hover:border-amber-300 hover:bg-[#241B12] cursor-pointer whitespace-nowrap transition-all"
             >
               <History className="h-4 w-4 text-amber-300" />
               <span>Xem Chiến Sử</span>
@@ -667,8 +1037,12 @@ export const EndGameModal: React.FC<EndGameModalProps> = ({
           )}
           <button
             type="button"
-            onClick={onRestart}
-            className="flex-1 rounded-xl bg-gradient-to-b from-amber-400 to-amber-600 py-3 text-sm font-display font-bold text-[#140B03] hover:brightness-110 cursor-pointer"
+            onMouseEnter={() => audioEngine.playUiHover()}
+            onClick={() => {
+              audioEngine.playUiClick();
+              onRestart();
+            }}
+            className="flex-1 rounded-xl bg-gradient-to-b from-amber-300 to-amber-600 py-3 text-sm font-display font-extrabold text-[#140B03] shadow-[0_6px_22px_rgba(245,158,11,0.38)] hover:brightness-110 active:scale-[0.99] cursor-pointer transition-all"
           >
             Khởi Động Chiến Dịch Mới
           </button>

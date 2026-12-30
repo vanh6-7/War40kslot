@@ -15,6 +15,7 @@ import {
   getTidalReleaseMultiplier,
   isBeastCharmId,
 } from '../engine/slotEngine';
+import { audioEngine } from '../engine/audio';
 import { BeastId, BeastState, ChaosRunState, ComputedStats, OwnedCharm, ShopSlot, TraitId } from '../types/game';
 import { HologramAnchor, HologramTone } from './HologramPopover';
 import { CharmPixelAvatar } from './PixelAvatars';
@@ -462,7 +463,11 @@ export const RightRail: React.FC<RightRailProps> = React.memo(({
 
           <button
             type="button"
-            onClick={() => setRackView((v) => (v === 'list' ? 'grid' : 'list'))}
+            onMouseEnter={() => audioEngine.playUiHover()}
+            onClick={() => {
+              audioEngine.playUiClick();
+              setRackView((v) => (v === 'list' ? 'grid' : 'list'));
+            }}
             className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[10px] font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
               rackView === 'grid'
                 ? 'border-amber-400/60 bg-amber-950/55 text-amber-200'
@@ -1067,7 +1072,11 @@ export const RightRail: React.FC<RightRailProps> = React.memo(({
             >
               <button
                 type="button"
-                onClick={onToggleLockShop}
+                onMouseEnter={() => audioEngine.playUiHover()}
+                onClick={() => {
+                  audioEngine.playShopLock(!shopLocked);
+                  onToggleLockShop();
+                }}
                 className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1.5 text-[11px] font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                   shopLocked
                     ? 'border-amber-400/70 bg-amber-950/55 text-amber-200'
@@ -1107,6 +1116,9 @@ export const RightRail: React.FC<RightRailProps> = React.memo(({
             >
               <button
                 type="button"
+                onMouseEnter={() => {
+                  if (canReroll) audioEngine.playUiHover();
+                }}
                 onClick={onRerollShop}
                 disabled={!canReroll}
                 className={`relative inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-[11px] font-bold transition-colors whitespace-nowrap shrink-0 ${
