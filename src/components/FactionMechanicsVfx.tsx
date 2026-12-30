@@ -621,7 +621,7 @@ export const AstraArtilleryOverlay: React.FC<{
     const ro = new ResizeObserver(syncSize);
     ro.observe(host);
 
-    const durationMs = isTurboMode ? 240 : fastMode ? 500 : 1040;
+    const durationMs = isTurboMode ? 240 : fastMode ? 693 : 1040;
     const rng = mulberry32(seq * 131071 + cols.length * 97);
 
     // Build incoming shell trajectories for each (col, row 0..2)
@@ -1098,7 +1098,7 @@ export const UltramarinesOathOverlay: React.FC<{
 
     if (isStamping && !isRerolling) {
       // ── PHASE A: VÒNG LAM Ω BLUE RING SEAL STAMP ANIMATION ──
-      const totalMs = isTurboMode ? 175 : fastMode ? 390 : 780;
+      const totalMs = isTurboMode ? 175 : fastMode ? 520 : 780;
       const impactP = 0.34;
 
       interface StampSpark {
@@ -1127,7 +1127,7 @@ export const UltramarinesOathOverlay: React.FC<{
             vy: Math.sin(ang) * spd,
             size: 1.8 + rng() * 2.4,
             life: 0,
-            maxLife: (isTurboMode ? 0.14 : fastMode ? 0.28 : 0.46) + rng() * 0.14,
+            maxLife: (isTurboMode ? 0.14 : fastMode ? 0.31 : 0.46) + rng() * 0.14,
             color:
               i % 4 === 0
                 ? '#FEF08A'
@@ -1424,7 +1424,7 @@ export const UltramarinesOathOverlay: React.FC<{
     }
 
     // ── PHASE B: HOLOGRAPHIC SHUTTER SWEEP + CELL RING PULSE DURING OATH RE-ROLL ──
-    const cycleMs = isTurboMode ? 240 : fastMode ? 440 : 720;
+    const cycleMs = isTurboMode ? 240 : fastMode ? 480 : 720;
     const motes = Array.from({ length: 24 }, (_, i) => ({
       u: i / 24,
       yOff: rng(),
@@ -1662,7 +1662,7 @@ export const NecronGaussOverlay: React.FC<{
     const ro = new ResizeObserver(syncSize);
     ro.observe(host);
 
-    const durationMs = isTurboMode ? 260 : fastMode ? 520 : 1120;
+    const durationMs = isTurboMode ? 260 : fastMode ? 747 : 1120;
     const rng = mulberry32(seq * 16777619 + destroyedCells.length * 31);
 
     // Molecular flaying pixel-atoms peeling off every destroyed cell!
@@ -2114,7 +2114,7 @@ export const CustodesRadianceOverlay: React.FC<{
     const ro = new ResizeObserver(syncSize);
     ro.observe(host);
 
-    const durationMs = isTurboMode ? 260 : fastMode ? 520 : 1120;
+    const durationMs = isTurboMode ? 260 : fastMode ? 747 : 1120;
     const rng = mulberry32(seq * 65537 + cells.length * 13);
 
     // Rising golden auramite dust motes across the cathedral rays

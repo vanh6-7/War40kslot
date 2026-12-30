@@ -2507,7 +2507,7 @@ export default function App() {
     }, isTurboMode ? 180 : 480);
     scheduleTimer(() => {
       setOrksFx((prev) => (prev && prev.seq === waaaghSeq ? null : prev));
-    }, isTurboMode ? 280 : fastMode ? 780 : 1220);
+    }, isTurboMode ? 280 : fastMode ? 813 : 1220);
     const extras = [
       `+${freeSpins} lượt miễn phí`,
       `x2 DAKKA`,
@@ -2651,8 +2651,8 @@ export default function App() {
     audioEngine.startReelSpinLoop(isTurboMode ? 'turbo' : fastMode ? 'fast' : 'normal');
 
     // Isolate 65ms symbol-blur shuffles inside SlotMachine's grid so only 5 column stops update App state!
-    const colDelay = isTurboMode ? 22 : fastMode ? 80 : 165;
-    const preSpinTime = isTurboMode ? 35 : fastMode ? 140 : 340;
+    const colDelay = isTurboMode ? 22 : fastMode ? 110 : 165;
+    const preSpinTime = isTurboMode ? 35 : fastMode ? 227 : 340;
 
     setGrid(
       preGrid.map((rowArr, r) =>
@@ -2676,7 +2676,7 @@ export default function App() {
 
     const startCoinsBeforeSpin = coinsRef.current;
     const settleTotalMs =
-      preSpinTime + 4 * colDelay + (isTurboMode ? 45 : fastMode ? 205 : colDelay + 50);
+      preSpinTime + 4 * colDelay + (isTurboMode ? 45 : fastMode ? 143 : colDelay + 50);
     scheduleTimer(() => {
       audioEngine.stopReelSpinLoop();
       setIsSpinning(false);
@@ -3399,7 +3399,7 @@ export default function App() {
       // 5-ACT TIMELINE STEP QUEUE PLAYER (Single sequential cursorMs scheduler)
       // =========================================================================
       const pickMs = (d: SpinTimelineStep['durationMs']) =>
-        isTurboMode ? d.turbo : fastMode ? d.fast : d.normal;
+        isTurboMode ? d.turbo : fastMode ? Math.round(d.normal / 1.5) : d.normal;
 
       // Normalize 6-6-6 coin delta & fatal truncation onto the engine-emitted timeline
       // (match_hit + Act 4 already ran before 6-6-6 so six_coin / six_damage land directly on startCoinsBeforeSpin + netPayout + sixDelta)
@@ -3495,8 +3495,8 @@ export default function App() {
             if (slammedLocks.length > 0 && !isTurboMode) {
               scheduleTimer(() => {
                 setShakeMachine(true);
-                scheduleTimer(() => setShakeMachine(false), fastMode ? 85 : 150);
-              }, fastMode ? 50 : 95);
+                scheduleTimer(() => setShakeMachine(false), fastMode ? 100 : 150);
+              }, fastMode ? 63 : 95);
             }
             break;
           }
@@ -3506,8 +3506,8 @@ export default function App() {
             const blackCoinsReward = Number(payload.blackCoinsGained ?? targets.length * 6);
             const isPurifiedToSeven = Boolean(payload.isPurifiedToSeven);
             const durMs = pickMs(step.durationMs);
-            const resolveMs = step.resolveDelayMs ? pickMs(step.resolveDelayMs) : isTurboMode ? 85 : fastMode ? 205 : 520;
-            const staggerMs = isTurboMode ? 38 : fastMode ? 88 : 230;
+            const resolveMs = step.resolveDelayMs ? pickMs(step.resolveDelayMs) : isTurboMode ? 85 : fastMode ? 347 : 520;
+            const staggerMs = isTurboMode ? 38 : fastMode ? 153 : 230;
             const seq = (silverBulletSeqRef.current += 1);
             setSilverBulletFx({
               seq,
@@ -3541,7 +3541,7 @@ export default function App() {
                 setShakeMachine(true);
                 scheduleTimer(
                   () => setShakeMachine(false),
-                  isTurboMode ? 65 : fastMode ? 120 : 185
+                  isTurboMode ? 65 : fastMode ? 123 : 185
                 );
               }, hitAt);
             });
@@ -3562,9 +3562,9 @@ export default function App() {
               setBrokenLockedFx({ seq: nextSeq, cells: broken });
               scheduleTimer(() => {
                 setBrokenLockedFx((cur) => (cur.seq === nextSeq ? { ...cur, cells: [] } : cur));
-              }, isTurboMode ? 320 : fastMode ? 520 : 1080);
+              }, isTurboMode ? 320 : fastMode ? 720 : 1080);
               setShakeMachine(true);
-              scheduleTimer(() => setShakeMachine(false), isTurboMode ? 80 : fastMode ? 180 : 380);
+              scheduleTimer(() => setShakeMachine(false), isTurboMode ? 80 : fastMode ? 253 : 380);
             }
             break;
           }
@@ -3575,7 +3575,7 @@ export default function App() {
             setChaosFx({ seq, kind: 'khorne_laugh', coinDrain });
             audioEngine.playChaosFx('khorne_laugh');
             setShakeMachine(true);
-            scheduleTimer(() => setShakeMachine(false), isTurboMode ? 90 : fastMode ? 210 : 480);
+            scheduleTimer(() => setShakeMachine(false), isTurboMode ? 90 : fastMode ? 320 : 480);
             break;
           }
           case 'khorne_axe_slam': {
@@ -3596,13 +3596,13 @@ export default function App() {
                 setBrokenLockedFx({ seq: nextSeq, cells: broken });
                 scheduleTimer(() => {
                   setBrokenLockedFx((cur) => (cur.seq === nextSeq ? { ...cur, cells: [] } : cur));
-                }, isTurboMode ? 320 : fastMode ? 520 : 1080);
+                }, isTurboMode ? 320 : fastMode ? 720 : 1080);
               }
               if (deferredKhorneAxeLoss > 0) {
                 playDeferredHpBurnFx(deferredKhorneAxeLoss, deferredKhorneAxeLabel);
               }
               setShakeMachine(true);
-              scheduleTimer(() => setShakeMachine(false), isTurboMode ? 100 : fastMode ? 240 : 620);
+              scheduleTimer(() => setShakeMachine(false), isTurboMode ? 100 : fastMode ? 413 : 620);
             };
             if (delay > 0) {
               scheduleTimer(applyImpact, delay);
@@ -3668,7 +3668,7 @@ export default function App() {
               setShakeMachine(true);
               scheduleTimer(
                 () => setShakeMachine(false),
-                isTurboMode ? 110 : fastMode ? 220 : 420
+                isTurboMode ? 110 : fastMode ? 280 : 420
               );
               if (block) {
                 if (block.brokenLockCells.length > 0) {
@@ -3802,7 +3802,7 @@ export default function App() {
             const locksBroken = Number(payload.locksBroken ?? 0);
             const isWaaaghActive = Boolean(payload.isWaaaghActive);
             const stepDur = payload.shotStepMs as SpinTimelineStep['durationMs'] | undefined;
-            const shotStepMs = stepDur ? pickMs(stepDur) : isTurboMode ? 18 : fastMode ? 45 : 70;
+            const shotStepMs = stepDur ? pickMs(stepDur) : isTurboMode ? 18 : fastMode ? 47 : 70;
             const seq = (orksFxSeqRef.current += 1);
             setOrksFx({
               seq,
@@ -4077,9 +4077,9 @@ export default function App() {
             audioEngine.playAmbushSlash(isEliteAmbush);
             setShakeMachine(true);
             if (isEliteAmbush && !isTurboMode) {
-              scheduleTimer(() => setShakeMachine(false), fastMode ? 110 : 180);
-              scheduleTimer(() => setShakeMachine(true), fastMode ? 140 : 260);
-              scheduleTimer(() => setShakeMachine(false), fastMode ? 280 : 520);
+              scheduleTimer(() => setShakeMachine(false), fastMode ? 120 : 180);
+              scheduleTimer(() => setShakeMachine(true), fastMode ? 173 : 260);
+              scheduleTimer(() => setShakeMachine(false), fastMode ? 347 : 520);
             } else {
               scheduleTimer(() => setShakeMachine(false), isTurboMode ? 110 : 190);
             }
@@ -4307,7 +4307,7 @@ export default function App() {
               pendingTributeRevealRef.current = null;
               setPendingTributeChestReveal(tributeReveal);
             },
-            isTurboMode ? 240 : fastMode ? 480 : 880
+            isTurboMode ? 240 : fastMode ? 587 : 880
           );
         }
 

@@ -509,10 +509,10 @@ export const SilverBulletFxCanvas: React.FC<SilverBulletFxCanvasProps> = React.m
       // Compute precision sniper shot schedule aligned with App's resolveDelayMs
       const totalDur = Math.max(220, fx.durationMs);
       const baseImpactAt = Math.max(70, fx.resolveDelayMs);
-      const travelMs = isTurboMode ? 32 : fastMode ? 62 : 105;
-      const staggerMs = isTurboMode ? 38 : fastMode ? 88 : 230;
-      const beamFadeMs = isTurboMode ? 110 : fastMode ? 240 : 480;
-      const burstDurMs = isTurboMode ? 160 : fastMode ? 330 : 640;
+      const travelMs = isTurboMode ? 32 : fastMode ? 70 : 105;
+      const staggerMs = isTurboMode ? 38 : fastMode ? 153 : 230;
+      const beamFadeMs = isTurboMode ? 110 : fastMode ? 320 : 480;
+      const burstDurMs = isTurboMode ? 160 : fastMode ? 427 : 640;
 
       // Upper-right & upper-left elevated sniper vantage (distinct from Ork bottom-corner Dakka!)
       const shots: ShotPlan[] = cells.map((cell, idx) => {

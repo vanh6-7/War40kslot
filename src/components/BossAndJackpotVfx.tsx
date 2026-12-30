@@ -89,7 +89,7 @@ export const BossAttackFxOverlay: React.FC<BossAttackFxOverlayProps> = ({
     const impactX = gridRect.left + gridRect.width * 0.5;
     const impactY = gridRect.top + gridRect.height * 0.48;
 
-    const durationMs = isTurboMode ? 480 : fastMode ? 650 : 940;
+    const durationMs = isTurboMode ? 480 : fastMode ? 627 : 940;
 
     setBadge({
       seq: fx.seq,

@@ -172,7 +172,7 @@ export const RedButtonRelicArcOverlay: React.FC<{
       };
     });
 
-    const durationMs = isTurboMode ? 360 : fastMode ? 520 : 760;
+    const durationMs = isTurboMode ? 360 : fastMode ? 507 : 760;
     const sparks = Array.from({ length: Math.min(42, 14 + bolts.length * 5) }, (_, i) => {
       const b = bolts[i % bolts.length];
       const ang = Math.random() * Math.PI * 2;

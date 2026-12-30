@@ -36,11 +36,11 @@ export function getBeastEatTimings(
   isTurboMode = false
 ) {
   const count = Math.max(1, itemCount);
-  const duration = isTurboMode ? 115 : fastMode ? 760 : 1040;
+  const duration = isTurboMode ? 115 : fastMode ? 693 : 1040;
   const staggerMs = isTurboMode
     ? Math.min(8, Math.floor(20 / count))
     : fastMode
-      ? Math.min(36, Math.floor(140 / count))
+      ? Math.min(45, Math.floor(173 / count))
       : Math.min(68, Math.floor(260 / count));
   const biteDelayMs = isTurboMode ? 20 : Math.round(duration * 0.16);
   const secondNibbleOffsetMs = Math.round(duration * 0.22);
@@ -49,7 +49,7 @@ export function getBeastEatTimings(
     : Math.round(duration * 0.94) +
       Math.min(count - 1, 3) * Math.round(staggerMs * 0.55);
   const totalPhaseMs =
-    duration + Math.max(0, count - 1) * staggerMs + (isTurboMode ? 25 : fastMode ? 80 : 140);
+    duration + Math.max(0, count - 1) * staggerMs + (isTurboMode ? 25 : fastMode ? 93 : 140);
   return {
     duration,
     staggerMs,

@@ -232,7 +232,7 @@ const AnimatedLedger: React.FC<{
       return;
     }
 
-    const duration = fastMode ? 160 : 340;
+    const duration = fastMode ? 227 : 340;
     const startTs = performance.now();
     let rafId = 0;
 
@@ -374,7 +374,7 @@ const AnimatedDebtBar: React.FC<{
             { transform: 'scale(1)' },
           ],
           {
-            duration: fastMode ? 150 : 240,
+            duration: fastMode ? 160 : 240,
             easing: 'cubic-bezier(0.16, 1, 0.3, 1)',
           },
         );
@@ -395,7 +395,7 @@ const AnimatedDebtBar: React.FC<{
     }
 
     // Exact same duration & cubic ease-out curve as AnimatedLedger for 1:1 lockstep glide
-    const duration = fastMode ? 160 : 340;
+    const duration = fastMode ? 227 : 340;
     const startTs = performance.now();
     let rafId = 0;
 
@@ -1399,7 +1399,7 @@ const SlotReelCells: React.FC<SlotReelCellsProps> = React.memo(({
   // Localized unidirectional reel strip ticker: ONLY these 15 cells re-render while reels spin (zero parent re-renders!)
   const [shuffleTick, setShuffleTick] = useState(0);
   const shouldTickShuffle = isSpinning && settledCols < 5;
-  const reelCycleMs = isTurboMode ? 54 : fastMode ? 78 : 108;
+  const reelCycleMs = isTurboMode ? 54 : fastMode ? 72 : 108;
 
   useEffect(() => {
     if (!shouldTickShuffle) return;
@@ -2984,7 +2984,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
         isPeak: hitPeak,
       });
       audioEngine.playSlaaneshEcstasyGain(slaaneshEcstasy, slaaneshMaxEcstasy);
-      const dur = isTurboMode ? 520 : fastMode ? 840 : 1200;
+      const dur = isTurboMode ? 520 : fastMode ? 800 : 1200;
       const tId = window.setTimeout(() => {
         setEcstasySurgeFx((cur) => (cur && cur.seq === nextSeq ? null : cur));
       }, dur);
@@ -4652,7 +4652,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
             <button
               type="button"
               onClick={onToggleFastMode}
-              title="Đổi tốc độ vận hành: Thường → Nhanh → Siêu Tốc"
+              title="Đổi tốc độ vận hành: Thường (1×) → Nhanh (1.5×) → Siêu Tốc"
               className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-bold transition-all shadow-sm cursor-pointer whitespace-nowrap shrink-0 ${
                 spinSpeed === 'turbo'
                   ? 'border-amber-300/80 bg-gradient-to-r from-amber-950/85 to-red-950/85 text-amber-200 shadow-[0_0_12px_rgba(245,158,11,0.3)]'
@@ -4666,7 +4666,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
                 {spinSpeed === 'turbo'
                   ? 'Siêu Tốc'
                   : fastMode
-                    ? 'Nhanh'
+                    ? 'Nhanh 1.5×'
                     : 'Thường'}
               </span>
             </button>
@@ -5318,28 +5318,104 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
               )}
               {stats.chaosUndividedActive && (
                 <span
-                  className="rounded bg-gradient-to-r from-amber-500/30 to-rose-700/35 px-1.5 py-0.5 text-[10px] font-bold text-amber-200 border border-amber-400/75 shadow-[0_0_12px_rgba(251,191,36,0.4)]"
+                  className="relative inline-flex items-center gap-1 overflow-hidden rounded bg-gradient-to-r from-amber-500/30 via-fuchsia-900/35 to-rose-700/35 px-1.5 py-0.5 text-[10px] font-bold text-amber-100 border border-amber-300/85 shadow-[0_0_12px_rgba(251,191,36,0.45)]"
                   title="Bắt tay tạm thời (Đủ 4 Thần hoặc Hắc Quân Đoàn + 3 Thần Chaos): Xóa toàn bộ xung khắc Đại Cuộc Chơi, giảm 20% cái giá Chaos (trần Dịch Hạch +135%, Sóng Âm 75% tối đa 3 đội hình), và Ngôi Sao Hỗn Mang ở 3 ô giữa biến thành Wildcard đa năng!"
                 >
-                  ★ BẮT TAY TẠM THỜI
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-y-0 w-1/3 bg-gradient-to-r from-transparent via-amber-200/45 to-transparent animate-undivided-hud-sheen"
+                  />
+                  <span
+                    aria-hidden="true"
+                    className="inline-block animate-tzeentch-hud-orbit text-amber-300 leading-none"
+                    style={{ animationDuration: '4.5s' }}
+                  >
+                    ✦
+                  </span>
+                  <span className="relative">BẮT TAY TẠM THỜI</span>
                 </span>
               )}
               {!stats.chaosUndividedActive && stats.greatGameRivalries.length > 0 && (
                 <span
-                  className="rounded bg-rose-950/75 px-1.5 py-0.5 text-[10px] font-bold text-rose-300 border border-rose-500/50"
+                  className="inline-flex items-center gap-1 rounded bg-rose-950/80 px-1.5 py-0.5 text-[10px] font-bold text-rose-200 border border-rose-500/60 shadow-[0_0_8px_rgba(244,63,94,0.28)]"
                   title="Đại Cuộc Chơi (The Great Game): Thần Hỗn Mang đối nghịch đang giảm 20% chỉ số Binh Chủng của nhau. Kích hoạt Ngôi Sao Hỗn Mang, Hắc Quân Đoàn hoặc đủ 4 Thần Chaos để hóa giải!"
                 >
-                  ⚔ -20%
+                  <span aria-hidden="true" className="inline-block animate-rivalry-hud-clash leading-none text-rose-300">
+                    ⚔
+                  </span>
+                  <span>-20%</span>
                 </span>
               )}
-              {(stats.nurgleTier > 0 || (chaosState?.blightedCells.length ?? 0) > 0) && (
-                <span
-                  className="rounded bg-lime-950/70 px-1.5 py-0.5 text-[10px] font-mono-num font-bold text-lime-200 border border-lime-400/50"
-                  title={`Nurgle Dịch Hạch: ${chaosState?.blightedCells.length ?? 0}/${Math.max(4, stats.nurgleMaxCells)} ô (+${(stats.nurglePerStackBonus * 100).toFixed(1).replace(/\.0$/, '')}%/tầng · Hồi +${stats.nurgleEndRoundHeal} Sinh Lực cuối Đợt)`}
-                >
-                  ☢ {chaosState?.blightedCells.length ?? 0}/{Math.max(4, stats.nurgleMaxCells)}
-                </span>
-              )}
+              {(stats.nurgleTier > 0 || (chaosState?.blightedCells.length ?? 0) > 0) && (() => {
+                const blightCur = chaosState?.blightedCells.length ?? 0;
+                const blightMax = Math.max(4, stats.nurgleMaxCells);
+                const blightRatio = Math.min(1, blightCur / blightMax);
+                const blightFull = blightCur >= blightMax;
+                const pipCount = 4;
+                const litPips = Math.round(blightRatio * pipCount);
+                const spinDur = blightFull ? '2.4s' : blightCur > 0 ? '4.2s' : '7.5s';
+                return (
+                  <span
+                    key={`nurgle-hud-${blightCur}`}
+                    className={`inline-flex items-center gap-1.5 rounded px-1.5 py-0.5 text-[10px] font-mono-num font-bold border transition-all ${
+                      blightFull
+                        ? 'bg-gradient-to-r from-lime-950/95 via-emerald-950/90 to-purple-950/85 text-lime-100 border-lime-300/90 shadow-[0_0_12px_rgba(163,230,53,0.6)]'
+                        : blightCur > 0
+                          ? 'bg-lime-950/80 text-lime-200 border-lime-400/65 shadow-[0_0_8px_rgba(132,204,22,0.3)]'
+                          : 'bg-lime-950/65 text-lime-200/85 border-lime-500/45'
+                    } ${blightCur > 0 ? 'animate-chaos-badge-pop' : ''}`}
+                    title={`Nurgle Dịch Hạch: ${blightCur}/${blightMax} ô (+${(stats.nurglePerStackBonus * 100).toFixed(1).replace(/\.0$/, '')}%/tầng · Hồi +${stats.nurgleEndRoundHeal} Sinh Lực cuối Đợt)`}
+                  >
+                    {/* Rotating toxic biohazard sigil + 2 bubbling spore motes */}
+                    <span className="relative inline-flex h-2.5 w-3.5 items-center justify-center" aria-hidden="true">
+                      <span
+                        className="inline-block animate-nurgle-hud-spin leading-none text-[10px] text-lime-300"
+                        style={{ animationDuration: spinDur }}
+                      >
+                        ☢
+                      </span>
+                      {blightCur > 0 && (
+                        <>
+                          <span
+                            className="animate-nurgle-hud-bubble absolute -right-0.5 -top-0.5 h-1 w-1 rounded-full bg-lime-300"
+                            style={{ boxShadow: '0 0 4px #A3E635', animationDelay: '0ms' }}
+                          />
+                          <span
+                            className="animate-nurgle-hud-bubble absolute -left-0.5 bottom-0 h-[3px] w-[3px] rounded-full bg-yellow-200"
+                            style={{ boxShadow: '0 0 4px #FEF08A', animationDelay: '520ms' }}
+                          />
+                        </>
+                      )}
+                    </span>
+                    <span>
+                      {blightCur}/{blightMax}
+                    </span>
+                    <span className="inline-flex items-center gap-[2px]" aria-hidden="true">
+                      {Array.from({ length: pipCount }).map((_, idx) => {
+                        const lit = idx < litPips;
+                        return (
+                          <span
+                            key={idx}
+                            className="h-1.5 w-1.5 rounded-full transition-all duration-200"
+                            style={{
+                              backgroundColor: lit
+                                ? blightFull
+                                  ? '#FEF08A'
+                                  : '#A3E635'
+                                : 'rgba(163,230,53,0.18)',
+                              boxShadow: lit
+                                ? blightFull
+                                  ? '0 0 6px #A3E635'
+                                  : '0 0 4px #84CC16'
+                                : 'none',
+                            }}
+                          />
+                        );
+                      })}
+                    </span>
+                  </span>
+                );
+              })()}
               {stats.slaaneshTier > 0 && (() => {
                 const curEc = slaaneshEcstasy;
                 const maxEc = slaaneshMaxEcstasy;
@@ -5443,43 +5519,149 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
                 const kStep = (chaosState?.khorneSpinCounter ?? 0) % 8;
                 const nextLaugh = kStep === 6;
                 const nextAxe = kStep === 7;
+                const beatMs = nextAxe ? 480 : nextLaugh ? 680 : 1250;
                 return (
                   <span
+                    key={`khorne-hud-${kStep}`}
                     data-khorne-skull-badge
-                    className={`rounded px-1.5 py-0.5 text-[10px] font-mono-num font-bold border ${
+                    className={`inline-flex items-center gap-1.5 rounded px-1.5 py-0.5 text-[10px] font-mono-num font-bold border transition-all ${
                       nextAxe
-                        ? 'bg-red-600/55 text-amber-100 border-amber-300/90 animate-pulse'
+                        ? 'bg-gradient-to-r from-red-700/85 via-rose-600/85 to-amber-700/75 text-amber-100 border-amber-300/95 shadow-[0_0_14px_rgba(239,68,68,0.85)] animate-khorne-hud-slam'
                         : nextLaugh
-                          ? 'bg-amber-900/65 text-amber-100 border-amber-400/80 animate-pulse'
-                          : 'bg-red-950/70 text-red-200 border-red-500/50'
+                          ? 'bg-amber-900/75 text-amber-100 border-amber-400/85 shadow-[0_0_10px_rgba(245,158,11,0.55)] animate-khorne-hud-slam'
+                          : 'bg-red-950/75 text-red-200 border-red-500/55 animate-chaos-badge-pop'
                     }`}
                     title={`Chu kỳ Khorne: ${kStep}/8 · Nội tại: Cấm Giáp, tối đa +2 Sinh Lực/lượt · Lượt 7: Cười (-10% Throne, +1 lượt) · Lượt 8: Rìu đập nát bàn → Jackpot Đầu Lâu Đỏ (${stats.khorneRedSkullBaseValue} Throne/ô, -8 Sinh Lực)`}
                   >
-                    ☠ {kStep}/8{nextAxe ? ' RÌU!' : nextLaugh ? ' CƯỜI!' : ''}
+                    <span
+                      aria-hidden="true"
+                      className="inline-block animate-khorne-hud-beat leading-none"
+                      style={{
+                        animationDuration: `${beatMs}ms`,
+                        color: nextAxe ? '#FEF08A' : nextLaugh ? '#FDE68A' : '#FCA5A5',
+                      }}
+                    >
+                      ☠
+                    </span>
+                    <span>
+                      {kStep}/8{nextAxe ? ' RÌU!' : nextLaugh ? ' CƯỜI!' : ''}
+                    </span>
+                    {/* 8 compact blood-tally notch bars */}
+                    <span className="inline-flex items-end gap-[1.5px]" aria-hidden="true">
+                      {Array.from({ length: 8 }).map((_, idx) => {
+                        const lit = idx < kStep;
+                        const isLaughSlot = idx === 6;
+                        const isAxeSlot = idx === 7;
+                        return (
+                          <span
+                            key={idx}
+                            className="w-[2px] rounded-[1px] transition-all duration-150"
+                            style={{
+                              height: isAxeSlot ? '10px' : isLaughSlot ? '8px' : '6px',
+                              backgroundColor: lit
+                                ? isAxeSlot
+                                  ? '#FEF08A'
+                                  : isLaughSlot
+                                    ? '#FBBF24'
+                                    : '#EF4444'
+                                : isAxeSlot && nextAxe
+                                  ? '#FDE047'
+                                  : 'rgba(239,68,68,0.22)',
+                              boxShadow:
+                                lit || (isAxeSlot && nextAxe)
+                                  ? isAxeSlot
+                                    ? '0 0 6px #FACC15'
+                                    : isLaughSlot
+                                      ? '0 0 5px #F59E0B'
+                                      : '0 0 4px #EF4444'
+                                  : 'none',
+                            }}
+                          />
+                        );
+                      })}
+                    </span>
                   </span>
                 );
               })()}
-              {stats.doomsdayDiceTier > 0 && (
-                <span
-                  className="rounded bg-indigo-950/75 px-1.5 py-0.5 text-[10px] font-mono-num font-bold text-indigo-200 border border-indigo-400/50"
-                  title={`Tzeentch Biến Hóa: ${chaosState?.tzeentchMutations ?? 0}/9 (Đủ 9 kích Bão Tâm Linh nâng bậc 2–4 ô)`}
-                >
-                  ✦ {chaosState?.tzeentchMutations ?? 0}/9
-                </span>
-              )}
+              {stats.doomsdayDiceTier > 0 && (() => {
+                const mutCur = chaosState?.tzeentchMutations ?? 0;
+                const mutMax = 9;
+                const mutReady = mutCur >= mutMax - 1;
+                const pipCount = 5;
+                const litPips = Math.round(Math.min(1, mutCur / mutMax) * pipCount);
+                const orbitDur = mutReady ? '1.3s' : mutCur >= 5 ? '2.1s' : '3.2s';
+                return (
+                  <span
+                    key={`tzeentch-hud-${mutCur}`}
+                    className={`inline-flex items-center gap-1.5 rounded px-1.5 py-0.5 text-[10px] font-mono-num font-bold border transition-all ${
+                      mutReady
+                        ? 'bg-gradient-to-r from-indigo-900/90 via-sky-900/80 to-fuchsia-950/85 text-sky-100 border-sky-300/90 shadow-[0_0_12px_rgba(56,189,248,0.6)]'
+                        : 'bg-indigo-950/80 text-indigo-200 border-indigo-400/55 shadow-[0_0_8px_rgba(99,102,241,0.28)]'
+                    } ${mutCur > 0 ? 'animate-chaos-badge-pop' : ''}`}
+                    title={`Tzeentch Biến Hóa: ${mutCur}/${mutMax} (Đủ 9 kích Bão Tâm Linh nâng bậc 2–4 ô)`}
+                  >
+                    <span className="relative inline-flex h-2.5 w-3 items-center justify-center" aria-hidden="true">
+                      <span
+                        className="inline-block animate-tzeentch-hud-orbit leading-none text-[10px]"
+                        style={{
+                          animationDuration: orbitDur,
+                          color: mutReady ? '#7DD3FC' : '#A5B4FC',
+                        }}
+                      >
+                        ✦
+                      </span>
+                      <span
+                        className="animate-tzeentch-hud-shimmer absolute h-1 w-1 rounded-full bg-fuchsia-300"
+                        style={{ boxShadow: '0 0 4px #38BDF8' }}
+                      />
+                    </span>
+                    <span>
+                      {mutCur}/{mutMax}
+                    </span>
+                    <span className="inline-flex items-center gap-[2px]" aria-hidden="true">
+                      {Array.from({ length: pipCount }).map((_, idx) => {
+                        const lit = idx < litPips;
+                        return (
+                          <span
+                            key={idx}
+                            className="h-1.5 w-1.5 rotate-45 rounded-[1px] transition-all duration-200"
+                            style={{
+                              backgroundColor: lit
+                                ? mutReady
+                                  ? '#7DD3FC'
+                                  : '#818CF8'
+                                : 'rgba(129,140,248,0.2)',
+                              boxShadow: lit
+                                ? mutReady
+                                  ? '0 0 6px #38BDF8'
+                                  : '0 0 4px #6366F1'
+                                : 'none',
+                            }}
+                          />
+                        );
+                      })}
+                    </span>
+                  </span>
+                );
+              })()}
               {stats.tzeentchCanRearrange && roundInProgress && !chaosState?.tzeentchRearrangeUsedThisRound && (
                 <button
                   type="button"
                   onClick={onToggleWarpRearrange}
                   disabled={isSpinBusy}
-                  className={`rounded px-1.5 py-0.5 text-[10px] font-bold border transition-colors cursor-pointer ${
+                  className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-bold border transition-colors cursor-pointer ${
                     chaosState?.tzeentchRearrangeArmed
-                      ? 'bg-indigo-500/45 text-white border-indigo-200 shadow-[0_0_12px_rgba(129,140,248,0.65)]'
+                      ? 'bg-indigo-500/45 text-white border-sky-200 shadow-[0_0_12px_rgba(56,189,248,0.65)]'
                       : 'bg-indigo-950/70 text-indigo-200 border-indigo-400/55 hover:bg-indigo-900/60'
                   }`}
                   title="Hoán Đổi Warp (1/Đợt): Bật để tự động sắp xếp lại các ô lượt quay kế tiếp thành nhiều đội hình nhất có thể!"
                 >
-                  {chaosState?.tzeentchRearrangeArmed ? '★ WARP ĐÃ NẠP' : 'Hoán Đổi Warp'}
+                  {chaosState?.tzeentchRearrangeArmed && (
+                    <span aria-hidden="true" className="inline-block animate-tzeentch-hud-orbit text-sky-200 leading-none">
+                      ★
+                    </span>
+                  )}
+                  <span>{chaosState?.tzeentchRearrangeArmed ? 'WARP ĐÃ NẠP' : 'Hoán Đổi Warp'}</span>
                 </button>
               )}
               {stats.orksTier > 0 && (

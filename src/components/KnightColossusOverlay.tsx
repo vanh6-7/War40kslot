@@ -315,7 +315,7 @@ export const KnightColossusOverlay: React.FC<KnightColossusOverlayProps> = React
             points: pts,
             branches,
             life: 0,
-            maxLife: isTurboMode ? 0.22 : fastMode ? 0.45 : 0.78,
+            maxLife: isTurboMode ? 0.22 : fastMode ? 0.52 : 0.78,
             width: 1.6 + rng() * 1.4,
           });
         }
@@ -332,7 +332,7 @@ export const KnightColossusOverlay: React.FC<KnightColossusOverlayProps> = React
           r: boxRect.width * 0.16,
           maxR: baseMaxR * 0.98,
           life: 0,
-          maxLife: isTurboMode ? 0.12 : fastMode ? 0.22 : 0.36,
+          maxLife: isTurboMode ? 0.12 : fastMode ? 0.24 : 0.36,
           color: coreHex,
           lineWidth: 5.5,
         });
@@ -343,7 +343,7 @@ export const KnightColossusOverlay: React.FC<KnightColossusOverlayProps> = React
           r: boxRect.width * 0.26,
           maxR: baseMaxR * 1.32,
           life: 0,
-          maxLife: isTurboMode ? 0.16 : fastMode ? 0.34 : 0.56,
+          maxLife: isTurboMode ? 0.16 : fastMode ? 0.37 : 0.56,
           color: primaryHex,
           lineWidth: 4.2,
         });
@@ -354,7 +354,7 @@ export const KnightColossusOverlay: React.FC<KnightColossusOverlayProps> = React
           r: boxRect.width * 0.2,
           maxR: baseMaxR * 1.12,
           life: 0,
-          maxLife: isTurboMode ? 0.14 : fastMode ? 0.28 : 0.48,
+          maxLife: isTurboMode ? 0.14 : fastMode ? 0.32 : 0.48,
           color: secondaryHex,
           lineWidth: 2.6,
           dashed: true,
@@ -392,7 +392,7 @@ export const KnightColossusOverlay: React.FC<KnightColossusOverlayProps> = React
             vy: Math.sin(baseAngle) * speed - 25,
             size: 1.8 + rng() * 2.4,
             life: 0,
-            maxLife: (isTurboMode ? 0.16 : fastMode ? 0.3 : 0.52) + rng() * 0.2,
+            maxLife: (isTurboMode ? 0.16 : fastMode ? 0.35 : 0.52) + rng() * 0.2,
             color:
               i % 5 === 0
                 ? coreHex
@@ -429,7 +429,7 @@ export const KnightColossusOverlay: React.FC<KnightColossusOverlayProps> = React
               vy: Math.sin(ang) * spd - 12,
               size: 8 + rng() * 12,
               life: 0,
-              maxLife: isTurboMode ? 0.18 : fastMode ? 0.36 : 0.64,
+              maxLife: isTurboMode ? 0.18 : fastMode ? 0.43 : 0.64,
               color: isCanis ? 'rgba(186, 230, 253, 0.34)' : 'rgba(214, 211, 209, 0.36)',
               kind: 'smoke',
               gravity: -28,
@@ -455,7 +455,7 @@ export const KnightColossusOverlay: React.FC<KnightColossusOverlayProps> = React
               angle: -Math.PI * 0.24,
               length: Math.max(58, boxRect.width * 0.45),
               life: 0,
-              maxLife: isTurboMode ? 0.15 : fastMode ? 0.26 : 0.42,
+              maxLife: isTurboMode ? 0.15 : fastMode ? 0.28 : 0.42,
             });
           }
           const chainCount = isTurboMode ? 6 : 14;
@@ -469,7 +469,7 @@ export const KnightColossusOverlay: React.FC<KnightColossusOverlayProps> = React
               vy: Math.sin(ang) * spd - 55,
               size: 3.5 + rng() * 3.5,
               life: 0,
-              maxLife: isTurboMode ? 0.18 : fastMode ? 0.34 : 0.56,
+              maxLife: isTurboMode ? 0.18 : fastMode ? 0.37 : 0.56,
               color: k % 3 === 0 ? '#FB7185' : k % 2 === 0 ? '#FBBF24' : '#94A3B8',
               kind: 'chainShard',
               gravity: 340,
@@ -504,7 +504,7 @@ export const KnightColossusOverlay: React.FC<KnightColossusOverlayProps> = React
               vy: Math.sin(ang) * spd - 50,
               size: 3.8 + rng() * 3.8,
               life: 0,
-              maxLife: isTurboMode ? 0.2 : fastMode ? 0.38 : 0.62,
+              maxLife: isTurboMode ? 0.2 : fastMode ? 0.41 : 0.62,
               color: k % 3 === 0 ? '#F43F5E' : k % 2 === 0 ? '#C084FC' : '#FDE047',
               kind: 'sixShard',
               gravity: 310,
@@ -759,7 +759,7 @@ export const KnightColossusOverlay: React.FC<KnightColossusOverlayProps> = React
           }
 
           // 2B. Expanding Faceted Hexagonal Ion Shield Dome Sweep
-          const ionDur = isTurboMode ? 140 : fastMode ? 320 : 620;
+          const ionDur = isTurboMode ? 140 : fastMode ? 413 : 620;
           if (postMs >= 0 && postMs < ionDur) {
             const ip = postMs / ionDur;
             const waveFront = easeOutCubic(ip) * 1.35;
@@ -816,7 +816,7 @@ export const KnightColossusOverlay: React.FC<KnightColossusOverlayProps> = React
 
           // 2D. Multi-Layered Thermal Cannon Melta Plasma Lance
           if (block.thermalConvertedCell) {
-            const beamMax = isTurboMode ? 120 : fastMode ? 240 : 420;
+            const beamMax = isTurboMode ? 120 : fastMode ? 280 : 420;
             if (postMs >= 0 && postMs < beamMax) {
               const pt =
                 cellCenters[`${block.thermalConvertedCell.row}-${block.thermalConvertedCell.col}`];

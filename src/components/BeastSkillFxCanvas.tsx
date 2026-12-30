@@ -370,7 +370,7 @@ export const BeastSkillFxCanvas: React.FC<BeastSkillFxCanvasProps> = React.memo(
       const { mechOrigin, cells, boardBox } = measureAnchors(curFx.targetCells);
       const kind = curFx.kind;
 
-      const defaultTotal = isTurboMode ? 220 : fastMode ? 680 : 1320;
+      const defaultTotal = isTurboMode ? 220 : fastMode ? 880 : 1320;
       const totalDuration = Math.max(150, curFx.durationMs ?? defaultTotal);
       const resolveMs =
         curFx.resolveDelayMs ??

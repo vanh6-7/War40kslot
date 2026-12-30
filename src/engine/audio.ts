@@ -1685,7 +1685,7 @@ class VaultAudioEngine {
     }
 
     // 2. Rhythmic slot-machine pawl clicks + delicate liturgical D-Minor carillon chime steps
-    const intervalMs = speedMode === 'turbo' ? 34 : speedMode === 'fast' ? 46 : 60;
+    const intervalMs = speedMode === 'turbo' ? 34 : speedMode === 'fast' ? 40 : 60;
     const sacredArp = [587.33, 698.46, 880.0, 783.99, 659.25, 880.0, 1046.5, 880.0]; // D5 F5 A5 G5 E5 A5 C6 A5
     const chimeEvery = speedMode === 'turbo' ? 3 : 2;
 

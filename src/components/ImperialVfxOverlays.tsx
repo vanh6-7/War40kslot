@@ -253,7 +253,7 @@ export const ExterminatusBeamOverlay: React.FC<{
     const ro = new ResizeObserver(syncSize);
     ro.observe(canvas);
 
-    const durationMs = isTurboMode ? 380 : fastMode ? 680 : 1280;
+    const durationMs = isTurboMode ? 380 : fastMode ? 853 : 1280;
     const emberCount = isTurboMode ? 24 : 56;
     const embers = Array.from({ length: emberCount }, (_, i) => {
       const a = (Math.PI * 2 * i) / emberCount + (Math.random() - 0.5) * 0.25;
@@ -586,7 +586,7 @@ export const RedButtonIgnitionOverlay: React.FC<{
     const ro = new ResizeObserver(syncSize);
     ro.observe(canvas);
 
-    const durationMs = isTurboMode ? 240 : fastMode ? 420 : 680;
+    const durationMs = isTurboMode ? 240 : fastMode ? 453 : 680;
     const sparks = Array.from({ length: isTurboMode ? 14 : 30 }, (_, i) => ({
       x: width * (0.04 + Math.random() * 0.92),
       y: height * (0.72 + Math.random() * 0.28),

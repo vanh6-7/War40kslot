@@ -681,9 +681,9 @@ export const OrksFxOverlay: React.FC<OrksFxOverlayProps> = React.memo(
         } else if (fx.kind === 'misfire') {
           const cx = width * 0.5;
           const cy = height * 0.46;
-          const boomAtMs = isTurboMode ? 45 : fastMode ? 105 : 220;
-          const flashEndMs = isTurboMode ? Math.min(totalDurationMs, 165) : fastMode ? 320 : 860;
-          const sparkEndMs = isTurboMode ? Math.min(totalDurationMs, 150) : fastMode ? 280 : 760;
+          const boomAtMs = isTurboMode ? 45 : fastMode ? 147 : 220;
+          const flashEndMs = isTurboMode ? Math.min(totalDurationMs, 165) : fastMode ? 573 : 860;
+          const sparkEndMs = isTurboMode ? Math.min(totalDurationMs, 150) : fastMode ? 507 : 760;
 
           if (!misfireBurstDone && elapsedMs >= boomAtMs) {
             misfireBurstDone = true;

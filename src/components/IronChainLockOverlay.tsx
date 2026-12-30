@@ -125,9 +125,9 @@ const ForgedChainStrand: React.FC<{ idPrefix: string }> = ({ idPrefix }) => {
  */
 export const IronChainLockOverlay: React.FC<IronChainLockOverlayProps> = React.memo(
   ({ lockIndex = 0, fastMode = false, isTurboMode = false }) => {
-    const staggerMs = isTurboMode ? 18 : fastMode ? 36 : 68;
+    const staggerMs = isTurboMode ? 18 : fastMode ? 45 : 68;
     const baseDelayMs = Math.min(lockIndex, 4) * staggerMs;
-    const speedScale = isTurboMode ? 0.48 : fastMode ? 0.68 : 1;
+    const speedScale = isTurboMode ? 0.48 : fastMode ? 0.67 : 1;
 
     const d = (ms: number) => `${Math.round(baseDelayMs + ms * speedScale)}ms`;
     const dur = (ms: number) => `${Math.round(ms * speedScale)}ms`;

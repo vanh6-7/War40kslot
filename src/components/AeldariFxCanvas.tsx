@@ -156,7 +156,7 @@ export const AeldariFxCanvas: React.FC<{
     const observer = new ResizeObserver(syncSize);
     observer.observe(container);
 
-    const durationMs = isTurboMode ? 155 : fastMode ? 375 : 1160;
+    const durationMs = isTurboMode ? 155 : fastMode ? 773 : 1160;
     const cx = () => width * 0.5;
     const cy = () => (hasAmbush ? height * 0.3 : height * 0.5);
 
@@ -174,7 +174,7 @@ export const AeldariFxCanvas: React.FC<{
       for (let i = 0; i < 44; i++) {
         const wave = i < 24 ? 0 : 1;
         const ang = ((i % 24) / 24) * Math.PI * 2 + (Math.random() - 0.5) * 0.28;
-        const spd = (wave === 0 ? 115 + Math.random() * 195 : 165 + Math.random() * 225) * (isTurboMode ? 1.8 : fastMode ? 1.4 : 1);
+        const spd = (wave === 0 ? 115 + Math.random() * 195 : 165 + Math.random() * 225) * (isTurboMode ? 1.8 : fastMode ? 1.5 : 1);
         const swatch = palette[i % palette.length];
         particles.push({
           x: x0,
@@ -200,7 +200,7 @@ export const AeldariFxCanvas: React.FC<{
       const colors = ['#EDE9FE', '#C4B5FD', '#A5B4FC', '#DDD6FE', '#818CF8'];
       for (let i = 0; i < 26; i++) {
         const ang = (i / 26) * Math.PI * 2 + (Math.random() - 0.5) * 0.35;
-        const spd = (95 + Math.random() * 210) * (isTurboMode ? 1.7 : fastMode ? 1.35 : 1);
+        const spd = (95 + Math.random() * 210) * (isTurboMode ? 1.7 : fastMode ? 1.5 : 1);
         particles.push({
           x: x0 + (Math.random() - 0.5) * 18,
           y: y0 + (Math.random() - 0.5) * 18,
@@ -468,7 +468,7 @@ export const AeldariFxCanvas: React.FC<{
         }
 
         // 9. Crackling procedural spirit lightning bolts (re-jitter every ~75ms!)
-        const strikeWindow = isTurboMode ? 24 : fastMode ? 45 : 78;
+        const strikeWindow = isTurboMode ? 24 : fastMode ? 52 : 78;
         if (elapsed - lastBoltRebuildAt >= strikeWindow || mainBolt.length === 0) {
           rebuildBolts();
           lastBoltRebuildAt = elapsed;
